@@ -1,0 +1,65 @@
+"use client";
+
+import { useRef, useState } from "react";
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+// Base UI's Select manages its own value/open state and doesn't post through
+// native FormData, unlike a real <select> — so it's paired with a hidden
+// input kept in sync via onValueChange, letting every surrounding form stay
+// a plain <form action={serverAction}> with no other changes needed.
+export function FormSelect({
+  name,
+  defaultValue,
+  placeholder,
+  options,
+  className,
+  autoSubmit = false,
+}: {
+  name: string;
+  defaultValue?: string;
+  placeholder: string;
+  options: { value: string; label: string }[];
+  className?: string;
+  autoSubmit?: boolean;
+}) {
+  const [value, setValue] = useState<string | null>(defaultValue ?? null);
+  const hiddenInputRef = useRef<HTMLInputElement>(null);
+
+  return (
+    <>
+      <input ref={hiddenInputRef} type="hidden" name={name} value={value ?? ""} />
+      <Select
+        items={options}
+        value={value}
+        onValueChange={(next) => {
+          setValue(next ?? null);
+          if (autoSubmit) {
+            // Wait a tick so the hidden input's new value is committed
+            // before the form reads it.
+            requestAnimationFrame(() => {
+              hiddenInputRef.current?.form?.requestSubmit();
+            });
+          }
+        }}
+      >
+        <SelectTrigger className={className}>
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </>
+  );
+}

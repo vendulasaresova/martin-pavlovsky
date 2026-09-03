@@ -1,0 +1,191 @@
+import { createClient } from "@/lib/supabase/server";
+
+export type Lecture = {
+  id: string;
+  type: "prednaska" | "workshop";
+  title: string;
+  location: string;
+  description: string | null;
+  startsAt: Date;
+  endsAt: Date | null;
+  priceCents: number | null;
+  imageUrl: string | null;
+  isPublished: boolean;
+};
+
+const LECTURE_COLUMNS = `id, type, title, location, description,
+   startsAt:starts_at, endsAt:ends_at, priceCents:price_cents,
+   imageUrl:image_url, isPublished:is_published`;
+
+type LectureRow = {
+  id: string;
+  type: "prednaska" | "workshop";
+  title: string;
+  location: string;
+  description: string | null;
+  startsAt: string;
+  endsAt: string | null;
+  priceCents: number | null;
+  imageUrl: string | null;
+  isPublished: boolean;
+};
+
+function mapLecture(row: LectureRow): Lecture {
+  return {
+    ...row,
+    startsAt: new Date(row.startsAt),
+    endsAt: row.endsAt ? new Date(row.endsAt) : null,
+  };
+}
+
+// "Zdarma" for events with no price set — same nullable-price convention as
+// client_service_assignments.priceCents, just without a currency column to
+// go with it (lectures never snapshot a price from anywhere else, so
+// there's nothing to keep it in sync with — always Kč).
+export function formatLecturePrice(priceCents: number | null) {
+  if (priceCents === null) return "Zdarma";
+  return `${(priceCents / 100).toLocaleString("cs-CZ")} Kč`;
+}
+
+// Admin-only — every one of the provider's own lectures, drafts included.
+// RLS (lectures_select_provider) already scopes this, the explicit
+// .eq("provider_id", ...) below just matches the rest of this codebase's
+// convention of not relying on RLS alone (see getClientWithAssignments).
+export async function getLecturesForProvider(
+  providerId: string
+): Promise<Lecture[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("lectures")
+    .select(LECTURE_COLUMNS)
+    .eq("provider_id", providerId)
+    .order("starts_at", { ascending: false })
+    .returns<LectureRow[]>();
+
+  if (error) throw error;
+  return (data ?? []).map(mapLecture);
+}
+
+export async function getLectureById(
+  id: string,
+  providerId: string
+): Promise<Lecture | null> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("lectures")
+    .select(LECTURE_COLUMNS)
+    .eq("id", id)
+    .eq("provider_id", providerId)
+    .maybeSingle()
+    .returns<LectureRow | null>();
+
+  if (error) throw error;
+  return data ? mapLecture(data) : null;
+}
+
+// Public + client zone — only published, upcoming lectures. Works signed
+// out too (RLS lectures_select_published grants anon SELECT where
+// is_published = true — the one table in this schema anon can read
+// directly, see schema.ts).
+export async function getPublishedUpcomingLectures(): Promise<Lecture[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("lectures")
+    .select(LECTURE_COLUMNS)
+    .eq("is_published", true)
+    .gte("starts_at", new Date().toISOString())
+    .order("starts_at", { ascending: true })
+    .returns<LectureRow[]>();
+
+  if (error) throw error;
+  return (data ?? []).map(mapLecture);
+}
+
+// Client zone — which of the client's own lectures they're already
+// registered for (RLS lecture_registrations_select_client scopes this to
+// the calling client). A Set for cheap `.has(lecture.id)` lookups when
+// rendering a list.
+export async function getClientRegisteredLectureIds(
+  clientId: string
+): Promise<Set<string>> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("lecture_registrations")
+    .select("lectureId:lecture_id")
+    .eq("client_id", clientId)
+    .returns<{ lectureId: string }[]>();
+
+  if (error) throw error;
+  return new Set((data ?? []).map((row) => row.lectureId));
+}
+
+// Admin list page — how many people signed up for each lecture, keyed by
+// lecture id. RLS (lecture_registrations_select_provider) already scopes
+// this to the provider's own lectures.
+export async function getRegistrationCountsForLectures(
+  lectureIds: string[]
+): Promise<Map<string, number>> {
+  if (lectureIds.length === 0) return new Map();
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("lecture_registrations")
+    .select("lectureId:lecture_id")
+    .in("lecture_id", lectureIds)
+    .returns<{ lectureId: string }[]>();
+
+  if (error) throw error;
+
+  const counts = new Map<string, number>();
+  for (const row of data ?? []) {
+    counts.set(row.lectureId, (counts.get(row.lectureId) ?? 0) + 1);
+  }
+  return counts;
+}
+
+// Admin edit page — who specifically signed up for one lecture.
+export type LectureRegistration = {
+  registrationId: string;
+  clientId: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  registeredAt: string;
+};
+
+export async function getRegistrationsForLecture(
+  lectureId: string
+): Promise<LectureRegistration[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("lecture_registrations")
+    .select(
+      "id, registeredAt:created_at, client:clients ( id, name, email, phone )"
+    )
+    .eq("lecture_id", lectureId)
+    .order("created_at", { ascending: true })
+    .returns<
+      {
+        id: string;
+        registeredAt: string;
+        client: { id: string; name: string; email: string; phone: string | null } | null;
+      }[]
+    >();
+
+  if (error) throw error;
+  return (data ?? [])
+    .filter((row) => row.client !== null)
+    .map((row) => ({
+      registrationId: row.id,
+      clientId: row.client!.id,
+      name: row.client!.name,
+      email: row.client!.email,
+      phone: row.client!.phone,
+      registeredAt: row.registeredAt,
+    }));
+}

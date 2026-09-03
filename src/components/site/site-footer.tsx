@@ -1,0 +1,92 @@
+import Link from "next/link";
+import { Mail } from "lucide-react";
+
+import { SiteButton } from "@/components/site/site-button";
+import { Eyebrow } from "@/components/ui/eyebrow";
+import { WhatsAppIcon } from "@/components/whatsapp-icon";
+import { MARKETING_NAV } from "@/components/site/nav";
+import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
+
+// Shared closing block for every marketing page. Inverted surface
+// (bg-foreground/text-background) so it reads as the end of the page in
+// both themes; the CTA points at the booking widget on the home page
+// (/#kontakt) — the one place availability is actually read.
+export function SiteFooter() {
+  return (
+    <footer className="border-t border-background/10 bg-foreground text-background">
+      <div className="mx-auto w-full max-w-5xl px-6 py-16">
+        <div className="flex flex-col gap-12 sm:flex-row sm:justify-between">
+          <div className="flex max-w-xs flex-col gap-4">
+            <span className="text-sm font-semibold tracking-[0.12em] uppercase">
+              Martin Pavlovský
+            </span>
+            <p className="text-sm opacity-70">
+              Výživový poradce, kondiční trenér a masér. Věda a praxe místo
+              polopravd — bez výmluv.
+            </p>
+            <SiteButton href="/#kontakt" variant="inverse" className="mt-1 w-fit">
+              Domluvit konzultaci
+            </SiteButton>
+          </div>
+
+          <div className="grid grid-cols-2 gap-10 sm:gap-16">
+            <div className="flex flex-col gap-3">
+              <Eyebrow className="text-background/50">Stránky</Eyebrow>
+              <ul className="flex flex-col gap-2 text-sm">
+                {MARKETING_NAV.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      className="opacity-70 transition-opacity hover:opacity-100"
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <Eyebrow className="text-background/50">Kontakt</Eyebrow>
+              <ul className="flex flex-col gap-2 text-sm">
+                <li>
+                  <a
+                    href="mailto:ahoj@martinpavlovsky.cz"
+                    className="inline-flex items-center gap-2 opacity-70 transition-opacity hover:opacity-100"
+                  >
+                    <Mail className="size-4" />
+                    ahoj@martinpavlovsky.cz
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={TRAINER_WHATSAPP_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 opacity-70 transition-opacity hover:opacity-100"
+                  >
+                    <WhatsAppIcon className="size-4" />
+                    WhatsApp
+                  </a>
+                </li>
+                <li className="opacity-70">Brno — Modřice · nám. SNP · Jundrov</li>
+                <li>
+                  <Link
+                    href="/login"
+                    className="opacity-70 transition-opacity hover:opacity-100"
+                  >
+                    Klientská zóna
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-14 border-t border-background/10 pt-6 text-xs opacity-50">
+          <p>© 2026 Martin Pavlovský. Všechna práva vyhrazena.</p>
+        </div>
+      </div>
+    </footer>
+  );
+}

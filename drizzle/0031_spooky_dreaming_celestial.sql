@@ -1,0 +1,2 @@
+CREATE POLICY "client_inbody_measurements_insert_client" ON "client_inbody_measurements" AS PERMISSIVE FOR INSERT TO "authenticated" WITH CHECK (client_id = current_client_id());--> statement-breakpoint
+CREATE POLICY "client_measurements_insert_client" ON "client_measurements" AS PERMISSIVE FOR INSERT TO "authenticated" WITH CHECK (client_id = current_client_id());

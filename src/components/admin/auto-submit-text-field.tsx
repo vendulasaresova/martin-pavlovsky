@@ -1,0 +1,39 @@
+"use client";
+
+import { useRef } from "react";
+
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
+// Type, click away, saved — for single-field renames (plan title, day name)
+// where a separate save button would be one tap too many. Submits the
+// surrounding form on blur, only if the value actually changed.
+export function AutoSubmitTextField({
+  name,
+  defaultValue,
+  className,
+  placeholder,
+}: {
+  name: string;
+  defaultValue: string;
+  className?: string;
+  placeholder?: string;
+}) {
+  const lastSaved = useRef(defaultValue);
+
+  return (
+    <Input
+      name={name}
+      defaultValue={defaultValue}
+      placeholder={placeholder}
+      className={cn(className)}
+      onBlur={(e) => {
+        const value = e.currentTarget.value.trim();
+        if (value && value !== lastSaved.current) {
+          lastSaved.current = value;
+          e.currentTarget.form?.requestSubmit();
+        }
+      }}
+    />
+  );
+}

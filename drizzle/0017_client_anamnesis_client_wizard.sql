@@ -1,0 +1,4 @@
+ALTER TABLE "client_anamnesis" ALTER COLUMN "family_history_exists" SET DATA TYPE text;--> statement-breakpoint
+ALTER TABLE "client_anamnesis" ADD COLUMN "submitted_by_client_at" timestamp with time zone;--> statement-breakpoint
+CREATE POLICY "client_anamnesis_insert_client" ON "client_anamnesis" AS PERMISSIVE FOR INSERT TO "authenticated" WITH CHECK (client_id = current_client_id());--> statement-breakpoint
+CREATE POLICY "client_anamnesis_update_client" ON "client_anamnesis" AS PERMISSIVE FOR UPDATE TO "authenticated" USING (client_id = current_client_id()) WITH CHECK (client_id = current_client_id());

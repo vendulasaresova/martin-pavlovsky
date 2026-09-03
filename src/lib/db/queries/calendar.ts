@@ -1,0 +1,81 @@
+import { createClient } from "@/lib/supabase/server";
+
+export async function getEventsForWeek(
+  providerId: string,
+  start: Date,
+  end: Date
+) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("calendar_events")
+    .select(
+      `id,
+       startsAt:starts_at,
+       endsAt:ends_at,
+       status, notes,
+       client:clients ( name ),
+       serviceType:service_types ( name, priceCents:price_cents )`
+    )
+    .eq("provider_id", providerId)
+    .gte("starts_at", start.toISOString())
+    .lte("starts_at", end.toISOString())
+    .order("starts_at", { ascending: true })
+    .returns<
+      {
+        id: string;
+        startsAt: string;
+        endsAt: string;
+        status: string;
+        notes: string | null;
+        client: { name: string } | null;
+        serviceType: { name: string; priceCents: number } | null;
+      }[]
+    >();
+
+  if (error) throw error;
+
+  return (data ?? []).map((event) => ({
+    id: event.id,
+    startsAt: new Date(event.startsAt),
+    endsAt: new Date(event.endsAt),
+    status: event.status,
+    notes: event.notes,
+    clientName: event.client?.name ?? null,
+    serviceName: event.serviceType?.name ?? null,
+    priceCents: event.serviceType?.priceCents ?? null,
+  }));
+}
+
+export async function getActiveAssignmentsForProvider(providerId: string) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("client_service_assignments")
+    .select(
+      `assignmentId:id,
+       client:clients ( id, name ),
+       serviceType:service_types ( id, name )`
+    )
+    .eq("provider_id", providerId)
+    .eq("status", "active")
+    .returns<
+      {
+        assignmentId: string;
+        client: { id: string; name: string } | null;
+        serviceType: { id: string; name: string } | null;
+      }[]
+    >();
+
+  if (error) throw error;
+
+  return (data ?? [])
+    .map((assignment) => ({
+      assignmentId: assignment.assignmentId,
+      clientId: assignment.client!.id,
+      clientName: assignment.client!.name,
+      serviceTypeId: assignment.serviceType!.id,
+      serviceName: assignment.serviceType!.name,
+    }))
+    .sort((a, b) => a.clientName.localeCompare(b.clientName, "cs"));
+}

@@ -1,0 +1,24 @@
+import { logout } from "@/app/login/actions";
+import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { getCurrentProvider } from "@/lib/auth/get-current-provider";
+
+// Left sidebar (desktop icon-collapsible rail, off-canvas Sheet below md) —
+// content capped at max-w-5xl (applied per-page, same convention as
+// src/app/client/*, not here, so a page can still legitimately go narrower
+// for something like a single form, e.g. clients/new).
+export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
+  const provider = await getCurrentProvider();
+
+  return (
+    <SidebarProvider>
+      <AdminSidebar providerName={provider.name} logoutAction={logout} />
+      <SidebarInset>
+        <header className="sticky top-0 z-40 flex items-center gap-2 bg-background/90 px-4 py-4 backdrop-blur-sm supports-backdrop-filter:bg-background/70 sm:px-6">
+          <SidebarTrigger />
+        </header>
+        <main className="flex flex-1 flex-col px-4 py-8 sm:px-6">{children}</main>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}

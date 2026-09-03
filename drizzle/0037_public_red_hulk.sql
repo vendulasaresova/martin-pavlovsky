@@ -1,0 +1,1 @@
+CREATE POLICY "clients_delete_provider" ON "clients" AS PERMISSIVE FOR DELETE TO "authenticated" USING (provider_id in (select id from providers where auth_user_id = auth.uid()));

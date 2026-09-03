@@ -1,0 +1,612 @@
+import { differenceInYears } from "date-fns";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Link2 } from "lucide-react";
+
+import {
+  inviteClient,
+  toggleAssignmentPaid,
+  updateAssignmentCareNotes,
+  updateAssignmentStatus,
+  updateClientNotes,
+} from "@/app/admin/clients/actions";
+import { AddAssignmentDialog } from "@/components/admin/add-assignment-dialog";
+import { AddInbodyMeasurementDialog } from "@/components/admin/add-inbody-measurement-dialog";
+import { AddMeasurementDialog } from "@/components/admin/add-measurement-dialog";
+import { AddNutritionPlanDialog } from "@/components/admin/add-nutrition-plan-dialog";
+import { AddTrainingPlanDialog } from "@/components/admin/add-training-plan-dialog";
+import { ClientConsultationsPanel } from "@/components/admin/client-consultations-panel";
+import { ClientDetailTabs } from "@/components/admin/client-detail-tabs";
+import { DeleteClientDialog } from "@/components/admin/delete-client-dialog";
+import { EditClientDialog } from "@/components/admin/edit-client-dialog";
+import { FormSelect } from "@/components/admin/form-select";
+import { InbodyMeasurementsTable } from "@/components/admin/inbody-measurements-table";
+import type { MacroCalculatorPrefill } from "@/components/admin/macro-calculator";
+import { MeasurementsTable } from "@/components/admin/measurements-table";
+import { RecordPaymentDialog } from "@/components/admin/record-payment-dialog";
+import { SaveButton } from "@/components/admin/save-button";
+import { WeeklyScheduleEditor } from "@/components/admin/weekly-schedule-editor";
+import { ChartCard } from "@/components/chart-card";
+import { InbodyCompositionChart } from "@/components/inbody-composition-chart";
+import { InbodyRadarChart } from "@/components/inbody-radar-chart";
+import { InbodyScoreCard } from "@/components/inbody-score-card";
+import { WeightProgressChart } from "@/components/measurement-chart";
+import { SingleMetricTrendChart } from "@/components/single-metric-trend-chart";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { getCurrentProvider } from "@/lib/auth/get-current-provider";
+import { getClientAnamnesis } from "@/lib/db/queries/anamnesis";
+import {
+  getClientStats,
+  getUpcomingEventsForClient,
+} from "@/lib/db/queries/client-dashboard";
+import { getClientWithAssignments } from "@/lib/db/queries/clients";
+import { getClientConsultations } from "@/lib/db/queries/consultations";
+import { getClientInbodyMeasurements } from "@/lib/db/queries/inbody";
+import { getClientMeasurements } from "@/lib/db/queries/measurements";
+import { getAssignmentIdsWithNutritionPlan } from "@/lib/db/queries/nutrition";
+import {
+  getLatestPaymentsByAssignment,
+  PAYMENT_STATUS_LABEL,
+  paymentSourceLabel,
+} from "@/lib/db/queries/payments";
+import {
+  getClientTrainingScheduleForWeek,
+  getTrainingPlansForAssignments,
+  getTrainingPlansForClient,
+} from "@/lib/db/queries/training";
+import { formatCzechDayMonth, formatCzechTime, getWeekRange } from "@/lib/date";
+import { createClient } from "@/lib/supabase/server";
+
+const STATUS_OPTIONS = [
+  { value: "active", label: "aktivní" },
+  { value: "paused", label: "pozastaveno" },
+  { value: "ended", label: "ukončeno" },
+];
+
+const TAB_VALUES = ["prehled", "vyziva", "trenink", "mereni", "konzultace"] as const;
+
+function isTabValue(value: unknown): value is (typeof TAB_VALUES)[number] {
+  return (
+    typeof value === "string" &&
+    (TAB_VALUES as readonly string[]).includes(value)
+  );
+}
+
+function formatPrice(priceCents: number | null, currency: string) {
+  if (priceCents === null) return null;
+  return `${(priceCents / 100).toLocaleString("cs-CZ")} ${currency}`;
+}
+
+function StatBlock({
+  value,
+  label,
+}: {
+  value: React.ReactNode;
+  label: string;
+}) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="text-2xl font-medium tracking-tight">{value}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
+    </div>
+  );
+}
+
+export default async function ClientDetailPage({
+  params,
+  searchParams,
+}: PageProps<"/admin/clients/[id]">) {
+  const { id } = await params;
+  const { error, invited, tab, week } = await searchParams;
+  const provider = await getCurrentProvider();
+  const initialTab = isTabValue(tab) ? tab : "prehled";
+  const { monday, days } = getWeekRange(typeof week === "string" ? week : undefined);
+
+  const result = await getClientWithAssignments(id, provider.id);
+  if (!result) notFound();
+  const { client, assignments } = result;
+
+  const assignmentIds = assignments.map((a) => a.id);
+  const [
+    measurements,
+    inbodyMeasurements,
+    stats,
+    upcomingEvents,
+    nutritionPlanIds,
+    trainingPlansByAssignment,
+    latestPayments,
+    anamnesis,
+    consultations,
+    trainingPlansForClient,
+    trainingSchedule,
+  ] = await Promise.all([
+    getClientMeasurements(client.id),
+    getClientInbodyMeasurements(client.id),
+    getClientStats(client.id),
+    getUpcomingEventsForClient(client.id),
+    getAssignmentIdsWithNutritionPlan(assignmentIds),
+    getTrainingPlansForAssignments(assignmentIds),
+    getLatestPaymentsByAssignment(assignmentIds),
+    getClientAnamnesis(client.id),
+    getClientConsultations(client.id),
+    getTrainingPlansForClient(client.id),
+    getClientTrainingScheduleForWeek(client.id, days),
+  ]);
+  const nextEvent = upcomingEvents[0] ?? null;
+  const activeCount = assignments.filter((a) => a.status === "active").length;
+
+  const supabase = await createClient();
+  const { data: allServices } = await supabase
+    .from("service_types")
+    .select("id, name, priceCents:price_cents")
+    .order("name");
+  const assignedServiceIds = new Set(assignments.map((a) => a.serviceTypeId));
+  const availableServices = (allServices ?? []).filter(
+    (s) => !assignedServiceIds.has(s.id)
+  );
+
+  const macroPrefill: MacroCalculatorPrefill | null = anamnesis
+    ? {
+        weightKg: anamnesis.currentWeightKg,
+        heightCm: anamnesis.heightCm,
+        age: anamnesis.birthDate
+          ? differenceInYears(new Date(), new Date(anamnesis.birthDate))
+          : null,
+        sex: anamnesis.sex,
+        activityLevel: anamnesis.workType,
+        goal: anamnesis.primaryGoal,
+      }
+    : null;
+
+  const vyzivaAssignments = assignments.filter(
+    (a) => a.serviceCategory === "vyziva"
+  );
+  const treninkAssignments = assignments.filter(
+    (a) => a.serviceCategory === "trenink"
+  );
+
+  const prehled = (
+    <>
+      <Card>
+        <CardContent className="flex flex-wrap items-center gap-x-8 gap-y-4">
+          <StatBlock value={stats.daysSinceStart ?? "—"} label="dní klientem" />
+          <StatBlock value={activeCount} label="aktivních služeb" />
+          <StatBlock value={stats.totalCompleted} label="absolvováno celkem" />
+          <div className="flex min-w-48 flex-1 flex-col gap-0.5">
+            <span className="text-xs text-muted-foreground">
+              Nadcházející termín
+            </span>
+            {nextEvent ? (
+              <span className="text-sm font-medium">
+                {formatCzechDayMonth(nextEvent.startsAt)},{" "}
+                {formatCzechTime(nextEvent.startsAt)}
+                {nextEvent.serviceName ? ` · ${nextEvent.serviceName}` : ""}
+              </span>
+            ) : (
+              <span className="text-sm text-muted-foreground">
+                Žádný naplánovaný
+              </span>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {inbodyMeasurements.length > 0 && (
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-lg font-medium tracking-tight">InBody</h2>
+            <Link
+              href={`/admin/clients/${client.id}?tab=mereni`}
+              className="text-sm text-muted-foreground hover:text-foreground"
+            >
+              Všechna měření
+            </Link>
+          </div>
+          <Card>
+            <CardContent>
+              <InbodyRadarChart measurements={inbodyMeasurements} showLegend={false} />
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Poznámky</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form
+            action={updateClientNotes.bind(null, client.id)}
+            className="flex flex-col gap-3"
+          >
+            <Textarea
+              name="notes"
+              defaultValue={client.notes ?? ""}
+              placeholder="Soukromé poznámky o klientovi…"
+            />
+            <div>
+              <SaveButton />
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-medium tracking-tight">Služby</h2>
+          {availableServices.length > 0 && (
+            <AddAssignmentDialog clientId={client.id} services={availableServices} />
+          )}
+        </div>
+
+        {assignments.length === 0 && (
+          <p className="text-muted-foreground">Zatím žádná služba.</p>
+        )}
+
+        {assignments.map((assignment) => {
+          const resolvedMode = assignment.modeOverride ?? assignment.defaultMode;
+          const careNotesLabel =
+            resolvedMode === "reactive"
+              ? "Kontraindikace / citlivá místa / co funguje"
+              : "Poznámky ke službě";
+          const price = formatPrice(assignment.priceCents, assignment.currency);
+          const latestPayment = latestPayments.get(assignment.id);
+
+          return (
+            <Card key={assignment.id}>
+              <CardHeader>
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-2">
+                    <CardTitle>{assignment.serviceName}</CardTitle>
+                    <Badge variant="outline">
+                      {resolvedMode === "reactive" ? "reaktivní" : "cyklická"}
+                    </Badge>
+                  </div>
+                  <form action={updateAssignmentStatus.bind(null, assignment.id)}>
+                    <FormSelect
+                      name="status"
+                      defaultValue={assignment.status}
+                      placeholder="Stav"
+                      options={STATUS_OPTIONS}
+                      autoSubmit
+                    />
+                  </form>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  {price ? (
+                    <p className="text-sm text-muted-foreground">{price}</p>
+                  ) : (
+                    <span />
+                  )}
+                  {assignment.paidAt ? (
+                    <form
+                      action={toggleAssignmentPaid.bind(null, assignment.id, false)}
+                    >
+                      <Button type="submit" size="sm" variant="secondary">
+                        Zaplaceno
+                      </Button>
+                    </form>
+                  ) : (
+                    <RecordPaymentDialog
+                      assignmentId={assignment.id}
+                      defaultAmountKc={
+                        assignment.priceCents !== null
+                          ? assignment.priceCents / 100
+                          : null
+                      }
+                    />
+                  )}
+                </div>
+                {latestPayment && (
+                  <p className="text-xs text-muted-foreground">
+                    {paymentSourceLabel(latestPayment)} ·{" "}
+                    {formatPrice(latestPayment.amountCents, latestPayment.currency)} ·{" "}
+                    {formatCzechDayMonth(new Date(latestPayment.createdAt))} ·{" "}
+                    {PAYMENT_STATUS_LABEL[latestPayment.status]}
+                  </p>
+                )}
+              </CardHeader>
+              <CardContent>
+                <form
+                  action={updateAssignmentCareNotes.bind(null, assignment.id)}
+                  className="flex flex-col gap-3"
+                >
+                  <label className="text-sm font-medium">{careNotesLabel}</label>
+                  <Textarea
+                    name="careNotes"
+                    defaultValue={assignment.careNotes ?? ""}
+                  />
+                  <div>
+                    <SaveButton />
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+    </>
+  );
+
+  const vyziva = (
+    <>
+      {vyzivaAssignments.length === 0 && (
+        <p className="text-muted-foreground">Klient nemá žádnou výživovou službu.</p>
+      )}
+      {vyzivaAssignments.map((assignment) => {
+        const hasNutritionPlan = nutritionPlanIds.has(assignment.id);
+        return (
+          <Card key={assignment.id}>
+            <CardHeader>
+              <CardTitle>{assignment.serviceName}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {hasNutritionPlan ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="w-fit"
+                  nativeButton={false}
+                  render={
+                    <Link
+                      href={`/admin/clients/${client.id}/nutrition-plan/${assignment.id}`}
+                    />
+                  }
+                >
+                  Výživový plán
+                </Button>
+              ) : (
+                <AddNutritionPlanDialog
+                  assignmentId={assignment.id}
+                  macroPrefill={macroPrefill}
+                />
+              )}
+            </CardContent>
+          </Card>
+        );
+      })}
+    </>
+  );
+
+  const trenink = (
+    <>
+      {treninkAssignments.length === 0 && (
+        <p className="text-muted-foreground">Klient nemá žádnou tréninkovou službu.</p>
+      )}
+      {trainingPlansForClient.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h2 className="text-lg font-medium tracking-tight">Rozvrh týdne</h2>
+          <WeeklyScheduleEditor
+            clientId={client.id}
+            monday={monday}
+            days={days}
+            plans={trainingPlansForClient}
+            entries={trainingSchedule}
+          />
+        </div>
+      )}
+      {treninkAssignments.map((assignment) => {
+        const trainingPlans = trainingPlansByAssignment.get(assignment.id) ?? [];
+        return (
+          <Card key={assignment.id}>
+            <CardHeader>
+              <CardTitle>{assignment.serviceName}</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-2">
+              {trainingPlans.map((plan) => (
+                <Button
+                  key={plan.id}
+                  size="sm"
+                  variant="outline"
+                  className="w-fit"
+                  nativeButton={false}
+                  render={
+                    <Link
+                      href={`/admin/clients/${client.id}/training-plans/${plan.id}`}
+                    />
+                  }
+                >
+                  {plan.title}
+                </Button>
+              ))}
+              <div>
+                <AddTrainingPlanDialog assignmentId={assignment.id} />
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })}
+    </>
+  );
+
+  const baselineInbody = inbodyMeasurements[0] ?? null;
+  const latestInbody = inbodyMeasurements[inbodyMeasurements.length - 1] ?? null;
+  const inbodyUnlocked = baselineInbody !== null && latestInbody !== null;
+
+  const mereni = (
+    <>
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-lg font-medium tracking-tight">Měření</h2>
+        <div className="flex flex-wrap gap-2">
+          <AddMeasurementDialog clientId={client.id} />
+          <AddInbodyMeasurementDialog clientId={client.id} />
+        </div>
+      </div>
+
+      {inbodyUnlocked && latestInbody && baselineInbody ? (
+        <>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <ChartCard title="Srovnání">
+              <InbodyRadarChart measurements={inbodyMeasurements} />
+            </ChartCard>
+            <InbodyScoreCard
+              measurements={inbodyMeasurements}
+              baseline={baselineInbody}
+              latest={latestInbody}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ChartCard title="Váha">
+              <WeightProgressChart measurements={measurements} />
+            </ChartCard>
+            <ChartCard title="Tělesné složení">
+              <InbodyCompositionChart measurements={inbodyMeasurements} />
+            </ChartCard>
+            <ChartCard title="Podíl tuku">
+              <SingleMetricTrendChart
+                data={inbodyMeasurements.map((m) => ({ measuredAt: m.measuredAt, value: m.bodyFatPercent }))}
+                unit="%"
+                deltaLabel="od prvního měření"
+              />
+            </ChartCard>
+            <ChartCard title="InBody skóre">
+              <SingleMetricTrendChart
+                data={inbodyMeasurements.map((m) => ({ measuredAt: m.measuredAt, value: m.inbodyScore }))}
+                decimals={0}
+                deltaLabel="od prvního měření"
+              />
+            </ChartCard>
+            <ChartCard title="BMI">
+              <SingleMetricTrendChart
+                data={inbodyMeasurements.map((m) => ({ measuredAt: m.measuredAt, value: m.bmi }))}
+                deltaLabel="od prvního měření"
+              />
+            </ChartCard>
+            <ChartCard title="Viscerální tuk">
+              <SingleMetricTrendChart
+                data={inbodyMeasurements.map((m) => ({ measuredAt: m.measuredAt, value: m.visceralFatLevel }))}
+                decimals={0}
+                deltaLabel="od prvního měření"
+              />
+            </ChartCard>
+          </div>
+        </>
+      ) : (
+        <ChartCard title="Váha">
+          <WeightProgressChart measurements={measurements} />
+        </ChartCard>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Historie vážení</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <MeasurementsTable clientId={client.id} measurements={measurements} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Historie InBody</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <InbodyMeasurementsTable clientId={client.id} measurements={inbodyMeasurements} />
+        </CardContent>
+      </Card>
+    </>
+  );
+
+  const konzultace = (
+    <ClientConsultationsPanel clientId={client.id} consultations={consultations} />
+  );
+
+  return (
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-medium tracking-tight">{client.name}</h1>
+          <p className="text-sm text-muted-foreground">
+            {client.email}
+            {client.phone ? ` · ${client.phone}` : ""}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+          <EditClientDialog
+            client={{
+              id: client.id,
+              name: client.name,
+              email: client.email,
+              phone: client.phone,
+            }}
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            nativeButton={false}
+            render={<Link href={`/admin/clients/${client.id}/anamneza`} />}
+          >
+            Vstupní dotazník
+          </Button>
+          {client.authUserId ? (
+            <Badge
+              variant="outline"
+              className="size-5 rounded-full p-0"
+              aria-label="Napojený na klientskou zónu"
+              title="Napojený na klientskou zónu"
+            >
+              <Link2 />
+            </Badge>
+          ) : (
+            <form action={inviteClient.bind(null, client.id)}>
+              <Button type="submit" variant="outline" size="sm">
+                Pozvat do klientské zóny
+              </Button>
+            </form>
+          )}
+        </div>
+      </div>
+
+      {typeof error === "string" && (
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {invited === "1" && (
+        <p className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">
+          Pozvánka odeslána.
+        </p>
+      )}
+
+      <ClientDetailTabs
+        initialTab={initialTab}
+        prehled={prehled}
+        vyziva={vyziva}
+        trenink={trenink}
+        mereni={mereni}
+        konzultace={konzultace}
+      />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Data a soukromí</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            Export všech dat klienta nebo trvalé smazání na jeho žádost.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              nativeButton={false}
+              render={<a href={`/admin/clients/${client.id}/export`} />}
+            >
+              Stáhnout data (JSON)
+            </Button>
+            <DeleteClientDialog clientId={client.id} clientName={client.name} />
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

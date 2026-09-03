@@ -1,0 +1,3 @@
+CREATE POLICY "service_types_insert_provider" ON "service_types" AS PERMISSIVE FOR INSERT TO "authenticated" WITH CHECK (exists (select 1 from providers where auth_user_id = auth.uid()));--> statement-breakpoint
+CREATE POLICY "service_types_update_provider" ON "service_types" AS PERMISSIVE FOR UPDATE TO "authenticated" USING (exists (select 1 from providers where auth_user_id = auth.uid())) WITH CHECK (exists (select 1 from providers where auth_user_id = auth.uid()));--> statement-breakpoint
+CREATE POLICY "service_types_delete_provider" ON "service_types" AS PERMISSIVE FOR DELETE TO "authenticated" USING (exists (select 1 from providers where auth_user_id = auth.uid()));

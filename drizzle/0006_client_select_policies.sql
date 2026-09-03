@@ -1,0 +1,2 @@
+CREATE POLICY "events_select_client" ON "calendar_events" AS PERMISSIVE FOR SELECT TO "authenticated" USING (client_id in (select id from clients where auth_user_id = auth.uid()));--> statement-breakpoint
+CREATE POLICY "assignments_select_client" ON "client_service_assignments" AS PERMISSIVE FOR SELECT TO "authenticated" USING (client_id in (select id from clients where auth_user_id = auth.uid()));

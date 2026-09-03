@@ -1,0 +1,308 @@
+import { createClient } from "@/lib/supabase/server";
+
+export async function getAssignmentIdsWithTrainingPlan(
+  assignmentIds: string[]
+) {
+  if (assignmentIds.length === 0) return new Set<string>();
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("training_plans")
+    .select("assignmentId:assignment_id")
+    .in("assignment_id", assignmentIds)
+    .returns<{ assignmentId: string }[]>();
+
+  if (error) throw error;
+  return new Set((data ?? []).map((row) => row.assignmentId));
+}
+
+// RLS (training_plans_select_client) already scopes this to the current
+// client's own plans — no explicit client id needed. Any one of the
+// client's training-plan assignments works here, it's only used to build
+// the "Tréninkový plán" nav link, which always points at the index route.
+// Having a plan isn't enough on its own for the tab to show: the
+// assignment also has to be marked paid by the provider (see
+// client_service_assignments.paidAt).
+export async function getClientTrainingPlanAssignmentId() {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("training_plans")
+    .select("assignmentId:assignment_id, assignment:client_service_assignments(paidAt:paid_at)")
+    .returns<
+      { assignmentId: string; assignment: { paidAt: string | null } | null }[]
+    >();
+
+  if (error) throw error;
+  return data?.find((row) => row.assignment?.paidAt)?.assignmentId ?? null;
+}
+
+export type TrainingPlanSummary = {
+  id: string;
+  title: string;
+  notes: string | null;
+  focus: string | null;
+};
+
+export async function getTrainingPlansForAssignment(assignmentId: string) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("training_plans")
+    .select("id, title, notes, focus")
+    .eq("assignment_id", assignmentId)
+    .order("sort_order", { ascending: true })
+    .returns<TrainingPlanSummary[]>();
+
+  if (error) throw error;
+  return data ?? [];
+}
+
+// Batched variant for the client detail page, which renders every
+// assignment's plan list at once — avoids one query per assignment.
+export async function getTrainingPlansForAssignments(assignmentIds: string[]) {
+  if (assignmentIds.length === 0) return new Map<string, TrainingPlanSummary[]>();
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("training_plans")
+    .select("id, title, notes, focus, assignmentId:assignment_id")
+    .in("assignment_id", assignmentIds)
+    .order("sort_order", { ascending: true })
+    .returns<(TrainingPlanSummary & { assignmentId: string })[]>();
+
+  if (error) throw error;
+
+  const byAssignment = new Map<string, TrainingPlanSummary[]>();
+  for (const row of data ?? []) {
+    const list = byAssignment.get(row.assignmentId) ?? [];
+    list.push({ id: row.id, title: row.title, notes: row.notes, focus: row.focus });
+    byAssignment.set(row.assignmentId, list);
+  }
+  return byAssignment;
+}
+
+// Every training plan across every one of a client's assignments — the
+// "which plan variant applies today" picker for the weekly schedule
+// (client can have several plans per assignment, e.g. gym/home/travel
+// variants, see getTrainingPlanDetail's callers). Same two-step
+// assignment-ids-then-rows shape as getPaymentsForProvider
+// (lib/db/queries/payments.ts) rather than a single embedded-filter query.
+export async function getTrainingPlansForClient(clientId: string) {
+  const supabase = await createClient();
+
+  const { data: assignmentRows, error: assignmentError } = await supabase
+    .from("client_service_assignments")
+    .select("id")
+    .eq("client_id", clientId)
+    .returns<{ id: string }[]>();
+
+  if (assignmentError) throw assignmentError;
+  const assignmentIds = (assignmentRows ?? []).map((a) => a.id);
+  if (assignmentIds.length === 0) return [];
+
+  const { data, error } = await supabase
+    .from("training_plans")
+    .select("id, title, notes, focus")
+    .in("assignment_id", assignmentIds)
+    .order("sort_order", { ascending: true })
+    .returns<TrainingPlanSummary[]>();
+
+  if (error) throw error;
+  return data ?? [];
+}
+
+export type TrainingPlanSet = {
+  id: string;
+  label: string;
+  targetReps: string;
+  targetWeightKg: number | null;
+};
+
+export type TrainingPlanExercise = {
+  id: string;
+  name: string;
+  notes: string | null;
+  sets: TrainingPlanSet[];
+};
+
+export type TrainingPlanDay = {
+  id: string;
+  name: string;
+  exercises: TrainingPlanExercise[];
+};
+
+export type TrainingPlanDetail = {
+  id: string;
+  assignmentId: string;
+  title: string;
+  notes: string | null;
+  focus: string | null;
+  days: TrainingPlanDay[];
+};
+
+// Four sequential queries (plan, days, exercises, sets) joined in JS rather
+// than one nested select — same shape as getNutritionPlan's plan+food-items
+// split, just one level deeper.
+export async function getTrainingPlanDetail(
+  planId: string
+): Promise<TrainingPlanDetail | null> {
+  const supabase = await createClient();
+
+  const { data: plan, error: planError } = await supabase
+    .from("training_plans")
+    .select("id, assignmentId:assignment_id, title, notes, focus")
+    .eq("id", planId)
+    .maybeSingle()
+    .returns<{
+      id: string;
+      assignmentId: string;
+      title: string;
+      notes: string | null;
+      focus: string | null;
+    } | null>();
+
+  if (planError) throw planError;
+  if (!plan) return null;
+
+  const { data: dayRows, error: daysError } = await supabase
+    .from("training_plan_days")
+    .select("id, name")
+    .eq("plan_id", planId)
+    .order("sort_order", { ascending: true })
+    .returns<{ id: string; name: string }[]>();
+
+  if (daysError) throw daysError;
+
+  const dayIds = (dayRows ?? []).map((d) => d.id);
+
+  const { data: exerciseRows, error: exercisesError } = dayIds.length
+    ? await supabase
+        .from("training_plan_exercises")
+        .select("id, dayId:day_id, name, notes")
+        .in("day_id", dayIds)
+        .order("sort_order", { ascending: true })
+        .returns<
+          { id: string; dayId: string; name: string; notes: string | null }[]
+        >()
+    : { data: [], error: null };
+
+  if (exercisesError) throw exercisesError;
+
+  const exerciseIds = (exerciseRows ?? []).map((e) => e.id);
+
+  const { data: setRows, error: setsError } = exerciseIds.length
+    ? await supabase
+        .from("training_plan_sets")
+        .select(
+          "id, exerciseId:exercise_id, label, targetReps:target_reps, targetWeightKg:target_weight_kg"
+        )
+        .in("exercise_id", exerciseIds)
+        .order("sort_order", { ascending: true })
+        .returns<
+          {
+            id: string;
+            exerciseId: string;
+            label: string;
+            targetReps: string;
+            targetWeightKg: number | null;
+          }[]
+        >()
+    : { data: [], error: null };
+
+  if (setsError) throw setsError;
+
+  const setsByExercise = new Map<string, TrainingPlanSet[]>();
+  for (const set of setRows ?? []) {
+    const list = setsByExercise.get(set.exerciseId) ?? [];
+    list.push({
+      id: set.id,
+      label: set.label,
+      targetReps: set.targetReps,
+      targetWeightKg: set.targetWeightKg,
+    });
+    setsByExercise.set(set.exerciseId, list);
+  }
+
+  const exercisesByDay = new Map<string, TrainingPlanExercise[]>();
+  for (const exercise of exerciseRows ?? []) {
+    const list = exercisesByDay.get(exercise.dayId) ?? [];
+    list.push({
+      id: exercise.id,
+      name: exercise.name,
+      notes: exercise.notes,
+      sets: setsByExercise.get(exercise.id) ?? [],
+    });
+    exercisesByDay.set(exercise.dayId, list);
+  }
+
+  const days: TrainingPlanDay[] = (dayRows ?? []).map((day) => ({
+    id: day.id,
+    name: day.name,
+    exercises: exercisesByDay.get(day.id) ?? [],
+  }));
+
+  return {
+    id: plan.id,
+    assignmentId: plan.assignmentId,
+    title: plan.title,
+    notes: plan.notes,
+    focus: plan.focus,
+    days,
+  };
+}
+
+export type TrainingScheduleEntry = {
+  date: string;
+  trainingPlanId: string | null;
+  planTitle: string | null;
+  planFocus: string | null;
+  timeOfDay: "rano" | "odpoledne" | "vecer" | null;
+  note: string | null;
+};
+
+// Keyed by date so callers can look up `byDate.get(day)` per cell of a
+// week strip without re-scanning an array — used by both the admin
+// WeeklyScheduleEditor and the client TrainingWeekStrip (same shared-query
+// pattern as getClientMeasurements: one function, RLS scopes it correctly
+// for whichever role calls it with whichever clientId).
+export async function getClientTrainingScheduleForWeek(
+  clientId: string,
+  days: string[]
+): Promise<Map<string, TrainingScheduleEntry>> {
+  if (days.length === 0) return new Map();
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("client_training_schedule")
+    .select(
+      `date, trainingPlanId:training_plan_id, timeOfDay:time_of_day, note,
+       plan:training_plans ( title, focus )`
+    )
+    .eq("client_id", clientId)
+    .in("date", days)
+    .returns<
+      {
+        date: string;
+        trainingPlanId: string | null;
+        timeOfDay: "rano" | "odpoledne" | "vecer" | null;
+        note: string | null;
+        plan: { title: string; focus: string | null } | null;
+      }[]
+    >();
+
+  if (error) throw error;
+
+  const byDate = new Map<string, TrainingScheduleEntry>();
+  for (const row of data ?? []) {
+    byDate.set(row.date, {
+      date: row.date,
+      trainingPlanId: row.trainingPlanId,
+      planTitle: row.plan?.title ?? null,
+      planFocus: row.plan?.focus ?? null,
+      timeOfDay: row.timeOfDay,
+      note: row.note,
+    });
+  }
+  return byDate;
+}

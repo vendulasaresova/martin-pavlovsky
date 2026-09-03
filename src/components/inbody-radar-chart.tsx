@@ -1,0 +1,152 @@
+"use client";
+
+import { Polygon, getPoints } from "@visx/shape";
+import { format } from "date-fns";
+import { cs } from "date-fns/locale";
+
+import type { ClientInbodyMeasurement } from "@/lib/db/queries/inbody";
+import {
+  formatInbodyAxisValue,
+  getInbodyAxisDomains,
+  inbodyAxisFraction,
+  INBODY_RADAR_AXES,
+} from "@/lib/inbody-radar-axes";
+
+const SIZE = 300;
+const CENTER = { x: SIZE / 2, y: SIZE / 2 };
+const RADIUS = SIZE / 2 - 52;
+// visx's Polygon computes each vertex as `360/sides * side - rotate`
+// degrees; rotate=90 puts side 0 (the first AXES entry) straight up
+// (12 o'clock) instead of its default position on the right.
+const ROTATE = 90;
+const RINGS = [0.33, 0.66, 1];
+
+const AXES = INBODY_RADAR_AXES;
+
+function formatShortDate(dateString: string) {
+  return format(new Date(`${dateString}T00:00:00`), "d. M. yyyy", { locale: cs });
+}
+const formatAxisValue = formatInbodyAxisValue;
+
+// A compact "shape" comparison, not a time series — this is what a radar
+// chart is actually good for: a handful of already-comparable axes, two
+// snapshots. Each axis is normalized to its own min/max across the client's
+// full InBody history (not just baseline/latest), so a third measurement
+// later shifts the domain sensibly instead of two points always sitting at
+// exactly 0%/100%. Grid rings/spokes come from visx's Polygon (regular
+// hexagon at a given size); the two data shapes are Polygon with explicit
+// points, since their vertices aren't evenly spaced.
+export function InbodyRadarChart({
+  measurements,
+  showLegend = true,
+}: {
+  measurements: ClientInbodyMeasurement[];
+  // Drops the "Na začátku / Teď" row — used on the dashboard, where the
+  // chart is just a glanceable shape, not a labeled comparison.
+  showLegend?: boolean;
+}) {
+  if (measurements.length === 0) {
+    return (
+      <div className="flex h-56 items-center justify-center text-sm text-muted-foreground">
+        Zatím žádná data.
+      </div>
+    );
+  }
+
+  const baseline = measurements[0];
+  const latest = measurements[measurements.length - 1];
+  const comparing = measurements.length > 1;
+
+  const domains = getInbodyAxisDomains(measurements);
+  const fractionFor = (value: number, domainIndex: number) =>
+    inbodyAxisFraction(value, domains[domainIndex]);
+
+  const spokes = getPoints({ sides: AXES.length, size: RADIUS, center: CENTER, rotate: ROTATE });
+  const labelPoints = getPoints({ sides: AXES.length, size: RADIUS + 22, center: CENTER, rotate: ROTATE });
+
+  const shapePoints = (fractions: number[]): [number, number][] =>
+    getPoints({ sides: AXES.length, size: 1, center: CENTER, rotate: ROTATE }).map((p, i) => [
+      CENTER.x + (p.x - CENTER.x) * RADIUS * fractions[i],
+      CENTER.y + (p.y - CENTER.y) * RADIUS * fractions[i],
+    ]);
+
+  const baselineFractions = AXES.map((axis, i) => fractionFor(baseline[axis.key] as number, i));
+  const latestFractions = AXES.map((axis, i) => fractionFor(latest[axis.key] as number, i));
+  const baselinePoints = shapePoints(baselineFractions);
+  const latestPoints = shapePoints(latestFractions);
+
+  return (
+    <div className="flex flex-col items-center gap-3">
+      {showLegend && comparing && (
+        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <span className="size-2 rounded-full border border-muted-foreground/60" aria-hidden />
+            Na začátku ({formatShortDate(baseline.measuredAt)})
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-foreground" aria-hidden />
+            Teď ({formatShortDate(latest.measuredAt)})
+          </span>
+        </div>
+      )}
+      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="w-full max-w-xs" role="img" aria-label="Srovnání InBody měření">
+        {RINGS.map((f) => (
+          <Polygon
+            key={f}
+            sides={AXES.length}
+            size={RADIUS * f}
+            center={CENTER}
+            rotate={ROTATE}
+            fill="none"
+            stroke="var(--border)"
+            strokeWidth={1}
+          />
+        ))}
+
+        {spokes.map((p, i) => (
+          <line key={i} x1={CENTER.x} y1={CENTER.y} x2={p.x} y2={p.y} stroke="var(--border)" strokeWidth={1} />
+        ))}
+
+        {comparing && (
+          <Polygon
+            points={baselinePoints}
+            fill="none"
+            stroke="var(--muted-foreground)"
+            strokeWidth={1.5}
+            strokeDasharray="4 3"
+          />
+        )}
+        <Polygon
+          points={latestPoints}
+          fill="var(--foreground)"
+          fillOpacity={0.08}
+          stroke="var(--foreground)"
+          strokeWidth={1.75}
+        />
+
+        {comparing &&
+          AXES.map((axis, i) => (
+            <circle key={`b-${axis.key}`} cx={baselinePoints[i][0]} cy={baselinePoints[i][1]} r={3} fill="var(--card)" stroke="var(--muted-foreground)" strokeWidth={1.5}>
+              <title>{`${axis.label} · ${formatShortDate(baseline.measuredAt)}: ${formatAxisValue(baseline[axis.key] as number, axis.unit)}`}</title>
+            </circle>
+          ))}
+        {AXES.map((axis, i) => (
+          <circle key={`l-${axis.key}`} cx={latestPoints[i][0]} cy={latestPoints[i][1]} r={3} fill="var(--foreground)">
+            <title>{`${axis.label} · ${formatShortDate(latest.measuredAt)}: ${formatAxisValue(latest[axis.key] as number, axis.unit)}`}</title>
+          </circle>
+        ))}
+
+        {AXES.map((axis, i) => {
+          const p = labelPoints[i];
+          const dx = p.x - CENTER.x;
+          const textAnchor = dx > 8 ? "start" : dx < -8 ? "end" : "middle";
+          return (
+            <text key={axis.key} x={p.x} y={p.y} textAnchor={textAnchor} dominantBaseline="middle" className="fill-muted-foreground text-xs">
+              {axis.label}
+            </text>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}

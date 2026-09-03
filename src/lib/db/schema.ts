@@ -1,0 +1,1355 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  date,
+  doublePrecision,
+  integer,
+  jsonb,
+  pgEnum,
+  pgPolicy,
+  pgSchema,
+  pgTable,
+  text,
+  time,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+/**
+ * Stub for Supabase's auth.users table — owned and migrated by Supabase itself,
+ * declared here only so provider/client rows can carry a real FK to it.
+ * drizzle.config.ts restricts `schemaFilter` to "public" so drizzle-kit never
+ * tries to generate or alter this schema.
+ */
+const authSchema = pgSchema("auth");
+export const authUsers = authSchema.table("users", {
+  id: uuid("id").primaryKey(),
+});
+
+export const serviceModeEnum = pgEnum("service_mode", ["cyclic", "reactive"]);
+export const assignmentStatusEnum = pgEnum("assignment_status", [
+  "active",
+  "paused",
+  "ended",
+]);
+export const eventStatusEnum = pgEnum("event_status", [
+  "booked",
+  "completed",
+  "cancelled",
+  "blocked",
+]);
+export const serviceCategoryEnum = pgEnum("service_category", [
+  "trenink",
+  "vyziva",
+  "regenerace",
+]);
+export const paymentStatusEnum = pgEnum("payment_status", [
+  "pending",
+  "succeeded",
+  "failed",
+  "canceled",
+]);
+export const lectureTypeEnum = pgEnum("lecture_type", ["prednaska", "workshop"]);
+export const timeOfDayEnum = pgEnum("time_of_day", ["rano", "odpoledne", "vecer"]);
+
+export const providers = pgTable(
+  "providers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // Null until the provider has a Supabase Auth account linked.
+    authUserId: uuid("auth_user_id").unique().references(() => authUsers.id),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    // A provider can only ever read their own row. Rows are created via the
+    // admin seed script (drizzle/seed/provider_admin.sql), not through the app.
+    pgPolicy("providers_select_own", {
+      for: "select",
+      to: "authenticated",
+      using: sql`auth_user_id = auth.uid()`,
+    }),
+  ]
+).enableRLS();
+
+export const clients = pgTable(
+  "clients",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // Direct ownership link — a client belongs to the provider who created
+    // them, independent of whatever services they do or don't have yet.
+    // (Previously derived from client_service_assignments, which made a
+    // freshly created client with zero assignments invisible to their own
+    // creator under RLS — see drizzle/0013 for the fix and why.)
+    providerId: uuid("provider_id")
+      .notNull()
+      .references(() => providers.id, { onDelete: "cascade" }),
+    // Null until the client accepts an invite to the client zone (Fáze 1+).
+    authUserId: uuid("auth_user_id").unique().references(() => authUsers.id),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    phone: text("phone"),
+    // Optional profile photo shown in the client zone header instead of the
+    // initials badge — null for most clients, who just get initials.
+    avatarUrl: text("avatar_url"),
+    // Private provider notes about the client, not tied to any specific session.
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    // A client can read their own row.
+    pgPolicy("clients_select_own", {
+      for: "select",
+      to: "authenticated",
+      using: sql`auth_user_id = auth.uid()`,
+    }),
+    pgPolicy("clients_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    pgPolicy("clients_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    pgPolicy("clients_update_provider", {
+      for: "update",
+      to: "authenticated",
+      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+      withCheck: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    // GDPR right-to-erasure (deleteClientPermanently, admin/clients/actions.ts)
+    // — every child table's FK cascades from clients.id (see e.g.
+    // clientAnamnesis, clientMeasurements below), so this one delete is
+    // enough to remove the client's whole data footprint in one statement.
+    // calendarEvents.clientId is the one deliberate exception (ON DELETE SET
+    // NULL, not cascade) — the provider's own calendar history survives,
+    // just anonymized.
+    pgPolicy("clients_delete_provider", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+  ]
+).enableRLS();
+
+// Global, fixed-price catalog of bookable offerings, grouped by category
+// (trénink / výživa / regenerace). defaultMode captures the cyklický/reaktivní
+// split from the scope doc; a specific client's assignment can override it via
+// clientServiceAssignments.modeOverride. priceCents is the single source of
+// truth for what something costs — assignments snapshot it at creation time
+// rather than accepting a manually typed price (see admin/clients/actions.ts).
+export const serviceTypes = pgTable(
+  "service_types",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    category: serviceCategoryEnum("category").notNull(),
+    description: text("description"),
+    priceCents: integer("price_cents").notNull(),
+    defaultMode: serviceModeEnum("default_mode").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    // Global taxonomy, not owner-scoped — readable by any signed-in user.
+    pgPolicy("service_types_select_authenticated", {
+      for: "select",
+      to: "authenticated",
+      using: sql`true`,
+    }),
+    // Writable by providers only (any provider, not a specific one — there's
+    // no provider_id column here to scope against, see the comment above).
+    // Clients keep read-only access via the select policy.
+    pgPolicy("service_types_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`exists (select 1 from providers where auth_user_id = auth.uid())`,
+    }),
+    pgPolicy("service_types_update_provider", {
+      for: "update",
+      to: "authenticated",
+      using: sql`exists (select 1 from providers where auth_user_id = auth.uid())`,
+      withCheck: sql`exists (select 1 from providers where auth_user_id = auth.uid())`,
+    }),
+    pgPolicy("service_types_delete_provider", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`exists (select 1 from providers where auth_user_id = auth.uid())`,
+    }),
+  ]
+).enableRLS();
+
+// The client → service → provider join. This is the entity the whole
+// data model was designed around (see plan doc, Fáze 0).
+export const clientServiceAssignments = pgTable(
+  "client_service_assignments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    serviceTypeId: uuid("service_type_id")
+      .notNull()
+      .references(() => serviceTypes.id, { onDelete: "restrict" }),
+    providerId: uuid("provider_id")
+      .notNull()
+      .references(() => providers.id, { onDelete: "restrict" }),
+    modeOverride: serviceModeEnum("mode_override"),
+    priceCents: integer("price_cents"),
+    currency: text("currency").notNull().default("CZK"),
+    status: assignmentStatusEnum("status").notNull().default("active"),
+    // Persistent per-assignment info — contraindications, sensitive spots,
+    // technique preferences for reactive services; generic free text, not
+    // service-restricted (the UI labels it contextually per resolved mode).
+    careNotes: text("care_notes"),
+    // Set once the provider confirms payment (admin-only toggle on the
+    // client detail page) — null means unpaid. This is what gates the
+    // client zone's Výživa/Trénink nav tabs: having a nutrition/training
+    // plan isn't enough on its own, the assignment has to be paid too (see
+    // getClientNutritionPlanAssignmentId / getClientTrainingPlanAssignmentId).
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    pgPolicy("assignments_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    // A client can see their own assignments (Fáze 3 client zone). Goes
+    // through current_client_id() rather than a direct `clients` subquery —
+    // clients' own policies query back into this table, so a direct
+    // subquery here creates RLS infinite recursion (see 0007 migration).
+    pgPolicy("assignments_select_client", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+    }),
+    pgPolicy("assignments_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    pgPolicy("assignments_update_provider", {
+      for: "update",
+      to: "authenticated",
+      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+      withCheck: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+  ]
+).enableRLS();
+
+// Payment attempts/records against an assignment (Stripe checkout, once a
+// real account exists). One assignment can have several rows over time —
+// a failed/canceled attempt followed by a successful retry, for instance.
+// `paidAt` here is per-payment; `clientServiceAssignments.paidAt` (the
+// existing manual admin toggle, and what actually gates the Výživa/Trénink
+// client-zone tabs) gets set alongside it by confirm_mock_payment() (see
+// 0026 migration) so both stay in sync regardless of which path set it.
+// isMock stays true until a real STRIPE_SECRET_KEY-backed checkout replaces
+// create_client_payment()/confirm_mock_payment() with real Stripe calls —
+// keeps today's simulated rows visibly distinct from real ones later.
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
+    amountCents: integer("amount_cents").notNull(),
+    currency: text("currency").notNull().default("CZK"),
+    status: paymentStatusEnum("status").notNull().default("pending"),
+    stripeCheckoutSessionId: text("stripe_checkout_session_id"),
+    stripePaymentIntentId: text("stripe_payment_intent_id"),
+    isMock: boolean("is_mock").notNull().default(true),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    ...assignmentScopedChildPolicies("payments"),
+    // The client triggers their own checkout (insert a pending row) — but
+    // can never mark it succeeded themselves, only confirm_mock_payment()
+    // (SECURITY DEFINER) can, mirroring create_client_booking()'s split
+    // between "client can request" and "server validates and executes".
+    pgPolicy("payments_insert_client", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`assignment_id in (
+        select id from client_service_assignments where client_id = current_client_id()
+      )`,
+    }),
+  ]
+).enableRLS();
+
+// Shared calendar across all service types — one table, not three.
+export const calendarEvents = pgTable(
+  "calendar_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    providerId: uuid("provider_id")
+      .notNull()
+      .references(() => providers.id, { onDelete: "cascade" }),
+    // Null client/serviceType/assignment = provider-blocked slot, not a session.
+    clientId: uuid("client_id").references(() => clients.id, {
+      onDelete: "set null",
+    }),
+    serviceTypeId: uuid("service_type_id").references(() => serviceTypes.id, {
+      onDelete: "set null",
+    }),
+    assignmentId: uuid("assignment_id").references(
+      () => clientServiceAssignments.id,
+      { onDelete: "set null" }
+    ),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    status: eventStatusEnum("status").notNull().default("booked"),
+    // Provider-private note, not shown to the client unless explicitly surfaced later.
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    pgPolicy("events_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    // A client can see their own events (Fáze 3 client zone) — the app layer
+    // is responsible for not surfacing `notes` (provider-private) to them.
+    // Uses current_client_id() for the same reason as assignments_select_client.
+    pgPolicy("events_select_client", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+    }),
+    pgPolicy("events_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    pgPolicy("events_update_provider", {
+      for: "update",
+      to: "authenticated",
+      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+      withCheck: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    pgPolicy("events_delete_provider", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+  ]
+).enableRLS();
+
+// Recurring weekly availability blocks a provider opens up for public
+// booking (see the #kontakt widget on the marketing site) — separate from
+// calendarEvents, which records actual sessions/blocks, not the recurring
+// pattern they're drawn from. Public slot computation reads this through the
+// get_public_available_slots() SECURITY DEFINER function (0010 migration),
+// not directly — anon never gets a table-level grant here.
+export const availabilityWindows = pgTable(
+  "availability_windows",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    providerId: uuid("provider_id")
+      .notNull()
+      .references(() => providers.id, { onDelete: "cascade" }),
+    // 0 = neděle … 6 = sobota, matching Postgres EXTRACT(DOW) and JS Date#getDay().
+    weekday: integer("weekday").notNull(),
+    startTime: time("start_time").notNull(),
+    endTime: time("end_time").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    pgPolicy("availability_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    pgPolicy("availability_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    pgPolicy("availability_delete_provider", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+  ]
+).enableRLS();
+
+// Standard 5-policy RLS shape for any table scoped by a denormalized
+// assignment_id column (select×2 — provider + client via current_client_id(),
+// insert/update/delete — provider only). Used by both the nutrition and
+// training plan child tables, which is why it lives here rather than inside
+// either feature's section.
+function assignmentScopedChildPolicies(tableName: string) {
+  return [
+    pgPolicy(`${tableName}_select_provider`, {
+      for: "select" as const,
+      to: "authenticated" as const,
+      using: sql`assignment_id in (
+        select id from client_service_assignments
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy(`${tableName}_select_client`, {
+      for: "select" as const,
+      to: "authenticated" as const,
+      using: sql`assignment_id in (
+        select id from client_service_assignments where client_id = current_client_id()
+      )`,
+    }),
+    pgPolicy(`${tableName}_insert_provider`, {
+      for: "insert" as const,
+      to: "authenticated" as const,
+      withCheck: sql`assignment_id in (
+        select id from client_service_assignments
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy(`${tableName}_update_provider`, {
+      for: "update" as const,
+      to: "authenticated" as const,
+      using: sql`assignment_id in (
+        select id from client_service_assignments
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+      withCheck: sql`assignment_id in (
+        select id from client_service_assignments
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy(`${tableName}_delete_provider`, {
+      for: "delete" as const,
+      to: "authenticated" as const,
+      using: sql`assignment_id in (
+        select id from client_service_assignments
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+  ];
+}
+
+// --- Nutrition plans (Fáze 3+) ---
+//
+// The ingredient catalogue, recipe library, and cooked/raw substitution
+// reference are shared across every client's plan (same "suroviny" for
+// everyone, per the provider). Only the per-client macro targets and the
+// calculated score/gramáž/energie for each food *within a plan* are
+// client-specific — provider recalculates and assigns those manually today;
+// an admin-side calculator to derive them automatically is future work.
+
+export const nutritionFoods = pgTable(
+  "nutrition_foods",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    macro: text("macro").notNull(), // "Bílkoviny" | "Sacharidy" | "Tuky"
+    name: text("name").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    // Nutrition-facts reference, per 100g of the raw food — nullable and
+    // filled in gradually (provider supplies real values per macro category
+    // over time; a food with nulls here just can't be portion-auto-suggested
+    // yet). Lets the admin editor derive grams from a target instead of the
+    // provider working it out by hand for every food in every plan.
+    energyKcalPer100g: doublePrecision("energy_kcal_per_100g"),
+    proteinGPer100g: doublePrecision("protein_g_per_100g"),
+    carbGPer100g: doublePrecision("carb_g_per_100g"),
+    sugarsGPer100g: doublePrecision("sugars_g_per_100g"),
+    fatGPer100g: doublePrecision("fat_g_per_100g"),
+    saturatedFatGPer100g: doublePrecision("saturated_fat_g_per_100g"),
+    fiberGPer100g: doublePrecision("fiber_g_per_100g"),
+    saltGPer100g: doublePrecision("salt_g_per_100g"),
+  },
+  () => [
+    // Shared reference data, managed via seed for now — same pattern as
+    // service_types.
+    pgPolicy("nutrition_foods_select_authenticated", {
+      for: "select",
+      to: "authenticated",
+      using: sql`true`,
+    }),
+    // Shared catalog, not provider-scoped — any authenticated provider can
+    // grow it (mirrors the open select policy above). No delete policy,
+    // same reasoning as nutritionPlans: avoid FK-restrict headaches.
+    pgPolicy("nutrition_foods_insert_authenticated", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`true`,
+    }),
+    pgPolicy("nutrition_foods_update_authenticated", {
+      for: "update",
+      to: "authenticated",
+      using: sql`true`,
+      withCheck: sql`true`,
+    }),
+  ]
+).enableRLS();
+
+export const nutritionRecipes = pgTable(
+  "nutrition_recipes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    mealType: text("meal_type").notNull(), // "Snídaně" | "Obědy" | "Studené večeře" | "Teplé večeře" | "Svačiny"
+    name: text("name").notNull(),
+    description: text("description").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  () => [
+    pgPolicy("nutrition_recipes_select_authenticated", {
+      for: "select",
+      to: "authenticated",
+      using: sql`true`,
+    }),
+  ]
+).enableRLS();
+
+export const nutritionSubstitutions = pgTable(
+  "nutrition_substitutions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ingredientName: text("ingredient_name").notNull(),
+    changeNote: text("change_note").notNull(),
+    weightBeforeG: integer("weight_before_g").notNull(),
+    weightAfterG: integer("weight_after_g").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  () => [
+    pgPolicy("nutrition_substitutions_select_authenticated", {
+      for: "select",
+      to: "authenticated",
+      using: sql`true`,
+    }),
+  ]
+).enableRLS();
+
+export const nutritionPlans = pgTable(
+  "nutrition_plans",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .unique()
+      .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default("Výživový přehled"),
+    subtitle: text("subtitle"),
+    dailyKcal: integer("daily_kcal").notNull(),
+    proteinG: integer("protein_g").notNull(),
+    carbG: integer("carb_g").notNull(),
+    fatG: integer("fat_g").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    pgPolicy("nutrition_plans_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`assignment_id in (
+        select id from client_service_assignments
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("nutrition_plans_select_client", {
+      for: "select",
+      to: "authenticated",
+      using: sql`assignment_id in (
+        select id from client_service_assignments where client_id = current_client_id()
+      )`,
+    }),
+    pgPolicy("nutrition_plans_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`assignment_id in (
+        select id from client_service_assignments
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("nutrition_plans_update_provider", {
+      for: "update",
+      to: "authenticated",
+      using: sql`assignment_id in (
+        select id from client_service_assignments
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+      withCheck: sql`assignment_id in (
+        select id from client_service_assignments
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("nutrition_plans_delete_provider", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`assignment_id in (
+        select id from client_service_assignments
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+  ]
+).enableRLS();
+
+// One row per meal slot a plan defines (Snídaně/Obědy/Studené večeře/Teplé
+// večeře/Svačiny — the same 5-way vocabulary used by nutritionRecipes, no
+// more coarse 4-way split reconciled by a lookup table). Denormalizes
+// assignmentId for single-hop RLS, same reasoning as the training-plan child
+// tables above.
+export const nutritionPlanMealTargets = pgTable(
+  "nutrition_plan_meal_targets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => nutritionPlans.id, { onDelete: "cascade" }),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
+    mealType: text("meal_type").notNull(), // "Snídaně" | "Obědy" | "Studené večeře" | "Teplé večeře" | "Svačiny"
+    pctOfDaily: integer("pct_of_daily").notNull(),
+    requiredScore: integer("required_score"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => assignmentScopedChildPolicies("nutrition_plan_meal_targets")
+).enableRLS();
+
+export const nutritionPlanFoodItems = pgTable(
+  "nutrition_plan_food_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    mealTargetId: uuid("meal_target_id")
+      .notNull()
+      .references(() => nutritionPlanMealTargets.id, { onDelete: "cascade" }),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
+    foodId: uuid("food_id")
+      .notNull()
+      .references(() => nutritionFoods.id, { onDelete: "restrict" }),
+    // Null score = "na doplnění" tier (no fixed score, listed as extra options).
+    score: integer("score"),
+    portionNote: text("portion_note"),
+    grams: integer("grams").notNull(),
+    energyKcal: integer("energy_kcal").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  () => assignmentScopedChildPolicies("nutrition_plan_food_items")
+).enableRLS();
+
+// --- Client measurements (progress tracking) ---
+//
+// Admin-entered body measurements a client's progress chart is built from
+// (client zone overview, "Měření"). Scoped directly through clients.id
+// (like clientServiceAssignments), not through a specific assignment — a
+// client's weight trend isn't tied to any one service.
+export const clientMeasurements = pgTable(
+  "client_measurements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    // Calendar date the measurement was taken on, not when the row was
+    // entered — an admin may log it a day or two late.
+    measuredAt: date("measured_at").notNull(),
+    weightKg: doublePrecision("weight_kg").notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    pgPolicy("client_measurements_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    // A client can see their own measurements (client zone progress chart).
+    pgPolicy("client_measurements_select_client", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+    }),
+    pgPolicy("client_measurements_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    // A client can log their own weigh-ins (client zone "+ Přidat měření") —
+    // this used to be admin-only (see the comment on the anamnesis bootstrap
+    // insert in app/client/actions.ts), opened up on request so clients
+    // aren't dependent on the provider to log a home scale reading.
+    pgPolicy("client_measurements_insert_client", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`client_id = current_client_id()`,
+    }),
+    pgPolicy("client_measurements_delete_provider", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+  ]
+).enableRLS();
+
+// --- Client InBody measurements (body composition) ---
+//
+// A richer, less-frequent sibling of clientMeasurements — one row per
+// InBody scan (admin transcribes the printout), not a substitute for the
+// plain weight log. Kept as its own table rather than nullable columns on
+// clientMeasurements: every field here is filled in together from one scan,
+// so nullable columns would just mean "not an InBody row," which is exactly
+// what a separate table already expresses for free. All fields required —
+// an InBody printout always reports the full standard set together.
+export const clientInbodyMeasurements = pgTable(
+  "client_inbody_measurements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    measuredAt: date("measured_at").notNull(),
+    weightKg: doublePrecision("weight_kg").notNull(),
+    smmKg: doublePrecision("smm_kg").notNull(), // skeletal muscle mass
+    fatMassKg: doublePrecision("fat_mass_kg").notNull(),
+    bodyFatPercent: doublePrecision("body_fat_percent").notNull(),
+    bmi: doublePrecision("bmi").notNull(),
+    visceralFatLevel: integer("visceral_fat_level").notNull(),
+    totalBodyWaterL: doublePrecision("total_body_water_l").notNull(),
+    inbodyScore: integer("inbody_score").notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    pgPolicy("client_inbody_measurements_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    // A client can see their own InBody history (client zone progress charts).
+    pgPolicy("client_inbody_measurements_select_client", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+    }),
+    pgPolicy("client_inbody_measurements_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    // A client can log their own InBody scan (client zone "+ Přidat InBody
+    // měření") — same reasoning as client_measurements_insert_client above.
+    pgPolicy("client_inbody_measurements_insert_client", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`client_id = current_client_id()`,
+    }),
+    pgPolicy("client_inbody_measurements_delete_provider", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+  ]
+).enableRLS();
+
+// --- Client consultations (freeform log) ---
+//
+// A simple dated record of a consultation with a client, with an optional
+// rich-text write-up — deliberately not modeled on calendarEvents (which
+// requires a start/end time and a booking status): this is a journal entry,
+// not a scheduled/time-blocked session, and reusing calendarEvents here
+// would force fake durations onto rows that were never real time blocks.
+// Provider-private, same convention as calendarEvents.notes/careNotes/
+// adminNotes elsewhere in this schema — no client-select policy.
+export const clientConsultations = pgTable(
+  "client_consultations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    occurredAt: date("occurred_at").notNull(),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    pgPolicy("client_consultations_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("client_consultations_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("client_consultations_update_provider", {
+      for: "update",
+      to: "authenticated",
+      using: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+      withCheck: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("client_consultations_delete_provider", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+  ]
+).enableRLS();
+
+// --- Training plans ---
+//
+// A client can have several training plans to choose between (e.g. "Plán pro
+// posilovnu" vs. "Plán na doma") — unlike nutritionPlans, assignmentId is not
+// unique here. Structure is plan → days → exercises → sets, all
+// admin-authored targets (label/reps/weight) — this is a read-only
+// prescription for the client, not a workout log: there's no per-session
+// history, actual-performed values, or completion tracking here. A future
+// integration is expected to hand this structure off to a real logging app
+// (e.g. Hevy) rather than building logging into this app.
+//
+// Every child table denormalizes assignmentId (in addition to its direct
+// parent FK) so RLS stays a single hop everywhere, matching the dominant
+// pattern elsewhere in this schema (calendarEvents, clientServiceAssignments
+// itself) rather than nutrition_plan_food_items' nested-subquery style —
+// simpler policies, and the admin actions are the only writers so keeping
+// assignmentId in sync with the parent chain is a non-issue.
+export const trainingPlans = pgTable(
+  "training_plans",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default("Tréninkový plán"),
+    notes: text("notes"),
+    // Short label ("Nohy", "Horní tělo") — what clientTrainingSchedule shows
+    // on a scheduled day when this plan is the one assigned to it.
+    focus: text("focus"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    pgPolicy("training_plans_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`assignment_id in (
+        select id from client_service_assignments
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("training_plans_select_client", {
+      for: "select",
+      to: "authenticated",
+      using: sql`assignment_id in (
+        select id from client_service_assignments where client_id = current_client_id()
+      )`,
+    }),
+    pgPolicy("training_plans_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`assignment_id in (
+        select id from client_service_assignments
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("training_plans_update_provider", {
+      for: "update",
+      to: "authenticated",
+      using: sql`assignment_id in (
+        select id from client_service_assignments
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+      withCheck: sql`assignment_id in (
+        select id from client_service_assignments
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("training_plans_delete_provider", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`assignment_id in (
+        select id from client_service_assignments
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+  ]
+).enableRLS();
+
+export const trainingPlanDays = pgTable(
+  "training_plan_days",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => trainingPlans.id, { onDelete: "cascade" }),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
+    name: text("name").notNull(), // "Den A", "Push", "Nohy", ...
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => assignmentScopedChildPolicies("training_plan_days")
+).enableRLS();
+
+export const trainingPlanExercises = pgTable(
+  "training_plan_exercises",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    dayId: uuid("day_id")
+      .notNull()
+      .references(() => trainingPlanDays.id, { onDelete: "cascade" }),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
+    name: text("name").notNull(), // "Bench press", ...
+    notes: text("notes"), // optional cue, e.g. "pomalá excentrická fáze"
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => assignmentScopedChildPolicies("training_plan_exercises")
+).enableRLS();
+
+export const trainingPlanSets = pgTable(
+  "training_plan_sets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => trainingPlanExercises.id, { onDelete: "cascade" }),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
+    label: text("label").notNull(), // "W", "1", "2", "3", ...
+    targetReps: text("target_reps").notNull(), // free text: "8", "6-8", "AMRAP"
+    targetWeightKg: integer("target_weight_kg"), // nullable — admin may leave to feel/RPE
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  () => assignmentScopedChildPolicies("training_plan_sets")
+).enableRLS();
+
+// Per-client, per-calendar-date planner + journal — deliberately independent
+// of calendar_events (that's booked/paid sessions; this is "what focus is
+// today" plus whatever the client actually did, which may not correspond to
+// any booked session at all). One row per client per date: the admin sets
+// trainingPlanId/timeOfDay ahead of time (which of the client's plan
+// variants applies that day, e.g. gym vs. home vs. travel — see
+// trainingPlans.focus), the client fills in `note` with what actually
+// happened, whether or not it matches the plan. Client-side writes are only
+// ever supposed to touch `note` — RLS can't enforce that at the column
+// level, so updateMyTrainingScheduleNote (app/client/actions.ts) is the
+// actual boundary; the client_id = current_client_id() policies below just
+// keep a client from touching another client's row at all.
+export const clientTrainingSchedule = pgTable(
+  "client_training_schedule",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    trainingPlanId: uuid("training_plan_id").references(() => trainingPlans.id, {
+      onDelete: "set null",
+    }),
+    timeOfDay: timeOfDayEnum("time_of_day"),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique().on(table.clientId, table.date),
+    pgPolicy("client_training_schedule_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("client_training_schedule_select_client", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+    }),
+    pgPolicy("client_training_schedule_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("client_training_schedule_update_provider", {
+      for: "update",
+      to: "authenticated",
+      using: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+      withCheck: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("client_training_schedule_delete_provider", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("client_training_schedule_insert_client", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`client_id = current_client_id()`,
+    }),
+    pgPolicy("client_training_schedule_update_client", {
+      for: "update",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+      withCheck: sql`client_id = current_client_id()`,
+    }),
+  ]
+).enableRLS();
+
+// --- Client anamnesis (intake questionnaire) ---
+//
+// One row per client (1:1, unique clientId) — the initial health/lifestyle
+// intake. Filled in either by the provider (/admin/clients/[id]/anamneza)
+// or by the client themselves via the "Něco o mě" wizard, opened from the
+// notification-center drawer in the client zone header — same row, same
+// columns either way. Multi-select fields are stored as jsonb string arrays
+// rather than normalized tables, same pattern as nutritionPlans.meals —
+// these are free-form checklists, not queried/filtered on.
+// adminNotes is provider-private, same convention as calendarEvents.notes:
+// RLS allows the client to read/write their own row, but the app layer
+// never selects or accepts adminNotes back through the client zone.
+// submittedByClientAt is set once, when the client finishes their own
+// wizard — distinct from a provider having jotted down partial notes —
+// and is what the notification center checks to decide whether the
+// "Něco o mě" notification still shows.
+export const clientAnamnesis = pgTable(
+  "client_anamnesis",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .unique()
+      .references(() => clients.id, { onDelete: "cascade" }),
+
+    // Základní údaje
+    birthDate: date("birth_date"),
+    sex: text("sex"),
+    heightCm: integer("height_cm"),
+    currentWeightKg: doublePrecision("current_weight_kg"),
+    waistCm: doublePrecision("waist_cm"),
+    hipCm: doublePrecision("hip_cm"),
+
+    // Cíle
+    primaryGoal: text("primary_goal"),
+    targetWeightKg: doublePrecision("target_weight_kg"),
+    secondaryGoals: jsonb("secondary_goals").notNull().default([]),
+
+    // Zdravotní stav
+    healthIssues: jsonb("health_issues").notNull().default([]),
+    healthIssuesOther: text("health_issues_other"),
+    medications: text("medications"),
+    supplements: text("supplements"),
+    supplementsMonthlyCostCzk: integer("supplements_monthly_cost_czk"),
+
+    // Rodinná anamnéza
+    // "ano" | "ne" | "nevim" — plain text like the rest of this table's
+    // enum-ish columns (sex, primaryGoal, …), not a boolean, so it can
+    // hold "nevím" (don't know) as its own answer, not just yes/no.
+    familyHistoryExists: text("family_history_exists"),
+    familyHistoryTypes: jsonb("family_history_types").notNull().default([]),
+    familyHistoryDetail: text("family_history_detail"),
+
+    // Stravování
+    allergies: text("allergies"),
+    intolerances: text("intolerances"),
+    dietDirection: text("diet_direction"),
+    dietDirectionOther: text("diet_direction_other"),
+    pastDiets: text("past_diets"),
+    pastDietsExperience: text("past_diets_experience"),
+
+    // Životní styl
+    workType: text("work_type"),
+    shiftWork: text("shift_work"),
+    sleepTime: time("sleep_time"),
+    wakeTime: time("wake_time"),
+    sleepQuality: text("sleep_quality"),
+    exerciseFrequency: text("exercise_frequency"),
+    sports: text("sports"),
+    trainingFrequencyPerWeek: integer("training_frequency_per_week"),
+
+    // Stravovací návyky
+    mealRegularity: text("meal_regularity"),
+    mealTypesPerDay: jsonb("meal_types_per_day").notNull().default([]),
+    whereEats: text("where_eats"),
+    eatingOutFrequency: text("eating_out_frequency"),
+
+    // Popis jídel
+    breakfastDescription: text("breakfast_description"),
+    morningSnackDescription: text("morning_snack_description"),
+    lunchDescription: text("lunch_description"),
+    afternoonSnackDescription: text("afternoon_snack_description"),
+    dinnerDescription: text("dinner_description"),
+    secondDinnerDescription: text("second_dinner_description"),
+    unwantedFoods: text("unwanted_foods"),
+
+    // Zvyky
+    fluidIntakeLiters: doublePrecision("fluid_intake_liters"),
+    coffeeType: text("coffee_type"),
+    coffeeCupsPerDay: integer("coffee_cups_per_day"),
+    alcoholFrequency: text("alcohol_frequency"),
+    smoking: text("smoking"),
+
+    // Motivace
+    whyNow: text("why_now"),
+    commitmentLevel: text("commitment_level"),
+    foundVia: text("found_via"),
+    additionalNotes: text("additional_notes"),
+
+    // Provider-private — never surfaced to the client zone (app-layer rule).
+    adminNotes: text("admin_notes"),
+
+    // Set once the client finishes their own "Něco o mě" wizard — null
+    // means either nobody's touched this row yet, or only the provider has
+    // (e.g. jotted down notes from a call). Gates the /client redirect.
+    submittedByClientAt: timestamp("submitted_by_client_at", {
+      withTimezone: true,
+    }),
+
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    pgPolicy("client_anamnesis_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("client_anamnesis_select_client", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+    }),
+    pgPolicy("client_anamnesis_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    // The client fills this in themselves via the "Něco o mě" wizard —
+    // insert covers their very first save, update covers re-saving mid-wizard
+    // or amending it later. The app layer is what keeps adminNotes and
+    // submittedByClientAt out of the client's own write payload; RLS here
+    // only scopes *which row*, not which columns.
+    pgPolicy("client_anamnesis_insert_client", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`client_id = current_client_id()`,
+    }),
+    pgPolicy("client_anamnesis_update_client", {
+      for: "update",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+      withCheck: sql`client_id = current_client_id()`,
+    }),
+    pgPolicy("client_anamnesis_update_provider", {
+      for: "update",
+      to: "authenticated",
+      using: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+      withCheck: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+  ]
+).enableRLS();
+
+// --- Lectures / workshops (přednášky a workshopy) ---
+//
+// One-off group events, not the 1:1 service catalog (serviceTypes) — a
+// client never "books" one through the assignment/calendar flow, they're
+// informational/marketing content shown on the public site and in the
+// client zone. isPublished lets the provider save a draft before it's
+// visible anywhere. No currency column (unlike clientServiceAssignments/
+// payments, priceCents here isn't snapshotted from anything else to travel
+// with — same reasoning serviceTypes has no currency column either).
+export const lectures = pgTable(
+  "lectures",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    providerId: uuid("provider_id")
+      .notNull()
+      .references(() => providers.id, { onDelete: "cascade" }),
+    type: lectureTypeEnum("type").notNull(),
+    title: text("title").notNull(),
+    location: text("location").notNull(),
+    description: text("description"),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    // Null = free (zdarma).
+    priceCents: integer("price_cents"),
+    // Set by the admin's photo upload (Supabase Storage, "lecture-photos"
+    // bucket — see the accompanying custom migration), never typed in.
+    imageUrl: text("image_url"),
+    isPublished: boolean("is_published").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    pgPolicy("lectures_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    // The one place in this schema that grants `anon` a direct SELECT —
+    // every other public-facing read goes through a SECURITY DEFINER
+    // function (get_public_available_slots, etc.) because it has to
+    // cross-reference privacy-sensitive rows. Lectures don't: this is
+    // publish-intent marketing content with no such concern.
+    pgPolicy("lectures_select_published", {
+      for: "select",
+      to: ["anon", "authenticated"],
+      using: sql`is_published = true`,
+    }),
+    pgPolicy("lectures_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    pgPolicy("lectures_update_provider", {
+      for: "update",
+      to: "authenticated",
+      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+      withCheck: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    pgPolicy("lectures_delete_provider", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+  ]
+).enableRLS();
+
+// A client signing up for a lecture/workshop. No insert/update/delete
+// policy for authenticated/anon here — every write goes through
+// register_for_lecture() (SECURITY DEFINER, see the accompanying custom
+// migration), same "client can request, only the trusted function
+// executes" split as create_client_booking_for_service/create_client_payment.
+// The unique constraint is the actual "no double registration" guard; the
+// RPC's own EXISTS check just turns that into a friendly error first.
+export const lectureRegistrations = pgTable(
+  "lecture_registrations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    lectureId: uuid("lecture_id")
+      .notNull()
+      .references(() => lectures.id, { onDelete: "cascade" }),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique().on(table.lectureId, table.clientId),
+    pgPolicy("lecture_registrations_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`lecture_id in (
+        select id from lectures
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("lecture_registrations_select_client", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+    }),
+    // Manual registration management from the admin lecture page
+    // (registerClientForLecture / unregisterClientFromLecture,
+    // admin/lectures/actions.ts) — separate from register_for_lecture()
+    // (0035 migration), which is the public/client self-service path and
+    // deliberately blocks unpublished or already-started lectures; the
+    // admin isn't subject to either restriction.
+    pgPolicy("lecture_registrations_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`lecture_id in (
+        select id from lectures
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("lecture_registrations_delete_provider", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`lecture_id in (
+        select id from lectures
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+  ]
+).enableRLS();

@@ -1,0 +1,1 @@
+ALTER TABLE "client_service_assignments" ADD COLUMN "paid_at" timestamp with time zone;

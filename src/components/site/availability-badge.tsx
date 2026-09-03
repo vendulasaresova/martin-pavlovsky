@@ -1,0 +1,34 @@
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+
+// Hero status pill on the public site. `accepting` is a manual switch —
+// there's no data source behind it yet.
+//
+// Colour: a static green dot. Green is the established "available / open
+// now / online" affordance (presence dots, "in stock", store hours), so it
+// reads instantly as a positive, welcoming status — which is the point of
+// "přijímám nové klienty". Red would signal an error/stop, amber a warning;
+// neither fits. This system has no success token, so emerald is a
+// deliberate, single-purpose exception to the grayscale palette. When not
+// accepting, the dot is a muted grey instead, with a different label.
+export function AvailabilityBadge({
+  accepting = true,
+  className,
+}: {
+  accepting?: boolean;
+  className?: string;
+}) {
+  return (
+    <Badge variant="outline" className={cn("w-fit gap-2 py-1", className)}>
+      <span
+        className={cn(
+          "size-2 shrink-0 rounded-full",
+          accepting ? "bg-emerald-500" : "bg-muted-foreground"
+        )}
+      />
+      {accepting
+        ? "Aktuálně přijímám nové klienty"
+        : "Kapacita je teď plná — napiš a ozvu se"}
+    </Badge>
+  );
+}

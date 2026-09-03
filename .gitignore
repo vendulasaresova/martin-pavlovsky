@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env*.example
 
 # vercel
 .vercel
@@ -39,3 +40,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local scratch / debug artifacts (not part of the app)
+/scratch-*
+
+# bulk photo & video dumps in public/ — not referenced anywhere in the app.
+# the site only uses photo-*.jpg, me.jpeg and public/ukazky/.
+/public/IMG_*
+/public/*.heic
+/public/*.MOV
+/public/*.mov
+/public/733132C1-*.png

@@ -1,0 +1,318 @@
+import { createClient } from "@/lib/supabase/server";
+
+export type NutritionPlanMealTarget = {
+  id: string;
+  mealType: string;
+  pctOfDaily: number;
+  requiredScore: number | null;
+};
+
+export type NutritionPlanFoodItem = {
+  id: string;
+  mealTargetId: string;
+  macro: string;
+  name: string;
+  score: number | null;
+  portionNote: string | null;
+  grams: number;
+  energyKcal: number;
+};
+
+export async function getNutritionPlan(assignmentId: string) {
+  const supabase = await createClient();
+
+  const { data: plan, error } = await supabase
+    .from("nutrition_plans")
+    .select(
+      `id, title, subtitle,
+       dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g`
+    )
+    .eq("assignment_id", assignmentId)
+    .maybeSingle()
+    .returns<{
+      id: string;
+      title: string;
+      subtitle: string | null;
+      dailyKcal: number;
+      proteinG: number;
+      carbG: number;
+      fatG: number;
+    }>();
+
+  if (error) throw error;
+  if (!plan) return null;
+
+  const { data: mealTargets, error: mealTargetsError } = await supabase
+    .from("nutrition_plan_meal_targets")
+    .select(
+      "id, mealType:meal_type, pctOfDaily:pct_of_daily, requiredScore:required_score"
+    )
+    .eq("plan_id", plan.id)
+    .order("sort_order", { ascending: true })
+    .returns<NutritionPlanMealTarget[]>();
+
+  if (mealTargetsError) throw mealTargetsError;
+
+  const { data: items, error: itemsError } = await supabase
+    .from("nutrition_plan_food_items")
+    .select(
+      `id, mealTargetId:meal_target_id, score,
+       portionNote:portion_note, grams, energyKcal:energy_kcal,
+       sortOrder:sort_order,
+       food:nutrition_foods ( macro, name )`
+    )
+    .eq("assignment_id", assignmentId)
+    .order("sort_order", { ascending: true })
+    .returns<
+      {
+        id: string;
+        mealTargetId: string;
+        score: number | null;
+        portionNote: string | null;
+        grams: number;
+        energyKcal: number;
+        sortOrder: number;
+        food: { macro: string; name: string } | null;
+      }[]
+    >();
+
+  if (itemsError) throw itemsError;
+
+  const foodItems: NutritionPlanFoodItem[] = (items ?? []).map((item) => ({
+    id: item.id,
+    mealTargetId: item.mealTargetId,
+    macro: item.food?.macro ?? "",
+    name: item.food?.name ?? "",
+    score: item.score,
+    portionNote: item.portionNote,
+    grams: item.grams,
+    energyKcal: item.energyKcal,
+  }));
+
+  return { plan, mealTargets: mealTargets ?? [], foodItems };
+}
+
+export async function getAssignmentIdsWithNutritionPlan(
+  assignmentIds: string[]
+) {
+  if (assignmentIds.length === 0) return new Set<string>();
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("nutrition_plans")
+    .select("assignmentId:assignment_id")
+    .in("assignment_id", assignmentIds)
+    .returns<{ assignmentId: string }[]>();
+
+  if (error) throw error;
+  return new Set((data ?? []).map((row) => row.assignmentId));
+}
+
+// RLS (nutrition_plans_select_client) already scopes this to the current
+// client's own plan — no explicit client id needed. Having a plan isn't
+// enough on its own for the Výživa nav tab to show: the assignment also has
+// to be marked paid by the provider (see client_service_assignments.paidAt).
+export async function getClientNutritionPlanAssignmentId() {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("nutrition_plans")
+    .select("assignmentId:assignment_id, assignment:client_service_assignments(paidAt:paid_at)")
+    .returns<
+      { assignmentId: string; assignment: { paidAt: string | null } | null }[]
+    >();
+
+  if (error) throw error;
+  return data?.find((row) => row.assignment?.paidAt)?.assignmentId ?? null;
+}
+
+export async function getNutritionRecipes(mealTypes: string[]) {
+  if (mealTypes.length === 0) return [];
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("nutrition_recipes")
+    .select("id, mealType:meal_type, name, description")
+    .in("meal_type", mealTypes)
+    .order("sort_order", { ascending: true })
+    .returns<
+      { id: string; mealType: string; name: string; description: string }[]
+    >();
+
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function getNutritionSubstitutions() {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("nutrition_substitutions")
+    .select(
+      `id, ingredientName:ingredient_name, changeNote:change_note,
+       weightBeforeG:weight_before_g, weightAfterG:weight_after_g`
+    )
+    .order("sort_order", { ascending: true })
+    .returns<
+      {
+        id: string;
+        ingredientName: string;
+        changeNote: string;
+        weightBeforeG: number;
+        weightAfterG: number;
+      }[]
+    >();
+
+  if (error) throw error;
+  return data ?? [];
+}
+
+export type NutritionFood = { id: string; macro: string; name: string };
+
+export async function getNutritionFoods() {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("nutrition_foods")
+    .select("id, macro, name")
+    .order("macro", { ascending: true })
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true })
+    .returns<NutritionFood[]>();
+
+  if (error) throw error;
+  return data ?? [];
+}
+
+export type NutritionPlanFoodItemDetail = {
+  id: string;
+  foodId: string;
+  foodName: string;
+  macro: string;
+  score: number | null;
+  portionNote: string | null;
+  grams: number;
+  energyKcal: number;
+};
+
+export type NutritionPlanMealTargetDetail = NutritionPlanMealTarget & {
+  foodItems: NutritionPlanFoodItemDetail[];
+};
+
+export type NutritionPlanDetail = {
+  id: string;
+  assignmentId: string;
+  title: string;
+  subtitle: string | null;
+  dailyKcal: number;
+  proteinG: number;
+  carbG: number;
+  fatG: number;
+  mealTargets: NutritionPlanMealTargetDetail[];
+};
+
+// Three sequential queries (plan, meal targets, food items) joined in JS
+// rather than one nested select — same shape as getTrainingPlanDetail.
+export async function getNutritionPlanDetail(
+  assignmentId: string
+): Promise<NutritionPlanDetail | null> {
+  const supabase = await createClient();
+
+  const { data: plan, error: planError } = await supabase
+    .from("nutrition_plans")
+    .select(
+      `id, assignmentId:assignment_id, title, subtitle,
+       dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g`
+    )
+    .eq("assignment_id", assignmentId)
+    .maybeSingle()
+    .returns<{
+      id: string;
+      assignmentId: string;
+      title: string;
+      subtitle: string | null;
+      dailyKcal: number;
+      proteinG: number;
+      carbG: number;
+      fatG: number;
+    } | null>();
+
+  if (planError) throw planError;
+  if (!plan) return null;
+
+  const { data: targetRows, error: targetsError } = await supabase
+    .from("nutrition_plan_meal_targets")
+    .select(
+      "id, mealType:meal_type, pctOfDaily:pct_of_daily, requiredScore:required_score"
+    )
+    .eq("plan_id", plan.id)
+    .order("sort_order", { ascending: true })
+    .returns<NutritionPlanMealTarget[]>();
+
+  if (targetsError) throw targetsError;
+
+  const targetIds = (targetRows ?? []).map((t) => t.id);
+
+  const { data: itemRows, error: itemsError } = targetIds.length
+    ? await supabase
+        .from("nutrition_plan_food_items")
+        .select(
+          `id, mealTargetId:meal_target_id, foodId:food_id, score,
+           portionNote:portion_note, grams, energyKcal:energy_kcal,
+           sortOrder:sort_order,
+           food:nutrition_foods ( macro, name )`
+        )
+        .in("meal_target_id", targetIds)
+        .order("sort_order", { ascending: true })
+        .returns<
+          {
+            id: string;
+            mealTargetId: string;
+            foodId: string;
+            score: number | null;
+            portionNote: string | null;
+            grams: number;
+            energyKcal: number;
+            sortOrder: number;
+            food: { macro: string; name: string } | null;
+          }[]
+        >()
+    : { data: [], error: null };
+
+  if (itemsError) throw itemsError;
+
+  const itemsByTarget = new Map<string, NutritionPlanFoodItemDetail[]>();
+  for (const item of itemRows ?? []) {
+    const list = itemsByTarget.get(item.mealTargetId) ?? [];
+    list.push({
+      id: item.id,
+      foodId: item.foodId,
+      foodName: item.food?.name ?? "",
+      macro: item.food?.macro ?? "",
+      score: item.score,
+      portionNote: item.portionNote,
+      grams: item.grams,
+      energyKcal: item.energyKcal,
+    });
+    itemsByTarget.set(item.mealTargetId, list);
+  }
+
+  const mealTargets: NutritionPlanMealTargetDetail[] = (targetRows ?? []).map(
+    (target) => ({
+      ...target,
+      foodItems: itemsByTarget.get(target.id) ?? [],
+    })
+  );
+
+  return {
+    id: plan.id,
+    assignmentId: plan.assignmentId,
+    title: plan.title,
+    subtitle: plan.subtitle,
+    dailyKcal: plan.dailyKcal,
+    proteinG: plan.proteinG,
+    carbG: plan.carbG,
+    fatG: plan.fatG,
+    mealTargets,
+  };
+}

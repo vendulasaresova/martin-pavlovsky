@@ -1,0 +1,120 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { unregisterClientFromLecture, updateLecture } from "@/app/admin/lectures/actions";
+import { AddLectureRegistrationDialog } from "@/components/admin/add-lecture-registration-dialog";
+import { DeleteIconButton } from "@/components/admin/training-plan-days-editor";
+import { DeleteLectureButton } from "@/components/admin/delete-lecture-button";
+import { LectureFormFields } from "@/components/admin/lecture-form-fields";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getCurrentProvider } from "@/lib/auth/get-current-provider";
+import { listClientsForProvider } from "@/lib/db/queries/clients";
+import { getLectureById, getRegistrationsForLecture } from "@/lib/db/queries/lectures";
+
+export default async function EditLecturePage({
+  params,
+  searchParams,
+}: PageProps<"/admin/lectures/[id]">) {
+  const { id } = await params;
+  const { error } = await searchParams;
+  const provider = await getCurrentProvider();
+
+  const lecture = await getLectureById(id, provider.id);
+  if (!lecture) notFound();
+
+  const [registrations, clients] = await Promise.all([
+    getRegistrationsForLecture(lecture.id),
+    listClientsForProvider(provider.id),
+  ]);
+
+  return (
+    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+      <div>
+        <Link
+          href="/admin/lectures"
+          className="text-sm text-muted-foreground hover:underline"
+        >
+          ← Přednášky
+        </Link>
+        <h1 className="mt-2 text-2xl font-medium tracking-tight">{lecture.title}</h1>
+      </div>
+
+      {typeof error === "string" && (
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+
+      <Card>
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+          <CardTitle>
+            Přihlášení
+            {registrations.length > 0 && ` (${registrations.length})`}
+          </CardTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            {registrations.length > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                nativeButton={false}
+                render={<a href={`/admin/lectures/${lecture.id}/export`} />}
+              >
+                Export CSV
+              </Button>
+            )}
+            <AddLectureRegistrationDialog lectureId={lecture.id} clients={clients} />
+          </div>
+        </CardHeader>
+        <CardContent>
+          {registrations.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Zatím nikdo přihlášený.</p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {registrations.map((registration) => (
+                <div
+                  key={registration.registrationId}
+                  className="flex items-center justify-between gap-3"
+                >
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium">{registration.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {registration.email}
+                    </span>
+                  </div>
+                  <DeleteIconButton
+                    label={`Odhlásit ${registration.name}`}
+                    confirmMessage={`Opravdu odhlásit ${registration.name}?`}
+                    onDelete={unregisterClientFromLecture.bind(
+                      null,
+                      lecture.id,
+                      registration.clientId
+                    )}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Údaje</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form
+            action={updateLecture.bind(null, lecture.id)}
+            className="flex flex-col gap-4"
+          >
+            <LectureFormFields lecture={lecture} />
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <DeleteLectureButton lectureId={lecture.id} />
+              <Button type="submit">Uložit změny</Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
