@@ -1,0 +1,1 @@
+CREATE POLICY "service_types_select_anon" ON "service_types" AS PERMISSIVE FOR SELECT TO "anon" USING (true);

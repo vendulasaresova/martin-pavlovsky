@@ -1,22 +1,36 @@
 "use server";
 
-import type { BookingCategory } from "@/lib/db/queries/availability";
+import { getPublicAvailableSlots } from "@/lib/db/queries/availability";
 import { createClient } from "@/lib/supabase/server";
 
+// Client-callable wrapper so BookingSheet (client zone) can refetch slots
+// itself whenever the selected service changes — slot width/spacing now
+// depends on that service's duration_minutes, so a fixed slot list handed
+// down once from the page's own initial render is no longer enough. Dates
+// serialize to ISO strings across the server-action boundary; the caller
+// converts them back.
+export async function getAvailableSlotsForService(serviceTypeId: string) {
+  const slots = await getPublicAvailableSlots({ serviceTypeId });
+  return slots.map((slot) => ({
+    startsAt: slot.startsAt.toISOString(),
+    endsAt: slot.endsAt.toISOString(),
+  }));
+}
+
 // Public — no session required. Backed by the create_public_booking()
-// SECURITY DEFINER function (0010 migration, category param added in 0043),
-// which independently re-validates the slot against availability and
-// existing events before writing, so this action doesn't need to duplicate
-// that logic — it just forwards input and turns a thrown Postgres exception
-// into a friendly message for the widget.
+// SECURITY DEFINER function (0010 migration, service_type_id param since
+// 0049), which independently re-validates the slot against availability and
+// existing events — and derives the end time from the service's own
+// duration_minutes rather than trusting a client-sent end time — so this
+// action doesn't need to duplicate that logic — it just forwards input and
+// turns a thrown Postgres exception into a friendly message for the widget.
 export async function createPublicBooking(input: {
   name: string;
   email: string;
   phone: string;
   message: string;
   startsAtISO: string;
-  endsAtISO: string;
-  category?: BookingCategory;
+  serviceTypeId: string;
 }) {
   const supabase = await createClient();
 
@@ -26,8 +40,7 @@ export async function createPublicBooking(input: {
     p_phone: input.phone || null,
     p_message: input.message || null,
     p_starts_at: input.startsAtISO,
-    p_ends_at: input.endsAtISO,
-    p_category: input.category ?? null,
+    p_service_type_id: input.serviceTypeId,
   });
 
   if (error) {

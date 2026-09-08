@@ -160,6 +160,13 @@ export const serviceTypes = pgTable(
     description: text("description"),
     priceCents: integer("price_cents").notNull(),
     defaultMode: serviceModeEnum("default_mode").notNull(),
+    // How long one session actually takes — drives slot generation for
+    // both the public booking widget and the client zone's own booking
+    // sheet, so a 30-minute massage only occupies 30 minutes of the
+    // calendar instead of a flat 60. Null for "cyclic" deliverables
+    // (nutrition/training plans) that aren't a single time-boxed session
+    // at all — those aren't bookable as a calendar slot.
+    durationMinutes: integer("duration_minutes"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -169,6 +176,14 @@ export const serviceTypes = pgTable(
     pgPolicy("service_types_select_authenticated", {
       for: "select",
       to: "authenticated",
+      using: sql`true`,
+    }),
+    // Also readable anonymously — the public /rezervace widget shows a
+    // visitor which specific service they're booking (name, price,
+    // duration) before they've signed in as anyone.
+    pgPolicy("service_types_select_anon", {
+      for: "select",
+      to: "anon",
       using: sql`true`,
     }),
     // Writable by providers only (any provider, not a specific one — there's

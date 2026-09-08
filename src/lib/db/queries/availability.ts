@@ -37,24 +37,22 @@ export async function getAvailabilityWindows(providerId: string) {
 // of reading availability_windows/calendar_events directly — those are
 // RLS-restricted to `authenticated` provider rows, and the function is the
 // only thing granted to `anon` (see 0010 migration). Works for both the
-// public widget and the admin preview, so no auth branching needed here.
-// `category` narrows to blocks tagged for it (0043 migration); omitted or
-// undefined returns slots from every block regardless of category.
+// public widget and the client zone's booking sheet, so no auth branching
+// needed here. Slot width/spacing comes from the service's own
+// duration_minutes (0049 migration) — a 30-minute massage no longer
+// occupies a flat 60-minute block, so a second one can follow right after.
 export async function getPublicAvailableSlots({
-  slotMinutes = 60,
+  serviceTypeId,
   days = 21,
-  category,
 }: {
-  slotMinutes?: number;
+  serviceTypeId: string;
   days?: number;
-  category?: BookingCategory;
-} = {}) {
+}) {
   const supabase = await createClient();
 
   const { data, error } = await supabase.rpc("get_public_available_slots", {
-    p_slot_minutes: slotMinutes,
+    p_service_type_id: serviceTypeId,
     p_days: days,
-    p_category: category ?? null,
   });
 
   if (error) throw error;

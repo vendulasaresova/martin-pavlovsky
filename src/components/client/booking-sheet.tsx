@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cs } from "date-fns/locale";
 import { Banknote, CreditCard } from "lucide-react";
 
+import { getAvailableSlotsForService } from "@/app/actions";
 import { createClientBooking } from "@/app/client/actions";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -21,16 +22,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { dateKeyLocal } from "@/lib/date";
-import type { DaySlots } from "@/lib/booking-slots";
+import { groupSlotsByDay, type DaySlots } from "@/lib/booking-slots";
 import { cn } from "@/lib/utils";
 
 function formatPrice(cents: number, currency: string) {
   return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
 }
 
+// Stable reference for the "still loading" case — a fresh `[]` literal on
+// every render would look "changed" to the seenDaySlots reset check below.
+const EMPTY_DAY_SLOTS: DaySlots[] = [];
+
 export function BookingSheet({
   services,
-  daySlots,
   triggerLabel = "Rezervovat termín",
   triggerClassName,
 }: {
@@ -39,8 +43,8 @@ export function BookingSheet({
     name: string;
     priceCents: number | null;
     currency: string;
+    durationMinutes: number;
   }[];
-  daySlots: DaySlots[];
   triggerLabel?: React.ReactNode;
   triggerClassName?: string;
 }) {
@@ -50,11 +54,47 @@ export function BookingSheet({
   const [serviceTypeId, setServiceTypeId] = useState(services[0]?.id ?? "");
   const selectedService = services.find((s) => s.id === serviceTypeId);
 
+  // Slot width/spacing depends on the selected service's own duration, so
+  // (unlike before, when a single fixed-60-min grid served every service)
+  // the sheet has to refetch whenever that selection changes rather than
+  // slicing a list handed down once from the page's initial render. Fetched
+  // data is tagged with the service it's for; `loadingSlots` is just
+  // "does that tag match the current selection" — derived during render
+  // instead of a separate flag toggled from inside the effect (only the
+  // async .then() callback sets state, never the effect body itself).
+  const [slotsResult, setSlotsResult] = useState<{
+    serviceTypeId: string;
+    daySlots: DaySlots[];
+  } | null>(null);
+
+  useEffect(() => {
+    if (!serviceTypeId) return;
+    let cancelled = false;
+    getAvailableSlotsForService(serviceTypeId).then((slots) => {
+      if (cancelled) return;
+      setSlotsResult({
+        serviceTypeId,
+        daySlots: groupSlotsByDay(
+          slots.map((s) => ({
+            startsAt: new Date(s.startsAt),
+            endsAt: new Date(s.endsAt),
+          }))
+        ),
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [serviceTypeId]);
+
+  const loadingSlots = slotsResult?.serviceTypeId !== serviceTypeId;
+  const daySlots = loadingSlots ? EMPTY_DAY_SLOTS : slotsResult!.daySlots;
+
   const slotsByDateKey = new Map(daySlots.map((d) => [d.dateKey, d]));
   const availableDates = daySlots.map((d) => new Date(`${d.dateKey}T00:00:00`));
   const maxSlots = Math.max(1, ...daySlots.map((d) => d.slots.length));
 
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(availableDates[0]);
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [selectedSlot, setSelectedSlot] = useState<DaySlots["slots"][number] | null>(null);
   const [message, setMessage] = useState("");
   // Cash by default — card checkout isn't wired up yet (no real Stripe
@@ -63,6 +103,16 @@ export function BookingSheet({
   const [paymentMethod, setPaymentMethod] = useState<"card" | "cash">("cash");
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+
+  // Re-anchor to the new slot grid's first available day as soon as it
+  // loads (adjusting state during render, not via an effect — the previous
+  // selection almost certainly doesn't exist in the new grid anymore).
+  const [seenDaySlots, setSeenDaySlots] = useState(daySlots);
+  if (daySlots !== seenDaySlots) {
+    setSeenDaySlots(daySlots);
+    setSelectedDate(availableDates[0]);
+    setSelectedSlot(null);
+  }
 
   const selectedDay = selectedDate
     ? slotsByDateKey.get(dateKeyLocal(selectedDate))
@@ -84,7 +134,6 @@ export function BookingSheet({
       const result = await createClientBooking({
         serviceTypeId,
         startsAtISO: selectedSlot.startsAtISO,
-        endsAtISO: selectedSlot.endsAtISO,
         message: [paymentNote, message.trim()].filter(Boolean).join(" — "),
       });
       if (!result.ok) {
@@ -136,7 +185,10 @@ export function BookingSheet({
                 <Label>Služba</Label>
                 {services.length > 1 ? (
                   <Select
-                    items={services.map((s) => ({ value: s.id, label: s.name }))}
+                    items={services.map((s) => ({
+                      value: s.id,
+                      label: `${s.name} · ${s.durationMinutes} min`,
+                    }))}
                     value={serviceTypeId}
                     onValueChange={(v) => setServiceTypeId(v ?? "")}
                   >
@@ -146,19 +198,21 @@ export function BookingSheet({
                     <SelectContent>
                       {services.map((s) => (
                         <SelectItem key={s.id} value={s.id}>
-                          {s.name}
+                          {s.name} · {s.durationMinutes} min
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 ) : (
                   <p className="text-sm font-medium text-foreground">
-                    {services[0]?.name}
+                    {services[0]?.name} · {services[0]?.durationMinutes} min
                   </p>
                 )}
               </div>
 
-              {daySlots.length === 0 ? (
+              {loadingSlots ? (
+                <p className="text-sm text-muted-foreground">Načítám volné termíny…</p>
+              ) : daySlots.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   Momentálně nejsou žádné volné termíny. Napiš prosím přímo trenérovi.
                 </p>

@@ -8,7 +8,8 @@ import {
   getPublicAvailableSlots,
   type BookingCategory,
 } from "@/lib/db/queries/availability";
-import { dateKeyLocal, formatCzechShortDate, formatCzechTime } from "@/lib/date";
+import { getBookableServices, type BookableService } from "@/lib/db/queries/services";
+import { groupSlotsByDay } from "@/lib/booking-slots";
 import { cn } from "@/lib/utils";
 
 // The booking widget needs a fresh read of availability_windows/calendar_events
@@ -27,62 +28,61 @@ const CATEGORY_OPTIONS = Object.entries(BOOKING_CATEGORY_LABELS) as [
   string,
 ][];
 
-const HEADING: Record<"all" | BookingCategory, { title: string; lead: string }> = {
-  all: {
-    title: "Domluvme si termín.",
-    lead: "Vyber si, co potřebuješ, a pak volný termín — potvrzení přijde na e-mail.",
-  },
-  trenink: {
-    title: "Domluvme si trénink.",
-    lead: "Vyber si volný termín na trénink — potvrzení přijde na e-mail.",
-  },
-  vyziva: {
-    title: "Domluvme si konzultaci.",
-    lead: "Vyber si volný termín na konzultaci — potvrzení přijde na e-mail.",
-  },
-  regenerace: {
-    title: "Domluvme si masáž.",
-    lead: "Vyber si volný termín na masáž — potvrzení přijde na e-mail.",
-  },
-};
-
 function isBookingCategory(value: string): value is BookingCategory {
   return value in BOOKING_CATEGORY_LABELS;
+}
+
+function formatPrice(priceCents: number | null) {
+  if (priceCents === null) return null;
+  return `${(priceCents / 100).toLocaleString("cs-CZ")} Kč`;
 }
 
 export default async function BookingPage({
   searchParams,
 }: PageProps<"/rezervace">) {
-  const { category: categoryParam } = await searchParams;
-  const rawCategory = Array.isArray(categoryParam)
-    ? categoryParam[0]
-    : categoryParam;
-  const category =
-    rawCategory && isBookingCategory(rawCategory) ? rawCategory : undefined;
+  const { category: categoryParam, service: serviceParam } = await searchParams;
+  const rawCategory = Array.isArray(categoryParam) ? categoryParam[0] : categoryParam;
+  const rawServiceId = Array.isArray(serviceParam) ? serviceParam[0] : serviceParam;
 
-  // A DB/RPC hiccup shouldn't take the whole page down — degrade to the
-  // widget's own "no slots" fallback instead of throwing through the render.
-  const slots = await getPublicAvailableSlots({ category }).catch((error) => {
-    console.error("getPublicAvailableSlots failed:", error);
-    return [];
+  // A DB hiccup shouldn't take the whole page down — degrade to an empty
+  // picker instead of throwing through the render.
+  const services = await getBookableServices().catch((error) => {
+    console.error("getBookableServices failed:", error);
+    return [] as BookableService[];
   });
 
-  const daySlotsMap = new Map<string, DaySlots>();
-  for (const slot of slots) {
-    const key = dateKeyLocal(slot.startsAt);
-    let day = daySlotsMap.get(key);
-    if (!day) {
-      day = { dateKey: key, label: formatCzechShortDate(slot.startsAt), slots: [] };
-      daySlotsMap.set(key, day);
-    }
-    day.slots.push({
-      startsAtISO: slot.startsAt.toISOString(),
-      endsAtISO: slot.endsAt.toISOString(),
-      timeLabel: formatCzechTime(slot.startsAt),
+  const selectedService = rawServiceId
+    ? (services.find((s) => s.id === rawServiceId) ?? null)
+    : null;
+
+  // A picked service implies its own category, so the tabs still highlight
+  // correctly even if only `?service=` is in the URL (e.g. a bookmarked link).
+  const category =
+    rawCategory && isBookingCategory(rawCategory)
+      ? rawCategory
+      : ((selectedService?.category as BookingCategory | undefined) ?? undefined);
+
+  const servicesForCategory = category
+    ? services.filter((s) => s.category === category)
+    : [];
+
+  let daySlots: DaySlots[] = [];
+  if (selectedService) {
+    const slots = await getPublicAvailableSlots({
+      serviceTypeId: selectedService.id,
+    }).catch((error) => {
+      console.error("getPublicAvailableSlots failed:", error);
+      return [];
     });
+    daySlots = groupSlotsByDay(slots);
   }
-  const daySlots = Array.from(daySlotsMap.values());
-  const { title, lead } = HEADING[category ?? "all"];
+
+  const title = selectedService
+    ? `Domluvme si ${selectedService.name.toLowerCase()}.`
+    : "Domluvme si termín.";
+  const lead = selectedService
+    ? "Vyber si volný termín — potvrzení přijde na e-mail."
+    : "Nejdřív vyber, co potřebuješ, pak volný termín.";
 
   return (
     <section className="flex flex-1 flex-col bg-foreground text-background">
@@ -94,17 +94,6 @@ export default async function BookingPage({
         <p className="max-w-md opacity-70 text-pretty">{lead}</p>
 
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <Link
-            href="/rezervace"
-            className={cn(
-              "rounded-full border px-3 py-1.5 text-sm transition-colors",
-              !category
-                ? "border-transparent bg-background text-foreground"
-                : "border-background/30 hover:bg-background/10"
-            )}
-          >
-            Vše
-          </Link>
           {CATEGORY_OPTIONS.map(([value, label]) => (
             <Link
               key={value}
@@ -121,9 +110,46 @@ export default async function BookingPage({
           ))}
         </div>
 
-        <div className="mt-2 w-full">
-          <BookingWidget daySlots={daySlots} category={category} />
-        </div>
+        {category && (
+          <div className="flex w-full max-w-md flex-col gap-2">
+            {servicesForCategory.map((service) => (
+              <Link
+                key={service.id}
+                href={`/rezervace?category=${category}&service=${service.id}`}
+                className={cn(
+                  "flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition-colors",
+                  selectedService?.id === service.id
+                    ? "border-transparent bg-background text-foreground"
+                    : "border-background/30 hover:bg-background/10"
+                )}
+              >
+                <div className="flex flex-col">
+                  <span className="font-medium">{service.name}</span>
+                  <span className="text-sm opacity-70">
+                    {service.durationMinutes} min
+                  </span>
+                </div>
+                {service.priceCents !== null && (
+                  <span className="text-sm font-medium">
+                    {formatPrice(service.priceCents)}
+                  </span>
+                )}
+              </Link>
+            ))}
+            {servicesForCategory.length === 0 && (
+              <p className="text-sm opacity-70">
+                Momentálně tu nemám žádnou rezervovatelnou službu v téhle
+                kategorii.
+              </p>
+            )}
+          </div>
+        )}
+
+        {selectedService && (
+          <div className="mt-2 w-full">
+            <BookingWidget daySlots={daySlots} serviceTypeId={selectedService.id} />
+          </div>
+        )}
 
         <p className="text-sm opacity-70">
           Nevyhovuje žádný termín?{" "}

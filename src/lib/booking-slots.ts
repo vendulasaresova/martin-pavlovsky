@@ -18,7 +18,10 @@ export function groupSlotsByDay(slots: { startsAt: Date; endsAt: Date }[]): DayS
     day.slots.push({
       startsAtISO: slot.startsAt.toISOString(),
       endsAtISO: slot.endsAt.toISOString(),
-      timeLabel: formatCzechTime(slot.startsAt),
+      // A range, not just the start — duration now varies per service
+      // (0049 migration), so "12:00" alone no longer says how long a slot
+      // actually is the way it did back when every slot was a flat hour.
+      timeLabel: `${formatCzechTime(slot.startsAt)}–${formatCzechTime(slot.endsAt)}`,
     });
   }
   return Array.from(map.values());

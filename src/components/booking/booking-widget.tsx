@@ -9,7 +9,6 @@ import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { BookingCategory } from "@/lib/db/queries/availability";
 import { dateKeyLocal } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
@@ -21,10 +20,10 @@ export type DaySlots = {
 
 export function BookingWidget({
   daySlots,
-  category,
+  serviceTypeId,
 }: {
   daySlots: DaySlots[];
-  category?: BookingCategory;
+  serviceTypeId: string;
 }) {
   const slotsByDateKey = new Map(daySlots.map((d) => [d.dateKey, d]));
   const availableDates = daySlots.map(
@@ -64,8 +63,7 @@ export function BookingWidget({
       phone: String(formData.get("phone") ?? ""),
       message: String(formData.get("message") ?? ""),
       startsAtISO: selectedSlot.startsAtISO,
-      endsAtISO: selectedSlot.endsAtISO,
-      category,
+      serviceTypeId,
     });
 
     if (result.ok) {

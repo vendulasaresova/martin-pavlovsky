@@ -2,13 +2,11 @@ import { BookingSheet } from "@/components/client/booking-sheet";
 import { EventList } from "@/components/client/event-row";
 import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
-import { getPublicAvailableSlots } from "@/lib/db/queries/availability";
 import {
   getPastEventsForClient,
   getUpcomingEventsForClient,
 } from "@/lib/db/queries/client-dashboard";
 import { getBookableServices } from "@/lib/db/queries/services";
-import { groupSlotsByDay } from "@/lib/booking-slots";
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
@@ -20,22 +18,18 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 export default async function ClientTerminyPage() {
   const client = await getCurrentClient();
-  const [upcomingEvents, pastEvents, bookableServices, availableSlots] = await Promise.all([
+  const [upcomingEvents, pastEvents, bookableServices] = await Promise.all([
     getUpcomingEventsForClient(client.id),
     getPastEventsForClient(client.id),
     getBookableServices(),
-    getPublicAvailableSlots().catch((error) => {
-      console.error("getPublicAvailableSlots failed:", error);
-      return [];
-    }),
   ]);
   const services = bookableServices.map((s) => ({
     id: s.id,
     name: s.name,
     priceCents: s.priceCents,
     currency: "CZK",
+    durationMinutes: s.durationMinutes,
   }));
-  const daySlots = groupSlotsByDay(availableSlots);
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 py-6 sm:py-10">
@@ -43,7 +37,7 @@ export default async function ClientTerminyPage() {
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Termíny
         </h1>
-        <BookingSheet services={services} daySlots={daySlots} />
+        <BookingSheet services={services} />
       </div>
 
       <section className="flex flex-col gap-4">

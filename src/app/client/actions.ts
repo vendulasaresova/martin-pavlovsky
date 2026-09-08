@@ -185,7 +185,6 @@ export async function submitMyAnamnesis(answers: IntakeAnswers) {
 export async function createClientBooking(input: {
   serviceTypeId: string;
   startsAtISO: string;
-  endsAtISO: string;
   message?: string;
 }) {
   const supabase = await createClient();
@@ -193,7 +192,6 @@ export async function createClientBooking(input: {
   const { error } = await supabase.rpc("create_client_booking_for_service", {
     p_service_type_id: input.serviceTypeId,
     p_starts_at: input.startsAtISO,
-    p_ends_at: input.endsAtISO,
     p_message: input.message || null,
   });
 
