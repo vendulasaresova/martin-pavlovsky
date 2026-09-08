@@ -1,17 +1,19 @@
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import Link from "next/link";
 
 import { AvailabilityPanel } from "@/components/admin/availability-panel";
 import { ErrorBanner } from "@/components/admin/error-banner";
 import { WeekCalendar } from "@/components/admin/week-calendar";
+import { Button } from "@/components/ui/button";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import {
   getActiveAssignmentsForProvider,
-  getEventsForWeek,
+  getEventsInRange,
 } from "@/lib/db/queries/calendar";
 import { getAvailabilityWindows } from "@/lib/db/queries/availability";
 import {
   formatCzechDayMonth,
-  getWeekRange,
+  getCalendarWindow,
   shiftDateString,
   todayDateString,
 } from "@/lib/date";
@@ -19,15 +21,15 @@ import {
 export default async function AdminCalendarPage({
   searchParams,
 }: PageProps<"/admin/calendar">) {
-  const { week: weekParam } = await searchParams;
+  const { start: startParam } = await searchParams;
   const provider = await getCurrentProvider();
 
-  const { monday, days, start, end } = getWeekRange(
-    typeof weekParam === "string" ? weekParam : undefined
+  const { windowStart, days, start, end } = getCalendarWindow(
+    typeof startParam === "string" ? startParam : undefined
   );
 
   const [events, assignments] = await Promise.all([
-    getEventsForWeek(provider.id, start, end),
+    getEventsInRange(provider.id, start, end),
     getActiveAssignmentsForProvider(provider.id),
   ]);
 
@@ -44,20 +46,60 @@ export default async function AdminCalendarPage({
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div>
-        <p className="text-sm text-muted-foreground">
-          <Link href={`/admin/calendar?week=${shiftDateString(monday, -7)}`} className="hover:underline">
-            ← Předchozí týden
-          </Link>
-          {" · "}
-          <Link href="/admin/calendar" className="hover:underline">
-            Tento týden
-          </Link>
-          {" · "}
-          <Link href={`/admin/calendar?week=${shiftDateString(monday, 7)}`} className="hover:underline">
-            Další týden →
-          </Link>
-        </p>
-        <h1 className="text-2xl font-medium tracking-tight">
+        <div className="flex items-center gap-1">
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            render={
+              <Link
+                href={`/admin/calendar?start=${shiftDateString(windowStart, -7)}`}
+                aria-label="O týden zpět"
+              />
+            }
+          >
+            <ChevronsLeft />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            render={
+              <Link
+                href={`/admin/calendar?start=${shiftDateString(windowStart, -2)}`}
+                aria-label="O 2 dny zpět"
+              />
+            }
+          >
+            <ChevronLeft />
+          </Button>
+          <Button size="sm" variant="outline" render={<Link href="/admin/calendar" />}>
+            Dnes
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            render={
+              <Link
+                href={`/admin/calendar?start=${shiftDateString(windowStart, 2)}`}
+                aria-label="O 2 dny vpřed"
+              />
+            }
+          >
+            <ChevronRight />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            render={
+              <Link
+                href={`/admin/calendar?start=${shiftDateString(windowStart, 7)}`}
+                aria-label="O týden vpřed"
+              />
+            }
+          >
+            <ChevronsRight />
+          </Button>
+        </div>
+        <h1 className="mt-1 text-2xl font-medium tracking-tight">
           {formatCzechDayMonth(new Date(`${days[0]}T00:00:00`))} –{" "}
           {formatCzechDayMonth(new Date(`${days[6]}T00:00:00`))}
         </h1>
@@ -67,7 +109,7 @@ export default async function AdminCalendarPage({
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_20rem]">
         <WeekCalendar
-          week={monday}
+          windowStart={windowStart}
           days={days}
           events={events}
           assignments={assignments}

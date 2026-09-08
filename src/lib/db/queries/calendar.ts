@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 
 // Every calendar_event whose start falls in [start, end] — the shared base
-// for both the week grid (getEventsForWeek) and the Přehled dashboard's
-// rolling "next 7 days" window.
+// for both the admin calendar grid and the Přehled dashboard's rolling
+// "next 7 days" window.
 export async function getEventsInRange(
   providerId: string,
   start: Date,
@@ -48,12 +48,6 @@ export async function getEventsInRange(
     serviceName: event.serviceType?.name ?? null,
     priceCents: event.serviceType?.priceCents ?? null,
   }));
-}
-
-// Kept as its own name so the week grid reads intentionally — the range it
-// passes just happens to be Mon–Ne (see getWeekRange).
-export function getEventsForWeek(providerId: string, start: Date, end: Date) {
-  return getEventsInRange(providerId, start, end);
 }
 
 export async function getActiveAssignmentsForProvider(providerId: string) {

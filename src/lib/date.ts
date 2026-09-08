@@ -53,6 +53,30 @@ export function getWeekRange(weekParam: string | undefined) {
   return { monday, days, start, end };
 }
 
+// How many days back from today the admin calendar grid's rolling window
+// starts (see getCalendarWindow) — 2 back / 4 forward, so today sits in the
+// 3rd column instead of jumping around the grid depending on the weekday.
+export const CALENDAR_WINDOW_DAYS = 7;
+export const CALENDAR_WINDOW_TODAY_OFFSET = 2;
+
+// Rolling multi-day window for the admin calendar grid — unlike
+// getWeekRange (Monday-anchored, used by the weekly training-schedule
+// views), this is anchored directly on `startParam` so "today" can sit at a
+// fixed column when no param is given, rather than always starting on a
+// Monday.
+export function getCalendarWindow(startParam: string | undefined) {
+  const windowStart =
+    startParam && isValidDateString(startParam)
+      ? startParam
+      : shiftDateString(todayDateString(), -CALENDAR_WINDOW_TODAY_OFFSET);
+  const days = Array.from({ length: CALENDAR_WINDOW_DAYS }, (_, i) =>
+    shiftDateString(windowStart, i)
+  );
+  const start = new Date(`${windowStart}T00:00:00`);
+  const end = new Date(`${days[days.length - 1]}T23:59:59.999`);
+  return { windowStart, days, start, end };
+}
+
 export function formatCzechDate(dateString: string) {
   const formatted = new Date(`${dateString}T00:00:00`).toLocaleDateString(
     "cs-CZ",

@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 export function AddEventDialog({
   open,
   onOpenChange,
-  week,
+  windowStart,
   initialDate,
   initialStartTime,
   initialEndTime,
@@ -25,7 +25,7 @@ export function AddEventDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  week: string;
+  windowStart: string;
   initialDate: string;
   initialStartTime?: string;
   initialEndTime?: string;
@@ -43,14 +43,14 @@ export function AddEventDialog({
         <DialogHeader>
           <DialogTitle>Nová událost</DialogTitle>
         </DialogHeader>
-        {/* createEvent always ends in a redirect back to /admin/calendar?week=…,
+        {/* createEvent always ends in a redirect back to /admin/calendar?start=…,
             which remounts the page and this dialog with it — no manual close needed. */}
         <form
           key={`${initialDate}-${initialStartTime}`}
           action={createEvent}
           className="flex flex-col gap-4"
         >
-          <input type="hidden" name="week" value={week} />
+          <input type="hidden" name="start" value={windowStart} />
           <div className="flex flex-col gap-1.5">
             <Label>Datum</Label>
             <DatePickerField name="date" defaultValue={initialDate} />

@@ -10,21 +10,21 @@ import { redirectWithError } from "@/lib/redirect-with-error";
 export async function createEvent(formData: FormData) {
   const { provider, supabase } = await getProviderContext();
 
-  const week = String(formData.get("week") ?? "");
+  const windowStart = String(formData.get("start") ?? "");
   const date = String(formData.get("date") ?? "");
   const startTime = String(formData.get("startTime") ?? "");
   const endTime = String(formData.get("endTime") ?? "");
   const assignmentSelection = String(formData.get("assignmentId") ?? "");
 
   if (!date || !startTime || !endTime) {
-    redirectWithError(`/admin/calendar?week=${week}`, "Vyplňte datum a čas.");
+    redirectWithError(`/admin/calendar?start=${windowStart}`, "Vyplňte datum a čas.");
   }
 
   const startsAt = new Date(`${date}T${startTime}:00`);
   const endsAt = new Date(`${date}T${endTime}:00`);
 
   if (!(startsAt.getTime() < endsAt.getTime())) {
-    redirectWithError(`/admin/calendar?week=${week}`, "Konec musí být po začátku.");
+    redirectWithError(`/admin/calendar?start=${windowStart}`, "Konec musí být po začátku.");
   }
 
   let clientId: string | null = null;
@@ -40,7 +40,7 @@ export async function createEvent(formData: FormData) {
       .maybeSingle();
 
     if (!assignment) {
-      redirectWithError(`/admin/calendar?week=${week}`, "Neplatná služba klienta.");
+      redirectWithError(`/admin/calendar?start=${windowStart}`, "Neplatná služba klienta.");
     }
 
     clientId = assignment.clientId;
@@ -59,12 +59,12 @@ export async function createEvent(formData: FormData) {
   });
 
   if (error) {
-    redirectWithError(`/admin/calendar?week=${week}`, "Událost se nepodařilo uložit.");
+    redirectWithError(`/admin/calendar?start=${windowStart}`, "Událost se nepodařilo uložit.");
   }
 
   revalidatePath("/admin/calendar");
   revalidatePath("/admin");
-  redirect(`/admin/calendar?week=${week}`);
+  redirect(`/admin/calendar?start=${windowStart}`);
 }
 
 export async function updateEvent(eventId: string, formData: FormData) {
