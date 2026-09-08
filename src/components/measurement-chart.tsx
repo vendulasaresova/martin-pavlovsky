@@ -6,6 +6,8 @@ import { curveMonotoneX } from "@visx/curve";
 import { format } from "date-fns";
 import { cs } from "date-fns/locale";
 
+import { ChartCrosshair, ChartCrosshairDate } from "@/components/chart-crosshair";
+import { useChartHover } from "@/hooks/use-chart-hover";
 import { cn } from "@/lib/utils";
 import type { ClientMeasurement } from "@/lib/db/queries/measurements";
 
@@ -43,20 +45,6 @@ export function WeightProgressChart({
   const isLight = variant === "light";
   const lineColor = isLight ? "#ffffff" : "var(--foreground)";
 
-  if (measurements.length === 0) {
-    return (
-      <div
-        className={cn(
-          "flex h-24 items-center justify-center text-sm",
-          isLight ? "text-white/60" : "text-muted-foreground",
-          className
-        )}
-      >
-        Zatím žádná měření.
-      </div>
-    );
-  }
-
   const hasTarget = targetWeightKg != null;
   const weights = measurements.map((m) => m.weightKg);
   const scaleValues = hasTarget ? [...weights, targetWeightKg] : weights;
@@ -76,6 +64,26 @@ export function WeightProgressChart({
   const xOf = (m: ClientMeasurement) => xScale(m.measuredAt) ?? 0;
   const yOf = (m: ClientMeasurement) => yScale(m.weightKg);
 
+  const { svgRef, hoveredIndex, handleMouseMove, handleMouseLeave } = useChartHover(
+    measurements.map(xOf),
+    WIDTH
+  );
+
+  if (measurements.length === 0) {
+    return (
+      <div
+        className={cn(
+          "flex h-24 items-center justify-center text-sm",
+          isLight ? "text-white/60" : "text-muted-foreground",
+          className
+        )}
+      >
+        Zatím žádná měření.
+      </div>
+    );
+  }
+
+  const hovered = hoveredIndex !== null ? measurements[hoveredIndex] : null;
   const startWeight = measurements[0].weightKg;
   const last = measurements[measurements.length - 1];
   const targetY = (i: number) =>
@@ -93,7 +101,13 @@ export function WeightProgressChart({
     <div className={cn("flex flex-col gap-3", minimal && "h-full", className)}>
       {!minimal && (
         <div className="flex items-center justify-between gap-3">
-          {measurements.length > 1 ? (
+          {hovered ? (
+            <p className="text-sm text-muted-foreground">
+              <span className="font-semibold text-foreground">
+                {formatWeight(hovered.weightKg)} kg
+              </span>
+            </p>
+          ) : measurements.length > 1 ? (
             <p className="text-sm text-muted-foreground">
               {delta === 0 ? (
                 "Beze změny od prvního záznamu"
@@ -126,11 +140,14 @@ export function WeightProgressChart({
       )}
       <div className={cn("flex flex-col gap-1", minimal && "h-full")}>
         <svg
+          ref={svgRef}
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          preserveAspectRatio={minimal ? "none" : undefined}
-          className={cn("w-full", minimal ? "h-full" : "h-24")}
+          preserveAspectRatio="none"
+          className={cn("w-full", minimal ? "h-full" : "h-24", !minimal && "cursor-crosshair")}
           role="img"
           aria-label={`Vývoj váhy: ${measurements.map((m) => `${formatShortDate(m.measuredAt)} ${formatWeight(m.weightKg)} kg`).join(", ")}`}
+          onMouseMove={!minimal ? handleMouseMove : undefined}
+          onMouseLeave={!minimal ? handleMouseLeave : undefined}
         >
           <LinePath
             data={measurements}
@@ -163,16 +180,31 @@ export function WeightProgressChart({
           {!minimal && (
             <circle cx={xOf(last)} cy={yOf(last)} r={2.5} fill={lineColor} />
           )}
+          {!minimal && hovered && (
+            <>
+              <circle cx={xOf(hovered)} cy={yOf(hovered)} r={3} fill={lineColor} />
+              <ChartCrosshair x={xOf(hovered)} height={HEIGHT} />
+            </>
+          )}
         </svg>
         {!minimal && (
-          <div
-            className={cn(
-              "flex justify-between text-[10px]",
-              isLight ? "text-white/60" : "text-muted-foreground"
+          <div className="relative">
+            <div
+              className={cn(
+                "flex justify-between text-[10px]",
+                isLight ? "text-white/60" : "text-muted-foreground",
+                hovered && "invisible"
+              )}
+            >
+              <span>{formatShortDate(measurements[0].measuredAt)}</span>
+              {measurements.length > 1 && <span>{formatShortDate(last.measuredAt)}</span>}
+            </div>
+            {hovered && (
+              <ChartCrosshairDate
+                xPercent={(xOf(hovered) / WIDTH) * 100}
+                label={formatShortDate(hovered.measuredAt)}
+              />
             )}
-          >
-            <span>{formatShortDate(measurements[0].measuredAt)}</span>
-            {measurements.length > 1 && <span>{formatShortDate(last.measuredAt)}</span>}
           </div>
         )}
       </div>

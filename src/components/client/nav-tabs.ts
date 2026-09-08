@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Dumbbell,
   Home,
+  LineChart,
   type LucideIcon,
 } from "lucide-react";
 
@@ -36,6 +37,12 @@ export function useClientNavTabs({
       label: "Termíny",
       icon: CalendarDays,
       active: pathname.startsWith("/client/terminy"),
+    },
+    {
+      href: "/client/mereni",
+      label: "Měření",
+      icon: LineChart,
+      active: pathname.startsWith("/client/mereni"),
     },
     ...(nutritionPlanAssignmentId
       ? [

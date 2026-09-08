@@ -11,10 +11,11 @@ import { InbodyRadarChart } from "@/components/inbody-radar-chart";
 import { InbodyScoreCard } from "@/components/inbody-score-card";
 import { WeightProgressChart } from "@/components/measurement-chart";
 import { SingleMetricTrendChart } from "@/components/single-metric-trend-chart";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
-import { getClientInbodyMeasurements } from "@/lib/db/queries/inbody";
+import { getClientInbodyMeasurements, type ClientInbodyMeasurement } from "@/lib/db/queries/inbody";
 import { getClientMeasurements, type ClientMeasurement } from "@/lib/db/queries/measurements";
 
 function formatWeight(kg: number) {
@@ -25,22 +26,32 @@ function formatDate(dateString: string) {
   return format(new Date(`${dateString}T00:00:00`), "d. M. yyyy", { locale: cs });
 }
 
-function MeasurementRow({ measurement }: { measurement: ClientMeasurement }) {
+type HistoryEntry =
+  | { kind: "weight"; measurement: ClientMeasurement }
+  | { kind: "inbody"; measurement: ClientInbodyMeasurement };
+
+// One row per log — plain weigh-ins and InBody scans share the same list
+// (sorted together, newest first) but carry a badge so it's obvious at a
+// glance which kind of entry it is.
+function HistoryRow({ entry }: { entry: HistoryEntry }) {
+  const isInbody = entry.kind === "inbody";
+  const { measuredAt, weightKg, note } = entry.measurement;
   return (
     <Card className="rounded-2xl">
       <CardContent className="flex items-center justify-between gap-4">
-        <div className="flex flex-col">
-          <span className="text-sm font-medium text-foreground">
-            {formatWeight(measurement.weightKg)} kg
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {formatDate(measurement.measuredAt)}
-          </span>
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-foreground">
+              {formatWeight(weightKg)} kg
+            </span>
+            <Badge variant={isInbody ? "wine" : "outline"}>
+              {isInbody ? "InBody" : "Hmotnost"}
+            </Badge>
+          </div>
+          <span className="text-xs text-muted-foreground">{formatDate(measuredAt)}</span>
         </div>
-        {measurement.note && (
-          <span className="max-w-[60%] text-right text-sm text-muted-foreground">
-            {measurement.note}
-          </span>
+        {note && (
+          <span className="max-w-[60%] text-right text-sm text-muted-foreground">{note}</span>
         )}
       </CardContent>
     </Card>
@@ -57,7 +68,10 @@ export default async function ClientMereniPage({
     getClientInbodyMeasurements(client.id),
     getMyAnamnesis(client.id),
   ]);
-  const rows = [...measurements].reverse();
+  const historyRows: HistoryEntry[] = [
+    ...measurements.map((m): HistoryEntry => ({ kind: "weight", measurement: m })),
+    ...inbodyMeasurements.map((m): HistoryEntry => ({ kind: "inbody", measurement: m })),
+  ].sort((a, b) => b.measurement.measuredAt.localeCompare(a.measurement.measuredAt));
   const targetWeightKg = anamnesis?.targetWeightKg ?? null;
 
   const baselineInbody = inbodyMeasurements[0] ?? null;
@@ -105,7 +119,7 @@ export default async function ClientMereniPage({
           </div>
 
           <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <ChartCard title="Váha">
+            <ChartCard title="Hmotnost">
               <WeightProgressChart measurements={measurements} targetWeightKg={targetWeightKg} />
             </ChartCard>
             <ChartCard title="Tělesné složení">
@@ -142,7 +156,7 @@ export default async function ClientMereniPage({
         </>
       ) : (
         <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
-          <ChartCard title="Váha">
+          <ChartCard title="Hmotnost">
             <WeightProgressChart measurements={measurements} />
           </ChartCard>
           <Card className="rounded-2xl border-dashed">
@@ -160,12 +174,12 @@ export default async function ClientMereniPage({
         <h2 className="text-lg font-semibold tracking-tight text-foreground">
           Historie
         </h2>
-        {rows.length === 0 ? (
+        {historyRows.length === 0 ? (
           <p className="text-sm text-muted-foreground">Zatím žádná měření.</p>
         ) : (
           <div className="flex flex-col gap-2">
-            {rows.map((measurement) => (
-              <MeasurementRow key={measurement.id} measurement={measurement} />
+            {historyRows.map((entry) => (
+              <HistoryRow key={`${entry.kind}-${entry.measurement.id}`} entry={entry} />
             ))}
           </div>
         )}

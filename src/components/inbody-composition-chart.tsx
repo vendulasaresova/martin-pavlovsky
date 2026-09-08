@@ -6,6 +6,9 @@ import { curveMonotoneX } from "@visx/curve";
 import { format } from "date-fns";
 import { cs } from "date-fns/locale";
 
+import { ChartCrosshair, ChartCrosshairDate } from "@/components/chart-crosshair";
+import { useChartHover } from "@/hooks/use-chart-hover";
+import { cn } from "@/lib/utils";
 import type { ClientInbodyMeasurement } from "@/lib/db/queries/inbody";
 
 const WIDTH = 320;
@@ -28,14 +31,6 @@ export function InbodyCompositionChart({
 }: {
   measurements: ClientInbodyMeasurement[];
 }) {
-  if (measurements.length === 0) {
-    return (
-      <div className="flex h-32 items-center justify-center text-sm text-muted-foreground">
-        Zatím žádná data.
-      </div>
-    );
-  }
-
   const allValues = measurements.flatMap((m) => [m.smmKg, m.fatMassKg]);
   const min = Math.min(...allValues);
   const max = Math.max(...allValues);
@@ -52,27 +47,60 @@ export function InbodyCompositionChart({
   });
   const xOf = (m: ClientInbodyMeasurement) => xScale(m.measuredAt) ?? 0;
 
+  const { svgRef, hoveredIndex, handleMouseMove, handleMouseLeave } = useChartHover(
+    measurements.map(xOf),
+    WIDTH
+  );
+
+  if (measurements.length === 0) {
+    return (
+      <div className="flex h-32 items-center justify-center text-sm text-muted-foreground">
+        Zatím žádná data.
+      </div>
+    );
+  }
+
+  const hovered = hoveredIndex !== null ? measurements[hoveredIndex] : null;
   const last = measurements[measurements.length - 1];
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-4 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <span className="h-px w-3 bg-foreground" aria-hidden />
-          Svalová hmota
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-px w-3 border-t border-dashed border-muted-foreground" aria-hidden />
-          Tuková hmota
-        </span>
+        {hovered ? (
+          <>
+            <span className="flex items-center gap-1.5">
+              <span className="h-px w-3 bg-foreground" aria-hidden />
+              <span className="font-semibold text-foreground">{formatKg(hovered.smmKg)}</span>
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-px w-3 border-t border-dashed border-muted-foreground" aria-hidden />
+              <span className="font-semibold text-foreground">{formatKg(hovered.fatMassKg)}</span>
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="flex items-center gap-1.5">
+              <span className="h-px w-3 bg-foreground" aria-hidden />
+              Svalová hmota
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-px w-3 border-t border-dashed border-muted-foreground" aria-hidden />
+              Tuková hmota
+            </span>
+          </>
+        )}
       </div>
       <svg
+        ref={svgRef}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="h-28 w-full"
+        preserveAspectRatio="none"
+        className="h-28 w-full cursor-crosshair"
         role="img"
         aria-label={measurements
           .map((m) => `${formatShortDate(m.measuredAt)}: sval. hmota ${formatKg(m.smmKg)}, tuk. hmota ${formatKg(m.fatMassKg)}`)
           .join(", ")}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
       >
         <LinePath
           data={measurements}
@@ -105,10 +133,25 @@ export function InbodyCompositionChart({
         ))}
         <circle cx={xOf(last)} cy={yScale(last.smmKg)} r={2.5} fill="var(--foreground)" />
         <circle cx={xOf(last)} cy={yScale(last.fatMassKg)} r={2.5} fill="var(--muted-foreground)" />
+        {hovered && (
+          <>
+            <circle cx={xOf(hovered)} cy={yScale(hovered.smmKg)} r={3} fill="var(--foreground)" />
+            <circle cx={xOf(hovered)} cy={yScale(hovered.fatMassKg)} r={3} fill="var(--muted-foreground)" />
+            <ChartCrosshair x={xOf(hovered)} height={HEIGHT} />
+          </>
+        )}
       </svg>
-      <div className="flex justify-between text-[10px] text-muted-foreground">
-        <span>{formatShortDate(measurements[0].measuredAt)}</span>
-        {measurements.length > 1 && <span>{formatShortDate(last.measuredAt)}</span>}
+      <div className="relative">
+        <div className={cn("flex justify-between text-[10px] text-muted-foreground", hovered && "invisible")}>
+          <span>{formatShortDate(measurements[0].measuredAt)}</span>
+          {measurements.length > 1 && <span>{formatShortDate(last.measuredAt)}</span>}
+        </div>
+        {hovered && (
+          <ChartCrosshairDate
+            xPercent={(xOf(hovered) / WIDTH) * 100}
+            label={formatShortDate(hovered.measuredAt)}
+          />
+        )}
       </div>
     </div>
   );

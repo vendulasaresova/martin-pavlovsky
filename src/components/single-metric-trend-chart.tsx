@@ -6,6 +6,8 @@ import { curveMonotoneX } from "@visx/curve";
 import { format } from "date-fns";
 import { cs } from "date-fns/locale";
 
+import { ChartCrosshair, ChartCrosshairDate } from "@/components/chart-crosshair";
+import { useChartHover } from "@/hooks/use-chart-hover";
 import { cn } from "@/lib/utils";
 
 const WIDTH = 320;
@@ -41,15 +43,6 @@ export function SingleMetricTrendChart({
   const formatValue = (value: number) =>
     `${value.toLocaleString("cs-CZ", { maximumFractionDigits: decimals })}${unit ? ` ${unit}` : ""}`;
 
-  if (data.length === 0) {
-    return (
-      <div className={cn("flex h-24 items-center justify-center text-sm text-muted-foreground", className)}>
-        Zatím žádná data.
-      </div>
-    );
-  }
-
-  const delta = data[data.length - 1].value - data[0].value;
   const values = data.map((d) => d.value);
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -67,25 +60,56 @@ export function SingleMetricTrendChart({
   const xOf = (d: { measuredAt: string }) => xScale(d.measuredAt) ?? 0;
   const yOf = (d: { value: number }) => yScale(d.value);
 
+  const { svgRef, hoveredIndex, handleMouseMove, handleMouseLeave } = useChartHover(
+    data.map(xOf),
+    WIDTH
+  );
+
+  if (data.length === 0) {
+    return (
+      <div className={cn("flex h-24 items-center justify-center text-sm text-muted-foreground", className)}>
+        Zatím žádná data.
+      </div>
+    );
+  }
+
+  const delta = data[data.length - 1].value - data[0].value;
+  const hovered = hoveredIndex !== null ? data[hoveredIndex] : null;
+
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      {data.length > 1 && (
+      {hovered ? (
         <p className="text-sm text-muted-foreground">
-          {delta === 0 ? (
-            `Beze změny ${deltaLabel}`
-          ) : (
-            <>
-              <span className="font-semibold text-foreground">
-                {delta > 0 ? "+" : ""}
-                {formatValue(delta)}
-              </span>{" "}
-              {deltaLabel}
-            </>
-          )}
+          <span className="font-semibold text-foreground">{formatValue(hovered.value)}</span>
         </p>
+      ) : (
+        data.length > 1 && (
+          <p className="text-sm text-muted-foreground">
+            {delta === 0 ? (
+              `Beze změny ${deltaLabel}`
+            ) : (
+              <>
+                <span className="font-semibold text-foreground">
+                  {delta > 0 ? "+" : ""}
+                  {formatValue(delta)}
+                </span>{" "}
+                {deltaLabel}
+              </>
+            )}
+          </p>
+        )
       )}
       <div className="flex flex-col gap-1">
-        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-24 w-full" role="img" aria-label={data.map((d) => `${formatShortDate(d.measuredAt)} ${formatValue(d.value)}`).join(", ")}>
+        <svg
+          ref={svgRef}
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          preserveAspectRatio="none"
+          className="h-24 w-full cursor-crosshair"
+          role="img"
+          aria-label={data.map((d) => `${formatShortDate(d.measuredAt)} ${formatValue(d.value)}`).join(", ")}
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+        >
           <LinePath
             data={data}
             x={xOf}
@@ -100,10 +124,24 @@ export function SingleMetricTrendChart({
               <title>{`${formatShortDate(d.measuredAt)}: ${formatValue(d.value)}`}</title>
             </circle>
           ))}
+          {hovered && (
+            <>
+              <circle cx={xOf(hovered)} cy={yOf(hovered)} r={3} fill={color} />
+              <ChartCrosshair x={xOf(hovered)} height={HEIGHT} />
+            </>
+          )}
         </svg>
-        <div className="flex justify-between text-[10px] text-muted-foreground">
-          <span>{formatShortDate(data[0].measuredAt)}</span>
-          {data.length > 1 && <span>{formatShortDate(data[data.length - 1].measuredAt)}</span>}
+        <div className="relative">
+          <div className={cn("flex justify-between text-[10px] text-muted-foreground", hovered && "invisible")}>
+            <span>{formatShortDate(data[0].measuredAt)}</span>
+            {data.length > 1 && <span>{formatShortDate(data[data.length - 1].measuredAt)}</span>}
+          </div>
+          {hovered && (
+            <ChartCrosshairDate
+              xPercent={(xOf(hovered) / WIDTH) * 100}
+              label={formatShortDate(hovered.measuredAt)}
+            />
+          )}
         </div>
       </div>
     </div>
