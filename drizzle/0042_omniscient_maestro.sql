@@ -1,0 +1,1 @@
+ALTER TABLE "availability_windows" ADD COLUMN "categories" "service_category"[] DEFAULT '{"trenink","vyziva","regenerace"}' NOT NULL;

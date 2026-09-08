@@ -133,12 +133,20 @@ function timeToMinutes(value: string) {
   return h * 60 + (m ?? 0);
 }
 
+const AVAILABILITY_CATEGORIES = ["trenink", "vyziva", "regenerace"] as const;
+
 export async function addAvailabilityWindow(formData: FormData) {
   const { provider, supabase } = await getProviderContext();
 
   const weekday = Number(formData.get("weekday"));
   const startTime = String(formData.get("startTime") ?? "");
   const endTime = String(formData.get("endTime") ?? "");
+  const categories = formData
+    .getAll("categories")
+    .map(String)
+    .filter((value): value is (typeof AVAILABILITY_CATEGORIES)[number] =>
+      (AVAILABILITY_CATEGORIES as readonly string[]).includes(value)
+    );
 
   if (
     !Number.isInteger(weekday) ||
@@ -151,11 +159,16 @@ export async function addAvailabilityWindow(formData: FormData) {
     redirectWithError("/admin/calendar", "Konec musí být po začátku.");
   }
 
+  if (categories.length === 0) {
+    redirectWithError("/admin/calendar", "Vyber, na co blok platí.");
+  }
+
   const { error } = await supabase.from("availability_windows").insert({
     provider_id: provider.id,
     weekday,
     start_time: startTime,
     end_time: endTime,
+    categories,
   });
 
   if (error) {

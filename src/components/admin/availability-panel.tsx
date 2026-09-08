@@ -5,8 +5,13 @@ import {
 import { FormSelect } from "@/components/admin/form-select";
 import { TimePickerField } from "@/components/admin/time-picker-field";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import type { getAvailabilityWindows } from "@/lib/db/queries/availability";
+import { BOOKING_CATEGORY_LABELS } from "@/lib/constants";
+import type {
+  BookingCategory,
+  getAvailabilityWindows,
+} from "@/lib/db/queries/availability";
 
 const WEEKDAYS = [
   { value: 1, label: "Pondělí" },
@@ -17,6 +22,11 @@ const WEEKDAYS = [
   { value: 6, label: "Sobota" },
   { value: 0, label: "Neděle" },
 ];
+
+const CATEGORY_OPTIONS = Object.entries(BOOKING_CATEGORY_LABELS) as [
+  BookingCategory,
+  string,
+][];
 
 function formatTime(value: string) {
   return value.slice(0, 5);
@@ -34,7 +44,8 @@ export function AvailabilityPanel({
       <div>
         <h2 className="font-medium tracking-tight">Dostupnost</h2>
         <p className="text-xs text-muted-foreground">
-          Pravidelné bloky pro rezervaci úvodní konzultace na webu.
+          Volné bloky pro rezervace tréninků, konzultací a masáží na webu — u
+          každého jde vybrat, na co platí.
         </p>
       </div>
 
@@ -64,6 +75,20 @@ export function AvailabilityPanel({
             <TimePickerField name="endTime" />
           </div>
         </div>
+        <div className="flex flex-col gap-1.5">
+          <Label className="text-xs">Platí na</Label>
+          <div className="flex flex-wrap gap-3">
+            {CATEGORY_OPTIONS.map(([value, label]) => (
+              <label
+                key={value}
+                className="flex items-center gap-1.5 text-xs"
+              >
+                <Checkbox name="categories" value={value} defaultChecked />
+                {label}
+              </label>
+            ))}
+          </div>
+        </div>
         <Button type="submit" size="sm" variant="outline">
           + Přidat blok
         </Button>
@@ -90,6 +115,14 @@ export function AvailabilityPanel({
                       className="group flex items-center gap-1.5 rounded-full border border-border bg-secondary px-2.5 py-1 text-xs hover:bg-destructive/10 hover:text-destructive"
                     >
                       {formatTime(w.startTime)}–{formatTime(w.endTime)}
+                      {w.categories.length < CATEGORY_OPTIONS.length && (
+                        <span className="text-muted-foreground group-hover:text-destructive/70">
+                          ·{" "}
+                          {w.categories
+                            .map((c) => BOOKING_CATEGORY_LABELS[c])
+                            .join(", ")}
+                        </span>
+                      )}
                       <span className="text-muted-foreground group-hover:text-destructive">
                         ✕
                       </span>

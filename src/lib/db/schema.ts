@@ -373,6 +373,15 @@ export const availabilityWindows = pgTable(
     weekday: integer("weekday").notNull(),
     startTime: time("start_time").notNull(),
     endTime: time("end_time").notNull(),
+    // Which service categories this block is open for on the public widget
+    // (e.g. a lunchtime block might be trénink-only, an evening block open
+    // to everything) — filtered on in get_public_available_slots() /
+    // create_public_booking() (0042 migration). Never empty; the admin form
+    // always sends at least one.
+    categories: serviceCategoryEnum("categories")
+      .array()
+      .notNull()
+      .default(["trenink", "vyziva", "regenerace"]),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

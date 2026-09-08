@@ -9,6 +9,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import type { BookingCategory } from "@/lib/db/queries/availability";
 import { dateKeyLocal } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +19,13 @@ export type DaySlots = {
   slots: { startsAtISO: string; endsAtISO: string; timeLabel: string }[];
 };
 
-export function BookingWidget({ daySlots }: { daySlots: DaySlots[] }) {
+export function BookingWidget({
+  daySlots,
+  category,
+}: {
+  daySlots: DaySlots[];
+  category?: BookingCategory;
+}) {
   const slotsByDateKey = new Map(daySlots.map((d) => [d.dateKey, d]));
   const availableDates = daySlots.map(
     (d) => new Date(`${d.dateKey}T00:00:00`)
@@ -29,7 +36,12 @@ export function BookingWidget({ daySlots }: { daySlots: DaySlots[] }) {
   // depending on which day happens to be selected.
   const maxSlots = Math.max(6, ...daySlots.map((d) => d.slots.length));
 
-  const [selectedDate, setSelectedDate] = useState<Date>(availableDates[0]);
+  // undefined when daySlots is empty (e.g. a category with no tagged
+  // blocks) — the empty-state return below handles that render, but this
+  // still needs to not blow up on the way there.
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(
+    availableDates[0]
+  );
   const [selectedSlot, setSelectedSlot] = useState<
     DaySlots["slots"][number] | null
   >(null);
@@ -38,7 +50,9 @@ export function BookingWidget({ daySlots }: { daySlots: DaySlots[] }) {
   >("idle");
   const [errorMessage, setErrorMessage] = useState("");
 
-  const selectedDay = slotsByDateKey.get(dateKeyLocal(selectedDate));
+  const selectedDay = selectedDate
+    ? slotsByDateKey.get(dateKeyLocal(selectedDate))
+    : undefined;
 
   async function handleSubmit(formData: FormData) {
     if (!selectedSlot) return;
@@ -51,6 +65,7 @@ export function BookingWidget({ daySlots }: { daySlots: DaySlots[] }) {
       message: String(formData.get("message") ?? ""),
       startsAtISO: selectedSlot.startsAtISO,
       endsAtISO: selectedSlot.endsAtISO,
+      category,
     });
 
     if (result.ok) {

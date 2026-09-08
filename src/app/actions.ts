@@ -1,13 +1,14 @@
 "use server";
 
+import type { BookingCategory } from "@/lib/db/queries/availability";
 import { createClient } from "@/lib/supabase/server";
 
 // Public — no session required. Backed by the create_public_booking()
-// SECURITY DEFINER function (0010 migration), which independently
-// re-validates the slot against availability and existing events before
-// writing, so this action doesn't need to duplicate that logic — it just
-// forwards input and turns a thrown Postgres exception into a friendly
-// message for the widget.
+// SECURITY DEFINER function (0010 migration, category param added in 0043),
+// which independently re-validates the slot against availability and
+// existing events before writing, so this action doesn't need to duplicate
+// that logic — it just forwards input and turns a thrown Postgres exception
+// into a friendly message for the widget.
 export async function createPublicBooking(input: {
   name: string;
   email: string;
@@ -15,6 +16,7 @@ export async function createPublicBooking(input: {
   message: string;
   startsAtISO: string;
   endsAtISO: string;
+  category?: BookingCategory;
 }) {
   const supabase = await createClient();
 
@@ -25,6 +27,7 @@ export async function createPublicBooking(input: {
     p_message: input.message || null,
     p_starts_at: input.startsAtISO,
     p_ends_at: input.endsAtISO,
+    p_category: input.category ?? null,
   });
 
   if (error) {
