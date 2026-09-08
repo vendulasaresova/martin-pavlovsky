@@ -2,13 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { AddEventDialog } from "@/components/admin/add-event-dialog";
+import { AddEventDialog, type AddEventMode } from "@/components/admin/add-event-dialog";
+import { AvailabilityListDialog } from "@/components/admin/availability-list-dialog";
 import {
   EventDetailsDialog,
   type CalendarEvent,
 } from "@/components/admin/event-details-dialog";
 import { Button } from "@/components/ui/button";
+import type { getAvailabilityWindows } from "@/lib/db/queries/availability";
 import { dateKeyLocal, formatCzechWeekdayShort } from "@/lib/date";
+import { SERVICE_ICONS } from "@/lib/service-icons";
 import { cn } from "@/lib/utils";
 
 const HOUR_HEIGHT = 56; // px
@@ -17,6 +20,18 @@ const DEFAULT_START_HOUR = 7;
 const DEFAULT_END_HOUR = 21;
 const SNAP_MINUTES = 15;
 const CLICK_DEFAULT_MINUTES = 60; // a drag too short to be deliberate becomes a plain 1h click-to-add
+
+// Surname-first for the grid's cramped single line — first names repeat
+// a lot in a small client base, surnames are what actually tells clients
+// apart at a glance. Only reorders here; every other view keeps the name
+// as stored ("Jméno Příjmení").
+function surnameFirst(fullName: string) {
+  const parts = fullName.trim().split(/\s+/);
+  if (parts.length < 2) return fullName;
+  const surname = parts[parts.length - 1];
+  const rest = parts.slice(0, -1).join(" ");
+  return `${surname} ${rest}`;
+}
 
 function computeHourRange(events: CalendarEvent[]) {
   let startHour = DEFAULT_START_HOUR;
@@ -32,29 +47,55 @@ function computeHourRange(events: CalendarEvent[]) {
   return { startHour, endHour };
 }
 
+function timeStringToMinutes(value: string) {
+  const [h, m] = value.split(":").map(Number);
+  return h * 60 + m;
+}
+
+// Mirrors get_public_available_slots' date-matching (see 0045 migration):
+// on/after start_date, on/before end_date (if any), and for weekly
+// recurrence exactly on multiples of intervalWeeks weeks from start_date —
+// which stepping in whole 7-day multiples keeps on the same weekday
+// automatically, so no separate weekday check is needed here either.
+function windowAppliesOnDay(
+  w: Awaited<ReturnType<typeof getAvailabilityWindows>>[number],
+  dayDateString: string
+) {
+  const day = new Date(`${dayDateString}T00:00:00`);
+  const start = new Date(`${w.startDate}T00:00:00`);
+  if (day < start) return false;
+  if (w.endDate && day > new Date(`${w.endDate}T00:00:00`)) return false;
+  if (w.recurrenceUnit === "day") return true;
+  const diffDays = Math.round((day.getTime() - start.getTime()) / 86_400_000);
+  return diffDays % (7 * w.intervalWeeks) === 0;
+}
+
 export function WeekCalendar({
   windowStart,
   days,
   events,
   assignments,
   todayDateStr,
+  availabilityWindows,
+  availabilityError,
 }: {
   windowStart: string;
   days: string[];
   events: CalendarEvent[];
   assignments: {
-    assignmentId: string;
     clientId: string;
     clientName: string;
-    serviceTypeId: string;
-    serviceName: string;
+    serviceCategory: string;
   }[];
   todayDateStr: string;
+  availabilityWindows: Awaited<ReturnType<typeof getAvailabilityWindows>>;
+  availabilityError: string | null;
 }) {
   const [addDialog, setAddDialog] = useState<{
     date: string;
     startTime?: string;
     endTime?: string;
+    mode?: AddEventMode;
   } | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   // Click-and-drag-to-create state: null when not dragging. `columnTop` is
@@ -86,6 +127,17 @@ export function WeekCalendar({
     const raw = (now.getHours() - startHour) * 60 + now.getMinutes();
     return raw >= 0 && raw <= (endHour - startHour) * 60 ? raw : null;
   })();
+
+  const availabilityByDay = useMemo(() => {
+    const map = new Map<string, typeof availabilityWindows>();
+    for (const day of days) {
+      map.set(
+        day,
+        availabilityWindows.filter((w) => windowAppliesOnDay(w, day))
+      );
+    }
+    return map;
+  }, [availabilityWindows, days]);
 
   const eventsByDay = useMemo(() => {
     const map = new Map<string, CalendarEvent[]>();
@@ -149,12 +201,14 @@ export function WeekCalendar({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex justify-end">
-        <Button
-          size="sm"
-          onClick={() => setAddDialog({ date: todayDateStr })}
-        >
-          + Přidat událost
+      <div className="flex justify-end gap-2">
+        <AvailabilityListDialog
+          windows={availabilityWindows}
+          loadError={availabilityError}
+          onAddClick={() => setAddDialog({ date: todayDateStr, mode: "block" })}
+        />
+        <Button size="sm" onClick={() => setAddDialog({ date: todayDateStr })}>
+          Přidat
         </Button>
       </div>
 
@@ -165,10 +219,7 @@ export function WeekCalendar({
             {days.map((day) => (
               <div
                 key={day}
-                className={cn(
-                  "border-l border-border px-1 py-2 text-center",
-                  day === todayDateStr && "bg-primary/5"
-                )}
+                className="border-l border-border px-1 py-2 text-center"
               >
                 <div className="text-xs text-muted-foreground">
                   {formatCzechWeekdayShort(day)}
@@ -201,10 +252,7 @@ export function WeekCalendar({
             {days.map((day) => (
               <div
                 key={day}
-                className={cn(
-                  "relative touch-none border-l border-border",
-                  day === todayDateStr && "bg-primary/5"
-                )}
+                className="relative touch-none border-l border-border"
                 style={{ height: totalHeight }}
                 onPointerDown={(e) => handleColumnPointerDown(day, e)}
                 onPointerMove={handleColumnPointerMove}
@@ -219,6 +267,30 @@ export function WeekCalendar({
                     style={{ top: (hour - startHour) * HOUR_HEIGHT, height: HOUR_HEIGHT }}
                   />
                 ))}
+
+                {(availabilityByDay.get(day) ?? []).map((w) => {
+                  const startMinutes =
+                    timeStringToMinutes(w.startTime) - startHour * 60;
+                  const endMinutes = timeStringToMinutes(w.endTime) - startHour * 60;
+                  const clampedStart = Math.max(0, startMinutes);
+                  const clampedEnd = Math.min(
+                    (endHour - startHour) * 60,
+                    endMinutes
+                  );
+                  if (clampedEnd <= clampedStart) return null;
+
+                  return (
+                    <div
+                      key={w.id}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bg-slate-400/15"
+                      style={{
+                        top: (clampedStart / 60) * HOUR_HEIGHT,
+                        height: ((clampedEnd - clampedStart) / 60) * HOUR_HEIGHT,
+                      }}
+                    />
+                  );
+                })}
 
                 {day === nowDateKey && nowMinutesFromStart !== null && (
                   <div
@@ -267,6 +339,11 @@ export function WeekCalendar({
                     (durationMinutes / 60) * HOUR_HEIGHT
                   );
 
+                  const Icon = event.serviceCategory
+                    ? SERVICE_ICONS[event.serviceCategory]
+                    : null;
+                  const isPast = event.endsAt.getTime() < now.getTime();
+
                   return (
                     <button
                       key={event.id}
@@ -277,15 +354,21 @@ export function WeekCalendar({
                         setSelectedEventId(event.id);
                       }}
                       className={cn(
-                        "absolute inset-x-1 overflow-hidden rounded-lg px-1.5 py-1 text-left text-xs ring-1 transition-colors",
+                        "absolute inset-x-1 overflow-hidden rounded-lg px-1.5 py-1 text-left text-xs ring-1 transition-all",
                         event.clientName
                           ? "bg-primary/10 text-foreground ring-primary/25 hover:bg-primary/15"
-                          : "bg-muted text-muted-foreground ring-border hover:bg-muted/80"
+                          : "bg-muted text-muted-foreground ring-border hover:bg-muted/80",
+                        // Already happened — same shape/colors, just faded,
+                        // so today's remaining slots stand out at a glance.
+                        isPast && "opacity-45 saturate-50 hover:opacity-70"
                       )}
                       style={{ top, height }}
                     >
-                      <p className="truncate font-medium">
-                        {event.clientName ?? "Blokace"}
+                      <p className="flex items-center gap-1 truncate font-medium">
+                        {Icon && <Icon className="size-3 shrink-0" strokeWidth={2} />}
+                        <span className="truncate">
+                          {event.clientName ? surnameFirst(event.clientName) : "Blokace"}
+                        </span>
                       </p>
                       {event.serviceName && (
                         <p className="truncate opacity-70">{event.serviceName}</p>
@@ -307,6 +390,7 @@ export function WeekCalendar({
           initialDate={addDialog.date}
           initialStartTime={addDialog.startTime}
           initialEndTime={addDialog.endTime}
+          initialMode={addDialog.mode}
           assignments={assignments}
         />
       )}

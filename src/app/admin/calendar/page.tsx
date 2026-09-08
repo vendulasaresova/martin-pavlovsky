@@ -1,7 +1,6 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import Link from "next/link";
 
-import { AvailabilityPanel } from "@/components/admin/availability-panel";
 import { ErrorBanner } from "@/components/admin/error-banner";
 import { WeekCalendar } from "@/components/admin/week-calendar";
 import { Button } from "@/components/ui/button";
@@ -44,12 +43,13 @@ export default async function AdminCalendarPage({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <div>
         <div className="flex items-center gap-1">
           <Button
             size="icon-sm"
             variant="ghost"
+            nativeButton={false}
             render={
               <Link
                 href={`/admin/calendar?start=${shiftDateString(windowStart, -7)}`}
@@ -62,6 +62,7 @@ export default async function AdminCalendarPage({
           <Button
             size="icon-sm"
             variant="ghost"
+            nativeButton={false}
             render={
               <Link
                 href={`/admin/calendar?start=${shiftDateString(windowStart, -2)}`}
@@ -71,12 +72,13 @@ export default async function AdminCalendarPage({
           >
             <ChevronLeft />
           </Button>
-          <Button size="sm" variant="outline" render={<Link href="/admin/calendar" />}>
+          <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/admin/calendar" />}>
             Dnes
           </Button>
           <Button
             size="icon-sm"
             variant="ghost"
+            nativeButton={false}
             render={
               <Link
                 href={`/admin/calendar?start=${shiftDateString(windowStart, 2)}`}
@@ -89,6 +91,7 @@ export default async function AdminCalendarPage({
           <Button
             size="icon-sm"
             variant="ghost"
+            nativeButton={false}
             render={
               <Link
                 href={`/admin/calendar?start=${shiftDateString(windowStart, 7)}`}
@@ -107,16 +110,15 @@ export default async function AdminCalendarPage({
 
       <ErrorBanner />
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_20rem]">
-        <WeekCalendar
-          windowStart={windowStart}
-          days={days}
-          events={events}
-          assignments={assignments}
-          todayDateStr={todayDateString()}
-        />
-        <AvailabilityPanel windows={availabilityWindows} loadError={availabilityError} />
-      </div>
+      <WeekCalendar
+        windowStart={windowStart}
+        days={days}
+        events={events}
+        assignments={assignments}
+        todayDateStr={todayDateString()}
+        availabilityWindows={availabilityWindows}
+        availabilityError={availabilityError}
+      />
     </div>
   );
 }

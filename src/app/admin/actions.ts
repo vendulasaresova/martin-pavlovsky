@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getProviderContext } from "@/lib/auth/get-current-provider";
-import { shiftDateString, todayDateString } from "@/lib/date";
+import { isValidDateString, shiftDateString, todayDateString } from "@/lib/date";
 import { redirectWithError } from "@/lib/redirect-with-error";
 
 export async function createEvent(formData: FormData) {
@@ -14,7 +14,8 @@ export async function createEvent(formData: FormData) {
   const date = String(formData.get("date") ?? "");
   const startTime = String(formData.get("startTime") ?? "");
   const endTime = String(formData.get("endTime") ?? "");
-  const assignmentSelection = String(formData.get("assignmentId") ?? "");
+  const clientIdInput = String(formData.get("clientId") ?? "");
+  const category = String(formData.get("category") ?? "");
 
   if (!date || !startTime || !endTime) {
     redirectWithError(`/admin/calendar?start=${windowStart}`, "Vyplňte datum a čas.");
@@ -31,21 +32,44 @@ export async function createEvent(formData: FormData) {
   let serviceTypeId: string | null = null;
   let assignmentId: string | null = null;
 
-  if (assignmentSelection && assignmentSelection !== "block") {
-    const { data: assignment } = await supabase
-      .from("client_service_assignments")
-      .select("id, clientId:client_id, serviceTypeId:service_type_id")
-      .eq("id", assignmentSelection)
-      .eq("provider_id", provider.id)
-      .maybeSingle();
-
-    if (!assignment) {
-      redirectWithError(`/admin/calendar?start=${windowStart}`, "Neplatná služba klienta.");
+  if (clientIdInput && clientIdInput !== "block") {
+    if (!category) {
+      redirectWithError(`/admin/calendar?start=${windowStart}`, "Vyber kategorii služby.");
     }
 
-    clientId = assignment.clientId;
-    serviceTypeId = assignment.serviceTypeId;
-    assignmentId = assignment.id;
+    // The admin only picks a category (not a specific service) — resolve to
+    // whichever of the client's active assignments matches it. Most clients
+    // only have one service per category; with more than one, this just
+    // takes the first, so the price/name shown on the client card may need
+    // a manual fix-up if that's not the one they meant.
+    const { data: assignments } = await supabase
+      .from("client_service_assignments")
+      .select("id, serviceTypeId:service_type_id, serviceType:service_types ( category )")
+      .eq("client_id", clientIdInput)
+      .eq("provider_id", provider.id)
+      .eq("status", "active")
+      .returns<
+        {
+          id: string;
+          serviceTypeId: string;
+          serviceType: { category: string } | null;
+        }[]
+      >();
+
+    const match = (assignments ?? []).find(
+      (a) => a.serviceType?.category === category
+    );
+
+    if (!match) {
+      redirectWithError(
+        `/admin/calendar?start=${windowStart}`,
+        "Klient nemá aktivní službu v této kategorii."
+      );
+    }
+
+    clientId = clientIdInput;
+    serviceTypeId = match.serviceTypeId;
+    assignmentId = match.id;
   }
 
   const { error } = await supabase.from("calendar_events").insert({
@@ -83,6 +107,7 @@ export async function updateEvent(eventId: string, formData: FormData) {
   const startTime = String(formData.get("startTime") ?? "");
   const endTime = String(formData.get("endTime") ?? "");
   const notes = String(formData.get("notes") ?? "").trim() || null;
+  const clientMessage = String(formData.get("clientMessage") ?? "").trim() || null;
 
   if (!date || !startTime || !endTime) {
     redirectWithError("/admin/calendar", "Vyplňte datum a čas.");
@@ -101,6 +126,7 @@ export async function updateEvent(eventId: string, formData: FormData) {
       starts_at: startsAt.toISOString(),
       ends_at: endsAt.toISOString(),
       notes,
+      client_message: clientMessage,
     })
     .eq("id", eventId);
 
@@ -183,9 +209,17 @@ export async function addAvailabilityWindow(formData: FormData) {
   const recurrenceUnit = frequency === "day" ? "day" : "week";
   const intervalWeeks = frequency === "day" ? 1 : Number(frequency);
 
+  // An explicit date (dragged straight from the calendar grid) always wins
+  // over the weekday picker — it's the whole point of dragging a specific
+  // day instead of using the Dostupnost panel's own weekday-only form.
+  const explicitDate = String(formData.get("date") ?? "");
+
   let startDate: string;
   let weekday: number;
-  if (recurrenceUnit === "day") {
+  if (explicitDate && isValidDateString(explicitDate)) {
+    startDate = explicitDate;
+    weekday = new Date(`${explicitDate}T00:00:00`).getDay();
+  } else if (recurrenceUnit === "day") {
     startDate = todayDateString();
     weekday = new Date(`${startDate}T00:00:00`).getDay();
   } else {

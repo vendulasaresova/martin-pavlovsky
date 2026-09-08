@@ -16,9 +16,9 @@ export async function getEventsInRange(
       `id,
        startsAt:starts_at,
        endsAt:ends_at,
-       status, notes,
+       status, notes, clientMessage:client_message,
        client:clients ( name ),
-       serviceType:service_types ( name, priceCents:price_cents )`
+       serviceType:service_types ( name, category, priceCents:price_cents )`
     )
     .eq("provider_id", providerId)
     .gte("starts_at", start.toISOString())
@@ -31,8 +31,9 @@ export async function getEventsInRange(
         endsAt: string;
         status: string;
         notes: string | null;
+        clientMessage: string | null;
         client: { name: string } | null;
-        serviceType: { name: string; priceCents: number } | null;
+        serviceType: { name: string; category: string; priceCents: number } | null;
       }[]
     >();
 
@@ -44,29 +45,33 @@ export async function getEventsInRange(
     endsAt: new Date(event.endsAt),
     status: event.status,
     notes: event.notes,
+    clientMessage: event.clientMessage,
     clientName: event.client?.name ?? null,
     serviceName: event.serviceType?.name ?? null,
+    serviceCategory: event.serviceType?.category ?? null,
     priceCents: event.serviceType?.priceCents ?? null,
   }));
 }
 
+// Feeds the "Nová událost" dialog's client picker — just enough to know
+// which clients have an active service and which category(ies) each is in,
+// since the admin now picks a category there rather than a specific
+// service (createEvent resolves the exact assignment server-side).
 export async function getActiveAssignmentsForProvider(providerId: string) {
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("client_service_assignments")
     .select(
-      `assignmentId:id,
-       client:clients ( id, name ),
-       serviceType:service_types ( id, name )`
+      `client:clients ( id, name ),
+       serviceType:service_types ( category )`
     )
     .eq("provider_id", providerId)
     .eq("status", "active")
     .returns<
       {
-        assignmentId: string;
         client: { id: string; name: string } | null;
-        serviceType: { id: string; name: string } | null;
+        serviceType: { category: string } | null;
       }[]
     >();
 
@@ -74,11 +79,9 @@ export async function getActiveAssignmentsForProvider(providerId: string) {
 
   return (data ?? [])
     .map((assignment) => ({
-      assignmentId: assignment.assignmentId,
       clientId: assignment.client!.id,
       clientName: assignment.client!.name,
-      serviceTypeId: assignment.serviceType!.id,
-      serviceName: assignment.serviceType!.name,
+      serviceCategory: assignment.serviceType?.category ?? "",
     }))
     .sort((a, b) => a.clientName.localeCompare(b.clientName, "cs"));
 }
