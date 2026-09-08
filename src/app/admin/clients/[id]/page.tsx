@@ -19,6 +19,7 @@ import { ClientConsultationsPanel } from "@/components/admin/client-consultation
 import { ClientDetailTabs } from "@/components/admin/client-detail-tabs";
 import { DeleteClientDialog } from "@/components/admin/delete-client-dialog";
 import { EditClientDialog } from "@/components/admin/edit-client-dialog";
+import { ErrorBanner } from "@/components/admin/error-banner";
 import { FormSelect } from "@/components/admin/form-select";
 import { InbodyMeasurementsTable } from "@/components/admin/inbody-measurements-table";
 import type { MacroCalculatorPrefill } from "@/components/admin/macro-calculator";
@@ -113,7 +114,7 @@ export default async function ClientDetailPage({
   searchParams,
 }: PageProps<"/admin/clients/[id]">) {
   const { id } = await params;
-  const { error, invited, tab, week } = await searchParams;
+  const { invited, tab, week } = await searchParams;
   const provider = await getCurrentProvider();
   const initialTab = isTabValue(tab) ? tab : "prehled";
   const { monday, days } = getWeekRange(typeof week === "string" ? week : undefined);
@@ -611,11 +612,7 @@ export default async function ClientDetailPage({
         </div>
       </div>
 
-      {typeof error === "string" && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <ErrorBanner />
       {invited === "1" && (
         <p className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">
           Pozvánka odeslána.

@@ -1,16 +1,13 @@
 import Link from "next/link";
 
 import { createNewClient } from "@/app/admin/clients/actions";
+import { ErrorBanner } from "@/components/admin/error-banner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export default async function NewClientPage({
-  searchParams,
-}: PageProps<"/admin/clients/new">) {
-  const { error } = await searchParams;
-
+export default function NewClientPage() {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
       <div>
@@ -20,11 +17,7 @@ export default async function NewClientPage({
         <h1 className="mt-2 text-2xl font-medium tracking-tight">Nový klient</h1>
       </div>
 
-      {typeof error === "string" && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <ErrorBanner />
 
       <Card>
         <CardHeader>

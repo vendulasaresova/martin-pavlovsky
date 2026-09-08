@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 import { saveClientAnamnesis } from "@/app/admin/clients/[id]/anamneza/actions";
+import { ErrorBanner } from "@/components/admin/error-banner";
 import { FormSelect } from "@/components/admin/form-select";
 import { SaveButton } from "@/components/admin/save-button";
 import { Badge } from "@/components/ui/badge";
@@ -149,7 +150,7 @@ export default async function ClientAnamnesisPage({
   searchParams,
 }: PageProps<"/admin/clients/[id]/anamneza">) {
   const { id } = await params;
-  const { error, saved } = await searchParams;
+  const { saved } = await searchParams;
   const provider = await getCurrentProvider();
 
   const result = await getClientWithAssignments(id, provider.id);
@@ -193,11 +194,7 @@ export default async function ClientAnamnesisPage({
         </div>
       </div>
 
-      {typeof error === "string" && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <ErrorBanner />
       {saved === "1" && (
         <p className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">
           Uloženo.

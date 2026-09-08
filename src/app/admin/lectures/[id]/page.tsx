@@ -5,6 +5,7 @@ import { unregisterClientFromLecture, updateLecture } from "@/app/admin/lectures
 import { AddLectureRegistrationDialog } from "@/components/admin/add-lecture-registration-dialog";
 import { DeleteIconButton } from "@/components/admin/training-plan-days-editor";
 import { DeleteLectureButton } from "@/components/admin/delete-lecture-button";
+import { ErrorBanner } from "@/components/admin/error-banner";
 import { LectureFormFields } from "@/components/admin/lecture-form-fields";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,10 +15,8 @@ import { getLectureById, getRegistrationsForLecture } from "@/lib/db/queries/lec
 
 export default async function EditLecturePage({
   params,
-  searchParams,
 }: PageProps<"/admin/lectures/[id]">) {
   const { id } = await params;
-  const { error } = await searchParams;
   const provider = await getCurrentProvider();
 
   const lecture = await getLectureById(id, provider.id);
@@ -40,11 +39,7 @@ export default async function EditLecturePage({
         <h1 className="mt-2 text-2xl font-medium tracking-tight">{lecture.title}</h1>
       </div>
 
-      {typeof error === "string" && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <ErrorBanner />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Card>

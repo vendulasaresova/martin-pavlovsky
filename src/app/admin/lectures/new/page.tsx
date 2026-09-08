@@ -1,15 +1,12 @@
 import Link from "next/link";
 
 import { createLecture } from "@/app/admin/lectures/actions";
+import { ErrorBanner } from "@/components/admin/error-banner";
 import { LectureFormFields } from "@/components/admin/lecture-form-fields";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-export default async function NewLecturePage({
-  searchParams,
-}: PageProps<"/admin/lectures/new">) {
-  const { error } = await searchParams;
-
+export default function NewLecturePage() {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
       <div>
@@ -22,11 +19,7 @@ export default async function NewLecturePage({
         <h1 className="mt-2 text-2xl font-medium tracking-tight">Nová přednáška</h1>
       </div>
 
-      {typeof error === "string" && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <ErrorBanner />
 
       <Card>
         <CardHeader>

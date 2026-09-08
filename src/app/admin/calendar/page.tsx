@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AvailabilityPanel } from "@/components/admin/availability-panel";
+import { ErrorBanner } from "@/components/admin/error-banner";
 import { WeekCalendar } from "@/components/admin/week-calendar";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import {
@@ -18,7 +19,7 @@ import {
 export default async function AdminCalendarPage({
   searchParams,
 }: PageProps<"/admin/calendar">) {
-  const { week: weekParam, error } = await searchParams;
+  const { week: weekParam } = await searchParams;
   const provider = await getCurrentProvider();
 
   const { monday, days, start, end } = getWeekRange(
@@ -62,11 +63,7 @@ export default async function AdminCalendarPage({
         </h1>
       </div>
 
-      {typeof error === "string" && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <ErrorBanner />
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_20rem]">
         <WeekCalendar

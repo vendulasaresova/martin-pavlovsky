@@ -1,5 +1,6 @@
 import { AddServiceDialog } from "@/components/admin/add-service-dialog";
 import { EditServiceDialog } from "@/components/admin/edit-service-dialog";
+import { ErrorBanner } from "@/components/admin/error-banner";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
@@ -19,10 +20,7 @@ function formatPrice(priceCents: number) {
   return `${(priceCents / 100).toLocaleString("cs-CZ")} Kč`;
 }
 
-export default async function AdminServicesPage({
-  searchParams,
-}: PageProps<"/admin/services">) {
-  const { error } = await searchParams;
+export default async function AdminServicesPage() {
   const supabase = await createClient();
   const { data: services } = await supabase
     .from("service_types")
@@ -39,11 +37,7 @@ export default async function AdminServicesPage({
         <AddServiceDialog />
       </div>
 
-      {typeof error === "string" && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <ErrorBanner />
 
       {!services || services.length === 0 ? (
         <p className="text-muted-foreground">Zatím žádná služba.</p>
