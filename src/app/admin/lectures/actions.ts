@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { getCurrentProvider } from "@/lib/auth/get-current-provider";
+import { getProviderContext } from "@/lib/auth/get-current-provider";
+import { redirectWithError } from "@/lib/redirect-with-error";
 import { createClient } from "@/lib/supabase/server";
 
 const LECTURE_TYPES = ["prednaska", "workshop"] as const;
@@ -102,12 +103,11 @@ function revalidateLecturePages(lectureId?: string) {
 }
 
 export async function createLecture(formData: FormData) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
 
   const parsed = readLectureFields(formData);
   if (!parsed.ok) {
-    redirect(`/admin/lectures/new?error=${encodeURIComponent(parsed.error)}`);
+    redirectWithError("/admin/lectures/new", parsed.error);
   }
 
   let imageUrl: string | null = null;
@@ -123,9 +123,7 @@ export async function createLecture(formData: FormData) {
   });
 
   if (error) {
-    redirect(
-      `/admin/lectures/new?error=${encodeURIComponent("Přednášku se nepodařilo uložit.")}`
-    );
+    redirectWithError("/admin/lectures/new", "Přednášku se nepodařilo uložit.");
   }
 
   revalidateLecturePages();
@@ -133,8 +131,7 @@ export async function createLecture(formData: FormData) {
 }
 
 export async function updateLecture(lectureId: string, formData: FormData) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
 
   const { data: existing } = await supabase
     .from("lectures")
@@ -147,7 +144,7 @@ export async function updateLecture(lectureId: string, formData: FormData) {
 
   const parsed = readLectureFields(formData);
   if (!parsed.ok) {
-    redirect(`/admin/lectures/${lectureId}?error=${encodeURIComponent(parsed.error)}`);
+    redirectWithError(`/admin/lectures/${lectureId}`, parsed.error);
   }
 
   let imageUrl = existing.imageUrl;
@@ -163,9 +160,7 @@ export async function updateLecture(lectureId: string, formData: FormData) {
     .eq("id", lectureId);
 
   if (error) {
-    redirect(
-      `/admin/lectures/${lectureId}?error=${encodeURIComponent("Přednášku se nepodařilo uložit.")}`
-    );
+    redirectWithError(`/admin/lectures/${lectureId}`, "Přednášku se nepodařilo uložit.");
   }
 
   revalidateLecturePages(lectureId);
@@ -181,8 +176,7 @@ export async function registerClientForLecture(
   lectureId: string,
   formData: FormData
 ) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
 
   const { data: lecture } = await supabase
     .from("lectures")
@@ -201,10 +195,9 @@ export async function registerClientForLecture(
     const phone = String(formData.get("newPhone") ?? "").trim() || null;
 
     if (!name || !email) {
-      redirect(
-        `/admin/lectures/${lectureId}?error=${encodeURIComponent(
-          "Vyber existujícího klienta, nebo vyplň jméno a e-mail nového účastníka."
-        )}`
+      redirectWithError(
+        `/admin/lectures/${lectureId}`,
+        "Vyber existujícího klienta, nebo vyplň jméno a e-mail nového účastníka."
       );
     }
 
@@ -225,12 +218,11 @@ export async function registerClientForLecture(
         .single();
 
       if (clientError || !newClient) {
-        redirect(
-          `/admin/lectures/${lectureId}?error=${encodeURIComponent(
-            clientError?.code === "23505"
-              ? "Klient s tímto e-mailem už existuje pod jinou přednáškou."
-              : "Účastníka se nepodařilo přidat."
-          )}`
+        redirectWithError(
+          `/admin/lectures/${lectureId}`,
+          clientError?.code === "23505"
+            ? "Klient s tímto e-mailem už existuje pod jinou přednáškou."
+            : "Účastníka se nepodařilo přidat."
         );
       }
       clientId = newClient.id;
@@ -242,12 +234,11 @@ export async function registerClientForLecture(
     .insert({ lecture_id: lectureId, client_id: clientId });
 
   if (error) {
-    redirect(
-      `/admin/lectures/${lectureId}?error=${encodeURIComponent(
-        error.code === "23505"
-          ? "Tento klient je už přihlášený."
-          : "Účastníka se nepodařilo přidat."
-      )}`
+    redirectWithError(
+      `/admin/lectures/${lectureId}`,
+      error.code === "23505"
+        ? "Tento klient je už přihlášený."
+        : "Účastníka se nepodařilo přidat."
     );
   }
 
@@ -258,8 +249,7 @@ export async function unregisterClientFromLecture(
   lectureId: string,
   clientId: string
 ) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
 
   const { data: lecture } = await supabase
     .from("lectures")
@@ -270,18 +260,21 @@ export async function unregisterClientFromLecture(
 
   if (!lecture) redirect("/admin/lectures");
 
-  await supabase
+  const { error } = await supabase
     .from("lecture_registrations")
     .delete()
     .eq("lecture_id", lectureId)
     .eq("client_id", clientId);
 
+  if (error) {
+    redirectWithError(`/admin/lectures/${lectureId}`, "Účastníka se nepodařilo odhlásit.");
+  }
+
   revalidatePath(`/admin/lectures/${lectureId}`);
 }
 
 export async function deleteLecture(lectureId: string, _formData: FormData) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
 
   const { data: existing } = await supabase
     .from("lectures")
@@ -290,11 +283,15 @@ export async function deleteLecture(lectureId: string, _formData: FormData) {
     .eq("provider_id", provider.id)
     .maybeSingle();
 
-  await supabase
+  const { error } = await supabase
     .from("lectures")
     .delete()
     .eq("id", lectureId)
     .eq("provider_id", provider.id);
+
+  if (error) {
+    redirectWithError(`/admin/lectures/${lectureId}`, "Přednášku se nepodařilo smazat.");
+  }
 
   if (existing) await deletePhotoBestEffort(supabase, existing.imageUrl);
 

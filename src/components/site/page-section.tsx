@@ -113,7 +113,7 @@ export function CtaBanner({
   title = "Domluvme si první konzultaci.",
   description = "Nezávazné a zdarma. Projdeme, co řešíš, a řekneme si, jestli si sedneme.",
   primaryLabel = "Vybrat termín",
-  primaryHref = "/#kontakt",
+  primaryHref = "/rezervace",
   secondaryLabel,
   secondaryHref,
 }: {
@@ -125,7 +125,10 @@ export function CtaBanner({
   secondaryHref?: string;
 }) {
   return (
-    <section className="bg-foreground text-background">
+    // Fixed dark slate rather than the shared bg-foreground/text-background
+    // pair the other dark bands (footer, proof strip) use — a deliberate
+    // one-off for this banner, so it doesn't flip with the theme toggle.
+    <section className="bg-slate-800 text-white">
       <div
         className={cn(
           CONTAINER,
@@ -135,13 +138,20 @@ export function CtaBanner({
         <h2 className="max-w-xl text-3xl font-medium tracking-tight text-balance">
           {title}
         </h2>
-        <p className="max-w-md opacity-70 text-pretty">{description}</p>
+        <p className="max-w-md text-white/70 text-pretty">{description}</p>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-          <SiteButton href={primaryHref} variant="inverse">
+          <SiteButton
+            href={primaryHref}
+            className="bg-white text-slate-800 hover:bg-white/90"
+          >
             {primaryLabel}
           </SiteButton>
           {secondaryLabel && secondaryHref && (
-            <SiteButton href={secondaryHref} variant="inverse-ghost">
+            <SiteButton
+              href={secondaryHref}
+              variant="ghost"
+              className="text-white hover:bg-white/10 hover:text-white"
+            >
               {secondaryLabel}
             </SiteButton>
           )}

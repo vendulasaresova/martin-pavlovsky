@@ -63,6 +63,7 @@ import {
   getTrainingPlansForClient,
 } from "@/lib/db/queries/training";
 import { formatCzechDayMonth, formatCzechTime, getWeekRange } from "@/lib/date";
+import { formatGoalProgress } from "@/lib/goal";
 import { createClient } from "@/lib/supabase/server";
 
 const STATUS_OPTIONS = [
@@ -71,7 +72,14 @@ const STATUS_OPTIONS = [
   { value: "ended", label: "ukončeno" },
 ];
 
-const TAB_VALUES = ["prehled", "vyziva", "trenink", "mereni", "konzultace"] as const;
+const TAB_VALUES = [
+  "prehled",
+  "vyziva",
+  "trenink",
+  "mereni",
+  "konzultace",
+  "nastaveni",
+] as const;
 
 function isTabValue(value: unknown): value is (typeof TAB_VALUES)[number] {
   return (
@@ -142,6 +150,13 @@ export default async function ClientDetailPage({
   ]);
   const nextEvent = upcomingEvents[0] ?? null;
   const activeCount = assignments.filter((a) => a.status === "active").length;
+  const targetWeightKg = anamnesis?.targetWeightKg ?? null;
+  const latestWeightKg = measurements.at(-1)?.weightKg ?? null;
+  const goalProgress = formatGoalProgress(
+    anamnesis?.primaryGoal ?? null,
+    targetWeightKg,
+    latestWeightKg
+  );
 
   const supabase = await createClient();
   const { data: allServices } = await supabase
@@ -456,7 +471,10 @@ export default async function ClientDetailPage({
 
           <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <ChartCard title="Váha">
-              <WeightProgressChart measurements={measurements} />
+              <WeightProgressChart measurements={measurements} targetWeightKg={targetWeightKg} />
+              {goalProgress && (
+                <p className="mt-2 text-xs text-muted-foreground">{goalProgress}</p>
+              )}
             </ChartCard>
             <ChartCard title="Tělesné složení">
               <InbodyCompositionChart measurements={inbodyMeasurements} />
@@ -492,7 +510,10 @@ export default async function ClientDetailPage({
         </>
       ) : (
         <ChartCard title="Váha">
-          <WeightProgressChart measurements={measurements} />
+          <WeightProgressChart measurements={measurements} targetWeightKg={targetWeightKg} />
+          {goalProgress && (
+            <p className="mt-2 text-xs text-muted-foreground">{goalProgress}</p>
+          )}
         </ChartCard>
       )}
 
@@ -518,6 +539,30 @@ export default async function ClientDetailPage({
 
   const konzultace = (
     <ClientConsultationsPanel clientId={client.id} consultations={consultations} />
+  );
+
+  const nastaveni = (
+    <Card>
+      <CardHeader>
+        <CardTitle>Data a soukromí</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          Export všech dat klienta nebo trvalé smazání na jeho žádost.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            nativeButton={false}
+            render={<a href={`/admin/clients/${client.id}/export`} />}
+          >
+            Stáhnout data (JSON)
+          </Button>
+          <DeleteClientDialog clientId={client.id} clientName={client.name} />
+        </div>
+      </CardContent>
+    </Card>
   );
 
   return (
@@ -584,29 +629,8 @@ export default async function ClientDetailPage({
         trenink={trenink}
         mereni={mereni}
         konzultace={konzultace}
+        nastaveni={nastaveni}
       />
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Data a soukromí</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">
-            Export všech dat klienta nebo trvalé smazání na jeho žádost.
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              nativeButton={false}
-              render={<a href={`/admin/clients/${client.id}/export`} />}
-            >
-              Stáhnout data (JSON)
-            </Button>
-            <DeleteClientDialog clientId={client.id} clientName={client.name} />
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

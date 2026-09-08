@@ -52,7 +52,7 @@ export default function HowItWorksPage() {
         title="Pět kroků, žádná překvapení."
         lead="Žádný závazek na půl roku dopředu. Začneme konzultací a pokračujeme, jen když to sedne oběma."
       >
-        <SiteButton href="/#kontakt">Domluvit konzultaci</SiteButton>
+        <SiteButton href="/rezervace">Domluvit konzultaci</SiteButton>
       </PageHero>
 
       <Section eyebrow="Průběh spolupráce" title="Od první zprávy k pravidelným sezením.">
@@ -91,7 +91,7 @@ export default function HowItWorksPage() {
           30–45 minut, osobně v Brně nebo online. Nic si nepřipravuješ. Na
           konci víš, jestli a jak dál — bez tlaku na místě.
         </p>
-        <SiteButton href="/#kontakt" className="mt-6">
+        <SiteButton href="/rezervace" className="mt-6">
           Vybrat termín
         </SiteButton>
       </Section>

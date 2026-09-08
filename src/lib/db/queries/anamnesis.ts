@@ -118,3 +118,36 @@ export async function getMyAnamnesis(clientId: string) {
   if (error) throw error;
   return data;
 }
+
+export type ClientGoalHistoryRow = {
+  id: string;
+  primaryGoal: string | null;
+  targetWeightKg: number | null;
+  changedBy: "admin" | "client";
+  note: string | null;
+  createdAt: string;
+};
+
+// Every primaryGoal/targetWeightKg value the row above has ever replaced —
+// see client_goal_history in schema.ts and pairGoalHistory (src/lib/goal.ts),
+// which turns this newest-first snapshot list into old→new rows for
+// display. RLS (client_goal_history_select_provider/_select_client) already
+// scopes this to whichever role calls it, same pattern as
+// getClientMeasurements.
+export async function getClientGoalHistory(
+  clientId: string
+): Promise<ClientGoalHistoryRow[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("client_goal_history")
+    .select(
+      "id, primaryGoal:primary_goal, targetWeightKg:target_weight_kg, changedBy:changed_by, note, createdAt:created_at"
+    )
+    .eq("client_id", clientId)
+    .order("created_at", { ascending: false })
+    .returns<ClientGoalHistoryRow[]>();
+
+  if (error) throw error;
+  return data ?? [];
+}

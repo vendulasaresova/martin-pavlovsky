@@ -1,17 +1,20 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Wand2 } from "lucide-react";
+import { Check, Wand2 } from "lucide-react";
 
 import {
   addNutritionFoodItem,
   addNutritionMealTarget,
   autoFillMealTargetMacro,
   createNutritionFood,
+  createNutritionRecipe,
   deleteNutritionFoodItem,
   deleteNutritionMealTarget,
+  deleteNutritionRecipe,
   updateNutritionFoodItem,
   updateNutritionPlanMacros,
+  updateNutritionRecipe,
 } from "@/app/admin/clients/[id]/nutrition-plan/[assignmentId]/actions";
 import { DeleteIconButton } from "@/components/admin/training-plan-days-editor";
 import { FormSelect } from "@/components/admin/form-select";
@@ -25,7 +28,12 @@ import {
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import {
   Combobox,
   ComboboxContent,
@@ -35,6 +43,14 @@ import {
   ComboboxList,
 } from "@/components/ui/combobox";
 import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/drawer";
+import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
@@ -42,12 +58,16 @@ import {
 } from "@/components/ui/input-group";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import type {
   NutritionFood,
   NutritionPlanDetail,
   NutritionPlanFoodItemDetail,
+  NutritionPlanMacroHistoryRow,
+  NutritionRecipe,
 } from "@/lib/db/queries/nutrition";
 import { MEAL_ORDER, MEAL_TYPE_ICON } from "@/lib/nutrition-meal-slugs";
+import { cn } from "@/lib/utils";
 
 const MEAL_TYPE_OPTIONS = MEAL_ORDER.map((mealType) => ({
   value: mealType,
@@ -218,10 +238,12 @@ function AutoFillButton({
   assignmentId,
   mealTargetId,
   macro,
+  disabled,
 }: {
   assignmentId: string;
   mealTargetId: string;
   macro: string;
+  disabled: boolean;
 }) {
   const [pending, startTransition] = useTransition();
 
@@ -230,7 +252,7 @@ function AutoFillButton({
       type="button"
       variant="outline"
       size="sm"
-      disabled={pending}
+      disabled={disabled || pending}
       onClick={() =>
         startTransition(() =>
           autoFillMealTargetMacro(assignmentId, mealTargetId, macro)
@@ -257,13 +279,15 @@ function MacroSection({
   items: NutritionPlanFoodItemDetail[];
 }) {
   const filledCount = items.filter((item) => item.grams > 0).length;
+  const isComplete = items.length > 0 && filledCount === items.length;
 
   return (
     <AccordionItem value={macro}>
       <AccordionTrigger>
         <span className="flex-1 text-left">{macro}</span>
-        <span className="text-xs font-normal text-muted-foreground">
-          {filledCount}/{items.length} vyplněno
+        <span className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
+          {isComplete && <Check className="size-3.5 shrink-0" strokeWidth={2} />}
+          {items.length > 0 ? `${filledCount}/${items.length} vyplněno` : "Žádná potravina"}
         </span>
       </AccordionTrigger>
       <AccordionPanel>
@@ -274,23 +298,39 @@ function MacroSection({
                 assignmentId={assignmentId}
                 mealTargetId={mealTargetId}
                 macro={macro}
+                disabled={filledCount === items.length}
               />
             </div>
           )}
           {items.length > 0 ? (
-            <div className="overflow-hidden rounded-lg border border-border">
-              <div className={`${ROW_GRID} items-center border-b border-border bg-muted/50 px-1 py-1.5 text-xs text-muted-foreground`}>
-                <span>Potravina</span>
-                <span>Skóre</span>
-                <span>Porce</span>
-                <span>Gramáž</span>
-                <span>Energie</span>
-                <span />
-              </div>
-              <div className="divide-y divide-border">
-                {items.map((item) => (
-                  <FoodItemRow key={item.id} assignmentId={assignmentId} item={item} />
-                ))}
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <div className="min-w-[34rem]">
+                <div className={`${ROW_GRID} items-center border-b border-border bg-muted/50 px-1 py-1.5 text-xs text-muted-foreground`}>
+                  <span>Potravina</span>
+                  <span>Skóre</span>
+                  <span>Porce</span>
+                  <span>Gramáž</span>
+                  <span>Energie</span>
+                  <span />
+                </div>
+                <div className="divide-y divide-border">
+                  {items.map((item) => (
+                    // Row fields are uncontrolled (defaultValue) so a user's own
+                    // typing/blur-save never fights a re-render. But that means an
+                    // EXTERNAL update — "Dopočítat gramáž" writing score/grams/kcal
+                    // for this same row without going through its own form — never
+                    // shows up, since React reuses the existing input node on a
+                    // key={item.id}-only remount and defaultValue is only applied
+                    // once, at mount. Folding the values into the key forces a
+                    // remount (and a fresh defaultValue) exactly when they change
+                    // from outside this row.
+                    <FoodItemRow
+                      key={`${item.id}:${item.score}:${item.grams}:${item.energyKcal}`}
+                      assignmentId={assignmentId}
+                      item={item}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
           ) : (
@@ -328,9 +368,17 @@ function FoodItemsSection({
   const presentFoodIds = new Set(foodItems.map((item) => item.foodId));
   const missingFoods = foods.filter((food) => !presentFoodIds.has(food.id));
 
+  // Only auto-expand sections that still need work — a macro that's fully
+  // filled in stays collapsed behind its "N/N vyplněno" count instead of
+  // pushing ~20-30 rows onto the screen the moment the drawer opens.
+  const defaultOpenMacros = MACRO_ORDER.filter((macro) => {
+    const items = byMacro.get(macro) ?? [];
+    return items.some((item) => item.grams === 0);
+  });
+
   return (
-    <div className="flex flex-col gap-3">
-      <Accordion multiple defaultValue={MACRO_ORDER}>
+    <div className="flex flex-col gap-4">
+      <Accordion multiple defaultValue={defaultOpenMacros} className="flex flex-col gap-3">
         {MACRO_ORDER.map((macro) => (
           <MacroSection
             key={macro}
@@ -344,23 +392,27 @@ function FoodItemsSection({
       </Accordion>
 
       {missingFoods.length > 0 && (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-muted-foreground">
-            + Přidat potravinu zpět z katalogu ({missingFoods.length})
-          </summary>
-          <form
-            key={foodItems.length}
-            action={addNutritionFoodItem.bind(null, assignmentId, mealTargetId)}
-            className="mt-2 flex items-end gap-2"
+        <Collapsible>
+          <CollapsibleTrigger
+            render={<Button type="button" variant="ghost" size="sm" className="w-fit" />}
           >
-            <div className="min-w-48 flex-1">
-              <FoodCombobox foods={missingFoods} />
-            </div>
-            <Button type="submit" size="sm" variant="outline">
-              + Přidat
-            </Button>
-          </form>
-        </details>
+            + Přidat potravinu zpět z katalogu ({missingFoods.length})
+          </CollapsibleTrigger>
+          <CollapsiblePanel>
+            <form
+              key={foodItems.length}
+              action={addNutritionFoodItem.bind(null, assignmentId, mealTargetId)}
+              className="flex items-end gap-2 pt-2"
+            >
+              <div className="min-w-48 flex-1">
+                <FoodCombobox foods={missingFoods} />
+              </div>
+              <Button type="submit" size="sm" variant="outline">
+                + Přidat
+              </Button>
+            </form>
+          </CollapsiblePanel>
+        </Collapsible>
       )}
 
       <NewFoodForm assignmentId={assignmentId} mealTargetId={mealTargetId} />
@@ -368,37 +420,173 @@ function FoodItemsSection({
   );
 }
 
-function MealTargetCard({
+// Same "form saves on blur" pattern as FoodItemRow — a short recipe is just
+// a name and a couple sentences, so a full add/edit dialog would be
+// overkill for it.
+function RecipeRow({
+  assignmentId,
+  recipe,
+}: {
+  assignmentId: string;
+  recipe: NutritionRecipe;
+}) {
+  const formRef = useRef<HTMLFormElement>(null);
+
+  return (
+    <form
+      ref={formRef}
+      action={updateNutritionRecipe.bind(null, assignmentId, recipe.id)}
+      onBlur={(e) => {
+        const next = e.relatedTarget as Node | null;
+        if (next && formRef.current?.contains(next)) return;
+        formRef.current?.requestSubmit();
+      }}
+      className="flex flex-col gap-2 rounded-lg border border-border p-2.5"
+    >
+      <div className="flex items-start gap-2">
+        <Input
+          name="name"
+          defaultValue={recipe.name}
+          placeholder="Název"
+          className="h-8 flex-1 font-medium"
+        />
+        <DeleteIconButton
+          label="Smazat příklad"
+          confirmMessage="Smazat tento příklad jídla? Zmizí ze všech klientských plánů s tímto typem jídla."
+          onDelete={() => deleteNutritionRecipe(assignmentId, recipe.id)}
+        />
+      </div>
+      <Textarea
+        name="description"
+        defaultValue={recipe.description}
+        placeholder="Suroviny a množství, krátce"
+        rows={2}
+        className="text-sm"
+      />
+    </form>
+  );
+}
+
+function NewRecipeForm({
+  assignmentId,
+  mealType,
+}: {
+  assignmentId: string;
+  mealType: string;
+}) {
+  const [open, setOpen] = useState(false);
+
+  if (!open) {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="w-fit"
+        onClick={() => setOpen(true)}
+      >
+        + Přidat příklad jídla
+      </Button>
+    );
+  }
+
+  return (
+    <form
+      action={async (formData) => {
+        await createNutritionRecipe(assignmentId, mealType, formData);
+        setOpen(false);
+      }}
+      className="flex flex-col gap-2 rounded-lg border border-dashed border-border p-2.5"
+    >
+      <Input name="name" placeholder="Název, např. Ovesná kaše s tvarohem" required />
+      <Textarea
+        name="description"
+        placeholder="Suroviny a množství, krátce"
+        rows={2}
+        required
+      />
+      <Button type="submit" size="sm" variant="outline" className="w-fit">
+        Přidat
+      </Button>
+    </form>
+  );
+}
+
+// Shown to every client whose plan has this meal type (see the client
+// zone's "Příklady jídel" on the meal page) — a shared catalog keyed by
+// mealType, grown in place the same way FoodItemsSection's own "+ Nová
+// potravina do katalogu" grows nutrition_foods.
+function RecipeExamplesSection({
+  assignmentId,
+  mealType,
+  recipes,
+}: {
+  assignmentId: string;
+  mealType: string;
+  recipes: NutritionRecipe[];
+}) {
+  return (
+    <div className="flex flex-col gap-3 border-t border-border pt-4">
+      <h3 className="text-sm font-medium text-foreground">Příklady jídel</h3>
+      {recipes.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          {recipes.map((recipe) => (
+            <RecipeRow
+              key={`${recipe.id}:${recipe.name}:${recipe.description}`}
+              assignmentId={assignmentId}
+              recipe={recipe}
+            />
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Zatím žádný příklad — klienti ho uvidí na stránce tohoto jídla.
+        </p>
+      )}
+      <NewRecipeForm assignmentId={assignmentId} mealType={mealType} />
+    </div>
+  );
+}
+
+// The food-scoring table can run to 50-60+ rows across all three macros
+// (every meal starts pre-seeded with the whole catalog — see
+// addNutritionMealTarget) — far more than a meal row on the plan page
+// should show inline. Opening it in its own drawer keeps that long,
+// independently-scrolling table out of the page's own scroll entirely,
+// same "drill into a focused panel" pattern the rest of admin now uses
+// for editing.
+function MealFoodsDrawer({
   assignmentId,
   target,
   foods,
+  recipes,
 }: {
   assignmentId: string;
   target: NutritionPlanDetail["mealTargets"][number];
   foods: NutritionFood[];
+  recipes: NutritionRecipe[];
 }) {
+  const [open, setOpen] = useState(false);
   const Icon = MEAL_TYPE_ICON[target.mealType];
 
   return (
-    <Card className="shadow-sm">
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          {Icon && <Icon className="size-4.5 shrink-0 text-muted-foreground" strokeWidth={1.75} />}
-          <CardTitle className="flex-1">{target.mealType}</CardTitle>
-          <Badge variant="outline">{target.pctOfDaily}% CEP</Badge>
-          {target.requiredScore !== null && (
-            <Badge variant="wine">skóre {target.requiredScore}</Badge>
-          )}
-          <DeleteIconButton
-            label="Smazat jídlo"
-            confirmMessage="Smazat toto jídlo i všechny jeho potraviny?"
-            onDelete={() =>
-              deleteNutritionMealTarget(assignmentId, target.id)
-            }
-          />
-        </div>
-      </CardHeader>
-      <CardContent>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={<Button size="sm" variant="outline" />}>
+        Upravit jídlo
+      </DialogTrigger>
+      {/* Wider than a typical admin drawer — the food table's "Potravina"
+          column needs the room, otherwise every longer food name truncates. */}
+      <DialogContent className="sm:max-w-4xl">
+        <DialogHeader>
+          <div className="flex items-center gap-2">
+            {Icon && <Icon className="size-4.5 shrink-0 text-muted-foreground" strokeWidth={1.75} />}
+            <DialogTitle className="flex-1">{target.mealType}</DialogTitle>
+            <Badge variant="outline">{target.pctOfDaily}% CEP</Badge>
+            {target.requiredScore !== null && (
+              <Badge variant="wine">skóre {target.requiredScore}</Badge>
+            )}
+          </div>
+        </DialogHeader>
         <FoodItemsSection
           assignmentId={assignmentId}
           mealTargetId={target.id}
@@ -406,42 +594,326 @@ function MealTargetCard({
           foods={foods}
           foodItems={target.foodItems}
         />
+        <RecipeExamplesSection
+          assignmentId={assignmentId}
+          mealType={target.mealType}
+          recipes={recipes}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function MealTargetRow({
+  assignmentId,
+  target,
+  foods,
+  recipes,
+}: {
+  assignmentId: string;
+  target: NutritionPlanDetail["mealTargets"][number];
+  foods: NutritionFood[];
+  recipes: NutritionRecipe[];
+}) {
+  const Icon = MEAL_TYPE_ICON[target.mealType];
+  const totalItems = target.foodItems.length;
+  const filledItems = target.foodItems.filter((item) => item.grams > 0).length;
+
+  return (
+    <Card elevated>
+      <CardContent className="flex flex-wrap items-center gap-3">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+          {Icon && <Icon className="size-4.5" strokeWidth={1.75} />}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="font-medium">{target.mealType}</span>
+          <span className="text-xs text-muted-foreground">
+            {totalItems > 0 ? `${filledItems}/${totalItems} vyplněno` : "Zatím žádná potravina"}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Badge variant="outline">{target.pctOfDaily}% CEP</Badge>
+          {target.requiredScore !== null && (
+            <Badge variant="wine">skóre {target.requiredScore}</Badge>
+          )}
+        </div>
+        <MealFoodsDrawer assignmentId={assignmentId} target={target} foods={foods} recipes={recipes} />
+        <DeleteIconButton
+          label="Smazat jídlo"
+          confirmMessage="Smazat toto jídlo i všechny jeho potraviny?"
+          onDelete={() => deleteNutritionMealTarget(assignmentId, target.id)}
+        />
       </CardContent>
     </Card>
   );
 }
 
-function AddMealTargetForm({ assignmentId }: { assignmentId: string }) {
+function AddMealTargetDrawer({ assignmentId }: { assignmentId: string }) {
+  const [open, setOpen] = useState(false);
+
   return (
-    <form
-      action={addNutritionMealTarget.bind(null, assignmentId)}
-      className="flex flex-wrap items-end gap-2"
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={<Button size="sm" />}>+ Přidat jídlo</DialogTrigger>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Přidat jídlo</DialogTitle>
+        </DialogHeader>
+        <form
+          action={async (formData) => {
+            await addNutritionMealTarget(assignmentId, formData);
+            setOpen(false);
+          }}
+          className="flex flex-col gap-4"
+        >
+          <div className="flex flex-col gap-1.5">
+            <Label>Jídlo</Label>
+            <FormSelect
+              name="mealType"
+              placeholder="Vyber"
+              className="w-full"
+              options={MEAL_TYPE_OPTIONS}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="add-meal-pct">% z denního příjmu</Label>
+            <InputGroup>
+              <InputGroupInput
+                id="add-meal-pct"
+                name="pctOfDaily"
+                type="number"
+                min="0"
+                max="100"
+                required
+              />
+              <InputGroupAddon align="inline-end">
+                <InputGroupText>%</InputGroupText>
+              </InputGroupAddon>
+            </InputGroup>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="add-meal-score">Cílové skóre (nepovinné)</Label>
+            <Input id="add-meal-score" name="requiredScore" type="number" min="0" />
+          </div>
+          <DialogFooter>
+            <Button type="submit">Přidat jídlo</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Each meal target's "% z CEP" is only checked against 0–100 individually
+// (see the pctOfDaily input's own min/max) — nothing anywhere sums them
+// across the whole plan, so it's easy to end up with meals that only cover
+// part of the day (or double-book calories past 100%) with no indication
+// anything's off. This is purely a read-only heads-up, not a hard block —
+// an admin building the plan meal-by-meal will legitimately sit under 100%
+// until the last one is added.
+function MealAllocationSummary({ mealTargets }: { mealTargets: { pctOfDaily: number }[] }) {
+  const total = mealTargets.reduce((sum, target) => sum + target.pctOfDaily, 0);
+  const isComplete = total === 100;
+
+  return (
+    <div
+      className={cn(
+        "flex items-center justify-between rounded-lg px-3 py-2 text-sm",
+        isComplete
+          ? "bg-muted text-muted-foreground"
+          : "bg-destructive/10 text-destructive"
+      )}
     >
-      <div className="flex w-40 flex-col gap-1">
-        <Label className="text-xs">Jídlo</Label>
-        <FormSelect
-          name="mealType"
-          placeholder="Vyber"
-          options={MEAL_TYPE_OPTIONS}
-        />
-      </div>
-      <div className="flex w-28 flex-col gap-1">
-        <Label className="text-xs">% z CEP</Label>
-        <InputGroup>
-          <InputGroupInput name="pctOfDaily" type="number" min="0" max="100" required />
-          <InputGroupAddon align="inline-end">
-            <InputGroupText>%</InputGroupText>
-          </InputGroupAddon>
-        </InputGroup>
-      </div>
-      <div className="flex w-28 flex-col gap-1">
-        <Label className="text-xs">Cílové skóre</Label>
-        <Input name="requiredScore" type="number" min="0" />
-      </div>
-      <Button type="submit" variant="outline">
-        + Přidat jídlo
-      </Button>
-    </form>
+      <span>Rozdělení dne mezi jídly</span>
+      <span className="font-medium tabular-nums">
+        {total} % z 100 %{!isComplete && total < 100 ? " — chybí jídlo" : ""}
+        {!isComplete && total > 100 ? " — přetéká" : ""}
+      </span>
+    </div>
+  );
+}
+
+// Setting the daily macro targets is a one-time (or very rare) step, not
+// something opened on every visit — the plan's numbers don't move once the
+// meals are being built out. So the page shows them read-only by default;
+// "Upravit" is the one path into the actual form, same drawer-editing
+// pattern as everywhere else in admin now.
+function EditDailyTargetsDrawer({
+  assignmentId,
+  plan,
+}: {
+  assignmentId: string;
+  plan: NutritionPlanDetail;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={<Button size="sm" variant="outline" />}>Upravit</DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Upravit denní cíle</DialogTitle>
+        </DialogHeader>
+        <form
+          action={async (formData) => {
+            await updateNutritionPlanMacros(assignmentId, formData);
+            setOpen(false);
+          }}
+          className="flex flex-col gap-4"
+        >
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="title">Název</Label>
+            <Input id="title" name="title" defaultValue={plan.title} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="subtitle">Podtitulek</Label>
+            <Input id="subtitle" name="subtitle" defaultValue={plan.subtitle ?? ""} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="dailyKcal">Denní příjem</Label>
+              <InputGroup>
+                <InputGroupInput
+                  id="dailyKcal"
+                  name="dailyKcal"
+                  type="number"
+                  min="0"
+                  defaultValue={plan.dailyKcal}
+                  required
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupText>kcal</InputGroupText>
+                </InputGroupAddon>
+              </InputGroup>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="proteinG">Bílkoviny</Label>
+              <InputGroup>
+                <InputGroupInput
+                  id="proteinG"
+                  name="proteinG"
+                  type="number"
+                  min="0"
+                  defaultValue={plan.proteinG}
+                  required
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupText>g</InputGroupText>
+                </InputGroupAddon>
+              </InputGroup>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="carbG">Sacharidy</Label>
+              <InputGroup>
+                <InputGroupInput
+                  id="carbG"
+                  name="carbG"
+                  type="number"
+                  min="0"
+                  defaultValue={plan.carbG}
+                  required
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupText>g</InputGroupText>
+                </InputGroupAddon>
+              </InputGroup>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="fatG">Tuky</Label>
+              <InputGroup>
+                <InputGroupInput
+                  id="fatG"
+                  name="fatG"
+                  type="number"
+                  min="0"
+                  defaultValue={plan.fatG}
+                  required
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupText>g</InputGroupText>
+                </InputGroupAddon>
+              </InputGroup>
+            </div>
+          </div>
+          <DialogFooter>
+            <SaveButton />
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DailyTargetsCard({
+  assignmentId,
+  plan,
+  history,
+}: {
+  assignmentId: string;
+  plan: NutritionPlanDetail;
+  history: NutritionPlanMacroHistoryRow[];
+}) {
+  // Same card treatment as the client zone's chart cards (ChartCard /
+  // InbodyScoreCard, src/components/chart-card.tsx) — rounded-2xl, a plain
+  // <h3> label instead of CardHeader/CardTitle, ring-only borders, no
+  // shadow. MacroSplitRing's own legend (colour dot + name + grams + %)
+  // replaces what used to be a separate, visually disconnected grid of
+  // plain numbers next to it.
+  return (
+    <Card className="rounded-2xl">
+      <CardContent className="flex flex-col gap-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-0.5">
+            <h3 className="text-sm font-medium text-foreground">Denní cíle</h3>
+            {plan.subtitle && (
+              <p className="text-xs text-muted-foreground">{plan.subtitle}</p>
+            )}
+          </div>
+          <EditDailyTargetsDrawer assignmentId={assignmentId} plan={plan} />
+        </div>
+        <div className="flex justify-center">
+          <MacroSplitRing
+            dailyKcal={plan.dailyKcal}
+            proteinG={plan.proteinG}
+            carbG={plan.carbG}
+            fatG={plan.fatG}
+          />
+        </div>
+
+        {history.length > 0 && (
+          <Collapsible>
+            <CollapsibleTrigger
+              render={
+                <Button type="button" variant="ghost" size="sm" className="w-fit" />
+              }
+            >
+              Historie ({history.length})
+            </CollapsibleTrigger>
+            <CollapsiblePanel>
+              <div className="flex flex-col gap-1.5 pt-2">
+                {history.map((row) => (
+                  <div
+                    key={row.id}
+                    className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground"
+                  >
+                    <span className="text-foreground">
+                      {new Date(row.createdAt).toLocaleDateString("cs-CZ")}
+                    </span>
+                    <span>·</span>
+                    <span>{row.dailyKcal} kcal</span>
+                    <span>·</span>
+                    <span>B {row.proteinG} g</span>
+                    <span>·</span>
+                    <span>S {row.carbG} g</span>
+                    <span>·</span>
+                    <span>T {row.fatG} g</span>
+                  </div>
+                ))}
+              </div>
+            </CollapsiblePanel>
+          </Collapsible>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -449,132 +921,51 @@ export function NutritionPlanEditor({
   assignmentId,
   plan,
   foods,
+  recipes,
+  macroHistory,
 }: {
   assignmentId: string;
   plan: NutritionPlanDetail;
   foods: NutritionFood[];
+  recipes: NutritionRecipe[];
+  macroHistory: NutritionPlanMacroHistoryRow[];
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <Card className="shadow-sm">
-        <CardHeader>
-          <CardTitle>Denní cíle</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
-          <div className="shrink-0 rounded-lg border border-dashed border-border p-3 lg:order-2">
-            <MacroSplitRing
-              dailyKcal={plan.dailyKcal}
-              proteinG={plan.proteinG}
-              carbG={plan.carbG}
-              fatG={plan.fatG}
-              size="sm"
-            />
-          </div>
-          <form
-            action={updateNutritionPlanMacros.bind(null, assignmentId)}
-            className="flex flex-1 flex-col gap-4 lg:order-1"
-          >
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="title">Název</Label>
-                <Input id="title" name="title" defaultValue={plan.title} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="subtitle">Podtitulek</Label>
-                <Input
-                  id="subtitle"
-                  name="subtitle"
-                  defaultValue={plan.subtitle ?? ""}
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="dailyKcal">Denní příjem</Label>
-                <InputGroup>
-                  <InputGroupInput
-                    id="dailyKcal"
-                    name="dailyKcal"
-                    type="number"
-                    min="0"
-                    defaultValue={plan.dailyKcal}
-                    required
-                  />
-                  <InputGroupAddon align="inline-end">
-                    <InputGroupText>kcal</InputGroupText>
-                  </InputGroupAddon>
-                </InputGroup>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="proteinG">Bílkoviny</Label>
-                <InputGroup>
-                  <InputGroupInput
-                    id="proteinG"
-                    name="proteinG"
-                    type="number"
-                    min="0"
-                    defaultValue={plan.proteinG}
-                    required
-                  />
-                  <InputGroupAddon align="inline-end">
-                    <InputGroupText>g</InputGroupText>
-                  </InputGroupAddon>
-                </InputGroup>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="carbG">Sacharidy</Label>
-                <InputGroup>
-                  <InputGroupInput
-                    id="carbG"
-                    name="carbG"
-                    type="number"
-                    min="0"
-                    defaultValue={plan.carbG}
-                    required
-                  />
-                  <InputGroupAddon align="inline-end">
-                    <InputGroupText>g</InputGroupText>
-                  </InputGroupAddon>
-                </InputGroup>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="fatG">Tuky</Label>
-                <InputGroup>
-                  <InputGroupInput
-                    id="fatG"
-                    name="fatG"
-                    type="number"
-                    min="0"
-                    defaultValue={plan.fatG}
-                    required
-                  />
-                  <InputGroupAddon align="inline-end">
-                    <InputGroupText>g</InputGroupText>
-                  </InputGroupAddon>
-                </InputGroup>
-              </div>
-            </div>
-            <div>
-              <SaveButton />
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+      <DailyTargetsCard assignmentId={assignmentId} plan={plan} history={macroHistory} />
 
       <div className="flex flex-col gap-4">
-        {plan.mealTargets.map((target) => (
-          <MealTargetCard
-            key={target.id}
-            assignmentId={assignmentId}
-            target={target}
-            foods={foods}
-          />
-        ))}
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-lg font-semibold tracking-tight">
+            Jídla
+            {plan.mealTargets.length > 0 && (
+              <span className="ml-1.5 font-normal text-muted-foreground">
+                · {plan.mealTargets.length}
+              </span>
+            )}
+          </h2>
+          <AddMealTargetDrawer key={plan.mealTargets.length} assignmentId={assignmentId} />
+        </div>
 
-        <AddMealTargetForm
-          key={plan.mealTargets.length}
-          assignmentId={assignmentId}
-        />
+        {plan.mealTargets.length > 0 && (
+          <MealAllocationSummary mealTargets={plan.mealTargets} />
+        )}
+
+        {plan.mealTargets.length > 0 ? (
+          <div className="flex flex-col gap-2">
+            {plan.mealTargets.map((target) => (
+              <MealTargetRow
+                key={target.id}
+                assignmentId={assignmentId}
+                target={target}
+                foods={foods}
+                recipes={recipes.filter((recipe) => recipe.mealType === target.mealType)}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">Zatím žádné jídlo v plánu.</p>
+        )}
       </div>
     </div>
   );

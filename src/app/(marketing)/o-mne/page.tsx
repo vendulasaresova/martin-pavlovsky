@@ -58,7 +58,7 @@ export default function AboutPage() {
         title="Kdo za tím stojí."
         lead="Jsem Martin Pavlovský — výživový poradce, kondiční trenér a masér."
       >
-        <SiteButton href="/#kontakt">Domluvit konzultaci</SiteButton>
+        <SiteButton href="/rezervace">Domluvit konzultaci</SiteButton>
       </PageHero>
 
       <Section>

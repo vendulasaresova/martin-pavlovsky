@@ -3,12 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { getCurrentProvider } from "@/lib/auth/get-current-provider";
-import { createClient } from "@/lib/supabase/server";
+import { getProviderContext } from "@/lib/auth/get-current-provider";
+import { redirectWithError } from "@/lib/redirect-with-error";
 
 export async function createEvent(formData: FormData) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
 
   const week = String(formData.get("week") ?? "");
   const date = String(formData.get("date") ?? "");
@@ -17,20 +16,14 @@ export async function createEvent(formData: FormData) {
   const assignmentSelection = String(formData.get("assignmentId") ?? "");
 
   if (!date || !startTime || !endTime) {
-    redirect(
-      `/admin?week=${week}&error=${encodeURIComponent("Vyplňte datum a čas.")}`
-    );
+    redirectWithError(`/admin/calendar?week=${week}`, "Vyplňte datum a čas.");
   }
 
   const startsAt = new Date(`${date}T${startTime}:00`);
   const endsAt = new Date(`${date}T${endTime}:00`);
 
   if (!(startsAt.getTime() < endsAt.getTime())) {
-    redirect(
-      `/admin?week=${week}&error=${encodeURIComponent(
-        "Konec musí být po začátku."
-      )}`
-    );
+    redirectWithError(`/admin/calendar?week=${week}`, "Konec musí být po začátku.");
   }
 
   let clientId: string | null = null;
@@ -46,11 +39,7 @@ export async function createEvent(formData: FormData) {
       .maybeSingle();
 
     if (!assignment) {
-      redirect(
-        `/admin?week=${week}&error=${encodeURIComponent(
-          "Neplatná služba klienta."
-        )}`
-      );
+      redirectWithError(`/admin/calendar?week=${week}`, "Neplatná služba klienta.");
     }
 
     clientId = assignment.clientId;
@@ -69,20 +58,16 @@ export async function createEvent(formData: FormData) {
   });
 
   if (error) {
-    redirect(
-      `/admin?week=${week}&error=${encodeURIComponent(
-        "Událost se nepodařilo uložit."
-      )}`
-    );
+    redirectWithError(`/admin/calendar?week=${week}`, "Událost se nepodařilo uložit.");
   }
 
+  revalidatePath("/admin/calendar");
   revalidatePath("/admin");
-  redirect(`/admin?week=${week}`);
+  redirect(`/admin/calendar?week=${week}`);
 }
 
 export async function updateEvent(eventId: string, formData: FormData) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
 
   const { data: event } = await supabase
     .from("calendar_events")
@@ -91,7 +76,7 @@ export async function updateEvent(eventId: string, formData: FormData) {
     .eq("provider_id", provider.id)
     .maybeSingle();
 
-  if (!event) redirect("/admin");
+  if (!event) redirect("/admin/calendar");
 
   const date = String(formData.get("date") ?? "");
   const startTime = String(formData.get("startTime") ?? "");
@@ -99,19 +84,17 @@ export async function updateEvent(eventId: string, formData: FormData) {
   const notes = String(formData.get("notes") ?? "").trim() || null;
 
   if (!date || !startTime || !endTime) {
-    redirect(`/admin?error=${encodeURIComponent("Vyplňte datum a čas.")}`);
+    redirectWithError("/admin/calendar", "Vyplňte datum a čas.");
   }
 
   const startsAt = new Date(`${date}T${startTime}:00`);
   const endsAt = new Date(`${date}T${endTime}:00`);
 
   if (!(startsAt.getTime() < endsAt.getTime())) {
-    redirect(
-      `/admin?error=${encodeURIComponent("Konec musí být po začátku.")}`
-    );
+    redirectWithError("/admin/calendar", "Konec musí být po začátku.");
   }
 
-  await supabase
+  const { error } = await supabase
     .from("calendar_events")
     .update({
       starts_at: startsAt.toISOString(),
@@ -120,19 +103,28 @@ export async function updateEvent(eventId: string, formData: FormData) {
     })
     .eq("id", eventId);
 
+  if (error) {
+    redirectWithError("/admin/calendar", "Událost se nepodařilo uložit.");
+  }
+
+  revalidatePath("/admin/calendar");
   revalidatePath("/admin");
 }
 
 export async function deleteEvent(eventId: string, _formData: FormData) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
 
-  await supabase
+  const { error } = await supabase
     .from("calendar_events")
     .delete()
     .eq("id", eventId)
     .eq("provider_id", provider.id);
 
+  if (error) {
+    redirectWithError("/admin/calendar", "Událost se nepodařilo smazat.");
+  }
+
+  revalidatePath("/admin/calendar");
   revalidatePath("/admin");
 }
 
@@ -142,8 +134,7 @@ function timeToMinutes(value: string) {
 }
 
 export async function addAvailabilityWindow(formData: FormData) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
 
   const weekday = Number(formData.get("weekday"));
   const startTime = String(formData.get("startTime") ?? "");
@@ -157,9 +148,7 @@ export async function addAvailabilityWindow(formData: FormData) {
     !endTime ||
     timeToMinutes(startTime) >= timeToMinutes(endTime)
   ) {
-    redirect(
-      `/admin?error=${encodeURIComponent("Konec musí být po začátku.")}`
-    );
+    redirectWithError("/admin/calendar", "Konec musí být po začátku.");
   }
 
   const { error } = await supabase.from("availability_windows").insert({
@@ -170,25 +159,26 @@ export async function addAvailabilityWindow(formData: FormData) {
   });
 
   if (error) {
-    redirect(
-      `/admin?error=${encodeURIComponent("Blok se nepodařilo uložit.")}`
-    );
+    redirectWithError("/admin/calendar", "Blok se nepodařilo uložit.");
   }
 
-  revalidatePath("/admin");
+  revalidatePath("/admin/calendar");
   revalidatePath("/");
 }
 
 export async function deleteAvailabilityWindow(id: string, _formData: FormData) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
 
-  await supabase
+  const { error } = await supabase
     .from("availability_windows")
     .delete()
     .eq("id", id)
     .eq("provider_id", provider.id);
 
-  revalidatePath("/admin");
+  if (error) {
+    redirectWithError("/admin/calendar", "Blok se nepodařilo smazat.");
+  }
+
+  revalidatePath("/admin/calendar");
   revalidatePath("/");
 }

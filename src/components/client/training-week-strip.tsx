@@ -51,10 +51,10 @@ function DayDetailSheet({
 
             <div className="flex-1 overflow-y-auto px-6 py-6">
               <div className="flex flex-col gap-4">
-                {entry?.planFocus ? (
+                {entry?.trainingPlanId ? (
                   <div className="flex items-center justify-between rounded-lg bg-muted px-3 py-2">
                     <span className="text-sm font-medium text-foreground">
-                      {entry.planFocus}
+                      {entry.planFocus ?? entry.planTitle}
                     </span>
                     {entry.timeOfDay && (
                       <Badge variant="outline">{TIME_OF_DAY_LABEL[entry.timeOfDay]}</Badge>
@@ -149,9 +149,9 @@ export function TrainingWeekStrip({
                 {formatCzechWeekdayShort(date)}
               </span>
               <span className="text-sm font-medium text-foreground">{date.slice(-2)}</span>
-              {entry?.planFocus ? (
+              {entry?.trainingPlanId ? (
                 <Badge variant="outline" className="w-full justify-center truncate px-1">
-                  {entry.planFocus}
+                  {entry.planFocus ?? entry.planTitle}
                 </Badge>
               ) : (
                 <span className="text-[10px] text-muted-foreground/60">—</span>

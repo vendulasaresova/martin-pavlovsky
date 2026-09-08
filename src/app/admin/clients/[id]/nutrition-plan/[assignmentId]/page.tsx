@@ -9,6 +9,8 @@ import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import {
   getNutritionFoods,
   getNutritionPlanDetail,
+  getNutritionPlanMacroHistory,
+  getNutritionRecipes,
 } from "@/lib/db/queries/nutrition";
 
 export default async function NutritionPlanEditorPage({
@@ -17,11 +19,15 @@ export default async function NutritionPlanEditorPage({
   await getCurrentProvider();
   const { id, assignmentId } = await params;
 
-  const [plan, foods] = await Promise.all([
+  const [plan, foods, macroHistory] = await Promise.all([
     getNutritionPlanDetail(assignmentId),
     getNutritionFoods(),
+    getNutritionPlanMacroHistory(assignmentId),
   ]);
   if (!plan) notFound();
+
+  const mealTypes = [...new Set(plan.mealTargets.map((target) => target.mealType))];
+  const recipes = await getNutritionRecipes(mealTypes);
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
@@ -44,7 +50,13 @@ export default async function NutritionPlanEditorPage({
         />
       </div>
 
-      <NutritionPlanEditor assignmentId={assignmentId} plan={plan} foods={foods} />
+      <NutritionPlanEditor
+        assignmentId={assignmentId}
+        plan={plan}
+        foods={foods}
+        recipes={recipes}
+        macroHistory={macroHistory}
+      />
     </div>
   );
 }

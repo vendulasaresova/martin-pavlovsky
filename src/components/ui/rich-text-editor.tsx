@@ -42,10 +42,15 @@ function ToolbarButton({
 // edit dialog is open for), key it by the record's id at the call site to
 // force a fresh instance.
 export function RichTextEditor({
+  id,
   name,
   defaultValue,
   placeholder,
 }: {
+  // Forwarded onto the contentEditable node so a surrounding <Label
+  // htmlFor> can associate with it — there's no native input to point at
+  // otherwise.
+  id?: string
   name: string
   defaultValue?: string
   placeholder?: string
@@ -59,6 +64,7 @@ export function RichTextEditor({
     immediatelyRender: false,
     editorProps: {
       attributes: {
+        ...(id ? { id } : {}),
         class:
           "min-h-24 px-2.5 py-2 text-sm outline-none [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5",
       },

@@ -174,7 +174,7 @@ export function BookingWidget({ daySlots }: { daySlots: DaySlots[] }) {
           <Button
             type="submit"
             disabled={status === "submitting" || !selectedSlot}
-            className="mt-1"
+            className="mt-1 h-10 px-6"
           >
             {status === "submitting"
               ? "Odesílám…"

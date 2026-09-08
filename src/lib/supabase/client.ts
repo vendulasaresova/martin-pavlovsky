@@ -1,11 +1,12 @@
 import { createBrowserClient } from "@supabase/ssr";
 
 import { fetchWithTimeout } from "@/lib/supabase/fetch-with-timeout";
+import { supabasePublishableKey, supabaseUrl } from "@/lib/env";
 
 export function createClient() {
   return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    supabaseUrl(),
+    supabasePublishableKey(),
     { global: { fetch: fetchWithTimeout } }
   );
 }

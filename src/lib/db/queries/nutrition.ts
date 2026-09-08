@@ -126,7 +126,16 @@ export async function getClientNutritionPlanAssignmentId() {
   return data?.find((row) => row.assignment?.paidAt)?.assignmentId ?? null;
 }
 
-export async function getNutritionRecipes(mealTypes: string[]) {
+export type NutritionRecipe = {
+  id: string;
+  mealType: string;
+  name: string;
+  description: string;
+};
+
+export async function getNutritionRecipes(
+  mealTypes: string[]
+): Promise<NutritionRecipe[]> {
   if (mealTypes.length === 0) return [];
   const supabase = await createClient();
 
@@ -135,9 +144,7 @@ export async function getNutritionRecipes(mealTypes: string[]) {
     .select("id, mealType:meal_type, name, description")
     .in("meal_type", mealTypes)
     .order("sort_order", { ascending: true })
-    .returns<
-      { id: string; mealType: string; name: string; description: string }[]
-    >();
+    .returns<NutritionRecipe[]>();
 
   if (error) throw error;
   return data ?? [];
@@ -315,4 +322,40 @@ export async function getNutritionPlanDetail(
     fatG: plan.fatG,
     mealTargets,
   };
+}
+
+export type NutritionPlanMacroHistoryRow = {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  dailyKcal: number;
+  proteinG: number;
+  carbG: number;
+  fatG: number;
+  createdAt: string;
+};
+
+// Every dailyKcal/macro set this plan has ever replaced — nutrition_plans
+// is a single row per assignment (edits overwrite in place), so without
+// this a mid-program change (e.g. hubnutí → udržení váhy) would silently
+// lose whatever the previous target used to be. Snapshotted by
+// updateNutritionPlanMacros right before each overwrite.
+export async function getNutritionPlanMacroHistory(
+  assignmentId: string
+): Promise<NutritionPlanMacroHistoryRow[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("nutrition_plan_macro_history")
+    .select(
+      `id, title, subtitle,
+       dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g,
+       createdAt:created_at`
+    )
+    .eq("assignment_id", assignmentId)
+    .order("created_at", { ascending: false })
+    .returns<NutritionPlanMacroHistoryRow[]>();
+
+  if (error) throw error;
+  return data ?? [];
 }

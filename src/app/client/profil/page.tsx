@@ -2,9 +2,11 @@ import Link from "next/link";
 import { ArrowLeft, LogOut, Ruler } from "lucide-react";
 
 import { logout } from "@/app/login/actions";
+import { EditGoalSheet } from "@/components/client/edit-goal-sheet";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
+import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
 
 // Thin page reusing the same content as the header's avatar dropdown menu —
 // this is what the mobile "Profil" bottom-nav tab links to, since the
@@ -12,6 +14,7 @@ import { getCurrentClient } from "@/lib/auth/get-current-client";
 // header button.
 export default async function ClientProfilPage() {
   const client = await getCurrentClient();
+  const anamnesis = await getMyAnamnesis(client.id);
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-6 sm:py-10">
@@ -45,6 +48,8 @@ export default async function ClientProfilPage() {
           <Ruler />
           Měření
         </Button>
+
+        <EditGoalSheet existing={anamnesis} />
 
         <form action={logout}>
           <Button type="submit" variant="destructive" className="w-fit">

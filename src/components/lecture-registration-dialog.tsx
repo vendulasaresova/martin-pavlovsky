@@ -63,7 +63,7 @@ export function LectureRegistrationDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger render={<Button type="button" size="sm" className="w-full" />}>
+      <DialogTrigger render={<Button type="button" className="h-10 w-full px-6" />}>
         Zaregistrovat se
       </DialogTrigger>
       <DialogContent>

@@ -107,6 +107,7 @@ function AvatarMenu({
         <form action={logout} className="mt-1.5">
           <DropdownMenuItem
             variant="destructive"
+            nativeButton
             className="gap-2.5 rounded-xl px-1.5 py-2"
             render={<button type="submit" className="w-full" />}
           >

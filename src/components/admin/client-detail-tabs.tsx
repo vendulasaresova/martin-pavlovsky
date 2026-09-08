@@ -14,6 +14,7 @@ export function ClientDetailTabs({
   trenink,
   mereni,
   konzultace,
+  nastaveni,
 }: {
   initialTab: string;
   prehled: React.ReactNode;
@@ -21,6 +22,7 @@ export function ClientDetailTabs({
   trenink: React.ReactNode;
   mereni: React.ReactNode;
   konzultace: React.ReactNode;
+  nastaveni: React.ReactNode;
 }) {
   return (
     <Tabs key={initialTab} defaultValue={initialTab}>
@@ -30,6 +32,7 @@ export function ClientDetailTabs({
         <TabsTab value="trenink">Trénink</TabsTab>
         <TabsTab value="mereni">Měření</TabsTab>
         <TabsTab value="konzultace">Konzultace</TabsTab>
+        <TabsTab value="nastaveni">Nastavení</TabsTab>
       </TabsList>
       <TabsPanel value="prehled" className="flex flex-col gap-6">
         {prehled}
@@ -45,6 +48,9 @@ export function ClientDetailTabs({
       </TabsPanel>
       <TabsPanel value="konzultace" className="flex flex-col gap-6">
         {konzultace}
+      </TabsPanel>
+      <TabsPanel value="nastaveni" className="flex flex-col gap-6">
+        {nastaveni}
       </TabsPanel>
     </Tabs>
   );

@@ -1,83 +1,459 @@
 import Link from "next/link";
+import {
+  Banknote,
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  ClipboardCheck,
+  CreditCard,
+  Dumbbell,
+  GraduationCap,
+  Target,
+  Users,
+  UtensilsCrossed,
+  type LucideIcon,
+} from "lucide-react";
 
-import { AvailabilityPanel } from "@/components/admin/availability-panel";
-import { WeekCalendar } from "@/components/admin/week-calendar";
+import { Eyebrow } from "@/components/ui/eyebrow";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tile } from "@/components/ui/tile";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
+import { getEventsInRange } from "@/lib/db/queries/calendar";
+import { listClientsForProvider } from "@/lib/db/queries/clients";
+import { getPaymentsForProvider } from "@/lib/db/queries/payments";
 import {
-  getActiveAssignmentsForProvider,
-  getEventsForWeek,
-} from "@/lib/db/queries/calendar";
-import { getAvailabilityWindows } from "@/lib/db/queries/availability";
+  formatLecturePrice,
+  getLecturesForProvider,
+  getRegistrationCountsForLectures,
+} from "@/lib/db/queries/lectures";
 import {
-  formatCzechDayMonth,
-  getWeekRange,
+  getClientsNearGoalWeight,
+  getProviderAssignmentsOverview,
+  getRecentClientIntakes,
+} from "@/lib/db/queries/admin-dashboard";
+import {
+  dateKeyLocal,
+  formatCzechDate,
+  formatCzechShortDate,
+  formatCzechTime,
+  formatLectureWhen,
   shiftDateString,
   todayDateString,
 } from "@/lib/date";
 
-export default async function AdminPage({
-  searchParams,
-}: PageProps<"/admin">) {
-  const { week: weekParam, error } = await searchParams;
-  const provider = await getCurrentProvider();
+// --- small formatting helpers (page-local, same convention as the payments
+// page's StatBlock / the client dashboard's HeroStat) ---
 
-  const { monday, days, start, end } = getWeekRange(
-    typeof weekParam === "string" ? weekParam : undefined
+function greeting(date: Date) {
+  const hour = date.getHours();
+  if (hour < 10) return "Dobré ráno";
+  if (hour < 18) return "Dobrý den";
+  return "Dobrý večer";
+}
+
+function formatPrice(cents: number, currency = "CZK") {
+  return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
+}
+
+function formatWeight(kg: number) {
+  return kg.toLocaleString("cs-CZ", { maximumFractionDigits: 1 });
+}
+
+// Czech count-dependent plural: 1 / 2–4 / 0 & 5+.
+function plural(n: number, forms: [string, string, string]) {
+  if (n === 1) return forms[0];
+  if (n >= 2 && n <= 4) return forms[1];
+  return forms[2];
+}
+
+function relativeDays(iso: string) {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days <= 0) return "dnes";
+  if (days === 1) return "včera";
+  return `před ${days} dny`;
+}
+
+type AttentionItem = {
+  key: string;
+  icon: LucideIcon;
+  title: string;
+  detail: string;
+  href: string;
+};
+
+export default async function AdminDashboardPage() {
+  const provider = await getCurrentProvider();
+  const now = new Date();
+  const todayStr = todayDateString();
+
+  // Rolling 7-day window from today — the dashboard's "nejbližší doba",
+  // deliberately not the Mon–Ne calendar week the /admin/calendar grid uses.
+  const rangeStart = new Date(`${todayStr}T00:00:00`);
+  const rangeEnd = new Date(`${shiftDateString(todayStr, 7)}T23:59:59.999`);
+
+  const [events, clients, payments, assignments, intakes, lectures, nearGoal] =
+    await Promise.all([
+      getEventsInRange(provider.id, rangeStart, rangeEnd),
+      listClientsForProvider(provider.id),
+      getPaymentsForProvider(provider.id),
+      getProviderAssignmentsOverview(provider.id),
+      getRecentClientIntakes(provider.id),
+      getLecturesForProvider(provider.id),
+      getClientsNearGoalWeight(provider.id),
+    ]);
+  const registrationCounts = await getRegistrationCountsForLectures(
+    lectures.map((lecture) => lecture.id)
   );
 
-  const [events, assignments] = await Promise.all([
-    getEventsForWeek(provider.id, start, end),
-    getActiveAssignmentsForProvider(provider.id),
-  ]);
+  // --- schedule ---
+  const liveEvents = events.filter((event) => event.status !== "cancelled");
+  const todayEvents = liveEvents.filter(
+    (event) => dateKeyLocal(event.startsAt) === todayStr
+  );
+  const upcomingEvents = liveEvents
+    .filter((event) => dateKeyLocal(event.startsAt) > todayStr)
+    .slice(0, 6);
+  const todaySessions = todayEvents.filter((event) => event.clientName).length;
+  const weekSessions = liveEvents.filter((event) => event.clientName).length;
 
-  let availabilityWindows: Awaited<ReturnType<typeof getAvailabilityWindows>> = [];
-  let availabilityError: string | null = null;
-  try {
-    availabilityWindows = await getAvailabilityWindows(provider.id);
-  } catch (e) {
-    console.error("getAvailabilityWindows failed:", e);
-    availabilityError =
-      "Tabulka dostupnosti není v databázi dostupná — zkontroluj, že proběhla migrace (npx drizzle-kit migrate) a že se u Supabase načetla schema cache (Settings → API → Reload schema).";
+  // --- billing ---
+  const activeClients = clients.filter((client) =>
+    client.assignments.some((a) => a.status === "active")
+  ).length;
+
+  const succeededPayments = payments.filter((p) => p.status === "succeeded");
+  const monthPayments = succeededPayments.filter((p) => {
+    const d = new Date(p.paidAt ?? p.createdAt);
+    return (
+      d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
+    );
+  });
+  const monthCents = monthPayments.reduce((sum, p) => sum + p.amountCents, 0);
+
+  const unpaidAssignments = assignments.filter(
+    (a) => a.priceCents != null && !a.paidAt
+  );
+  const unpaidCents = unpaidAssignments.reduce(
+    (sum, a) => sum + (a.priceCents ?? 0),
+    0
+  );
+
+  // --- "Vyžaduje pozornost" feed ---
+  const attention: AttentionItem[] = [];
+
+  for (const intake of intakes) {
+    attention.push({
+      key: `intake-${intake.clientId}`,
+      icon: ClipboardCheck,
+      title: intake.clientName,
+      detail: `Vstupní dotazník odeslán · ${relativeDays(intake.submittedAt)}`,
+      href: `/admin/clients/${intake.clientId}/anamneza`,
+    });
   }
 
+  for (const a of assignments) {
+    if (a.status !== "active" || !a.paidAt) continue;
+    if (a.category === "vyziva" && !a.hasNutritionPlan) {
+      attention.push({
+        key: `plan-${a.id}`,
+        icon: UtensilsCrossed,
+        title: a.clientName,
+        detail: "Zaplacená výživa bez jídelníčku",
+        href: `/admin/clients/${a.clientId}`,
+      });
+    }
+    if (a.category === "trenink" && !a.hasTrainingPlan) {
+      attention.push({
+        key: `plan-${a.id}`,
+        icon: Dumbbell,
+        title: a.clientName,
+        detail: "Zaplacený trénink bez plánu",
+        href: `/admin/clients/${a.clientId}`,
+      });
+    }
+  }
+
+  for (const client of nearGoal) {
+    attention.push({
+      key: `near-goal-${client.clientId}`,
+      icon: Target,
+      title: client.clientName,
+      detail: `Blíží se cílové váze · ${formatWeight(client.latestWeightKg)} kg`,
+      href: `/admin/clients/${client.clientId}/anamneza`,
+    });
+  }
+
+  for (const lecture of lectures) {
+    if (!lecture.isPublished && lecture.startsAt > now) {
+      attention.push({
+        key: `lecture-draft-${lecture.id}`,
+        icon: GraduationCap,
+        title: lecture.title,
+        detail: `Koncept · ${formatLectureWhen(lecture.startsAt, lecture.endsAt)}`,
+        href: `/admin/lectures/${lecture.id}`,
+      });
+    } else if (
+      lecture.isPublished &&
+      lecture.startsAt >= now &&
+      lecture.startsAt <= rangeEnd
+    ) {
+      const count = registrationCounts.get(lecture.id) ?? 0;
+      attention.push({
+        key: `lecture-soon-${lecture.id}`,
+        icon: GraduationCap,
+        title: lecture.title,
+        detail: `Brzy · ${formatLectureWhen(lecture.startsAt, lecture.endsAt)} · ${count} přihlášeno`,
+        href: `/admin/lectures/${lecture.id}`,
+      });
+    }
+  }
+
+  for (const a of [...unpaidAssignments].sort((x, y) =>
+    x.status === y.status ? 0 : x.status === "active" ? -1 : 1
+  )) {
+    attention.push({
+      key: `unpaid-${a.id}`,
+      icon: CreditCard,
+      title: a.clientName,
+      detail: `Nezaplaceno · ${a.serviceName} · ${formatPrice(a.priceCents ?? 0, a.currency)}`,
+      href: `/admin/clients/${a.clientId}`,
+    });
+  }
+
+  const shownAttention = attention.slice(0, 10);
+  const hiddenAttention = attention.length - shownAttention.length;
+
+  // --- upcoming published lectures ---
+  const upcomingLectures = lectures
+    .filter((lecture) => lecture.isPublished && lecture.startsAt > now)
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
+    .slice(0, 3);
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <div>
-        <p className="text-sm text-muted-foreground">
-          <Link href={`/admin?week=${shiftDateString(monday, -7)}`} className="hover:underline">
-            ← Předchozí týden
-          </Link>
-          {" · "}
-          <Link href="/admin" className="hover:underline">
-            Tento týden
-          </Link>
-          {" · "}
-          <Link href={`/admin?week=${shiftDateString(monday, 7)}`} className="hover:underline">
-            Další týden →
-          </Link>
-        </p>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
+      <div className="flex flex-col gap-1">
+        <Eyebrow>Přehled</Eyebrow>
         <h1 className="text-2xl font-medium tracking-tight">
-          {formatCzechDayMonth(new Date(`${days[0]}T00:00:00`))} –{" "}
-          {formatCzechDayMonth(new Date(`${days[6]}T00:00:00`))}
+          {greeting(now)}, {provider.name.split(" ")[0]}
         </h1>
+        <p className="text-sm text-muted-foreground">{formatCzechDate(todayStr)}</p>
       </div>
 
-      {typeof error === "string" && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {error}
-        </p>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <Tile title="Aktivní klienti" icon={Users} href="/admin/clients">
+          <span className="text-2xl font-semibold tracking-tight text-foreground">
+            {activeClients}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            z {clients.length} celkem
+          </span>
+        </Tile>
+        <Tile title="Sezení příštích 7 dní" icon={CalendarDays} href="/admin/calendar">
+          <span className="text-2xl font-semibold tracking-tight text-foreground">
+            {weekSessions}
+          </span>
+          <span className="text-xs text-muted-foreground">{todaySessions} dnes</span>
+        </Tile>
+        <Tile title="Přijato tento měsíc" icon={Banknote} href="/admin/payments">
+          <span className="text-2xl font-semibold tracking-tight text-foreground">
+            {formatPrice(monthCents)}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {monthPayments.length}{" "}
+            {plural(monthPayments.length, ["platba", "platby", "plateb"])}
+          </span>
+        </Tile>
+        <Tile title="Nezaplaceno" icon={CreditCard} href="/admin/payments">
+          <span className="text-2xl font-semibold tracking-tight text-foreground">
+            {unpaidCents > 0 ? formatPrice(unpaidCents) : "—"}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {unpaidAssignments.length}{" "}
+            {plural(unpaidAssignments.length, ["služba", "služby", "služeb"])}
+          </span>
+        </Tile>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-start">
+        <section className="flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-lg font-semibold tracking-tight">
+              Dnešní program
+              {todayEvents.length > 0 && (
+                <span className="ml-1.5 font-normal text-muted-foreground">
+                  · {todayEvents.length}
+                </span>
+              )}
+            </h2>
+            <Link
+              href="/admin/calendar"
+              className="text-sm text-muted-foreground hover:text-foreground"
+            >
+              Kalendář
+            </Link>
+          </div>
+
+          {todayEvents.length > 0 ? (
+            <Card elevated>
+              <CardContent className="divide-y divide-border">
+                {todayEvents.map((event) => (
+                  <div
+                    key={event.id}
+                    className="flex items-baseline gap-3 py-2.5 first:pt-0 last:pb-0"
+                  >
+                    <span className="w-24 shrink-0 text-sm tabular-nums text-muted-foreground">
+                      {formatCzechTime(event.startsAt)}–
+                      {formatCzechTime(event.endsAt)}
+                    </span>
+                    <div className="flex min-w-0 flex-col">
+                      <span className="truncate text-sm font-medium">
+                        {event.clientName ?? "Blokace"}
+                      </span>
+                      {event.serviceName && (
+                        <span className="truncate text-xs text-muted-foreground">
+                          {event.serviceName}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          ) : (
+            <Card elevated>
+              <CardContent className="text-sm text-muted-foreground">
+                Dnes nemáš naplánované žádné sezení.
+              </CardContent>
+            </Card>
+          )}
+
+          {upcomingEvents.length > 0 && (
+            <>
+              <h3 className="mt-1 text-sm font-medium text-muted-foreground">
+                Další dny
+              </h3>
+              <Card elevated>
+                <CardContent className="divide-y divide-border">
+                  {upcomingEvents.map((event) => (
+                    <div
+                      key={event.id}
+                      className="flex items-baseline gap-3 py-2.5 first:pt-0 last:pb-0"
+                    >
+                      <span className="w-28 shrink-0 text-sm tabular-nums text-muted-foreground">
+                        {formatCzechShortDate(event.startsAt)}
+                      </span>
+                      <span className="w-12 shrink-0 text-sm tabular-nums text-muted-foreground">
+                        {formatCzechTime(event.startsAt)}
+                      </span>
+                      <div className="flex min-w-0 flex-col">
+                        <span className="truncate text-sm font-medium">
+                          {event.clientName ?? "Blokace"}
+                        </span>
+                        {event.serviceName && (
+                          <span className="truncate text-xs text-muted-foreground">
+                            {event.serviceName}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            </>
+          )}
+        </section>
+
+        <section className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold tracking-tight">
+            Vyžaduje pozornost
+            {attention.length > 0 && (
+              <span className="ml-1.5 font-normal text-muted-foreground">
+                · {attention.length}
+              </span>
+            )}
+          </h2>
+
+          {shownAttention.length > 0 ? (
+            <Card elevated>
+              <CardContent className="divide-y divide-border">
+                {shownAttention.map((item) => (
+                  <Link
+                    key={item.key}
+                    href={item.href}
+                    className="group flex items-start gap-3 py-2.5 first:pt-0 last:pb-0"
+                  >
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+                      <item.icon className="size-4" strokeWidth={1.5} />
+                    </span>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-sm font-medium group-hover:underline">
+                        {item.title}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {item.detail}
+                      </span>
+                    </span>
+                    <ChevronRight className="ml-auto size-4 shrink-0 self-center text-muted-foreground/50" />
+                  </Link>
+                ))}
+                {hiddenAttention > 0 && (
+                  <p className="py-2.5 text-xs text-muted-foreground last:pb-0">
+                    + {hiddenAttention} {plural(hiddenAttention, ["další", "další", "dalších"])}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          ) : (
+            <Card elevated>
+              <CardContent className="flex items-center gap-2 text-sm text-muted-foreground">
+                <CheckCircle2 className="size-4 shrink-0" strokeWidth={1.5} />
+                Nic nečeká — máš hotovo.
+              </CardContent>
+            </Card>
+          )}
+        </section>
+      </div>
+
+      {upcomingLectures.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-lg font-semibold tracking-tight">
+              Nadcházející přednášky
+            </h2>
+            <Link
+              href="/admin/lectures"
+              className="text-sm text-muted-foreground hover:text-foreground"
+            >
+              Vše
+            </Link>
+          </div>
+          <div className="flex flex-col gap-2">
+            {upcomingLectures.map((lecture) => (
+              <Link key={lecture.id} href={`/admin/lectures/${lecture.id}`}>
+                <Card elevated interactive>
+                  <CardContent className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-medium">{lecture.title}</span>
+                      <span className="text-sm text-muted-foreground">
+                        {formatLectureWhen(lecture.startsAt, lecture.endsAt)} ·{" "}
+                        {lecture.location}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm text-muted-foreground">
+                        {registrationCounts.get(lecture.id) ?? 0} přihlášeno
+                      </span>
+                      <span className="text-sm font-medium tabular-nums">
+                        {formatLecturePrice(lecture.priceCents)}
+                      </span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </section>
       )}
-
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_20rem]">
-        <WeekCalendar
-          week={monday}
-          days={days}
-          events={events}
-          assignments={assignments}
-          todayDateStr={todayDateString()}
-        />
-        <AvailabilityPanel windows={availabilityWindows} loadError={availabilityError} />
-      </div>
     </div>
   );
 }

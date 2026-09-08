@@ -31,24 +31,24 @@ const PLANS: Plan[] = [
   {
     name: "Trénink",
     price: "800 Kč",
-    unit: "/ sezení 60 min",
-    description: "Vedený trénink 1:1.",
+    unit: "/ trénink 60 min",
+    description: "Osobní vedený trénink 1:1.",
     includes: [
-      "Vstupní zhodnocení a plán do bloků",
-      "Korekce techniky na sezení",
-      "Úpravy plánu mezi sezeními",
+      "Úvodní konzultace: cíle, výchozí stav, omezení",
+      "Tréninkový plán do posilovny i domů",
+      "Práce na technice a úpravy podle postupu",
     ],
     highlight: true,
   },
   {
     name: "Výživa",
     price: "1 900 Kč",
-    unit: "/ měsíc",
-    description: "Jídelníček a měsíční vedení.",
+    unit: "jednorázově",
+    description: "Plán na míru, který si spolu nastavíme.",
     includes: [
-      "Plán s variantami a nákupním seznamem",
-      "Měsíční konzultace a úpravy",
-      "Zpráva mezi konzultacemi",
+      "Konzultace online přes Google Meet, osobně po domluvě",
+      "Plán jako sada pravidel, ne jídelníček na den",
+      "Zůstává ti napořád, průběžné úpravy v konzultacích",
     ],
   },
   {
@@ -57,9 +57,9 @@ const PLANS: Plan[] = [
     unit: "/ 60 min · 1 250 Kč / 90 min",
     description: "Sportovní a regenerační.",
     includes: [
-      "Cílená práce na konkrétní partie",
-      "Tipy na protažení domů",
-      "Bez nutnosti být klient tréninku",
+      "Cílená práce podle toho, co tělo potřebuje",
+      "Prostředí je vybavené, nic s sebou",
+      "Nemusíš být klient tréninku",
     ],
   },
 ];
@@ -72,7 +72,7 @@ export default function PricingPage() {
         title="Ceny na rovinu."
         lead="Žádné vstupní poplatky, žádné automatické prodlužování. Vstupní konzultace je vždy zdarma."
       >
-        <SiteButton href="/#kontakt">Domluvit konzultaci</SiteButton>
+        <SiteButton href="/rezervace">Domluvit konzultaci</SiteButton>
       </PageHero>
 
       <Section>
@@ -102,7 +102,7 @@ export default function PricingPage() {
                 </div>
                 <FeatureList items={plan.includes} className="text-sm" />
                 <SiteButton
-                  href="/#kontakt"
+                  href="/rezervace"
                   variant={plan.highlight ? "primary" : "outline"}
                   className="mt-auto"
                 >
@@ -113,23 +113,8 @@ export default function PricingPage() {
           ))}
         </div>
         <p className="mt-6 text-sm text-muted-foreground">
-          Ceny jsou orientační a platí pro Brno. Konkrétní nabídku dostaneš po
-          vstupní konzultaci.
-        </p>
-      </Section>
-
-      <Section eyebrow="Zvýhodnění" title="Když chodíš pravidelně.">
-        <FeatureList
-          className="max-w-xl text-sm"
-          items={[
-            "Balíček 10 tréninků — 7 200 Kč místo 8 000 Kč (platnost 4 měsíce).",
-            "Výživa při současném tréninku — 1 500 Kč místo 1 900 Kč měsíčně.",
-            "Vstupní konzultace i úpravy plánu jsou vždy zdarma.",
-          ]}
-        />
-        <p className="mt-6 max-w-xl text-sm text-muted-foreground text-pretty">
-          Platba převodem na fakturu, jednorázově i měsíčně. Sezení zrušené méně
-          než 24 hodin předem se počítá jako odchozené (nemoc řešíme individuálně).
+          Ceny jsou orientační. Konkrétní nabídku dostaneš po vstupní
+          konzultaci.
         </p>
       </Section>
 

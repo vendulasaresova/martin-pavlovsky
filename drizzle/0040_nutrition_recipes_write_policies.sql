@@ -1,0 +1,3 @@
+CREATE POLICY "nutrition_recipes_insert_authenticated" ON "nutrition_recipes" AS PERMISSIVE FOR INSERT TO "authenticated" WITH CHECK (true);--> statement-breakpoint
+CREATE POLICY "nutrition_recipes_update_authenticated" ON "nutrition_recipes" AS PERMISSIVE FOR UPDATE TO "authenticated" USING (true) WITH CHECK (true);--> statement-breakpoint
+CREATE POLICY "nutrition_recipes_delete_authenticated" ON "nutrition_recipes" AS PERMISSIVE FOR DELETE TO "authenticated" USING (true);

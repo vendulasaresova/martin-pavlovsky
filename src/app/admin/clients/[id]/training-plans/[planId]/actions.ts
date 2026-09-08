@@ -9,9 +9,16 @@ import { createClient } from "@/lib/supabase/server";
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
 // RLS already restricts every training_plan_* row to the calling provider's
-// own clients (see schema.ts), so a lookup that returns nothing here always
-// means "doesn't exist or isn't yours" — either way, the caller redirects.
-async function getPlan(supabase: SupabaseServerClient, planId: string) {
+// own clients (see schema.ts) — the explicit provider_id check below is
+// defense-in-depth on top of that, matching the pattern the rest of the
+// admin actions use (e.g. assertOwnsClient in admin/clients/actions.ts), so
+// a lookup that returns nothing here always means "doesn't exist or isn't
+// yours" either way, the caller redirects.
+async function getPlan(
+  supabase: SupabaseServerClient,
+  planId: string,
+  providerId: string
+) {
   const { data: plan } = await supabase
     .from("training_plans")
     .select("assignmentId:assignment_id")
@@ -24,6 +31,7 @@ async function getPlan(supabase: SupabaseServerClient, planId: string) {
     .from("client_service_assignments")
     .select("clientId:client_id")
     .eq("id", plan.assignmentId)
+    .eq("provider_id", providerId)
     .maybeSingle<{ clientId: string }>();
 
   if (!assignment) return null;
@@ -39,10 +47,10 @@ export async function updateTrainingPlanTitle(
   planId: string,
   formData: FormData
 ) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const plan = await getPlan(supabase, planId);
+  const plan = await getPlan(supabase, planId, provider.id);
   if (!plan) redirect("/admin/clients");
 
   const title = String(formData.get("title") ?? "").trim();
@@ -59,10 +67,10 @@ export async function updateTrainingPlanFocus(
   planId: string,
   formData: FormData
 ) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const plan = await getPlan(supabase, planId);
+  const plan = await getPlan(supabase, planId, provider.id);
   if (!plan) redirect("/admin/clients");
 
   const focus = String(formData.get("focus") ?? "").trim() || null;
@@ -74,10 +82,10 @@ export async function updateTrainingPlanFocus(
 }
 
 export async function deleteTrainingPlan(planId: string) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const plan = await getPlan(supabase, planId);
+  const plan = await getPlan(supabase, planId, provider.id);
   if (!plan) redirect("/admin/clients");
 
   await supabase.from("training_plans").delete().eq("id", planId);
@@ -87,10 +95,10 @@ export async function deleteTrainingPlan(planId: string) {
 }
 
 export async function addTrainingDay(planId: string, formData: FormData) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const plan = await getPlan(supabase, planId);
+  const plan = await getPlan(supabase, planId, provider.id);
   if (!plan) redirect("/admin/clients");
 
   const name = String(formData.get("name") ?? "").trim();
@@ -112,10 +120,10 @@ export async function addTrainingDay(planId: string, formData: FormData) {
 }
 
 export async function deleteTrainingDay(planId: string, dayId: string) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const plan = await getPlan(supabase, planId);
+  const plan = await getPlan(supabase, planId, provider.id);
   if (!plan) redirect("/admin/clients");
 
   await supabase.from("training_plan_days").delete().eq("id", dayId);
@@ -128,10 +136,10 @@ export async function updateTrainingDayName(
   dayId: string,
   formData: FormData
 ) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const plan = await getPlan(supabase, planId);
+  const plan = await getPlan(supabase, planId, provider.id);
   if (!plan) redirect("/admin/clients");
 
   const name = String(formData.get("name") ?? "").trim();
@@ -147,10 +155,10 @@ export async function addTrainingExercise(
   dayId: string,
   formData: FormData
 ) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const plan = await getPlan(supabase, planId);
+  const plan = await getPlan(supabase, planId, provider.id);
   if (!plan) redirect("/admin/clients");
 
   const name = String(formData.get("name") ?? "").trim();
@@ -175,10 +183,10 @@ export async function deleteTrainingExercise(
   planId: string,
   exerciseId: string
 ) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const plan = await getPlan(supabase, planId);
+  const plan = await getPlan(supabase, planId, provider.id);
   if (!plan) redirect("/admin/clients");
 
   await supabase.from("training_plan_exercises").delete().eq("id", exerciseId);
@@ -191,10 +199,10 @@ export async function updateTrainingExercise(
   exerciseId: string,
   formData: FormData
 ) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const plan = await getPlan(supabase, planId);
+  const plan = await getPlan(supabase, planId, provider.id);
   if (!plan) redirect("/admin/clients");
 
   const name = String(formData.get("name") ?? "").trim();
@@ -221,10 +229,10 @@ export async function addTrainingSet(
   exerciseId: string,
   formData: FormData
 ) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const plan = await getPlan(supabase, planId);
+  const plan = await getPlan(supabase, planId, provider.id);
   if (!plan) redirect("/admin/clients");
 
   const label = String(formData.get("label") ?? "").trim();
@@ -252,10 +260,10 @@ export async function addTrainingSet(
 }
 
 export async function deleteTrainingSet(planId: string, setId: string) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const plan = await getPlan(supabase, planId);
+  const plan = await getPlan(supabase, planId, provider.id);
   if (!plan) redirect("/admin/clients");
 
   await supabase.from("training_plan_sets").delete().eq("id", setId);

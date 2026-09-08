@@ -60,7 +60,7 @@ const SERVICES: Service[] = [
       "Volitelně osobní tréninky v BlackField gym na náměstí SNP",
       "Plán i osobní tréninky dohromady, když chceš obojí",
     ],
-    format: "Trénink ~75 min · úroveň od začátečníků po pokročilé · Brno",
+    format: "Trénink 60 min · úroveň od začátečníků po pokročilé · Brno",
     ctaLabel: "Chci tréninkový plán",
     sampleHref: "/ukazky/treninkovy-plan.pdf",
     image: "/photo-hero-bench.jpg",
@@ -129,7 +129,7 @@ function ServiceBlock({ service, index }: { service: Service; index: number }) {
           </p>
 
           <div className="mt-2 flex flex-wrap gap-3">
-            <SiteButton href="/#kontakt">{service.ctaLabel}</SiteButton>
+            <SiteButton href="/rezervace">{service.ctaLabel}</SiteButton>
             {service.sampleHref && (
               <SiteButton href={service.sampleHref} variant="outline" external>
                 Stáhnout ukázku
@@ -150,7 +150,7 @@ export default function ServicesPage() {
         title="Co spolu můžeme dělat."
         lead="Tři služby, jeden přístup: nejdřív pochopit, co potřebuješ, pak podle toho postavit plán. Můžeš využít jednu, nebo je propojit."
       >
-        <SiteButton href="/#kontakt">Domluvit konzultaci</SiteButton>
+        <SiteButton href="/rezervace">Domluvit konzultaci</SiteButton>
         <SiteButton href="/cenik" variant="ghost">
           Ceník
         </SiteButton>

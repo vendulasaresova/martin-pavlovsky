@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { fetchWithTimeout } from "@/lib/supabase/fetch-with-timeout";
+import { supabasePublishableKey, supabaseUrl } from "@/lib/env";
 
 // Refreshes the Supabase session cookie on every request and reports whether
 // a user is logged in. Called from src/proxy.ts (Next 16 renamed
@@ -10,8 +11,8 @@ export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    supabaseUrl(),
+    supabasePublishableKey(),
     {
       global: { fetch: fetchWithTimeout },
       cookies: {

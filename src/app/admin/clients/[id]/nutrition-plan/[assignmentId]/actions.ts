@@ -14,17 +14,22 @@ import { createClient } from "@/lib/supabase/server";
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
 // RLS already restricts every nutrition_plan* row to the calling provider's
-// own clients (see schema.ts), so a lookup that returns nothing here always
-// means "doesn't exist or isn't yours" — either way, the caller redirects.
+// own clients (see schema.ts) — the explicit provider_id check below is
+// defense-in-depth on top of that, matching the pattern the rest of the
+// admin actions use (e.g. assertOwnsClient in admin/clients/actions.ts), so
+// a lookup that returns nothing here always means "doesn't exist or isn't
+// yours" either way, the caller redirects.
 // Nutrition plans are keyed by assignmentId (1:1), unlike training's planId.
 async function getContext(
   supabase: SupabaseServerClient,
-  assignmentId: string
+  assignmentId: string,
+  providerId: string
 ) {
   const { data: assignment } = await supabase
     .from("client_service_assignments")
     .select("clientId:client_id")
     .eq("id", assignmentId)
+    .eq("provider_id", providerId)
     .maybeSingle<{ clientId: string }>();
 
   if (!assignment) return null;
@@ -68,10 +73,10 @@ export async function updateNutritionPlanMacros(
   assignmentId: string,
   formData: FormData
 ) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId);
+  const ctx = await getContext(supabase, assignmentId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   const title = String(formData.get("title") ?? "").trim() || "Výživový přehled";
@@ -87,6 +92,27 @@ export async function updateNutritionPlanMacros(
     );
   }
 
+  // Snapshot what's about to be overwritten (see nutritionPlanMacroHistory,
+  // schema.ts) — nutrition_plans.assignment_id is unique, so without this
+  // an edit here silently loses whatever the previous target used to be.
+  // Every save on this drawer is an intentional macro change (unlike the
+  // anamnesis form, which bundles ~50 unrelated fields per save), so this
+  // doesn't diff old vs new first.
+  const { data: previous } = await supabase
+    .from("nutrition_plans")
+    .select(
+      "title, subtitle, dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g"
+    )
+    .eq("id", ctx.planId)
+    .maybeSingle<{
+      title: string;
+      subtitle: string | null;
+      dailyKcal: number;
+      proteinG: number;
+      carbG: number;
+      fatG: number;
+    }>();
+
   await supabase
     .from("nutrition_plans")
     .update({
@@ -99,14 +125,27 @@ export async function updateNutritionPlanMacros(
     })
     .eq("id", ctx.planId);
 
+  if (previous) {
+    await supabase.from("nutrition_plan_macro_history").insert({
+      plan_id: ctx.planId,
+      assignment_id: assignmentId,
+      title: previous.title,
+      subtitle: previous.subtitle,
+      daily_kcal: previous.dailyKcal,
+      protein_g: previous.proteinG,
+      carb_g: previous.carbG,
+      fat_g: previous.fatG,
+    });
+  }
+
   revalidatePlan(ctx.clientId, assignmentId);
 }
 
 export async function deleteNutritionPlan(assignmentId: string) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId);
+  const ctx = await getContext(supabase, assignmentId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   await supabase.from("nutrition_plans").delete().eq("id", ctx.planId);
@@ -119,10 +158,10 @@ export async function addNutritionMealTarget(
   assignmentId: string,
   formData: FormData
 ) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId);
+  const ctx = await getContext(supabase, assignmentId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   const mealType = String(formData.get("mealType") ?? "").trim();
@@ -156,28 +195,96 @@ export async function addNutritionMealTarget(
   if (!error && target) {
     // Every client picks from essentially the same food catalog for a meal
     // — only the portion sizes differ — so a new meal target starts out
-    // pre-seeded with the whole catalog (grams/kcal blank) instead of
-    // making the provider search and add each food one at a time.
+    // pre-seeded with the whole catalog instead of making the provider
+    // search and add each food one at a time. When a cílové skóre was given
+    // up front, portions are computed immediately too (same math as
+    // autoFillMealTargetMacro's "Dopočítat gramáž", run once for all three
+    // macros here) — a coach setting up a meal shouldn't have to open each
+    // macro section and click a button just to see the same numbers that
+    // could already be derived from what they just typed in.
     const { data: foods } = await supabase
       .from("nutrition_foods")
-      .select("id")
+      .select(
+        `id, macro,
+         energyKcalPer100g:energy_kcal_per_100g,
+         proteinG:protein_g_per_100g,
+         carbG:carb_g_per_100g,
+         fatG:fat_g_per_100g`
+      )
       .order("macro", { ascending: true })
       .order("sort_order", { ascending: true })
       .order("name", { ascending: true })
-      .returns<{ id: string }[]>();
+      .returns<
+        {
+          id: string;
+          macro: string;
+          energyKcalPer100g: number | null;
+          proteinG: number | null;
+          carbG: number | null;
+          fatG: number | null;
+        }[]
+      >();
 
     if (foods && foods.length > 0) {
+      let plan: { proteinG: number; carbG: number; fatG: number } | null =
+        null;
+      if (requiredScore != null) {
+        const { data } = await supabase
+          .from("nutrition_plans")
+          .select("proteinG:protein_g, carbG:carb_g, fatG:fat_g")
+          .eq("id", ctx.planId)
+          .maybeSingle<{ proteinG: number; carbG: number; fatG: number }>();
+        plan = data;
+      }
+
+      const mealMacroTargetByMacro = plan
+        ? {
+            Bílkoviny: mealMacroTargetGrams("Bílkoviny", plan, pctOfDaily),
+            Sacharidy: mealMacroTargetGrams("Sacharidy", plan, pctOfDaily),
+            Tuky: mealMacroTargetGrams("Tuky", plan, pctOfDaily),
+          }
+        : null;
+
       await supabase.from("nutrition_plan_food_items").insert(
-        foods.map((food, index) => ({
-          meal_target_id: target.id,
-          assignment_id: assignmentId,
-          food_id: food.id,
-          score: null,
-          portion_note: null,
-          grams: 0,
-          energy_kcal: 0,
-          sort_order: index,
-        }))
+        foods.map((food, index) => {
+          const density = isMacroCategory(food.macro)
+            ? MACRO_DENSITY[food.macro](food)
+            : null;
+
+          let score: number | null = null;
+          let grams = 0;
+          let energyKcal = 0;
+          if (
+            mealMacroTargetByMacro &&
+            requiredScore != null &&
+            isMacroCategory(food.macro) &&
+            food.energyKcalPer100g != null &&
+            density != null &&
+            density > 0
+          ) {
+            score = 1;
+            const result = suggestFoodPortion({
+              macroDensityPer100g: density,
+              energyKcalPer100g: food.energyKcalPer100g,
+              mealMacroTargetG: mealMacroTargetByMacro[food.macro],
+              requiredScore,
+              score,
+            });
+            grams = result.grams;
+            energyKcal = result.energyKcal;
+          }
+
+          return {
+            meal_target_id: target.id,
+            assignment_id: assignmentId,
+            food_id: food.id,
+            score,
+            portion_note: null,
+            grams,
+            energy_kcal: energyKcal,
+            sort_order: index,
+          };
+        })
       );
     }
   }
@@ -189,10 +296,10 @@ export async function deleteNutritionMealTarget(
   assignmentId: string,
   mealTargetId: string
 ) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId);
+  const ctx = await getContext(supabase, assignmentId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   await supabase
@@ -214,10 +321,10 @@ export async function addNutritionFoodItem(
   mealTargetId: string,
   formData: FormData
 ) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId);
+  const ctx = await getContext(supabase, assignmentId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   const foodId = String(formData.get("foodId") ?? "").trim();
@@ -253,10 +360,10 @@ export async function updateNutritionFoodItem(
   foodItemId: string,
   formData: FormData
 ) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId);
+  const ctx = await getContext(supabase, assignmentId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   const score = parseOptionalInt(formData.get("score"));
@@ -283,6 +390,22 @@ const MACRO_DENSITY_COLUMN: Record<string, string> = {
   Tuky: "fat_g_per_100g",
 };
 
+// Same mapping as MACRO_DENSITY_COLUMN, but as a field accessor — used where
+// a food's three density columns were already fetched together (camelCased)
+// instead of picked dynamically via a single column name.
+const MACRO_DENSITY: Record<
+  string,
+  (food: {
+    proteinG: number | null;
+    carbG: number | null;
+    fatG: number | null;
+  }) => number | null
+> = {
+  Bílkoviny: (food) => food.proteinG,
+  Sacharidy: (food) => food.carbG,
+  Tuky: (food) => food.fatG,
+};
+
 // Bulk-computes grams + kcal for every food in one macro section of one
 // meal, scaled off the plan's daily macro target and each food's own
 // per-100g density (see nutrition-autofill.ts for the math). A row that
@@ -294,10 +417,10 @@ export async function autoFillMealTargetMacro(
   mealTargetId: string,
   macro: string
 ) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId);
+  const ctx = await getContext(supabase, assignmentId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   const densityColumn = MACRO_DENSITY_COLUMN[macro];
@@ -318,7 +441,7 @@ export async function autoFillMealTargetMacro(
       .maybeSingle<{ proteinG: number; carbG: number; fatG: number }>(),
   ]);
 
-  if (!target?.requiredScore || !plan) {
+  if (target?.requiredScore == null || !plan) {
     redirect(`/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`);
   }
 
@@ -379,16 +502,103 @@ export async function deleteNutritionFoodItem(
   assignmentId: string,
   foodItemId: string
 ) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId);
+  const ctx = await getContext(supabase, assignmentId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   await supabase
     .from("nutrition_plan_food_items")
     .delete()
     .eq("id", foodItemId);
+
+  revalidatePlan(ctx.clientId, assignmentId);
+}
+
+// Short "what a meal could look like" examples shown to every client whose
+// plan has this meal type (see the client zone's meal page) — keyed by
+// mealType only, not by assignment, same shared-catalog shape as
+// nutrition_foods. Grown in place from whichever client's plan the provider
+// happens to be editing; assignmentId here is only for resolving clientId
+// to revalidate this page, not for scoping the write.
+export async function createNutritionRecipe(
+  assignmentId: string,
+  mealType: string,
+  formData: FormData
+) {
+  const provider = await getCurrentProvider();
+  const supabase = await createClient();
+
+  const ctx = await getContext(supabase, assignmentId, provider.id);
+  if (!ctx) redirect("/admin/clients");
+
+  const name = String(formData.get("name") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+
+  if (!name || !description) {
+    redirect(
+      `/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`
+    );
+  }
+
+  const { count } = await supabase
+    .from("nutrition_recipes")
+    .select("id", { count: "exact", head: true })
+    .eq("meal_type", mealType);
+
+  await supabase.from("nutrition_recipes").insert({
+    meal_type: mealType,
+    name,
+    description,
+    sort_order: count ?? 0,
+  });
+
+  revalidatePlan(ctx.clientId, assignmentId);
+}
+
+export async function updateNutritionRecipe(
+  assignmentId: string,
+  recipeId: string,
+  formData: FormData
+) {
+  const provider = await getCurrentProvider();
+  const supabase = await createClient();
+
+  const ctx = await getContext(supabase, assignmentId, provider.id);
+  if (!ctx) redirect("/admin/clients");
+
+  const name = String(formData.get("name") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+
+  if (!name || !description) {
+    redirect(
+      `/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`
+    );
+  }
+
+  await supabase
+    .from("nutrition_recipes")
+    .update({ name, description })
+    .eq("id", recipeId);
+
+  revalidatePlan(ctx.clientId, assignmentId);
+}
+
+// Safe to actually delete (unlike a nutrition_foods row) — nothing else
+// references a recipe by id, it's just a card shown on the client's meal
+// page.
+export async function deleteNutritionRecipe(
+  assignmentId: string,
+  recipeId: string
+) {
+  const provider = await getCurrentProvider();
+  const supabase = await createClient();
+
+  const ctx = await getContext(supabase, assignmentId, provider.id);
+  if (!ctx) redirect("/admin/clients");
+
+  await supabase.from("nutrition_recipes").delete().eq("id", recipeId);
 
   revalidatePlan(ctx.clientId, assignmentId);
 }
@@ -404,10 +614,10 @@ export async function createNutritionFood(
   mealTargetId: string,
   formData: FormData
 ) {
-  await getCurrentProvider();
+  const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId);
+  const ctx = await getContext(supabase, assignmentId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   const name = String(formData.get("name") ?? "").trim();

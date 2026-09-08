@@ -11,7 +11,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
 
 export function AddEventDialog({
@@ -43,8 +43,8 @@ export function AddEventDialog({
         <DialogHeader>
           <DialogTitle>Nová událost</DialogTitle>
         </DialogHeader>
-        {/* createEvent always ends in a redirect back to /admin?week=…, which
-            remounts the page and this dialog with it — no manual close needed. */}
+        {/* createEvent always ends in a redirect back to /admin/calendar?week=…,
+            which remounts the page and this dialog with it — no manual close needed. */}
         <form
           key={`${initialDate}-${initialStartTime}`}
           action={createEvent}

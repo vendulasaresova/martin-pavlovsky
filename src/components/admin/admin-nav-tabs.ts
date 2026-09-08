@@ -5,6 +5,7 @@ import {
   CalendarDays,
   CreditCard,
   GraduationCap,
+  LayoutDashboard,
   Tags,
   Users,
   type LucideIcon,
@@ -24,7 +25,18 @@ export function useAdminNavTabs(): AdminNavTab[] {
   const pathname = usePathname();
 
   return [
-    { href: "/admin", label: "Dnes", icon: CalendarDays, active: pathname === "/admin" },
+    {
+      href: "/admin",
+      label: "Přehled",
+      icon: LayoutDashboard,
+      active: pathname === "/admin",
+    },
+    {
+      href: "/admin/calendar",
+      label: "Kalendář",
+      icon: CalendarDays,
+      active: pathname.startsWith("/admin/calendar"),
+    },
     {
       href: "/admin/clients",
       label: "Klienti",

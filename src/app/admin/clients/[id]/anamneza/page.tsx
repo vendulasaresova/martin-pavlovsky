@@ -6,13 +6,20 @@ import { saveClientAnamnesis } from "@/app/admin/clients/[id]/anamneza/actions";
 import { FormSelect } from "@/components/admin/form-select";
 import { SaveButton } from "@/components/admin/save-button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
-import { getClientAnamnesis } from "@/lib/db/queries/anamnesis";
+import { getClientAnamnesis, getClientGoalHistory } from "@/lib/db/queries/anamnesis";
 import { getClientWithAssignments } from "@/lib/db/queries/clients";
+import { pairGoalHistory } from "@/lib/goal";
 
 // Includes both the original admin-authored options and the ones offered
 // by the client-facing "Něco o mě" wizard (notification-center drawer) — a
@@ -61,6 +68,28 @@ const FAMILY_HISTORY_TYPES = [
   "Vysoký krevní tlak",
   "Rakovina",
 ];
+
+// Shared with the "Historie změn cíle" list below (old→new labels) so the
+// select options and the history labels can never drift apart.
+const PRIMARY_GOAL_OPTIONS = [
+  { value: "hubnutí", label: "Hubnutí" },
+  { value: "nárůst hmotnosti", label: "Nárůst hmotnosti" },
+  { value: "udržení váhy", label: "Udržení váhy" },
+  { value: "rekompozice", label: "Rekompozice" },
+  { value: "výkon", label: "Sportovní výkon" },
+];
+
+const GOAL_LABELS: Record<string, string> = Object.fromEntries(
+  PRIMARY_GOAL_OPTIONS.map((option) => [option.value, option.label])
+);
+
+function formatGoalDate(iso: string) {
+  return new Date(iso).toLocaleDateString("cs-CZ", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
 
 const MEAL_TYPES_PER_DAY = [
   "Snídaně",
@@ -127,8 +156,15 @@ export default async function ClientAnamnesisPage({
   if (!result) notFound();
   const { client } = result;
 
-  const a = await getClientAnamnesis(id);
+  const [a, goalHistory] = await Promise.all([
+    getClientAnamnesis(id),
+    getClientGoalHistory(id),
+  ]);
   const action = saveClientAnamnesis.bind(null, id);
+  const goalTransitions = pairGoalHistory(
+    { primaryGoal: a?.primaryGoal ?? null, targetWeightKg: a?.targetWeightKg ?? null },
+    goalHistory
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
@@ -215,13 +251,7 @@ export default async function ClientAnamnesisPage({
                   name="primaryGoal"
                   placeholder="Vyberte"
                   defaultValue={a?.primaryGoal ?? undefined}
-                  options={[
-                    { value: "hubnutí", label: "Hubnutí" },
-                    { value: "nárůst hmotnosti", label: "Nárůst hmotnosti" },
-                    { value: "udržení váhy", label: "Udržení váhy" },
-                    { value: "rekompozice", label: "Rekompozice" },
-                    { value: "výkon", label: "Sportovní výkon" },
-                  ]}
+                  options={PRIMARY_GOAL_OPTIONS}
                 />
               </Field>
               <Field label="Cílová váha" htmlFor="targetWeightKg">
@@ -231,6 +261,61 @@ export default async function ClientAnamnesisPage({
             <Field label="Doplňkové cíle">
               <CheckboxGroup name="secondaryGoals" options={SECONDARY_GOALS} selected={a?.secondaryGoals ?? []} />
             </Field>
+            <Field label="Poznámka ke změně cíle (nepovinné)" htmlFor="goalChangeNote">
+              <Input
+                id="goalChangeNote"
+                name="goalChangeNote"
+                placeholder="např. dosažení cílové váhy, přechod na udržovací fázi"
+              />
+              <span className="text-xs text-muted-foreground">
+                Uloží se jen pokud se cíl (primární cíl nebo cílová váha) při tomto uložení skutečně změní.
+              </span>
+            </Field>
+
+            {goalTransitions.length > 0 && (
+              <Collapsible>
+                <CollapsibleTrigger
+                  render={
+                    <Button type="button" variant="ghost" size="sm" className="w-fit" />
+                  }
+                >
+                  Historie změn cíle ({goalTransitions.length})
+                </CollapsibleTrigger>
+                <CollapsiblePanel>
+                  <div className="flex flex-col gap-2 pt-2">
+                    {goalTransitions.map((t, i) => (
+                      <div
+                        key={i}
+                        className="flex flex-col gap-1 rounded-lg bg-muted/50 px-3 py-2 text-sm"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="outline">
+                            {t.changedBy === "admin" ? "Ty" : "Klient"}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground">
+                            {formatGoalDate(t.createdAt)}
+                          </span>
+                        </div>
+                        <span>
+                          {(GOAL_LABELS[t.from.primaryGoal ?? ""] ?? "—")} →{" "}
+                          {(GOAL_LABELS[t.to.primaryGoal ?? ""] ?? "—")}
+                          {t.from.targetWeightKg !== t.to.targetWeightKg && (
+                            <>
+                              {" "}
+                              · {t.from.targetWeightKg ?? "—"} kg →{" "}
+                              {t.to.targetWeightKg ?? "—"} kg
+                            </>
+                          )}
+                        </span>
+                        {t.note && (
+                          <span className="text-xs text-muted-foreground">{t.note}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </CollapsiblePanel>
+              </Collapsible>
+            )}
           </CardContent>
         </Card>
 

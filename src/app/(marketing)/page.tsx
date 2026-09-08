@@ -6,27 +6,18 @@ import {
   Dumbbell,
   HandHeart,
   MapPin,
-  Send,
   Video,
 } from "lucide-react";
 
-import { BookingWidget, type DaySlots } from "@/components/booking/booking-widget";
 import { AvailabilityBadge } from "@/components/site/availability-badge";
 import { NextLecture } from "@/components/site/next-lecture";
-import { FeatureList, Section } from "@/components/site/page-section";
+import { CtaBanner, Section } from "@/components/site/page-section";
 import { SiteButton } from "@/components/site/site-button";
 import { Button } from "@/components/ui/button";
-import { Eyebrow } from "@/components/ui/eyebrow";
 import { Tile } from "@/components/ui/tile";
+import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
-import { getPublicAvailableSlots } from "@/lib/db/queries/availability";
 import { getPublishedUpcomingLectures } from "@/lib/db/queries/lectures";
-import { dateKeyLocal, formatCzechShortDate, formatCzechTime } from "@/lib/date";
-
-// The booking widget needs a fresh read of availability_windows/calendar_events
-// on every visit — baking it into a static build would show stale slots and
-// risk double-booking, so this page can't be statically prerendered.
-export const dynamic = "force-dynamic";
 
 const PROOF = [
   { icon: Activity, label: "Měření složení těla na přístroji InBody" },
@@ -59,40 +50,11 @@ const SERVICES = [
   },
 ];
 
-const ZONE = [
-  "Tréninkový plán a jídelníček",
-  "Historie měření a InBody",
-  "Přehled plateb a termínů",
-];
-
 export default async function Home() {
-  // A DB/RPC hiccup in the booking widget shouldn't be able to take down
-  // the whole marketing page — degrade to the widget's own "no slots"
-  // fallback instead of throwing through the page render.
-  const slots = await getPublicAvailableSlots().catch((error) => {
-    console.error("getPublicAvailableSlots failed:", error);
-    return [];
-  });
   const lectures = await getPublishedUpcomingLectures().catch((error) => {
     console.error("getPublishedUpcomingLectures failed:", error);
     return [];
   });
-
-  const daySlotsMap = new Map<string, DaySlots>();
-  for (const slot of slots) {
-    const key = dateKeyLocal(slot.startsAt);
-    let day = daySlotsMap.get(key);
-    if (!day) {
-      day = { dateKey: key, label: formatCzechShortDate(slot.startsAt), slots: [] };
-      daySlotsMap.set(key, day);
-    }
-    day.slots.push({
-      startsAtISO: slot.startsAt.toISOString(),
-      endsAtISO: slot.endsAt.toISOString(),
-      timeLabel: formatCzechTime(slot.startsAt),
-    });
-  }
-  const daySlots = Array.from(daySlotsMap.values());
 
   return (
     <>
@@ -101,7 +63,7 @@ export default async function Home() {
         <div className="mx-auto grid w-full max-w-5xl gap-12 px-6 py-16 sm:py-20 lg:grid-cols-2 lg:items-center lg:gap-16">
           <div className="flex flex-col items-start gap-6">
             <AvailabilityBadge accepting />
-            <h1 className="text-4xl font-medium tracking-tight text-balance sm:text-5xl">
+            <h1 className="text-4xl leading-[1.1] font-medium tracking-tight text-balance sm:text-5xl">
               Kompletní péče o tělo, která{" "}
               <span className="text-wine">dává smysl</span>.
             </h1>
@@ -109,7 +71,7 @@ export default async function Home() {
               Ne jen pro sportovce — pro každého, komu na tom záleží. Výživa,
               trénink a masáže, co do sebe zapadají.
             </p>
-            <SiteButton href="#kontakt">Domluvit konzultaci</SiteButton>
+            <SiteButton href="/rezervace">Domluvit konzultaci</SiteButton>
             <dl className="mt-2 flex gap-10">
               <div>
                 <dt className="text-3xl font-medium tracking-tight">6 let</dt>
@@ -122,7 +84,7 @@ export default async function Home() {
                   Bc. + Mgr.
                 </dt>
                 <dd className="text-sm text-muted-foreground">
-                  Fakulta sportovních studií
+                  napříč výživou, tréninkem i masážemi
                 </dd>
               </div>
             </dl>
@@ -159,8 +121,10 @@ export default async function Home() {
               </div>
               <Button
                 size="icon"
+                variant="outline"
                 aria-label="Napsat na WhatsAppu"
                 nativeButton={false}
+                className="size-11 border-transparent bg-white/35 text-foreground shadow-none transition-colors hover:bg-white/45 dark:border-transparent dark:bg-white/35 dark:hover:bg-white/45"
                 render={
                   <a
                     href={TRAINER_WHATSAPP_URL}
@@ -169,7 +133,7 @@ export default async function Home() {
                   />
                 }
               >
-                <Send className="size-4" />
+                <WhatsAppIcon className="size-5" />
               </Button>
             </div>
           </div>
@@ -177,15 +141,15 @@ export default async function Home() {
       </section>
 
       {/* Proof strip */}
-      <section className="border-b border-border/60 bg-muted/40">
+      <section className="bg-foreground text-background">
         <div className="mx-auto grid w-full max-w-5xl gap-x-8 gap-y-5 px-6 py-10 sm:grid-cols-2 lg:grid-cols-4">
           {PROOF.map(({ icon: Icon, label }) => (
             <div key={label} className="flex items-start gap-3">
               <Icon
-                className="mt-0.5 size-5 shrink-0 text-wine"
+                className="mt-0.5 size-5 shrink-0 text-background"
                 strokeWidth={1.5}
               />
-              <span className="text-sm text-muted-foreground text-pretty">
+              <span className="text-sm text-background/80 text-pretty">
                 {label}
               </span>
             </div>
@@ -222,77 +186,19 @@ export default async function Home() {
         </div>
       </Section>
 
-      {/* Client zone */}
-      <Section>
-        <div className="rounded-3xl bg-muted p-8 sm:p-12">
-          <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex max-w-md flex-col gap-3">
-              <Eyebrow>Klientská zóna</Eyebrow>
-              <h2 className="text-2xl font-medium tracking-tight text-balance">
-                Všechno na jednom místě.
-              </h2>
-              <p className="text-muted-foreground text-pretty">
-                Plán, jídelníček, historie měření i platby — žádné PDF ztracené
-                v e-mailu.
-              </p>
-              <SiteButton href="/login" variant="outline" className="mt-1 w-fit">
-                Přihlásit se do zóny
-              </SiteButton>
-            </div>
-            <FeatureList items={ZONE} className="text-sm lg:w-64 lg:shrink-0" />
-          </div>
-        </div>
-      </Section>
+      <CtaBanner secondaryLabel="Časté dotazy" secondaryHref="/caste-dotazy" />
 
-      {/* Next lecture (only when there is one coming up) */}
+      {/* Upcoming lectures (only when there's at least one) */}
       {lectures.length > 0 && (
         <Section
           id="prednasky"
           eyebrow="Přednášky a workshopy"
-          title="Nejbližší termín."
+          title="Nejbližší termíny."
           description="Kapacita bývá omezená — místo si drž včas."
         >
           <NextLecture lectures={lectures} />
         </Section>
       )}
-
-      {/* Booking — dark, reads as the top of the footer */}
-      <section id="kontakt" className="bg-foreground text-background">
-        <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-6 px-6 py-16 text-center sm:py-20">
-          <Eyebrow className="text-background/50">Rezervace</Eyebrow>
-          <h2 className="text-3xl font-medium tracking-tight text-balance">
-            Domluvme si první konzultaci.
-          </h2>
-          <p className="max-w-md opacity-70 text-pretty">
-            Vyber si volný termín — potvrzení přijde na e-mail. Nezávazně a
-            zdarma.
-          </p>
-
-          <div className="mt-2 w-full">
-            <BookingWidget daySlots={daySlots} />
-          </div>
-
-          <p className="text-sm opacity-70">
-            Nevyhovuje žádný termín?{" "}
-            <a
-              href="mailto:ahoj@martinpavlovsky.cz"
-              className="underline underline-offset-4 hover:no-underline"
-            >
-              Napiš na e-mail
-            </a>{" "}
-            nebo{" "}
-            <a
-              href={TRAINER_WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline underline-offset-4 hover:no-underline"
-            >
-              na WhatsApp
-            </a>
-            .
-          </p>
-        </div>
-      </section>
     </>
   );
 }

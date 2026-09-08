@@ -15,6 +15,7 @@ import {
 // input kept in sync via onValueChange, letting every surrounding form stay
 // a plain <form action={serverAction}> with no other changes needed.
 export function FormSelect({
+  id,
   name,
   defaultValue,
   placeholder,
@@ -22,6 +23,9 @@ export function FormSelect({
   className,
   autoSubmit = false,
 }: {
+  // Forwarded onto the trigger button so a surrounding <Label htmlFor> can
+  // associate with it — there's no native <select> to point at otherwise.
+  id?: string;
   name: string;
   defaultValue?: string;
   placeholder: string;
@@ -49,7 +53,7 @@ export function FormSelect({
           }
         }}
       >
-        <SelectTrigger className={className}>
+        <SelectTrigger id={id} className={className}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>

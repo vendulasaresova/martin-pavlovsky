@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { getClientAnamnesis } from "@/lib/db/queries/anamnesis";
+import { getClientAnamnesis, getClientGoalHistory } from "@/lib/db/queries/anamnesis";
 import { getClientConsultations } from "@/lib/db/queries/consultations";
 import { getClientInbodyMeasurements } from "@/lib/db/queries/inbody";
 import { getClientMeasurements } from "@/lib/db/queries/measurements";
@@ -137,6 +137,7 @@ export async function getClientDataExport(clientId: string, providerId: string) 
 
   const [
     anamnesis,
+    goalHistory,
     measurements,
     inbodyMeasurements,
     consultations,
@@ -145,6 +146,7 @@ export async function getClientDataExport(clientId: string, providerId: string) 
     lectureRegistrationsResult,
   ] = await Promise.all([
     getClientAnamnesis(clientId),
+    getClientGoalHistory(clientId),
     getClientMeasurements(clientId),
     getClientInbodyMeasurements(clientId),
     getClientConsultations(clientId),
@@ -159,6 +161,10 @@ export async function getClientDataExport(clientId: string, providerId: string) 
          nutritionPlans:nutrition_plans (
            id, title, subtitle, dailyKcal:daily_kcal, proteinG:protein_g,
            carbG:carb_g, fatG:fat_g, createdAt:created_at,
+           macroHistory:nutrition_plan_macro_history (
+             id, title, subtitle, dailyKcal:daily_kcal, proteinG:protein_g,
+             carbG:carb_g, fatG:fat_g, createdAt:created_at
+           ),
            mealTargets:nutrition_plan_meal_targets (
              id, mealType:meal_type, pctOfDaily:pct_of_daily,
              requiredScore:required_score, sortOrder:sort_order,
@@ -207,6 +213,7 @@ export async function getClientDataExport(clientId: string, providerId: string) 
     exportedAt: new Date().toISOString(),
     client,
     anamnesis,
+    goalHistory,
     measurements,
     inbodyMeasurements,
     consultations,

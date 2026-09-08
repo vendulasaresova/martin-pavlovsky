@@ -266,6 +266,18 @@ function TextAreaField({
 
 const DETAIL_PLACEHOLDER = "Napiš všechno – název, dávkování, jak dlouho.";
 
+// Has to cover the same 5 values the admin-side anamnesis form's dropdown
+// offers (src/app/admin/clients/[id]/anamneza/page.tsx) — this used to only
+// recognize 3, so a client whose provider had set "rekompozice"/"výkon"
+// would see their own radio group render as unselected.
+const PRIMARY_GOAL_OPTIONS = [
+  { label: "Zhubnout", value: "hubnutí" },
+  { label: "Udržet hmotnost", value: "udržení váhy" },
+  { label: "Nabrat svalovou hmotu", value: "nárůst hmotnosti" },
+  { label: "Rekompozice", value: "rekompozice" },
+  { label: "Zlepšit sportovní výkon", value: "výkon" },
+];
+
 const HEALTH_ISSUE_OPTIONS = [
   "Cukrovka / diabetes",
   "Vysoký tlak",
@@ -407,25 +419,16 @@ export function IntakeWizard({
               <RadioField
                 label="Co je tvůj hlavní cíl?"
                 value={
-                  answers.primaryGoal === "hubnutí"
-                    ? "Zhubnout"
-                    : answers.primaryGoal === "udržení váhy"
-                      ? "Udržet hmotnost"
-                      : answers.primaryGoal === "nárůst hmotnosti"
-                        ? "Nabrat svalovou hmotu"
-                        : null
+                  PRIMARY_GOAL_OPTIONS.find((o) => o.value === answers.primaryGoal)
+                    ?.label ?? null
                 }
                 onChange={(v) =>
                   set(
                     "primaryGoal",
-                    v === "Zhubnout"
-                      ? "hubnutí"
-                      : v === "Udržet hmotnost"
-                        ? "udržení váhy"
-                        : "nárůst hmotnosti"
+                    PRIMARY_GOAL_OPTIONS.find((o) => o.label === v)?.value ?? null
                   )
                 }
-                options={["Zhubnout", "Udržet hmotnost", "Nabrat svalovou hmotu"]}
+                options={PRIMARY_GOAL_OPTIONS.map((o) => o.label)}
               />
               {answers.primaryGoal && (
                 <div className="rounded-xl bg-muted/50 p-4">

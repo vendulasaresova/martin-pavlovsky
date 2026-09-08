@@ -4,13 +4,13 @@ import { Mail } from "lucide-react";
 import { SiteButton } from "@/components/site/site-button";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
-import { MARKETING_NAV } from "@/components/site/nav";
+import { FOOTER_NAV } from "@/components/site/nav";
 import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
 
 // Shared closing block for every marketing page. Inverted surface
 // (bg-foreground/text-background) so it reads as the end of the page in
-// both themes; the CTA points at the booking widget on the home page
-// (/#kontakt) — the one place availability is actually read.
+// both themes; the CTA points at the dedicated booking page (/rezervace) —
+// the one place availability is actually read.
 export function SiteFooter() {
   return (
     <footer className="border-t border-background/10 bg-foreground text-background">
@@ -24,7 +24,7 @@ export function SiteFooter() {
               Výživový poradce, kondiční trenér a masér. Věda a praxe místo
               polopravd — bez výmluv.
             </p>
-            <SiteButton href="/#kontakt" variant="inverse" className="mt-1 w-fit">
+            <SiteButton href="/rezervace" variant="inverse" className="mt-1 w-fit">
               Domluvit konzultaci
             </SiteButton>
           </div>
@@ -33,7 +33,7 @@ export function SiteFooter() {
             <div className="flex flex-col gap-3">
               <Eyebrow className="text-background/50">Stránky</Eyebrow>
               <ul className="flex flex-col gap-2 text-sm">
-                {MARKETING_NAV.map((item) => (
+                {FOOTER_NAV.map((item) => (
                   <li key={item.href}>
                     <Link
                       href={item.href}

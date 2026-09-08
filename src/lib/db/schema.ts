@@ -357,7 +357,7 @@ export const calendarEvents = pgTable(
 ).enableRLS();
 
 // Recurring weekly availability blocks a provider opens up for public
-// booking (see the #kontakt widget on the marketing site) — separate from
+// booking (see the /rezervace widget on the marketing site) — separate from
 // calendarEvents, which records actual sessions/blocks, not the recurring
 // pattern they're drawn from. Public slot computation reads this through the
 // get_public_available_slots() SECURITY DEFINER function (0010 migration),
@@ -519,6 +519,26 @@ export const nutritionRecipes = pgTable(
       to: "authenticated",
       using: sql`true`,
     }),
+    // Shared across every client's plan for that meal type (grown in place
+    // from the admin nutrition-plan editor, same reasoning as
+    // nutrition_foods) — unlike nutrition_foods, nothing else references a
+    // recipe row by id, so unlike foods, deleting one back out is safe too.
+    pgPolicy("nutrition_recipes_insert_authenticated", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`true`,
+    }),
+    pgPolicy("nutrition_recipes_update_authenticated", {
+      for: "update",
+      to: "authenticated",
+      using: sql`true`,
+      withCheck: sql`true`,
+    }),
+    pgPolicy("nutrition_recipes_delete_authenticated", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`true`,
+    }),
   ]
 ).enableRLS();
 
@@ -604,6 +624,37 @@ export const nutritionPlans = pgTable(
       )`,
     }),
   ]
+).enableRLS();
+
+// A snapshot of nutrition_plans' editable fields taken right before each
+// overwrite (see updateNutritionPlanMacros) — nutritionPlans.assignmentId is
+// unique, so editing a plan's daily kcal/macros is otherwise a silent
+// in-place overwrite with no way to see what they used to be (e.g. before a
+// hubnutí→udržení váhy transition). Read-only from the app's point of view —
+// nothing ever updates or deletes a row here. Reuses
+// assignmentScopedChildPolicies since only the provider ever edits macros
+// today, same as every other nutrition-plan child table.
+export const nutritionPlanMacroHistory = pgTable(
+  "nutrition_plan_macro_history",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => nutritionPlans.id, { onDelete: "cascade" }),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    subtitle: text("subtitle"),
+    dailyKcal: integer("daily_kcal").notNull(),
+    proteinG: integer("protein_g").notNull(),
+    carbG: integer("carb_g").notNull(),
+    fatG: integer("fat_g").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => assignmentScopedChildPolicies("nutrition_plan_macro_history")
 ).enableRLS();
 
 // One row per meal slot a plan defines (Snídaně/Obědy/Studené večeře/Teplé
@@ -1222,6 +1273,63 @@ export const clientAnamnesis = pgTable(
       withCheck: sql`client_id in (
         select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
       )`,
+    }),
+  ]
+).enableRLS();
+
+// An append-only log of primaryGoal/targetWeightKg changes on the row above
+// — clientAnamnesis itself is a single mutable row (upserted in place by
+// both saveClientAnamnesis and submitMyAnamnesis), so without this there's
+// no way to see what a client's goal used to be or when it changed. Each
+// row stores the value being *replaced*, at the moment of replacement — the
+// "new" value for the most recent row is the live clientAnamnesis row, and
+// for any older row it's the next-newer row's stored value (see
+// pairGoalHistory, src/lib/goal.ts). Read-only from the app's point of
+// view — nothing ever updates or deletes a row here, same policy shape as
+// clientMeasurements since either the provider or the client themselves can
+// be the one who changed it.
+export const clientGoalHistory = pgTable(
+  "client_goal_history",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    primaryGoal: text("primary_goal"),
+    targetWeightKg: doublePrecision("target_weight_kg"),
+    // 'admin' | 'client' — whichever side's save triggered this snapshot.
+    changedBy: text("changed_by").notNull(),
+    // Admin-only annotation (e.g. "dosáhla cílové váhy, přechod na
+    // udržovací fázi") — never set from the client's own wizard.
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    pgPolicy("client_goal_history_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("client_goal_history_select_client", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+    }),
+    pgPolicy("client_goal_history_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("client_goal_history_insert_client", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`client_id = current_client_id()`,
     }),
   ]
 ).enableRLS();

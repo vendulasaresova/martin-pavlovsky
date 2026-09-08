@@ -13,6 +13,7 @@ import { WeightProgressChart } from "@/components/measurement-chart";
 import { SingleMetricTrendChart } from "@/components/single-metric-trend-chart";
 import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
+import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
 import { getClientInbodyMeasurements } from "@/lib/db/queries/inbody";
 import { getClientMeasurements, type ClientMeasurement } from "@/lib/db/queries/measurements";
 
@@ -51,11 +52,13 @@ export default async function ClientMereniPage({
 }: PageProps<"/client/mereni">) {
   const { error } = await searchParams;
   const client = await getCurrentClient();
-  const [measurements, inbodyMeasurements] = await Promise.all([
+  const [measurements, inbodyMeasurements, anamnesis] = await Promise.all([
     getClientMeasurements(client.id),
     getClientInbodyMeasurements(client.id),
+    getMyAnamnesis(client.id),
   ]);
   const rows = [...measurements].reverse();
+  const targetWeightKg = anamnesis?.targetWeightKg ?? null;
 
   const baselineInbody = inbodyMeasurements[0] ?? null;
   const latestInbody = inbodyMeasurements[inbodyMeasurements.length - 1] ?? null;
@@ -103,7 +106,7 @@ export default async function ClientMereniPage({
 
           <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <ChartCard title="Váha">
-              <WeightProgressChart measurements={measurements} />
+              <WeightProgressChart measurements={measurements} targetWeightKg={targetWeightKg} />
             </ChartCard>
             <ChartCard title="Tělesné složení">
               <InbodyCompositionChart measurements={inbodyMeasurements} />

@@ -75,7 +75,7 @@ export function SiteHeader() {
           <SiteButton
             href="/login"
             variant="primary"
-            className="hidden h-9 px-4 lg:inline-flex"
+            className="hidden lg:inline-flex"
           >
             Přihlásit se
           </SiteButton>

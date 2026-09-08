@@ -38,6 +38,19 @@ export async function saveClientAnamnesis(
 
   if (!client) redirect("/admin/clients");
 
+  // Fetched before the upsert so a goal change can be told apart from every
+  // other field on this form changing — see client_goal_history in
+  // schema.ts. `existing` is null for a client's very first save, which is
+  // an initial value, not a "change," so nothing gets logged for it.
+  const { data: existing } = await supabase
+    .from("client_anamnesis")
+    .select("primaryGoal:primary_goal, targetWeightKg:target_weight_kg")
+    .eq("client_id", clientId)
+    .maybeSingle<{ primaryGoal: string | null; targetWeightKg: number | null }>();
+
+  const primaryGoal = str(formData, "primaryGoal");
+  const targetWeightKg = num(formData, "targetWeightKg");
+
   const { error } = await supabase.from("client_anamnesis").upsert(
     {
       client_id: clientId,
@@ -47,8 +60,8 @@ export async function saveClientAnamnesis(
       current_weight_kg: num(formData, "currentWeightKg"),
       waist_cm: num(formData, "waistCm"),
       hip_cm: num(formData, "hipCm"),
-      primary_goal: str(formData, "primaryGoal"),
-      target_weight_kg: num(formData, "targetWeightKg"),
+      primary_goal: primaryGoal,
+      target_weight_kg: targetWeightKg,
       secondary_goals: checkboxGroup(formData, "secondaryGoals"),
       health_issues: checkboxGroup(formData, "healthIssues"),
       health_issues_other: str(formData, "healthIssuesOther"),
@@ -113,6 +126,20 @@ export async function saveClientAnamnesis(
         "Uložení se nepodařilo."
       )}`
     );
+  }
+
+  if (
+    existing &&
+    (existing.primaryGoal !== primaryGoal ||
+      existing.targetWeightKg !== targetWeightKg)
+  ) {
+    await supabase.from("client_goal_history").insert({
+      client_id: clientId,
+      primary_goal: existing.primaryGoal,
+      target_weight_kg: existing.targetWeightKg,
+      changed_by: "admin",
+      note: str(formData, "goalChangeNote"),
+    });
   }
 
   revalidatePath(`/admin/clients/${clientId}/anamneza`);

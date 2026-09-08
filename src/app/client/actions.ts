@@ -5,6 +5,12 @@ import { redirect } from "next/navigation";
 
 import type { IntakeAnswers } from "@/components/client/intake-wizard";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
+import {
+  insertInbodyMeasurement,
+  insertMeasurement,
+  parseInbodyMeasurementInput,
+  parseMeasurementInput,
+} from "@/lib/db/mutations/measurements";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -48,6 +54,16 @@ export async function setClientPassword(formData: FormData) {
 export async function submitMyAnamnesis(answers: IntakeAnswers) {
   const client = await getCurrentClient();
   const supabase = await createClient();
+
+  // Fetched before the upsert so a goal change can be told apart from every
+  // other field in the wizard changing — see client_goal_history in
+  // schema.ts. `existing` is null on the client's very first submission,
+  // which is an initial value, not a "change," so nothing gets logged then.
+  const { data: existing } = await supabase
+    .from("client_anamnesis")
+    .select("primaryGoal:primary_goal, targetWeightKg:target_weight_kg")
+    .eq("client_id", client.id)
+    .maybeSingle<{ primaryGoal: string | null; targetWeightKg: number | null }>();
 
   const { error } = await supabase.from("client_anamnesis").upsert(
     {
@@ -111,6 +127,19 @@ export async function submitMyAnamnesis(answers: IntakeAnswers) {
 
   if (error) {
     return { error: "Dotazník se nepodařilo uložit. Zkus to prosím znovu." };
+  }
+
+  if (
+    existing &&
+    (existing.primaryGoal !== answers.primaryGoal ||
+      existing.targetWeightKg !== answers.targetWeightKg)
+  ) {
+    await supabase.from("client_goal_history").insert({
+      client_id: client.id,
+      primary_goal: existing.primaryGoal,
+      target_weight_kg: existing.targetWeightKg,
+      changed_by: "client",
+    });
   }
 
   // Seed the progress chart with a first data point — but only if the
@@ -197,22 +226,19 @@ export async function addMyMeasurement(formData: FormData) {
   const client = await getCurrentClient();
   const supabase = await createClient();
 
-  const measuredAt = String(formData.get("measuredAt") ?? "");
-  const weightKg = Number(formData.get("weightKg"));
-  const note = String(formData.get("note") ?? "").trim() || null;
-
-  if (!measuredAt || !Number.isFinite(weightKg) || weightKg <= 0) {
+  const input = parseMeasurementInput(formData);
+  if (!input) {
     redirect(
       `/client/mereni?error=${encodeURIComponent("Vyplňte datum a váhu.")}`
     );
   }
 
-  await supabase.from("client_measurements").insert({
-    client_id: client.id,
-    measured_at: measuredAt,
-    weight_kg: weightKg,
-    note,
-  });
+  const { error } = await insertMeasurement(supabase, client.id, input);
+  if (error) {
+    redirect(
+      `/client/mereni?error=${encodeURIComponent("Měření se nepodařilo uložit.")}`
+    );
+  }
 
   revalidatePath("/client/mereni");
   revalidatePath("/client");
@@ -252,28 +278,8 @@ export async function addMyInbodyMeasurement(formData: FormData) {
   const client = await getCurrentClient();
   const supabase = await createClient();
 
-  const measuredAt = String(formData.get("measuredAt") ?? "");
-  const weightKg = Number(formData.get("weightKg"));
-  const smmKg = Number(formData.get("smmKg"));
-  const fatMassKg = Number(formData.get("fatMassKg"));
-  const bodyFatPercent = Number(formData.get("bodyFatPercent"));
-  const bmi = Number(formData.get("bmi"));
-  const visceralFatLevel = Number(formData.get("visceralFatLevel"));
-  const totalBodyWaterL = Number(formData.get("totalBodyWaterL"));
-  const inbodyScore = Number(formData.get("inbodyScore"));
-  const note = String(formData.get("note") ?? "").trim() || null;
-
-  const values = [
-    weightKg,
-    smmKg,
-    fatMassKg,
-    bodyFatPercent,
-    bmi,
-    visceralFatLevel,
-    totalBodyWaterL,
-    inbodyScore,
-  ];
-  if (!measuredAt || !values.every((n) => Number.isFinite(n) && n >= 0)) {
+  const input = parseInbodyMeasurementInput(formData);
+  if (!input) {
     redirect(
       `/client/mereni?error=${encodeURIComponent(
         "Vyplňte datum a všechny hodnoty InBody měření."
@@ -281,19 +287,14 @@ export async function addMyInbodyMeasurement(formData: FormData) {
     );
   }
 
-  await supabase.from("client_inbody_measurements").insert({
-    client_id: client.id,
-    measured_at: measuredAt,
-    weight_kg: weightKg,
-    smm_kg: smmKg,
-    fat_mass_kg: fatMassKg,
-    body_fat_percent: bodyFatPercent,
-    bmi,
-    visceral_fat_level: visceralFatLevel,
-    total_body_water_l: totalBodyWaterL,
-    inbody_score: inbodyScore,
-    note,
-  });
+  const { error } = await insertInbodyMeasurement(supabase, client.id, input);
+  if (error) {
+    redirect(
+      `/client/mereni?error=${encodeURIComponent(
+        "InBody měření se nepodařilo uložit."
+      )}`
+    );
+  }
 
   revalidatePath("/client/mereni");
   revalidatePath(`/admin/clients/${client.id}`);

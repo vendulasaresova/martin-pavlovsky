@@ -19,13 +19,18 @@ export function AvailabilityBadge({
   className?: string;
 }) {
   return (
-    <Badge variant="outline" className={cn("w-fit gap-2 py-1", className)}>
-      <span
-        className={cn(
-          "size-2 shrink-0 rounded-full",
-          accepting ? "bg-emerald-500" : "bg-muted-foreground"
+    <Badge variant="secondary" className={cn("w-fit gap-2 py-1", className)}>
+      <span className="relative flex size-2 shrink-0">
+        {accepting && (
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-75" />
         )}
-      />
+        <span
+          className={cn(
+            "relative inline-flex size-2 rounded-full",
+            accepting ? "bg-emerald-500" : "bg-muted-foreground"
+          )}
+        />
+      </span>
       {accepting
         ? "Aktuálně přijímám nové klienty"
         : "Kapacita je teď plná — napiš a ozvu se"}

@@ -1,13 +1,8 @@
 import type { Metadata } from "next";
 
+import { Faq } from "@/components/site/faq";
 import { CtaBanner, PageHero, Section } from "@/components/site/page-section";
 import { SiteButton } from "@/components/site/site-button";
-import {
-  Accordion,
-  AccordionItem,
-  AccordionPanel,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
 
@@ -24,7 +19,7 @@ const FAQ = [
   },
   {
     q: "Kolik času týdně to zabere?",
-    a: "Trénink trvá zhruba 75 minut. U výživy jde spíš o rozhodnutí než o čas navíc — nevaříš víc, vaříš jinak.",
+    a: "Trénink trvá 60 minut. U výživy jde spíš o rozhodnutí než o čas navíc — nevaříš víc, vaříš jinak.",
   },
   {
     q: "Musím počítat kalorie nebo držet dietu?",
@@ -62,16 +57,7 @@ export default function FaqPage() {
       />
 
       <Section>
-        <Accordion className="flex flex-col gap-3">
-          {FAQ.map((item, i) => (
-            <AccordionItem key={item.q} value={String(i)}>
-              <AccordionTrigger>{item.q}</AccordionTrigger>
-              <AccordionPanel className="text-muted-foreground text-pretty">
-                {item.a}
-              </AccordionPanel>
-            </AccordionItem>
-          ))}
-        </Accordion>
+        <Faq items={FAQ} />
       </Section>
 
       <Section eyebrow="Nenašel/a jsi odpověď?" title="Zeptej se přímo.">

@@ -7,6 +7,7 @@ import { InbodyRadarChart } from "@/components/inbody-radar-chart";
 import { Tile } from "@/components/ui/tile";
 import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
+import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
 import {
   getClientStats,
   getLastCompletedEventForClient,
@@ -22,6 +23,7 @@ import {
   type Lecture,
 } from "@/lib/db/queries/lectures";
 import { getClientMeasurements } from "@/lib/db/queries/measurements";
+import { formatGoalProgress } from "@/lib/goal";
 import { cn } from "@/lib/utils";
 
 // A registered lecture shows up in "Nejbližší termíny" alongside real
@@ -129,6 +131,7 @@ export default async function ClientTodayPage() {
     inbodyMeasurements,
     lectures,
     registeredLectureIds,
+    anamnesis,
   ] = await Promise.all([
     getUpcomingEventsForClient(client.id),
     getClientStats(client.id),
@@ -137,6 +140,7 @@ export default async function ClientTodayPage() {
     getClientInbodyMeasurements(client.id),
     getPublishedUpcomingLectures(),
     getClientRegisteredLectureIds(client.id),
+    getMyAnamnesis(client.id),
   ]);
 
   // Registered lectures belong in "Nejbližší termíny" too — merged with the
@@ -158,6 +162,11 @@ export default async function ClientTodayPage() {
       : null;
 
   const daysSinceLastVisit = lastCompletedEvent?.daysAgo ?? null;
+  const goalProgress = formatGoalProgress(
+    anamnesis?.primaryGoal ?? null,
+    anamnesis?.targetWeightKg ?? null,
+    latestMeasurement?.weightKg ?? null
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 py-6 sm:gap-10 sm:py-10">
@@ -206,6 +215,9 @@ export default async function ClientTodayPage() {
               <span className="text-xs text-muted-foreground">
                 {formatWeightDelta(weightDelta)}
               </span>
+            )}
+            {goalProgress && (
+              <span className="text-xs text-muted-foreground">{goalProgress}</span>
             )}
           </Tile>
         }

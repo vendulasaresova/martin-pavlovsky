@@ -14,10 +14,14 @@ import {
 } from "@/components/ui/popover";
 
 export function DatePickerField({
+  id,
   name,
   defaultValue,
   onValueChange,
 }: {
+  // Forwarded onto the trigger button so a surrounding <Label htmlFor> can
+  // associate with it — there's no native input to point at otherwise.
+  id?: string;
   name: string;
   defaultValue?: string; // "YYYY-MM-DD"
   // Optional — only needed by callers driving submission from controlled
@@ -41,6 +45,7 @@ export function DatePickerField({
         <PopoverTrigger
           render={
             <Button
+              id={id}
               type="button"
               variant="outline"
               className="w-full justify-start font-normal"

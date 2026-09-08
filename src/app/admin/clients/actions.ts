@@ -3,9 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { getCurrentProvider } from "@/lib/auth/get-current-provider";
+import { getProviderContext } from "@/lib/auth/get-current-provider";
+import {
+  insertInbodyMeasurement,
+  insertMeasurement,
+  parseInbodyMeasurementInput,
+  parseMeasurementInput,
+} from "@/lib/db/mutations/measurements";
+import { redirectWithError } from "@/lib/redirect-with-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const ASSIGNMENT_STATUSES = ["active", "paused", "ended"] as const;
@@ -43,19 +49,14 @@ async function assertOwnsClient(
 // afterward, one at a time, via createAssignment below (same as adding any
 // other service later); a client can sit with zero services indefinitely.
 export async function createNewClient(formData: FormData) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
 
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim() || null;
 
   if (!name || !email) {
-    redirect(
-      `/admin/clients/new?error=${encodeURIComponent(
-        "Vyplňte jméno a e-mail."
-      )}`
-    );
+    redirectWithError("/admin/clients/new", "Vyplňte jméno a e-mail.");
   }
 
   const { data: newClient, error } = await supabase
@@ -69,7 +70,7 @@ export async function createNewClient(formData: FormData) {
       error.code === "23505"
         ? "Klient s tímto e-mailem už existuje."
         : "Klienta se nepodařilo uložit.";
-    redirect(`/admin/clients/new?error=${encodeURIComponent(message)}`);
+    redirectWithError("/admin/clients/new", message);
   }
 
   revalidatePath("/admin/clients");
@@ -88,8 +89,7 @@ export async function deleteClientPermanently(
   clientId: string,
   formData: FormData
 ) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
 
   const { data: client } = await supabase
     .from("clients")
@@ -102,10 +102,9 @@ export async function deleteClientPermanently(
 
   const confirmName = String(formData.get("confirmName") ?? "").trim();
   if (confirmName !== client.name) {
-    redirect(
-      `/admin/clients/${clientId}?error=${encodeURIComponent(
-        "Zadané jméno se neshoduje — klient nebyl smazán."
-      )}`
+    redirectWithError(
+      `/admin/clients/${clientId}`,
+      "Zadané jméno se neshoduje — klient nebyl smazán."
     );
   }
 
@@ -116,11 +115,7 @@ export async function deleteClientPermanently(
     .eq("provider_id", provider.id);
 
   if (error) {
-    redirect(
-      `/admin/clients/${clientId}?error=${encodeURIComponent(
-        "Klienta se nepodařilo smazat."
-      )}`
-    );
+    redirectWithError(`/admin/clients/${clientId}`, "Klienta se nepodařilo smazat.");
   }
 
   if (client.authUserId) {
@@ -133,8 +128,7 @@ export async function deleteClientPermanently(
 }
 
 export async function updateClientDetails(clientId: string, formData: FormData) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
   const name = String(formData.get("name") ?? "").trim();
@@ -142,11 +136,7 @@ export async function updateClientDetails(clientId: string, formData: FormData) 
   const phone = String(formData.get("phone") ?? "").trim() || null;
 
   if (!name || !email) {
-    redirect(
-      `/admin/clients/${clientId}?error=${encodeURIComponent(
-        "Vyplňte jméno a e-mail."
-      )}`
-    );
+    redirectWithError(`/admin/clients/${clientId}`, "Vyplňte jméno a e-mail.");
   }
 
   const { error } = await supabase
@@ -159,7 +149,7 @@ export async function updateClientDetails(clientId: string, formData: FormData) 
       error.code === "23505"
         ? "Klient s tímto e-mailem už existuje."
         : "Údaje se nepodařilo uložit.";
-    redirect(`/admin/clients/${clientId}?error=${encodeURIComponent(message)}`);
+    redirectWithError(`/admin/clients/${clientId}`, message);
   }
 
   revalidatePath(`/admin/clients/${clientId}`);
@@ -167,13 +157,19 @@ export async function updateClientDetails(clientId: string, formData: FormData) 
 }
 
 export async function updateClientNotes(clientId: string, formData: FormData) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
   const notes = String(formData.get("notes") ?? "").trim() || null;
 
-  await supabase.from("clients").update({ notes }).eq("id", clientId);
+  const { error } = await supabase
+    .from("clients")
+    .update({ notes })
+    .eq("id", clientId);
+
+  if (error) {
+    redirectWithError(`/admin/clients/${clientId}`, "Poznámku se nepodařilo uložit.");
+  }
 
   revalidatePath(`/admin/clients/${clientId}`);
 }
@@ -185,8 +181,7 @@ export async function updateClientNotes(clientId: string, formData: FormData) {
 // (drizzle/0003_claim_client_account.sql), and lands the client on
 // /client/set-password.
 export async function inviteClient(clientId: string) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
   const { data: client } = await supabase
@@ -202,12 +197,11 @@ export async function inviteClient(clientId: string) {
   const { error } = await admin.auth.admin.inviteUserByEmail(client.email);
 
   if (error) {
-    redirect(
-      `/admin/clients/${clientId}?error=${encodeURIComponent(
-        error.code === "email_exists"
-          ? "Tento e-mail už má Supabase Auth účet (možná od jiné role)."
-          : "Pozvánku se nepodařilo odeslat."
-      )}`
+    redirectWithError(
+      `/admin/clients/${clientId}`,
+      error.code === "email_exists"
+        ? "Tento e-mail už má Supabase Auth účet (možná od jiné role)."
+        : "Pozvánku se nepodařilo odeslat."
     );
   }
 
@@ -216,8 +210,7 @@ export async function inviteClient(clientId: string) {
 }
 
 export async function createAssignment(clientId: string, formData: FormData) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
   const serviceTypeId = String(formData.get("serviceTypeId") ?? "");
@@ -231,13 +224,17 @@ export async function createAssignment(clientId: string, formData: FormData) {
 
   if (!service) redirect(`/admin/clients/${clientId}`);
 
-  await supabase.from("client_service_assignments").insert({
+  const { error } = await supabase.from("client_service_assignments").insert({
     client_id: clientId,
     service_type_id: serviceTypeId,
     provider_id: provider.id,
     price_cents: service.priceCents,
     status: "active",
   });
+
+  if (error) {
+    redirectWithError(`/admin/clients/${clientId}`, "Službu se nepodařilo přidat.");
+  }
 
   revalidatePath(`/admin/clients/${clientId}`);
 }
@@ -246,8 +243,7 @@ export async function updateAssignmentCareNotes(
   assignmentId: string,
   formData: FormData
 ) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
   const careNotes = String(formData.get("careNotes") ?? "").trim() || null;
 
   const { data: assignment } = await supabase
@@ -259,37 +255,37 @@ export async function updateAssignmentCareNotes(
 
   if (!assignment) redirect("/admin/clients");
 
-  await supabase
+  const { error } = await supabase
     .from("client_service_assignments")
     .update({ care_notes: careNotes })
     .eq("id", assignmentId);
+
+  if (error) {
+    redirectWithError(
+      `/admin/clients/${assignment.clientId}`,
+      "Poznámku se nepodařilo uložit."
+    );
+  }
 
   revalidatePath(`/admin/clients/${assignment.clientId}`);
 }
 
 export async function addMeasurement(clientId: string, formData: FormData) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
-  const measuredAt = String(formData.get("measuredAt") ?? "");
-  const weightKg = Number(formData.get("weightKg"));
-  const note = String(formData.get("note") ?? "").trim() || null;
-
-  if (!measuredAt || !Number.isFinite(weightKg) || weightKg <= 0) {
-    redirect(
-      `/admin/clients/${clientId}?tab=mereni&error=${encodeURIComponent(
-        "Vyplňte datum a váhu."
-      )}`
-    );
+  const input = parseMeasurementInput(formData);
+  if (!input) {
+    redirectWithError(`/admin/clients/${clientId}?tab=mereni`, "Vyplňte datum a váhu.");
   }
 
-  await supabase.from("client_measurements").insert({
-    client_id: clientId,
-    measured_at: measuredAt,
-    weight_kg: weightKg,
-    note,
-  });
+  const { error } = await insertMeasurement(supabase, clientId, input);
+  if (error) {
+    redirectWithError(
+      `/admin/clients/${clientId}?tab=mereni`,
+      "Měření se nepodařilo uložit."
+    );
+  }
 
   revalidatePath(`/admin/clients/${clientId}`);
 }
@@ -298,68 +294,41 @@ export async function deleteMeasurement(
   clientId: string,
   measurementId: string
 ) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
-  await supabase
+  const { error } = await supabase
     .from("client_measurements")
     .delete()
     .eq("id", measurementId)
     .eq("client_id", clientId);
 
+  if (error) {
+    redirectWithError(`/admin/clients/${clientId}`, "Měření se nepodařilo smazat.");
+  }
+
   revalidatePath(`/admin/clients/${clientId}`);
 }
 
-// One row per InBody scan, transcribed from the printout — see schema.ts's
-// clientInbodyMeasurements comment for why every field is required.
 export async function addInbodyMeasurement(clientId: string, formData: FormData) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
-  const measuredAt = String(formData.get("measuredAt") ?? "");
-  const weightKg = Number(formData.get("weightKg"));
-  const smmKg = Number(formData.get("smmKg"));
-  const fatMassKg = Number(formData.get("fatMassKg"));
-  const bodyFatPercent = Number(formData.get("bodyFatPercent"));
-  const bmi = Number(formData.get("bmi"));
-  const visceralFatLevel = Number(formData.get("visceralFatLevel"));
-  const totalBodyWaterL = Number(formData.get("totalBodyWaterL"));
-  const inbodyScore = Number(formData.get("inbodyScore"));
-  const note = String(formData.get("note") ?? "").trim() || null;
-
-  const values = [
-    weightKg,
-    smmKg,
-    fatMassKg,
-    bodyFatPercent,
-    bmi,
-    visceralFatLevel,
-    totalBodyWaterL,
-    inbodyScore,
-  ];
-  if (!measuredAt || !values.every((n) => Number.isFinite(n) && n >= 0)) {
-    redirect(
-      `/admin/clients/${clientId}?tab=mereni&error=${encodeURIComponent(
-        "Vyplňte datum a všechny hodnoty InBody měření."
-      )}`
+  const input = parseInbodyMeasurementInput(formData);
+  if (!input) {
+    redirectWithError(
+      `/admin/clients/${clientId}?tab=mereni`,
+      "Vyplňte datum a všechny hodnoty InBody měření."
     );
   }
 
-  await supabase.from("client_inbody_measurements").insert({
-    client_id: clientId,
-    measured_at: measuredAt,
-    weight_kg: weightKg,
-    smm_kg: smmKg,
-    fat_mass_kg: fatMassKg,
-    body_fat_percent: bodyFatPercent,
-    bmi,
-    visceral_fat_level: visceralFatLevel,
-    total_body_water_l: totalBodyWaterL,
-    inbody_score: inbodyScore,
-    note,
-  });
+  const { error } = await insertInbodyMeasurement(supabase, clientId, input);
+  if (error) {
+    redirectWithError(
+      `/admin/clients/${clientId}?tab=mereni`,
+      "InBody měření se nepodařilo uložit."
+    );
+  }
 
   revalidatePath(`/admin/clients/${clientId}`);
 }
@@ -368,15 +337,18 @@ export async function deleteInbodyMeasurement(
   clientId: string,
   measurementId: string
 ) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
-  await supabase
+  const { error } = await supabase
     .from("client_inbody_measurements")
     .delete()
     .eq("id", measurementId)
     .eq("client_id", clientId);
+
+  if (error) {
+    redirectWithError(`/admin/clients/${clientId}`, "InBody měření se nepodařilo smazat.");
+  }
 
   revalidatePath(`/admin/clients/${clientId}`);
 }
@@ -389,8 +361,7 @@ export async function createNutritionPlan(
   assignmentId: string,
   formData: FormData
 ) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
 
   const { data: assignment } = await supabase
     .from("client_service_assignments")
@@ -411,10 +382,9 @@ export async function createNutritionPlan(
       (n) => Number.isFinite(n) && n > 0
     )
   ) {
-    redirect(
-      `/admin/clients/${assignment.clientId}?tab=vyziva&error=${encodeURIComponent(
-        "Vyplňte platné hodnoty makroživin."
-      )}`
+    redirectWithError(
+      `/admin/clients/${assignment.clientId}?tab=vyziva`,
+      "Vyplňte platné hodnoty makroživin."
     );
   }
 
@@ -427,10 +397,9 @@ export async function createNutritionPlan(
   });
 
   if (error) {
-    redirect(
-      `/admin/clients/${assignment.clientId}?tab=vyziva&error=${encodeURIComponent(
-        "Plán se nepodařilo vytvořit."
-      )}`
+    redirectWithError(
+      `/admin/clients/${assignment.clientId}?tab=vyziva`,
+      "Plán se nepodařilo vytvořit."
     );
   }
 
@@ -446,8 +415,7 @@ export async function createTrainingPlan(
   assignmentId: string,
   formData: FormData
 ) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
 
   const { data: assignment } = await supabase
     .from("client_service_assignments")
@@ -468,10 +436,9 @@ export async function createTrainingPlan(
     .single();
 
   if (error || !plan) {
-    redirect(
-      `/admin/clients/${assignment.clientId}?tab=trenink&error=${encodeURIComponent(
-        "Plán se nepodařilo vytvořit."
-      )}`
+    redirectWithError(
+      `/admin/clients/${assignment.clientId}?tab=trenink`,
+      "Plán se nepodařilo vytvořit."
     );
   }
 
@@ -490,8 +457,7 @@ export async function upsertTrainingScheduleEntries(
   clientId: string,
   formData: FormData
 ) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
   const dates = formData.getAll("dates").map(String).filter(Boolean);
@@ -500,18 +466,10 @@ export async function upsertTrainingScheduleEntries(
   const note = String(formData.get("note") ?? "").trim();
 
   if (dates.length === 0) {
-    redirect(
-      `/admin/clients/${clientId}?tab=trenink&error=${encodeURIComponent(
-        "Vyber aspoň jeden den."
-      )}`
-    );
+    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Vyber aspoň jeden den.");
   }
   if (timeOfDayRaw && !isTimeOfDay(timeOfDayRaw)) {
-    redirect(
-      `/admin/clients/${clientId}?tab=trenink&error=${encodeURIComponent(
-        "Neplatná denní doba."
-      )}`
-    );
+    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Neplatná denní doba.");
   }
   const timeOfDay = timeOfDayRaw || null;
 
@@ -528,11 +486,7 @@ export async function upsertTrainingScheduleEntries(
     .upsert(rows, { onConflict: "client_id,date" });
 
   if (error) {
-    redirect(
-      `/admin/clients/${clientId}?tab=trenink&error=${encodeURIComponent(
-        "Rozvrh se nepodařilo uložit."
-      )}`
-    );
+    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Rozvrh se nepodařilo uložit.");
   }
 
   revalidatePath(`/admin/clients/${clientId}`);
@@ -544,15 +498,18 @@ export async function upsertTrainingScheduleEntries(
 // Unassigns a day's plan/time (e.g. admin changed their mind) without
 // touching whatever note the client may have already written there.
 export async function clearTrainingScheduleEntry(clientId: string, date: string) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
-  await supabase
+  const { error } = await supabase
     .from("client_training_schedule")
     .update({ training_plan_id: null, time_of_day: null })
     .eq("client_id", clientId)
     .eq("date", date);
+
+  if (error) {
+    redirectWithError(`/admin/clients/${clientId}`, "Nepodařilo se upravit rozvrh.");
+  }
 
   revalidatePath(`/admin/clients/${clientId}`);
   revalidatePath("/client", "layout");
@@ -562,8 +519,7 @@ export async function updateAssignmentStatus(
   assignmentId: string,
   formData: FormData
 ) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
   const status = String(formData.get("status") ?? "");
 
   if (!isAssignmentStatus(status)) redirect("/admin/clients");
@@ -577,10 +533,14 @@ export async function updateAssignmentStatus(
 
   if (!assignment) redirect("/admin/clients");
 
-  await supabase
+  const { error } = await supabase
     .from("client_service_assignments")
     .update({ status })
     .eq("id", assignmentId);
+
+  if (error) {
+    redirectWithError(`/admin/clients/${assignment.clientId}`, "Stav se nepodařilo změnit.");
+  }
 
   revalidatePath(`/admin/clients/${assignment.clientId}`);
 }
@@ -593,8 +553,7 @@ export async function toggleAssignmentPaid(
   assignmentId: string,
   paid: boolean
 ) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
 
   const { data: assignment } = await supabase
     .from("client_service_assignments")
@@ -605,10 +564,17 @@ export async function toggleAssignmentPaid(
 
   if (!assignment) redirect("/admin/clients");
 
-  await supabase
+  const { error } = await supabase
     .from("client_service_assignments")
     .update({ paid_at: paid ? new Date().toISOString() : null })
     .eq("id", assignmentId);
+
+  if (error) {
+    redirectWithError(
+      `/admin/clients/${assignment.clientId}`,
+      "Nepodařilo se změnit stav platby."
+    );
+  }
 
   revalidatePath(`/admin/clients/${assignment.clientId}`);
   // The nav tabs this gates are fetched in the client zone's layout, which
@@ -630,8 +596,7 @@ export async function recordManualPayment(
   assignmentId: string,
   formData: FormData
 ) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
 
   const { data: assignment } = await supabase
     .from("client_service_assignments")
@@ -644,11 +609,7 @@ export async function recordManualPayment(
 
   const amountKc = Number(formData.get("amountKc"));
   if (!Number.isFinite(amountKc) || amountKc <= 0) {
-    redirect(
-      `/admin/clients/${assignment.clientId}?error=${encodeURIComponent(
-        "Vyplňte platnou částku."
-      )}`
-    );
+    redirectWithError(`/admin/clients/${assignment.clientId}`, "Vyplňte platnou částku.");
   }
   const amountCents = Math.round(amountKc * 100);
   const now = new Date().toISOString();
@@ -663,17 +624,23 @@ export async function recordManualPayment(
   });
 
   if (error) {
-    redirect(
-      `/admin/clients/${assignment.clientId}?error=${encodeURIComponent(
-        "Platbu se nepodařilo zaznamenat."
-      )}`
+    redirectWithError(
+      `/admin/clients/${assignment.clientId}`,
+      "Platbu se nepodařilo zaznamenat."
     );
   }
 
-  await supabase
+  const { error: updateError } = await supabase
     .from("client_service_assignments")
     .update({ paid_at: now })
     .eq("id", assignmentId);
+
+  if (updateError) {
+    redirectWithError(
+      `/admin/clients/${assignment.clientId}`,
+      "Platba byla zaznamenána, ale stav se nepodařilo aktualizovat."
+    );
+  }
 
   revalidatePath(`/admin/clients/${assignment.clientId}`);
   revalidatePath("/admin/payments");
@@ -687,19 +654,14 @@ export async function createConsultationNote(
   clientId: string,
   formData: FormData
 ) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
   const occurredAt = String(formData.get("occurredAt") ?? "");
   const notes = String(formData.get("notes") ?? "").trim() || null;
 
   if (!occurredAt) {
-    redirect(
-      `/admin/clients/${clientId}?tab=konzultace&error=${encodeURIComponent(
-        "Vyplňte datum."
-      )}`
-    );
+    redirectWithError(`/admin/clients/${clientId}?tab=konzultace`, "Vyplňte datum.");
   }
 
   const { error } = await supabase.from("client_consultations").insert({
@@ -709,10 +671,9 @@ export async function createConsultationNote(
   });
 
   if (error) {
-    redirect(
-      `/admin/clients/${clientId}?tab=konzultace&error=${encodeURIComponent(
-        "Konzultaci se nepodařilo uložit."
-      )}`
+    redirectWithError(
+      `/admin/clients/${clientId}?tab=konzultace`,
+      "Konzultaci se nepodařilo uložit."
     );
   }
 
@@ -724,26 +685,28 @@ export async function updateConsultationNote(
   consultationId: string,
   formData: FormData
 ) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
   const occurredAt = String(formData.get("occurredAt") ?? "");
   const notes = String(formData.get("notes") ?? "").trim() || null;
 
   if (!occurredAt) {
-    redirect(
-      `/admin/clients/${clientId}?tab=konzultace&error=${encodeURIComponent(
-        "Vyplňte datum."
-      )}`
-    );
+    redirectWithError(`/admin/clients/${clientId}?tab=konzultace`, "Vyplňte datum.");
   }
 
-  await supabase
+  const { error } = await supabase
     .from("client_consultations")
     .update({ occurred_at: occurredAt, notes })
     .eq("id", consultationId)
     .eq("client_id", clientId);
+
+  if (error) {
+    redirectWithError(
+      `/admin/clients/${clientId}?tab=konzultace`,
+      "Konzultaci se nepodařilo uložit."
+    );
+  }
 
   revalidatePath(`/admin/clients/${clientId}`);
 }
@@ -752,15 +715,21 @@ export async function deleteConsultationNote(
   clientId: string,
   consultationId: string
 ) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
+  const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
-  await supabase
+  const { error } = await supabase
     .from("client_consultations")
     .delete()
     .eq("id", consultationId)
     .eq("client_id", clientId);
+
+  if (error) {
+    redirectWithError(
+      `/admin/clients/${clientId}?tab=konzultace`,
+      "Konzultaci se nepodařilo smazat."
+    );
+  }
 
   revalidatePath(`/admin/clients/${clientId}`);
 }
