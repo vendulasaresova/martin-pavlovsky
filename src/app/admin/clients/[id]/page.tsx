@@ -49,7 +49,7 @@ import {
   getUpcomingEventsForClient,
 } from "@/lib/db/queries/client-dashboard";
 import { getClientWithAssignments } from "@/lib/db/queries/clients";
-import { getClientConsultations } from "@/lib/db/queries/consultations";
+import { getClientConsultationEvents } from "@/lib/db/queries/consultations";
 import { getClientInbodyMeasurements } from "@/lib/db/queries/inbody";
 import { getClientMeasurements } from "@/lib/db/queries/measurements";
 import { getAssignmentIdsWithNutritionPlan } from "@/lib/db/queries/nutrition";
@@ -145,7 +145,7 @@ export default async function ClientDetailPage({
     getTrainingPlansForAssignments(assignmentIds),
     getLatestPaymentsByAssignment(assignmentIds),
     getClientAnamnesis(client.id),
-    getClientConsultations(client.id),
+    getClientConsultationEvents(client.id),
     getTrainingPlansForClient(client.id),
     getClientTrainingScheduleForWeek(client.id, days),
   ]);
@@ -539,7 +539,14 @@ export default async function ClientDetailPage({
   );
 
   const konzultace = (
-    <ClientConsultationsPanel clientId={client.id} consultations={consultations} />
+    <ClientConsultationsPanel
+      clientId={client.id}
+      assignments={vyzivaAssignments.map((a) => ({
+        assignmentId: a.id,
+        serviceName: a.serviceName,
+      }))}
+      consultations={consultations}
+    />
   );
 
   const nastaveni = (

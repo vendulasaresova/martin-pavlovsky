@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { EditorContent, useEditor } from "@tiptap/react"
 import StarterKit from "@tiptap/starter-kit"
 import Placeholder from "@tiptap/extension-placeholder"
@@ -55,6 +56,14 @@ export function RichTextEditor({
   defaultValue?: string
   placeholder?: string
 }) {
+  // Tiptap/ProseMirror manages its own DOM outside React's render cycle, so
+  // reading editor.getHTML() straight in JSX (as the hidden input's value)
+  // only picks up whatever it happened to return the last time *something
+  // else* caused this component to re-render — typing alone doesn't
+  // guarantee that, so the submitted value could silently lag behind what's
+  // actually in the editor. onUpdate + this state makes the hidden input
+  // track every content change directly instead.
+  const [html, setHtml] = useState(defaultValue ?? "")
   const editor = useEditor({
     extensions: [
       StarterKit,
@@ -62,6 +71,7 @@ export function RichTextEditor({
     ],
     content: defaultValue ?? "",
     immediatelyRender: false,
+    onUpdate: ({ editor }) => setHtml(editor.getHTML()),
     editorProps: {
       attributes: {
         ...(id ? { id } : {}),
@@ -107,7 +117,7 @@ export function RichTextEditor({
         editor={editor}
         className="[&_.is-editor-empty:first-child]:before:pointer-events-none [&_.is-editor-empty:first-child]:before:float-left [&_.is-editor-empty:first-child]:before:h-0 [&_.is-editor-empty:first-child]:before:text-muted-foreground [&_.is-editor-empty:first-child]:before:content-[attr(data-placeholder)]"
       />
-      <input type="hidden" name={name} value={editor?.getHTML() ?? defaultValue ?? ""} />
+      <input type="hidden" name={name} value={html} />
     </div>
   )
 }

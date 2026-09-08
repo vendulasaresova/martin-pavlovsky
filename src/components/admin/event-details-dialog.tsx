@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { dateKeyLocal, formatCzechTime } from "@/lib/date";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -36,8 +36,10 @@ export type CalendarEvent = {
   endsAt: Date;
   status: string;
   notes: string | null;
+  clientMessage: string | null;
   clientName: string | null;
   serviceName: string | null;
+  serviceCategory: string | null;
   priceCents: number | null;
 };
 
@@ -114,13 +116,24 @@ export function EventDetailsDialog({
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label>Poznámka</Label>
-                <Textarea
+                <Label>Poznámka (jen pro tebe)</Label>
+                <RichTextEditor
                   name="notes"
                   defaultValue={event.notes ?? ""}
                   placeholder="Rychlý zápis…"
                 />
               </div>
+
+              {event.clientName && (
+                <div className="flex flex-col gap-1.5">
+                  <Label>Vzkaz pro klienta</Label>
+                  <RichTextEditor
+                    name="clientMessage"
+                    defaultValue={event.clientMessage ?? ""}
+                    placeholder="Co si z toho odnést…"
+                  />
+                </div>
+              )}
 
               <DialogFooter className="sm:justify-between">
                 <DeleteEventButton eventId={event.id} />

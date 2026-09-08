@@ -36,6 +36,7 @@ function lectureToClientEvent(lecture: Lecture): ClientEvent {
     startsAt: lecture.startsAt,
     endsAt: lecture.endsAt ?? lecture.startsAt,
     status: "booked",
+    clientMessage: null,
     serviceName: lecture.title,
     serviceCategory: null,
     priceCents: lecture.priceCents,

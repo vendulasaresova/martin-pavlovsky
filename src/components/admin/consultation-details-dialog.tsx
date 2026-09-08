@@ -4,9 +4,10 @@ import { useTransition } from "react";
 import { Trash2 } from "lucide-react";
 
 import {
-  deleteConsultationNote,
-  updateConsultationNote,
+  deleteConsultationEvent,
+  updateConsultationEvent,
 } from "@/app/admin/clients/actions";
+import { TimePickerField } from "@/components/admin/time-picker-field";
 import { DatePickerField } from "@/components/date-picker-field";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,7 +19,14 @@ import {
 } from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
-import type { ClientConsultation } from "@/lib/db/queries/consultations";
+import type { ClientConsultationEvent } from "@/lib/db/queries/consultations";
+import { dateKeyLocal, formatCzechTime } from "@/lib/date";
+
+const STATUS_LABEL: Record<string, string> = {
+  booked: "naplánováno",
+  completed: "hotovo",
+  cancelled: "zrušeno",
+};
 
 function DeleteConsultationButton({
   clientId,
@@ -40,7 +48,7 @@ function DeleteConsultationButton({
       onClick={() => {
         if (!confirm("Opravdu smazat tuto konzultaci?")) return;
         startTransition(async () => {
-          await deleteConsultationNote(clientId, consultationId);
+          await deleteConsultationEvent(clientId, consultationId);
           onDeleted();
         });
       }}
@@ -57,7 +65,7 @@ export function ConsultationDetailsDialog({
   onOpenChange,
 }: {
   clientId: string;
-  consultation: ClientConsultation | null;
+  consultation: ClientConsultationEvent | null;
   onOpenChange: (open: boolean) => void;
 }) {
   return (
@@ -66,26 +74,56 @@ export function ConsultationDetailsDialog({
         {consultation && (
           <>
             <DialogHeader>
-              <DialogTitle>Konzultace</DialogTitle>
+              <DialogTitle>{consultation.serviceName ?? "Konzultace"}</DialogTitle>
+              <p className="text-sm text-muted-foreground">
+                {STATUS_LABEL[consultation.status] ?? consultation.status}
+              </p>
             </DialogHeader>
             <form
               key={consultation.id}
               action={async (formData) => {
-                await updateConsultationNote(clientId, consultation.id, formData);
+                await updateConsultationEvent(clientId, consultation.id, formData);
                 onOpenChange(false);
               }}
               className="flex flex-col gap-4"
             >
               <div className="flex flex-col gap-1.5">
                 <Label>Datum</Label>
-                <DatePickerField name="occurredAt" defaultValue={consultation.occurredAt} />
+                <DatePickerField
+                  name="date"
+                  defaultValue={dateKeyLocal(consultation.startsAt)}
+                />
+              </div>
+              <div className="flex gap-3">
+                <div className="flex flex-1 flex-col gap-1.5">
+                  <Label>Od</Label>
+                  <TimePickerField
+                    name="startTime"
+                    defaultValue={formatCzechTime(consultation.startsAt)}
+                  />
+                </div>
+                <div className="flex flex-1 flex-col gap-1.5">
+                  <Label>Do</Label>
+                  <TimePickerField
+                    name="endTime"
+                    defaultValue={formatCzechTime(consultation.endsAt)}
+                  />
+                </div>
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Poznámka</Label>
+                <Label>Poznámka (jen pro tebe)</Label>
                 <RichTextEditor
                   name="notes"
                   defaultValue={consultation.notes ?? ""}
                   placeholder="Zápis z konzultace…"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Vzkaz pro klienta</Label>
+                <RichTextEditor
+                  name="clientMessage"
+                  defaultValue={consultation.clientMessage ?? ""}
+                  placeholder="Co si z toho odnést…"
                 />
               </div>
               <DialogFooter className="sm:justify-between">

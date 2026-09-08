@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
 import { getClientAnamnesis, getClientGoalHistory } from "@/lib/db/queries/anamnesis";
-import { getClientConsultations } from "@/lib/db/queries/consultations";
 import { getClientInbodyMeasurements } from "@/lib/db/queries/inbody";
 import { getClientMeasurements } from "@/lib/db/queries/measurements";
 
@@ -140,7 +139,6 @@ export async function getClientDataExport(clientId: string, providerId: string) 
     goalHistory,
     measurements,
     inbodyMeasurements,
-    consultations,
     assignmentsResult,
     eventsResult,
     lectureRegistrationsResult,
@@ -149,7 +147,6 @@ export async function getClientDataExport(clientId: string, providerId: string) 
     getClientGoalHistory(clientId),
     getClientMeasurements(clientId),
     getClientInbodyMeasurements(clientId),
-    getClientConsultations(clientId),
     supabase
       .from("client_service_assignments")
       .select(
@@ -194,7 +191,7 @@ export async function getClientDataExport(clientId: string, providerId: string) 
     supabase
       .from("calendar_events")
       .select(
-        `id, startsAt:starts_at, endsAt:ends_at, status,
+        `id, startsAt:starts_at, endsAt:ends_at, status, notes,
          serviceType:service_types ( name )`
       )
       .eq("client_id", clientId)
@@ -216,8 +213,9 @@ export async function getClientDataExport(clientId: string, providerId: string) 
     goalHistory,
     measurements,
     inbodyMeasurements,
-    consultations,
     assignments: assignmentsResult.data ?? [],
+    // Consultations are calendar_events (service category "vyziva") now,
+    // not a separate log — already included here, notes and all.
     calendarEvents: eventsResult.data ?? [],
     lectureRegistrations: lectureRegistrationsResult.data ?? [],
   };

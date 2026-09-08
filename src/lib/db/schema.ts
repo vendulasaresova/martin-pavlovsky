@@ -321,8 +321,14 @@ export const calendarEvents = pgTable(
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
     status: eventStatusEnum("status").notNull().default("booked"),
-    // Provider-private note, not shown to the client unless explicitly surfaced later.
+    // Provider-private note, not shown to the client.
     notes: text("notes"),
+    // The opposite of `notes` — optional and shown TO the client (e.g. a
+    // takeaway after a consultation, or prep instructions before a
+    // session). No separate RLS needed: events_select_client below already
+    // covers this column, only `notes` is app-layer-excluded from what
+    // client-facing queries select.
+    clientMessage: text("client_message"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -859,63 +865,6 @@ export const clientInbodyMeasurements = pgTable(
       withCheck: sql`client_id = current_client_id()`,
     }),
     pgPolicy("client_inbody_measurements_delete_provider", {
-      for: "delete",
-      to: "authenticated",
-      using: sql`client_id in (
-        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
-      )`,
-    }),
-  ]
-).enableRLS();
-
-// --- Client consultations (freeform log) ---
-//
-// A simple dated record of a consultation with a client, with an optional
-// rich-text write-up — deliberately not modeled on calendarEvents (which
-// requires a start/end time and a booking status): this is a journal entry,
-// not a scheduled/time-blocked session, and reusing calendarEvents here
-// would force fake durations onto rows that were never real time blocks.
-// Provider-private, same convention as calendarEvents.notes/careNotes/
-// adminNotes elsewhere in this schema — no client-select policy.
-export const clientConsultations = pgTable(
-  "client_consultations",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    clientId: uuid("client_id")
-      .notNull()
-      .references(() => clients.id, { onDelete: "cascade" }),
-    occurredAt: date("occurred_at").notNull(),
-    notes: text("notes"),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-  },
-  () => [
-    pgPolicy("client_consultations_select_provider", {
-      for: "select",
-      to: "authenticated",
-      using: sql`client_id in (
-        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
-      )`,
-    }),
-    pgPolicy("client_consultations_insert_provider", {
-      for: "insert",
-      to: "authenticated",
-      withCheck: sql`client_id in (
-        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
-      )`,
-    }),
-    pgPolicy("client_consultations_update_provider", {
-      for: "update",
-      to: "authenticated",
-      using: sql`client_id in (
-        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
-      )`,
-      withCheck: sql`client_id in (
-        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
-      )`,
-    }),
-    pgPolicy("client_consultations_delete_provider", {
       for: "delete",
       to: "authenticated",
       using: sql`client_id in (

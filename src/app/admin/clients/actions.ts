@@ -647,27 +647,64 @@ export async function recordManualPayment(
   revalidatePath("/client", "layout");
 }
 
-// Consultations are a simple dated log entry (date + rich-text write-up),
-// not tied to the booking calendar — see schema.ts's clientConsultations
-// comment for why this doesn't reuse calendar_events.
-export async function createConsultationNote(
+// Consultations are calendar_events whose service is in the "vyziva"
+// category — a consultation always happens at a real time, so it lives in
+// the booking calendar rather than a separate dated log (that used to be
+// client_consultations; kept the two disconnected, so a scheduled
+// consultation and its write-up could drift apart — exactly the gap this
+// replaced). These redirect back to the client's own Konzultace tab, not
+// /admin/calendar — see createEvent/updateEvent/deleteEvent in
+// src/app/admin/actions.ts for the calendar-grid equivalents.
+export async function createConsultationEvent(
   clientId: string,
   formData: FormData
 ) {
   const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
-  const occurredAt = String(formData.get("occurredAt") ?? "");
+  const assignmentId = String(formData.get("assignmentId") ?? "");
+  const date = String(formData.get("date") ?? "");
+  const startTime = String(formData.get("startTime") ?? "");
+  const endTime = String(formData.get("endTime") ?? "");
   const notes = String(formData.get("notes") ?? "").trim() || null;
+  const clientMessage = String(formData.get("clientMessage") ?? "").trim() || null;
 
-  if (!occurredAt) {
-    redirectWithError(`/admin/clients/${clientId}?tab=konzultace`, "Vyplňte datum.");
+  if (!assignmentId || !date || !startTime || !endTime) {
+    redirectWithError(
+      `/admin/clients/${clientId}?tab=konzultace`,
+      "Vyplňte službu, datum a čas."
+    );
   }
 
-  const { error } = await supabase.from("client_consultations").insert({
+  const startsAt = new Date(`${date}T${startTime}:00`);
+  const endsAt = new Date(`${date}T${endTime}:00`);
+
+  if (!(startsAt.getTime() < endsAt.getTime())) {
+    redirectWithError(`/admin/clients/${clientId}?tab=konzultace`, "Konec musí být po začátku.");
+  }
+
+  const { data: assignment } = await supabase
+    .from("client_service_assignments")
+    .select("id, serviceTypeId:service_type_id")
+    .eq("id", assignmentId)
+    .eq("client_id", clientId)
+    .eq("provider_id", provider.id)
+    .maybeSingle();
+
+  if (!assignment) {
+    redirectWithError(`/admin/clients/${clientId}?tab=konzultace`, "Neplatná služba.");
+  }
+
+  const { error } = await supabase.from("calendar_events").insert({
+    provider_id: provider.id,
     client_id: clientId,
-    occurred_at: occurredAt,
+    service_type_id: assignment.serviceTypeId,
+    assignment_id: assignment.id,
+    starts_at: startsAt.toISOString(),
+    ends_at: endsAt.toISOString(),
+    status: "booked",
     notes,
+    client_message: clientMessage,
   });
 
   if (error) {
@@ -678,28 +715,45 @@ export async function createConsultationNote(
   }
 
   revalidatePath(`/admin/clients/${clientId}`);
+  revalidatePath("/admin/calendar");
 }
 
-export async function updateConsultationNote(
+export async function updateConsultationEvent(
   clientId: string,
-  consultationId: string,
+  eventId: string,
   formData: FormData
 ) {
   const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
-  const occurredAt = String(formData.get("occurredAt") ?? "");
+  const date = String(formData.get("date") ?? "");
+  const startTime = String(formData.get("startTime") ?? "");
+  const endTime = String(formData.get("endTime") ?? "");
   const notes = String(formData.get("notes") ?? "").trim() || null;
+  const clientMessage = String(formData.get("clientMessage") ?? "").trim() || null;
 
-  if (!occurredAt) {
-    redirectWithError(`/admin/clients/${clientId}?tab=konzultace`, "Vyplňte datum.");
+  if (!date || !startTime || !endTime) {
+    redirectWithError(`/admin/clients/${clientId}?tab=konzultace`, "Vyplňte datum a čas.");
+  }
+
+  const startsAt = new Date(`${date}T${startTime}:00`);
+  const endsAt = new Date(`${date}T${endTime}:00`);
+
+  if (!(startsAt.getTime() < endsAt.getTime())) {
+    redirectWithError(`/admin/clients/${clientId}?tab=konzultace`, "Konec musí být po začátku.");
   }
 
   const { error } = await supabase
-    .from("client_consultations")
-    .update({ occurred_at: occurredAt, notes })
-    .eq("id", consultationId)
-    .eq("client_id", clientId);
+    .from("calendar_events")
+    .update({
+      starts_at: startsAt.toISOString(),
+      ends_at: endsAt.toISOString(),
+      notes,
+      client_message: clientMessage,
+    })
+    .eq("id", eventId)
+    .eq("client_id", clientId)
+    .eq("provider_id", provider.id);
 
   if (error) {
     redirectWithError(
@@ -709,20 +763,22 @@ export async function updateConsultationNote(
   }
 
   revalidatePath(`/admin/clients/${clientId}`);
+  revalidatePath("/admin/calendar");
 }
 
-export async function deleteConsultationNote(
+export async function deleteConsultationEvent(
   clientId: string,
-  consultationId: string
+  eventId: string
 ) {
   const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
   const { error } = await supabase
-    .from("client_consultations")
+    .from("calendar_events")
     .delete()
-    .eq("id", consultationId)
-    .eq("client_id", clientId);
+    .eq("id", eventId)
+    .eq("client_id", clientId)
+    .eq("provider_id", provider.id);
 
   if (error) {
     redirectWithError(
@@ -732,4 +788,5 @@ export async function deleteConsultationNote(
   }
 
   revalidatePath(`/admin/clients/${clientId}`);
+  revalidatePath("/admin/calendar");
 }

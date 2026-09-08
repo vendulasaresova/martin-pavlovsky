@@ -43,12 +43,14 @@ export async function getClientAssignments(clientId: string) {
 }
 
 // `notes` on calendar_events is provider-private (see schema.ts) — deliberately
-// not selected here even though RLS would technically allow it. Price comes
+// not selected here even though RLS would technically allow it. `client_message`
+// is the opposite (meant for the client), so it is selected. Price comes
 // from the assignment, not service_types directly — client_service_assignments.
 // priceCents is snapshotted at assignment creation (see schema.ts), so it
 // stays what this client actually agreed to pay even if the catalog price
 // changes later.
 const EVENT_COLUMNS = `id, startsAt:starts_at, endsAt:ends_at, status,
+   clientMessage:client_message,
    serviceType:service_types ( name, category ),
    assignment:client_service_assignments ( priceCents:price_cents, currency )`;
 
@@ -57,6 +59,7 @@ type ClientEventRow = {
   startsAt: string;
   endsAt: string;
   status: string;
+  clientMessage: string | null;
   serviceType: { name: string; category: string } | null;
   assignment: { priceCents: number | null; currency: string } | null;
 };
@@ -67,6 +70,7 @@ function mapClientEvent(event: ClientEventRow) {
     startsAt: new Date(event.startsAt),
     endsAt: new Date(event.endsAt),
     status: event.status,
+    clientMessage: event.clientMessage,
     serviceName: event.serviceType?.name ?? null,
     serviceCategory: event.serviceType?.category ?? null,
     priceCents: event.assignment?.priceCents ?? null,
