@@ -1,13 +1,16 @@
 import { createClient } from "@/lib/supabase/server";
 
 export type BookingCategory = "trenink" | "vyziva" | "regenerace";
+export type AvailabilityRecurrenceUnit = "day" | "week";
 
 export async function getAvailabilityWindows(providerId: string) {
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("availability_windows")
-    .select("id, weekday, startTime:start_time, endTime:end_time, categories")
+    .select(
+      "id, weekday, startTime:start_time, endTime:end_time, categories, startDate:start_date, recurrenceUnit:recurrence_unit, intervalWeeks:interval_weeks, endDate:end_date"
+    )
     .eq("provider_id", providerId)
     .order("weekday", { ascending: true })
     .order("start_time", { ascending: true })
@@ -18,6 +21,10 @@ export async function getAvailabilityWindows(providerId: string) {
         startTime: string;
         endTime: string;
         categories: BookingCategory[];
+        startDate: string;
+        recurrenceUnit: AvailabilityRecurrenceUnit;
+        intervalWeeks: number;
+        endDate: string | null;
       }[]
     >();
 

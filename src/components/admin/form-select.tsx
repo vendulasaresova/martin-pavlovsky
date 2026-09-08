@@ -22,6 +22,7 @@ export function FormSelect({
   options,
   className,
   autoSubmit = false,
+  onValueChange,
 }: {
   // Forwarded onto the trigger button so a surrounding <Label htmlFor> can
   // associate with it — there's no native <select> to point at otherwise.
@@ -32,6 +33,9 @@ export function FormSelect({
   options: { value: string; label: string }[];
   className?: string;
   autoSubmit?: boolean;
+  // Optional — for a caller that needs to react to the choice itself (e.g.
+  // show/hide another field), separate from autoSubmit's "post the form".
+  onValueChange?: (value: string | null) => void;
 }) {
   const [value, setValue] = useState<string | null>(defaultValue ?? null);
   const hiddenInputRef = useRef<HTMLInputElement>(null);
@@ -44,6 +48,7 @@ export function FormSelect({
         value={value}
         onValueChange={(next) => {
           setValue(next ?? null);
+          onValueChange?.(next ?? null);
           if (autoSubmit) {
             // Wait a tick so the hidden input's new value is committed
             // before the form reads it.

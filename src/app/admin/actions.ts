@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getProviderContext } from "@/lib/auth/get-current-provider";
+import { shiftDateString, todayDateString } from "@/lib/date";
 import { redirectWithError } from "@/lib/redirect-with-error";
 
 export async function createEvent(formData: FormData) {
@@ -134,11 +135,24 @@ function timeToMinutes(value: string) {
 }
 
 const AVAILABILITY_CATEGORIES = ["trenink", "vyziva", "regenerace"] as const;
+// "day" = every day; "1"–"4" = every N weeks on the picked weekday. Only
+// read when the "Opakovat" checkbox is on — otherwise the block is a
+// one-time occurrence and this doesn't apply.
+const FREQUENCY_VALUES = ["day", "1", "2", "3", "4"] as const;
+
+// The nearest date (today or later) that falls on `weekday` — the anchor
+// slot matching steps forward from in exact 7-day multiples, so it has to
+// actually land on the intended weekday, not just be "today".
+function nextDateForWeekday(weekday: number): string {
+  const start = todayDateString();
+  const startWeekday = new Date(`${start}T00:00:00`).getDay();
+  const diff = (weekday - startWeekday + 7) % 7;
+  return shiftDateString(start, diff);
+}
 
 export async function addAvailabilityWindow(formData: FormData) {
   const { provider, supabase } = await getProviderContext();
 
-  const weekday = Number(formData.get("weekday"));
   const startTime = String(formData.get("startTime") ?? "");
   const endTime = String(formData.get("endTime") ?? "");
   const categories = formData
@@ -147,15 +161,11 @@ export async function addAvailabilityWindow(formData: FormData) {
     .filter((value): value is (typeof AVAILABILITY_CATEGORIES)[number] =>
       (AVAILABILITY_CATEGORIES as readonly string[]).includes(value)
     );
+  const repeats = formData.get("repeats") === "on";
+  const frequency = repeats ? String(formData.get("frequency") ?? "1") : "1";
+  const endDateInput = repeats ? String(formData.get("endDate") ?? "") : "";
 
-  if (
-    !Number.isInteger(weekday) ||
-    weekday < 0 ||
-    weekday > 6 ||
-    !startTime ||
-    !endTime ||
-    timeToMinutes(startTime) >= timeToMinutes(endTime)
-  ) {
+  if (!startTime || !endTime || timeToMinutes(startTime) >= timeToMinutes(endTime)) {
     redirectWithError("/admin/calendar", "Konec musí být po začátku.");
   }
 
@@ -163,11 +173,50 @@ export async function addAvailabilityWindow(formData: FormData) {
     redirectWithError("/admin/calendar", "Vyber, na co blok platí.");
   }
 
+  if (!(FREQUENCY_VALUES as readonly string[]).includes(frequency)) {
+    redirectWithError("/admin/calendar", "Neplatná četnost opakování.");
+  }
+
+  // "day" blocks apply to every weekday, so the picked weekday only matters
+  // otherwise — for "day" the anchor is simply today, and `weekday` is
+  // stored purely for the admin panel's display grouping (see schema.ts).
+  const recurrenceUnit = frequency === "day" ? "day" : "week";
+  const intervalWeeks = frequency === "day" ? 1 : Number(frequency);
+
+  let startDate: string;
+  let weekday: number;
+  if (recurrenceUnit === "day") {
+    startDate = todayDateString();
+    weekday = new Date(`${startDate}T00:00:00`).getDay();
+  } else {
+    weekday = Number(formData.get("weekday"));
+    if (!Number.isInteger(weekday) || weekday < 0 || weekday > 6) {
+      redirectWithError("/admin/calendar", "Vyber den v týdnu.");
+    }
+    startDate = nextDateForWeekday(weekday);
+  }
+
+  if (endDateInput && endDateInput < startDate) {
+    redirectWithError(
+      "/admin/calendar",
+      "Datum konce musí být až po začátku opakování."
+    );
+  }
+
+  // Not repeating = a one-time block: endDate = startDate means only that
+  // single occurrence matches (see get_public_available_slots' date-range
+  // check), no separate "one-off" concept needed at the DB level.
+  const endDate = repeats ? endDateInput || null : startDate;
+
   const { error } = await supabase.from("availability_windows").insert({
     provider_id: provider.id,
     weekday,
     start_time: startTime,
     end_time: endTime,
+    start_date: startDate,
+    recurrence_unit: recurrenceUnit,
+    interval_weeks: intervalWeeks,
+    end_date: endDate,
     categories,
   });
 

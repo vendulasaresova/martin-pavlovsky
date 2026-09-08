@@ -44,6 +44,10 @@ export const serviceCategoryEnum = pgEnum("service_category", [
   "vyziva",
   "regenerace",
 ]);
+export const availabilityRecurrenceUnitEnum = pgEnum(
+  "availability_recurrence_unit",
+  ["day", "week"]
+);
 export const paymentStatusEnum = pgEnum("payment_status", [
   "pending",
   "succeeded",
@@ -370,9 +374,28 @@ export const availabilityWindows = pgTable(
       .notNull()
       .references(() => providers.id, { onDelete: "cascade" }),
     // 0 = neděle … 6 = sobota, matching Postgres EXTRACT(DOW) and JS Date#getDay().
+    // Display/grouping convenience only as of the recurrence columns below —
+    // actual slot matching keys off startDate + recurrenceUnit/intervalWeeks,
+    // not this column (weekday is implied by startDate for 'week' blocks;
+    // meaningless for 'day' ones, which apply to every weekday).
     weekday: integer("weekday").notNull(),
     startTime: time("start_time").notNull(),
     endTime: time("end_time").notNull(),
+    // First calendar date this block is active — for recurrenceUnit='week'
+    // its weekday IS the block's weekday (see above); addAvailabilityWindow
+    // always computes and sends one. Nullable at the DB level only because
+    // backfilling it for pre-0045 rows needed data-dependent SQL (each row's
+    // existing `weekday`) that a plain column default can't express — see
+    // the 0045 migration.
+    startDate: date("start_date"),
+    recurrenceUnit: availabilityRecurrenceUnitEnum("recurrence_unit")
+      .notNull()
+      .default("week"),
+    // Only meaningful when recurrenceUnit is 'week' (1–4, enforced in
+    // addAvailabilityWindow); ignored for 'day'.
+    intervalWeeks: integer("interval_weeks").notNull().default(1),
+    // Null = repeats forever (the original, pre-recurrence behavior).
+    endDate: date("end_date"),
     // Which service categories this block is open for on the public widget
     // (e.g. a lunchtime block might be trénink-only, an evening block open
     // to everything) — filtered on in get_public_available_slots() /
