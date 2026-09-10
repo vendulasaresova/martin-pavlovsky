@@ -4,8 +4,8 @@ import { useTransition } from "react";
 import { Trash2 } from "lucide-react";
 
 import {
-  deleteConsultationEvent,
-  updateConsultationEvent,
+  deleteMeetingEvent,
+  updateMeetingEvent,
 } from "@/app/admin/clients/actions";
 import { TimePickerField } from "@/components/admin/time-picker-field";
 import { DatePickerField } from "@/components/date-picker-field";
@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
-import type { ClientConsultationEvent } from "@/lib/db/queries/consultations";
+import type { ClientMeetingEvent } from "@/lib/db/queries/meetings";
 import { dateKeyLocal, formatCzechTime } from "@/lib/date";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -28,13 +28,13 @@ const STATUS_LABEL: Record<string, string> = {
   cancelled: "zrušeno",
 };
 
-function DeleteConsultationButton({
+function DeleteMeetingButton({
   clientId,
-  consultationId,
+  meetingId,
   onDeleted,
 }: {
   clientId: string;
-  consultationId: string;
+  meetingId: string;
   onDeleted: () => void;
 }) {
   const [pending, startTransition] = useTransition();
@@ -46,9 +46,9 @@ function DeleteConsultationButton({
       size="sm"
       disabled={pending}
       onClick={() => {
-        if (!confirm("Opravdu smazat tuto konzultaci?")) return;
+        if (!confirm("Opravdu smazat toto setkání?")) return;
         startTransition(async () => {
-          await deleteConsultationEvent(clientId, consultationId);
+          await deleteMeetingEvent(clientId, meetingId);
           onDeleted();
         });
       }}
@@ -59,30 +59,30 @@ function DeleteConsultationButton({
   );
 }
 
-export function ConsultationDetailsDialog({
+export function MeetingDetailsDialog({
   clientId,
-  consultation,
+  meeting,
   onOpenChange,
 }: {
   clientId: string;
-  consultation: ClientConsultationEvent | null;
+  meeting: ClientMeetingEvent | null;
   onOpenChange: (open: boolean) => void;
 }) {
   return (
-    <Dialog open={consultation !== null} onOpenChange={onOpenChange}>
+    <Dialog open={meeting !== null} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        {consultation && (
+        {meeting && (
           <>
             <DialogHeader>
-              <DialogTitle>{consultation.serviceName ?? "Konzultace"}</DialogTitle>
+              <DialogTitle>{meeting.serviceName ?? "Setkání"}</DialogTitle>
               <p className="text-sm text-muted-foreground">
-                {STATUS_LABEL[consultation.status] ?? consultation.status}
+                {STATUS_LABEL[meeting.status] ?? meeting.status}
               </p>
             </DialogHeader>
             <form
-              key={consultation.id}
+              key={meeting.id}
               action={async (formData) => {
-                await updateConsultationEvent(clientId, consultation.id, formData);
+                await updateMeetingEvent(clientId, meeting.id, formData);
                 onOpenChange(false);
               }}
               className="flex flex-col gap-4"
@@ -91,7 +91,7 @@ export function ConsultationDetailsDialog({
                 <Label>Datum</Label>
                 <DatePickerField
                   name="date"
-                  defaultValue={dateKeyLocal(consultation.startsAt)}
+                  defaultValue={dateKeyLocal(meeting.startsAt)}
                 />
               </div>
               <div className="flex gap-3">
@@ -99,14 +99,14 @@ export function ConsultationDetailsDialog({
                   <Label>Od</Label>
                   <TimePickerField
                     name="startTime"
-                    defaultValue={formatCzechTime(consultation.startsAt)}
+                    defaultValue={formatCzechTime(meeting.startsAt)}
                   />
                 </div>
                 <div className="flex flex-1 flex-col gap-1.5">
                   <Label>Do</Label>
                   <TimePickerField
                     name="endTime"
-                    defaultValue={formatCzechTime(consultation.endsAt)}
+                    defaultValue={formatCzechTime(meeting.endsAt)}
                   />
                 </div>
               </div>
@@ -114,22 +114,22 @@ export function ConsultationDetailsDialog({
                 <Label>Poznámka (jen pro tebe)</Label>
                 <RichTextEditor
                   name="notes"
-                  defaultValue={consultation.notes ?? ""}
-                  placeholder="Zápis z konzultace…"
+                  defaultValue={meeting.notes ?? ""}
+                  placeholder="Zápis ze setkání…"
                 />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label>Vzkaz pro klienta</Label>
                 <RichTextEditor
                   name="clientMessage"
-                  defaultValue={consultation.clientMessage ?? ""}
+                  defaultValue={meeting.clientMessage ?? ""}
                   placeholder="Co si z toho odnést…"
                 />
               </div>
               <DialogFooter className="sm:justify-between">
-                <DeleteConsultationButton
+                <DeleteMeetingButton
                   clientId={clientId}
-                  consultationId={consultation.id}
+                  meetingId={meeting.id}
                   onDeleted={() => onOpenChange(false)}
                 />
                 <Button type="submit">Uložit</Button>

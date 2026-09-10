@@ -15,13 +15,14 @@ import { AddInbodyMeasurementDialog } from "@/components/admin/add-inbody-measur
 import { AddMeasurementDialog } from "@/components/admin/add-measurement-dialog";
 import { AddNutritionPlanDialog } from "@/components/admin/add-nutrition-plan-dialog";
 import { AddTrainingPlanDialog } from "@/components/admin/add-training-plan-dialog";
-import { ClientConsultationsPanel } from "@/components/admin/client-consultations-panel";
+import { ClientMeetingsPanel } from "@/components/admin/client-meetings-panel";
 import { ClientDetailTabs } from "@/components/admin/client-detail-tabs";
 import { DeleteClientDialog } from "@/components/admin/delete-client-dialog";
 import { EditClientDialog } from "@/components/admin/edit-client-dialog";
 import { ErrorBanner } from "@/components/admin/error-banner";
 import { FormSelect } from "@/components/admin/form-select";
 import { InbodyMeasurementsTable } from "@/components/admin/inbody-measurements-table";
+import { IntakeSummaryCard } from "@/components/admin/intake-summary-card";
 import type { MacroCalculatorPrefill } from "@/components/admin/macro-calculator";
 import { MeasurementsTable } from "@/components/admin/measurements-table";
 import { RecordPaymentDialog } from "@/components/admin/record-payment-dialog";
@@ -49,7 +50,7 @@ import {
   getUpcomingEventsForClient,
 } from "@/lib/db/queries/client-dashboard";
 import { getClientWithAssignments } from "@/lib/db/queries/clients";
-import { getClientConsultationEvents } from "@/lib/db/queries/consultations";
+import { getClientMeetingEvents } from "@/lib/db/queries/meetings";
 import { getClientInbodyMeasurements } from "@/lib/db/queries/inbody";
 import { getClientMeasurements } from "@/lib/db/queries/measurements";
 import { getAssignmentIdsWithNutritionPlan } from "@/lib/db/queries/nutrition";
@@ -78,7 +79,7 @@ const TAB_VALUES = [
   "vyziva",
   "trenink",
   "mereni",
-  "konzultace",
+  "setkani",
   "nastaveni",
 ] as const;
 
@@ -133,7 +134,7 @@ export default async function ClientDetailPage({
     trainingPlansByAssignment,
     latestPayments,
     anamnesis,
-    consultations,
+    meetings,
     trainingPlansForClient,
     trainingSchedule,
   ] = await Promise.all([
@@ -145,7 +146,7 @@ export default async function ClientDetailPage({
     getTrainingPlansForAssignments(assignmentIds),
     getLatestPaymentsByAssignment(assignmentIds),
     getClientAnamnesis(client.id),
-    getClientConsultationEvents(client.id),
+    getClientMeetingEvents(client.id),
     getTrainingPlansForClient(client.id),
     getClientTrainingScheduleForWeek(client.id, days),
   ]);
@@ -214,6 +215,8 @@ export default async function ClientDetailPage({
           </div>
         </CardContent>
       </Card>
+
+      <IntakeSummaryCard clientId={client.id} anamnesis={anamnesis} />
 
       {inbodyMeasurements.length > 0 && (
         <div className="flex flex-col gap-4">
@@ -538,14 +541,14 @@ export default async function ClientDetailPage({
     </>
   );
 
-  const konzultace = (
-    <ClientConsultationsPanel
+  const setkani = (
+    <ClientMeetingsPanel
       clientId={client.id}
-      assignments={vyzivaAssignments.map((a) => ({
+      assignments={assignments.map((a) => ({
         assignmentId: a.id,
         serviceName: a.serviceName,
       }))}
-      consultations={consultations}
+      meetings={meetings}
     />
   );
 
@@ -632,7 +635,7 @@ export default async function ClientDetailPage({
         vyziva={vyziva}
         trenink={trenink}
         mereni={mereni}
-        konzultace={konzultace}
+        setkani={setkani}
         nastaveni={nastaveni}
       />
     </div>

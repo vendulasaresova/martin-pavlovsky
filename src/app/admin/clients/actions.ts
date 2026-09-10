@@ -647,15 +647,16 @@ export async function recordManualPayment(
   revalidatePath("/client", "layout");
 }
 
-// Consultations are calendar_events whose service is in the "vyziva"
-// category — a consultation always happens at a real time, so it lives in
-// the booking calendar rather than a separate dated log (that used to be
-// client_consultations; kept the two disconnected, so a scheduled
-// consultation and its write-up could drift apart — exactly the gap this
-// replaced). These redirect back to the client's own Konzultace tab, not
-// /admin/calendar — see createEvent/updateEvent/deleteEvent in
-// src/app/admin/actions.ts for the calendar-grid equivalents.
-export async function createConsultationEvent(
+// A "setkání" (meeting) is any calendar_event tied to a client — a
+// consultation, a training session, a massage, whatever service it's for.
+// It always happens at a real time, so it lives in the booking calendar
+// rather than a separate dated log (that used to be client_consultations;
+// kept the two disconnected, so a scheduled meeting and its write-up could
+// drift apart — exactly the gap this replaced). These redirect back to the
+// client's own Setkání tab, not /admin/calendar — see
+// createEvent/updateEvent/deleteEvent in src/app/admin/actions.ts for the
+// calendar-grid equivalents.
+export async function createMeetingEvent(
   clientId: string,
   formData: FormData
 ) {
@@ -671,7 +672,7 @@ export async function createConsultationEvent(
 
   if (!assignmentId || !date || !startTime || !endTime) {
     redirectWithError(
-      `/admin/clients/${clientId}?tab=konzultace`,
+      `/admin/clients/${clientId}?tab=setkani`,
       "Vyplňte službu, datum a čas."
     );
   }
@@ -680,7 +681,7 @@ export async function createConsultationEvent(
   const endsAt = new Date(`${date}T${endTime}:00`);
 
   if (!(startsAt.getTime() < endsAt.getTime())) {
-    redirectWithError(`/admin/clients/${clientId}?tab=konzultace`, "Konec musí být po začátku.");
+    redirectWithError(`/admin/clients/${clientId}?tab=setkani`, "Konec musí být po začátku.");
   }
 
   const { data: assignment } = await supabase
@@ -692,7 +693,7 @@ export async function createConsultationEvent(
     .maybeSingle();
 
   if (!assignment) {
-    redirectWithError(`/admin/clients/${clientId}?tab=konzultace`, "Neplatná služba.");
+    redirectWithError(`/admin/clients/${clientId}?tab=setkani`, "Neplatná služba.");
   }
 
   const { error } = await supabase.from("calendar_events").insert({
@@ -709,8 +710,8 @@ export async function createConsultationEvent(
 
   if (error) {
     redirectWithError(
-      `/admin/clients/${clientId}?tab=konzultace`,
-      "Konzultaci se nepodařilo uložit."
+      `/admin/clients/${clientId}?tab=setkani`,
+      "Setkání se nepodařilo uložit."
     );
   }
 
@@ -718,7 +719,7 @@ export async function createConsultationEvent(
   revalidatePath("/admin/calendar");
 }
 
-export async function updateConsultationEvent(
+export async function updateMeetingEvent(
   clientId: string,
   eventId: string,
   formData: FormData
@@ -733,14 +734,14 @@ export async function updateConsultationEvent(
   const clientMessage = String(formData.get("clientMessage") ?? "").trim() || null;
 
   if (!date || !startTime || !endTime) {
-    redirectWithError(`/admin/clients/${clientId}?tab=konzultace`, "Vyplňte datum a čas.");
+    redirectWithError(`/admin/clients/${clientId}?tab=setkani`, "Vyplňte datum a čas.");
   }
 
   const startsAt = new Date(`${date}T${startTime}:00`);
   const endsAt = new Date(`${date}T${endTime}:00`);
 
   if (!(startsAt.getTime() < endsAt.getTime())) {
-    redirectWithError(`/admin/clients/${clientId}?tab=konzultace`, "Konec musí být po začátku.");
+    redirectWithError(`/admin/clients/${clientId}?tab=setkani`, "Konec musí být po začátku.");
   }
 
   const { error } = await supabase
@@ -757,8 +758,8 @@ export async function updateConsultationEvent(
 
   if (error) {
     redirectWithError(
-      `/admin/clients/${clientId}?tab=konzultace`,
-      "Konzultaci se nepodařilo uložit."
+      `/admin/clients/${clientId}?tab=setkani`,
+      "Setkání se nepodařilo uložit."
     );
   }
 
@@ -766,7 +767,7 @@ export async function updateConsultationEvent(
   revalidatePath("/admin/calendar");
 }
 
-export async function deleteConsultationEvent(
+export async function deleteMeetingEvent(
   clientId: string,
   eventId: string
 ) {
@@ -782,8 +783,8 @@ export async function deleteConsultationEvent(
 
   if (error) {
     redirectWithError(
-      `/admin/clients/${clientId}?tab=konzultace`,
-      "Konzultaci se nepodařilo smazat."
+      `/admin/clients/${clientId}?tab=setkani`,
+      "Setkání se nepodařilo smazat."
     );
   }
 
