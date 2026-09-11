@@ -353,6 +353,26 @@ export async function deleteInbodyMeasurement(
   revalidatePath(`/admin/clients/${clientId}`);
 }
 
+function parseMacros(clientId: string, formData: FormData) {
+  const dailyKcal = Number(formData.get("dailyKcal"));
+  const proteinG = Number(formData.get("proteinG"));
+  const carbG = Number(formData.get("carbG"));
+  const fatG = Number(formData.get("fatG"));
+
+  if (
+    ![dailyKcal, proteinG, carbG, fatG].every(
+      (n) => Number.isFinite(n) && n > 0
+    )
+  ) {
+    redirectWithError(
+      `/admin/clients/${clientId}?tab=vyziva`,
+      "Vyplňte platné hodnoty makroživin."
+    );
+  }
+
+  return { dailyKcal, proteinG, carbG, fatG };
+}
+
 // Creates the plan "shell" only — daily macro targets, no meal targets or
 // food items yet — and redirects straight to the editor, same pattern as
 // createTrainingPlan. Nutrition stays 1:1 with the assignment (unlike
@@ -372,21 +392,10 @@ export async function createNutritionPlan(
 
   if (!assignment) redirect("/admin/clients");
 
-  const dailyKcal = Number(formData.get("dailyKcal"));
-  const proteinG = Number(formData.get("proteinG"));
-  const carbG = Number(formData.get("carbG"));
-  const fatG = Number(formData.get("fatG"));
-
-  if (
-    ![dailyKcal, proteinG, carbG, fatG].every(
-      (n) => Number.isFinite(n) && n > 0
-    )
-  ) {
-    redirectWithError(
-      `/admin/clients/${assignment.clientId}?tab=vyziva`,
-      "Vyplňte platné hodnoty makroživin."
-    );
-  }
+  const { dailyKcal, proteinG, carbG, fatG } = parseMacros(
+    assignment.clientId,
+    formData
+  );
 
   const { error } = await supabase.from("nutrition_plans").insert({
     assignment_id: assignmentId,
@@ -405,6 +414,68 @@ export async function createNutritionPlan(
 
   revalidatePath(`/admin/clients/${assignment.clientId}`);
   redirect(`/admin/clients/${assignment.clientId}/nutrition-plan/${assignmentId}`);
+}
+
+// Same as createNutritionPlan, but for a client who doesn't have the
+// nutrition-plan service assigned yet — the Výživový plán tab only shows
+// assignments in "cyclic" mode (see vyzivaAssignments in the client detail
+// page), so a client with just reactive vyziva consultations (vstupní /
+// kontrolní konzultace) has no assignment to attach a plan to until one is
+// created here first.
+export async function createNutritionPlanForClient(
+  clientId: string,
+  serviceTypeId: string,
+  formData: FormData
+) {
+  const { provider, supabase } = await getProviderContext();
+  await assertOwnsClient(supabase, clientId, provider.id);
+
+  const { dailyKcal, proteinG, carbG, fatG } = parseMacros(clientId, formData);
+
+  const { data: service } = await supabase
+    .from("service_types")
+    .select("priceCents:price_cents")
+    .eq("id", serviceTypeId)
+    .maybeSingle();
+
+  if (!service) redirect(`/admin/clients/${clientId}`);
+
+  const { data: assignment, error: assignmentError } = await supabase
+    .from("client_service_assignments")
+    .insert({
+      client_id: clientId,
+      service_type_id: serviceTypeId,
+      provider_id: provider.id,
+      price_cents: service.priceCents,
+      status: "active",
+    })
+    .select("id")
+    .single();
+
+  if (assignmentError || !assignment) {
+    redirectWithError(
+      `/admin/clients/${clientId}?tab=vyziva`,
+      "Výživový plán se nepodařilo vytvořit."
+    );
+  }
+
+  const { error } = await supabase.from("nutrition_plans").insert({
+    assignment_id: assignment.id,
+    daily_kcal: dailyKcal,
+    protein_g: proteinG,
+    carb_g: carbG,
+    fat_g: fatG,
+  });
+
+  if (error) {
+    redirectWithError(
+      `/admin/clients/${clientId}?tab=vyziva`,
+      "Plán se nepodařilo vytvořit."
+    );
+  }
+
+  revalidatePath(`/admin/clients/${clientId}`);
+  redirect(`/admin/clients/${clientId}/nutrition-plan/${assignment.id}`);
 }
 
 // Creates a blank plan (just a title — days/exercises/sets are added on the

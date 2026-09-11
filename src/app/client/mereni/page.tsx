@@ -7,7 +7,7 @@ import { AddInbodyMeasurementDialog } from "@/components/client/add-inbody-measu
 import { AddMeasurementDialog } from "@/components/client/add-measurement-dialog";
 import { ChartCard } from "@/components/chart-card";
 import { InbodyCompositionChart } from "@/components/inbody-composition-chart";
-import { InbodyRadarChart } from "@/components/inbody-radar-chart";
+import { InbodyRadarChart, InbodyRadarInfo } from "@/components/inbody-radar-chart";
 import { InbodyScoreCard } from "@/components/inbody-score-card";
 import { WeightProgressChart } from "@/components/measurement-chart";
 import { SingleMetricTrendChart } from "@/components/single-metric-trend-chart";
@@ -108,8 +108,12 @@ export default async function ClientMereniPage({
       {inbodyUnlocked && latestInbody && baselineInbody ? (
         <>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <ChartCard title="Srovnání">
-              <InbodyRadarChart measurements={inbodyMeasurements} />
+            <ChartCard title="Srovnání" titleAction={<InbodyRadarInfo />}>
+              <InbodyRadarChart
+                measurements={inbodyMeasurements}
+                sex={anamnesis?.sex ?? null}
+                birthDate={anamnesis?.birthDate ?? null}
+              />
             </ChartCard>
             <InbodyScoreCard
               measurements={inbodyMeasurements}

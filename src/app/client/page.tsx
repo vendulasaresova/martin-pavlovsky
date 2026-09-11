@@ -99,10 +99,14 @@ function MetricsRow({
   weightTile,
   visitTile,
   inbodyMeasurements,
+  sex,
+  birthDate,
 }: {
   weightTile: React.ReactNode;
   visitTile: React.ReactNode;
   inbodyMeasurements: ClientInbodyMeasurement[];
+  sex: string | null;
+  birthDate: string | null;
 }) {
   const hasChart = inbodyMeasurements.length > 0;
 
@@ -110,7 +114,12 @@ function MetricsRow({
     <div className="flex flex-col gap-3 sm:gap-4">
       {hasChart && (
         <Tile title="InBody" href="/client/mereni">
-          <InbodyRadarChart measurements={inbodyMeasurements} showLegend={false} />
+          <InbodyRadarChart
+            measurements={inbodyMeasurements}
+            sex={sex}
+            birthDate={birthDate}
+            showLegend={false}
+          />
         </Tile>
       )}
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
@@ -205,6 +214,8 @@ export default async function ClientTodayPage() {
 
       <MetricsRow
         inbodyMeasurements={inbodyMeasurements}
+        sex={anamnesis?.sex ?? null}
+        birthDate={anamnesis?.birthDate ?? null}
         weightTile={
           <Tile title="Aktuální hmotnost" href="/client/mereni">
             <span className="text-2xl font-semibold tracking-tight text-foreground">

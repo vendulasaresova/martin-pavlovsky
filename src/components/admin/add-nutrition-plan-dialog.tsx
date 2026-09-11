@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 
-import { createNutritionPlan } from "@/app/admin/clients/actions";
+import {
+  createNutritionPlan,
+  createNutritionPlanForClient,
+} from "@/app/admin/clients/actions";
 import {
   MacroCalculatorFields,
   type MacroCalculatorPrefill,
@@ -26,11 +29,20 @@ const EMPTY_PREFILL: MacroCalculatorPrefill = {
   goal: null,
 };
 
+// Nutrition plans hang off a "cyclic" vyziva assignment (see
+// vyzivaAssignments on the client detail page). A client who only has
+// reactive vyziva consultations (vstupní/kontrolní konzultace) doesn't have
+// that assignment yet — `target: "client"` creates it together with the
+// plan in one step, instead of requiring a detour through "Přidat službu".
+type NutritionPlanTarget =
+  | { type: "assignment"; assignmentId: string }
+  | { type: "client"; clientId: string; serviceTypeId: string };
+
 export function AddNutritionPlanDialog({
-  assignmentId,
+  target,
   macroPrefill,
 }: {
-  assignmentId: string;
+  target: NutritionPlanTarget;
   macroPrefill?: MacroCalculatorPrefill | null;
 }) {
   // Controlled (not just defaultValue) so "Spočítat" can fill them — the
@@ -40,13 +52,22 @@ export function AddNutritionPlanDialog({
   const [carbG, setCarbG] = useState("");
   const [fatG, setFatG] = useState("");
 
+  const action =
+    target.type === "assignment"
+      ? createNutritionPlan.bind(null, target.assignmentId)
+      : createNutritionPlanForClient.bind(
+          null,
+          target.clientId,
+          target.serviceTypeId
+        );
+
   return (
     <FormDialog
       trigger="+ Přidat výživový plán"
       title="Přidat výživový plán"
       contentClassName="sm:max-w-md"
       description="Denní makro cíle. Rozpis jednotlivých jídel doplníš později."
-      action={createNutritionPlan.bind(null, assignmentId)}
+      action={action}
       // createNutritionPlan redirects straight to the plan editor on
       // success, which unmounts this dialog — no manual close needed.
       autoClose={false}

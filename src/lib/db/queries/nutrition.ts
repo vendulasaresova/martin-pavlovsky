@@ -108,6 +108,35 @@ export async function getAssignmentIdsWithNutritionPlan(
   return new Set((data ?? []).map((row) => row.assignmentId));
 }
 
+export type NutritionPlanSummary = {
+  title: string;
+  dailyKcal: number;
+  proteinG: number;
+  carbG: number;
+  fatG: number;
+};
+
+// Just the numbers the admin client card shows at a glance (kcal + macro
+// grams) — one batched query per page load rather than the full
+// meal-targets/food-items shape getNutritionPlan returns.
+export async function getNutritionPlanSummariesByAssignment(
+  assignmentIds: string[]
+): Promise<Map<string, NutritionPlanSummary>> {
+  if (assignmentIds.length === 0) return new Map();
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("nutrition_plans")
+    .select(
+      "assignmentId:assignment_id, title, dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g"
+    )
+    .in("assignment_id", assignmentIds)
+    .returns<(NutritionPlanSummary & { assignmentId: string })[]>();
+
+  if (error) throw error;
+  return new Map((data ?? []).map(({ assignmentId, ...summary }) => [assignmentId, summary]));
+}
+
 // RLS (nutrition_plans_select_client) already scopes this to the current
 // client's own plan — no explicit client id needed. Having a plan isn't
 // enough on its own for the Výživa nav tab to show: the assignment also has

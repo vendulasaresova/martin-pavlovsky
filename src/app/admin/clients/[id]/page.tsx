@@ -30,9 +30,10 @@ import { SaveButton } from "@/components/admin/save-button";
 import { WeeklyScheduleEditor } from "@/components/admin/weekly-schedule-editor";
 import { ChartCard } from "@/components/chart-card";
 import { InbodyCompositionChart } from "@/components/inbody-composition-chart";
-import { InbodyRadarChart } from "@/components/inbody-radar-chart";
+import { InbodyRadarChart, InbodyRadarInfo } from "@/components/inbody-radar-chart";
 import { InbodyScoreCard } from "@/components/inbody-score-card";
 import { WeightProgressChart } from "@/components/measurement-chart";
+import { MacroSplitRing } from "@/components/nutrition-macro-ring";
 import { SingleMetricTrendChart } from "@/components/single-metric-trend-chart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -53,7 +54,7 @@ import { getClientWithAssignments } from "@/lib/db/queries/clients";
 import { getClientMeetingEvents } from "@/lib/db/queries/meetings";
 import { getClientInbodyMeasurements } from "@/lib/db/queries/inbody";
 import { getClientMeasurements } from "@/lib/db/queries/measurements";
-import { getAssignmentIdsWithNutritionPlan } from "@/lib/db/queries/nutrition";
+import { getNutritionPlanSummariesByAssignment } from "@/lib/db/queries/nutrition";
 import {
   getLatestPaymentsByAssignment,
   PAYMENT_STATUS_LABEL,
@@ -130,7 +131,7 @@ export default async function ClientDetailPage({
     inbodyMeasurements,
     stats,
     upcomingEvents,
-    nutritionPlanIds,
+    nutritionPlanSummaries,
     trainingPlansByAssignment,
     latestPayments,
     anamnesis,
@@ -142,7 +143,7 @@ export default async function ClientDetailPage({
     getClientInbodyMeasurements(client.id),
     getClientStats(client.id),
     getUpcomingEventsForClient(client.id),
-    getAssignmentIdsWithNutritionPlan(assignmentIds),
+    getNutritionPlanSummariesByAssignment(assignmentIds),
     getTrainingPlansForAssignments(assignmentIds),
     getLatestPaymentsByAssignment(assignmentIds),
     getClientAnamnesis(client.id),
@@ -163,12 +164,18 @@ export default async function ClientDetailPage({
   const supabase = await createClient();
   const { data: allServices } = await supabase
     .from("service_types")
-    .select("id, name, priceCents:price_cents")
+    .select(
+      "id, name, priceCents:price_cents, category, defaultMode:default_mode"
+    )
     .order("name");
   const assignedServiceIds = new Set(assignments.map((a) => a.serviceTypeId));
   const availableServices = (allServices ?? []).filter(
     (s) => !assignedServiceIds.has(s.id)
   );
+  const nutritionPlanService =
+    (allServices ?? []).find(
+      (s) => s.category === "vyziva" && s.defaultMode === "cyclic"
+    ) ?? null;
 
   const macroPrefill: MacroCalculatorPrefill | null = anamnesis
     ? {
@@ -183,8 +190,13 @@ export default async function ClientDetailPage({
       }
     : null;
 
+  // Only the cyclic nutrition-plan service, not the one-off vyziva
+  // consultations (vstupní/kontrolní konzultace, analýza doplňků) — those
+  // live in the Setkání tab now, and never carry a plan of their own.
   const vyzivaAssignments = assignments.filter(
-    (a) => a.serviceCategory === "vyziva"
+    (a) =>
+      a.serviceCategory === "vyziva" &&
+      (a.modeOverride ?? a.defaultMode) === "cyclic"
   );
   const treninkAssignments = assignments.filter(
     (a) => a.serviceCategory === "trenink"
@@ -221,7 +233,10 @@ export default async function ClientDetailPage({
       {inbodyMeasurements.length > 0 && (
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-medium tracking-tight">InBody</h2>
+            <div className="flex items-center gap-1.5">
+              <h2 className="text-lg font-medium tracking-tight">InBody</h2>
+              <InbodyRadarInfo />
+            </div>
             <Link
               href={`/admin/clients/${client.id}?tab=mereni`}
               className="text-sm text-muted-foreground hover:text-foreground"
@@ -231,7 +246,12 @@ export default async function ClientDetailPage({
           </div>
           <Card>
             <CardContent>
-              <InbodyRadarChart measurements={inbodyMeasurements} showLegend={false} />
+              <InbodyRadarChart
+                measurements={inbodyMeasurements}
+                sex={anamnesis?.sex ?? null}
+                birthDate={anamnesis?.birthDate ?? null}
+                showLegend={false}
+              />
             </CardContent>
           </Card>
         </div>
@@ -357,34 +377,60 @@ export default async function ClientDetailPage({
 
   const vyziva = (
     <>
-      {vyzivaAssignments.length === 0 && (
-        <p className="text-muted-foreground">Klient nemá žádnou výživovou službu.</p>
-      )}
+      {vyzivaAssignments.length === 0 &&
+        (nutritionPlanService ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>{nutritionPlanService.name}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AddNutritionPlanDialog
+                target={{
+                  type: "client",
+                  clientId: client.id,
+                  serviceTypeId: nutritionPlanService.id,
+                }}
+                macroPrefill={macroPrefill}
+              />
+            </CardContent>
+          </Card>
+        ) : (
+          <p className="text-muted-foreground">Klient nemá výživový plán.</p>
+        ))}
       {vyzivaAssignments.map((assignment) => {
-        const hasNutritionPlan = nutritionPlanIds.has(assignment.id);
+        const planSummary = nutritionPlanSummaries.get(assignment.id);
         return (
           <Card key={assignment.id}>
             <CardHeader>
               <CardTitle>{assignment.serviceName}</CardTitle>
             </CardHeader>
             <CardContent>
-              {hasNutritionPlan ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="w-fit"
-                  nativeButton={false}
-                  render={
-                    <Link
-                      href={`/admin/clients/${client.id}/nutrition-plan/${assignment.id}`}
-                    />
-                  }
-                >
-                  Výživový plán
-                </Button>
+              {planSummary ? (
+                <div className="flex flex-col items-start gap-4">
+                  <MacroSplitRing
+                    dailyKcal={planSummary.dailyKcal}
+                    proteinG={planSummary.proteinG}
+                    carbG={planSummary.carbG}
+                    fatG={planSummary.fatG}
+                    size="sm"
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="w-fit"
+                    nativeButton={false}
+                    render={
+                      <Link
+                        href={`/admin/clients/${client.id}/nutrition-plan/${assignment.id}`}
+                      />
+                    }
+                  >
+                    Upravit plán
+                  </Button>
+                </div>
               ) : (
                 <AddNutritionPlanDialog
-                  assignmentId={assignment.id}
+                  target={{ type: "assignment", assignmentId: assignment.id }}
                   macroPrefill={macroPrefill}
                 />
               )}
@@ -463,8 +509,12 @@ export default async function ClientDetailPage({
       {inbodyUnlocked && latestInbody && baselineInbody ? (
         <>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <ChartCard title="Srovnání">
-              <InbodyRadarChart measurements={inbodyMeasurements} />
+            <ChartCard title="Srovnání" titleAction={<InbodyRadarInfo />}>
+              <InbodyRadarChart
+                measurements={inbodyMeasurements}
+                sex={anamnesis?.sex ?? null}
+                birthDate={anamnesis?.birthDate ?? null}
+              />
             </ChartCard>
             <InbodyScoreCard
               measurements={inbodyMeasurements}
