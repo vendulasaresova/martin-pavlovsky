@@ -150,20 +150,24 @@ export function getInbodyAxisDomains(
         const maxBmi = Math.max(35, ...measurements.map((m) => m.bmi));
         return { min: 5, max: maxBmi, healthyMin: 18, healthyMax: maxBmi, ideal: 23 };
       }
-      case "visceralFatLevel":
+      case "visceralFatLevel": {
         // Trainer's own rule of thumb, not InBody's published scale: the
         // optimum tracks age/10 (an older client "should" run a bit higher
-        // than a younger one), 12 is the critical threshold — real readings
-        // regularly land above it, which is exactly what clamping to the
-        // outer ring (see inbodyAxisFraction) is for. Floor stays at 1, the
+        // than a younger one). Same fix as BMI above: the outer ring
+        // stretches past 12 for a client whose real reading is higher, so
+        // two different high readings (13 vs. 20, say) don't both just
+        // clamp to the same point — but only stretches, never shrinks: 12
+        // is still the ceiling for anyone under it. Floor stays at 1, the
         // device's own minimum reading.
+        const maxVisc = Math.max(12, ...measurements.map((m) => m.visceralFatLevel));
         return {
           min: 1,
-          max: 20,
+          max: maxVisc,
           healthyMin: 1,
-          healthyMax: 12,
+          healthyMax: maxVisc,
           ideal: age !== null ? age / 10 : midpoint(1, 12),
         };
+      }
       case "inbodyScore":
         return { min: 0, max: 100, healthyMin: 50, healthyMax: 100, ideal: 75 };
       case "bodyFatPercent": {

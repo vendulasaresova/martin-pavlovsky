@@ -509,7 +509,7 @@ export default async function ClientDetailPage({
       {inbodyUnlocked && latestInbody && baselineInbody ? (
         <>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <ChartCard title="Srovnání" titleAction={<InbodyRadarInfo />}>
+            <ChartCard title="Srovnání InBody měření" titleAction={<InbodyRadarInfo />}>
               <InbodyRadarChart
                 measurements={inbodyMeasurements}
                 sex={anamnesis?.sex ?? null}

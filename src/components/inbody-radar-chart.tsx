@@ -342,7 +342,7 @@ function AxisExplanation({
           Doporučeno{" "}
           {range.max !== null
             ? `${formatAxisValue(range.min, axis.unit)}–${formatAxisValue(range.max, axis.unit)}`
-            : `> ${formatAxisValue(range.min, axis.unit)}`}
+            : `více než ${formatAxisValue(range.min, axis.unit)}`}
           {range.ideal !== undefined && `, ideál ${formatAxisValue(range.ideal, axis.unit)}`}
         </span>
       )}
@@ -558,8 +558,7 @@ export function InbodyRadarChart({
             />
             <p className="max-w-sm text-center text-xs text-muted-foreground">
               Zesílený úsek paprsku značí doporučené rozmezí (u Svalů bez
-              horní hranice — jede až na kraj, čím víc, tím líp); prostřední
-              kroužek je ideální hodnota.
+              horní hranice).
             </p>
           </div>
           <div className="flex w-64 flex-col divide-y divide-border">
