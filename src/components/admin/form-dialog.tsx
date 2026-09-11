@@ -34,6 +34,7 @@ export function FormDialog({
   // setOpen(false) after it would either be a no-op or fight the
   // navigation. See add-training-plan-dialog.tsx for the case this exists for.
   autoClose = true,
+  hideFooterSubmit = false,
   children,
 }: {
   trigger: ReactNode;
@@ -50,6 +51,12 @@ export function FormDialog({
   // Same kind of extra state, but only reset after a successful submit.
   onSubmitted?: () => void;
   autoClose?: boolean;
+  // Skips the standard footer submit button — for a dialog whose own
+  // content already has a more meaningfully-placed `type="submit"` button
+  // of its own (e.g. right under a summary the button actually confirms,
+  // not stranded at the very bottom of an otherwise unrelated form). See
+  // add-nutrition-plan-dialog.tsx.
+  hideFooterSubmit?: boolean;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -83,11 +90,26 @@ export function FormDialog({
               : action
           }
           className="flex flex-col gap-4"
+          // Browsers implicitly submit a form when Enter is pressed inside
+          // any single-line <input>, using whatever the first submit button
+          // happens to be — with only one real "Přidat" button per dialog,
+          // that fires it even for a dialog full of calculator-style number
+          // fields where Enter is just "confirm this one value, not the
+          // whole form" (see macro-calculator.tsx). Only <input> elements
+          // trigger that browser default, so this leaves Enter/Space on the
+          // submit button itself, and Enter inside a <textarea>, alone.
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
+              e.preventDefault();
+            }
+          }}
         >
           {children}
-          <DialogFooter>
-            <Button type="submit">{submitLabel}</Button>
-          </DialogFooter>
+          {!hideFooterSubmit && (
+            <DialogFooter>
+              <Button type="submit">{submitLabel}</Button>
+            </DialogFooter>
+          )}
         </form>
       </DialogContent>
     </Dialog>

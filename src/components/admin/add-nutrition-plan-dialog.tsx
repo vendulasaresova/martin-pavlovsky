@@ -12,21 +12,14 @@ import {
 } from "@/components/admin/macro-calculator";
 import { FormDialog } from "@/components/admin/form-dialog";
 import { MacroSplitRing } from "@/components/nutrition-macro-ring";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@/components/ui/input-group";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 
 const EMPTY_PREFILL: MacroCalculatorPrefill = {
   weightKg: null,
   heightCm: null,
   age: null,
   sex: null,
-  activityLevel: null,
-  goal: null,
+  ffmKg: null,
 };
 
 // Nutrition plans hang off a "cyclic" vyziva assignment (see
@@ -65,12 +58,16 @@ export function AddNutritionPlanDialog({
     <FormDialog
       trigger="+ Přidat výživový plán"
       title="Přidat výživový plán"
-      contentClassName="sm:max-w-md"
+      contentClassName="sm:max-w-2xl"
       description="Denní makro cíle. Rozpis jednotlivých jídel doplníš později."
       action={action}
       // createNutritionPlan redirects straight to the plan editor on
       // success, which unmounts this dialog — no manual close needed.
       autoClose={false}
+      // The real "confirm" moment is right under the macro-split preview
+      // below, once there's actually something to confirm — not a generic
+      // button stranded at the bottom of the whole dialog.
+      hideFooterSubmit
     >
       <MacroCalculatorFields
         prefill={macroPrefill ?? EMPTY_PREFILL}
@@ -83,91 +80,30 @@ export function AddNutritionPlanDialog({
       />
 
       {(Number(proteinG) || Number(carbG) || Number(fatG)) > 0 && (
-        <div className="rounded-lg border border-dashed border-border p-3">
-          <MacroSplitRing
-            dailyKcal={Number(dailyKcal) || 0}
-            proteinG={Number(proteinG) || 0}
-            carbG={Number(carbG) || 0}
-            fatG={Number(fatG) || 0}
-            size="sm"
-          />
+        <div className="flex flex-col gap-3">
+          <div className="rounded-lg border border-dashed border-border p-3">
+            <MacroSplitRing
+              dailyKcal={Number(dailyKcal) || 0}
+              proteinG={Number(proteinG) || 0}
+              carbG={Number(carbG) || 0}
+              fatG={Number(fatG) || 0}
+              size="sm"
+            />
+          </div>
+          <Button type="submit" size="sm">
+            Vytvořit plán
+          </Button>
         </div>
       )}
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="dailyKcal">Denní příjem</Label>
-        <InputGroup>
-          <InputGroupInput
-            id="dailyKcal"
-            name="dailyKcal"
-            type="number"
-            min="0"
-            required
-            placeholder="2000"
-            value={dailyKcal}
-            onChange={(e) => setDailyKcal(e.target.value)}
-          />
-          <InputGroupAddon align="inline-end">
-            <InputGroupText>kcal</InputGroupText>
-          </InputGroupAddon>
-        </InputGroup>
-      </div>
-      <div className="grid grid-cols-3 gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="proteinG">Bílkoviny</Label>
-          <InputGroup>
-            <InputGroupInput
-              id="proteinG"
-              name="proteinG"
-              type="number"
-              min="0"
-              required
-              placeholder="150"
-              value={proteinG}
-              onChange={(e) => setProteinG(e.target.value)}
-            />
-            <InputGroupAddon align="inline-end">
-              <InputGroupText>g</InputGroupText>
-            </InputGroupAddon>
-          </InputGroup>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="carbG">Sacharidy</Label>
-          <InputGroup>
-            <InputGroupInput
-              id="carbG"
-              name="carbG"
-              type="number"
-              min="0"
-              required
-              placeholder="200"
-              value={carbG}
-              onChange={(e) => setCarbG(e.target.value)}
-            />
-            <InputGroupAddon align="inline-end">
-              <InputGroupText>g</InputGroupText>
-            </InputGroupAddon>
-          </InputGroup>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="fatG">Tuky</Label>
-          <InputGroup>
-            <InputGroupInput
-              id="fatG"
-              name="fatG"
-              type="number"
-              min="0"
-              required
-              placeholder="70"
-              value={fatG}
-              onChange={(e) => setFatG(e.target.value)}
-            />
-            <InputGroupAddon align="inline-end">
-              <InputGroupText>g</InputGroupText>
-            </InputGroupAddon>
-          </InputGroup>
-        </div>
-      </div>
+      {/* The actual submitted values — step 1 (CEP) and step 2 (macro
+          split) of MacroCalculatorFields above are the only editors for
+          these now, so they don't need their own visible duplicate here,
+          just the named fields the surrounding <form action> reads. */}
+      <input type="hidden" name="dailyKcal" value={dailyKcal} />
+      <input type="hidden" name="proteinG" value={proteinG} />
+      <input type="hidden" name="carbG" value={carbG} />
+      <input type="hidden" name="fatG" value={fatG} />
     </FormDialog>
   );
 }
