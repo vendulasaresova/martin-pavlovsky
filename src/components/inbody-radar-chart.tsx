@@ -557,8 +557,9 @@ export function InbodyRadarChart({
               className="w-full max-w-lg"
             />
             <p className="max-w-sm text-center text-xs text-muted-foreground">
-              Zesílený úsek paprsku značí doporučené rozmezí (u Svalů bez
-              horní hranice).
+              Zesílený úsek paprsku značí doporučené rozmezí
+              <br />
+              (u Svalů bez horní hranice).
             </p>
           </div>
           <div className="flex w-64 flex-col divide-y divide-border">
