@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Check, Wand2 } from "lucide-react";
+import { Check, Pencil, TriangleAlert, Wand2 } from "lucide-react";
 
 import {
   addNutritionFoodItem,
@@ -18,6 +18,7 @@ import {
 } from "@/app/admin/clients/[id]/nutrition-plan/[assignmentId]/actions";
 import { DeleteIconButton } from "@/components/admin/training-plan-days-editor";
 import { FormSelect } from "@/components/admin/form-select";
+import { formatNum, MacroRow } from "@/components/admin/macro-calculator";
 import { SaveButton } from "@/components/admin/save-button";
 import { MacroSplitRing } from "@/components/nutrition-macro-ring";
 import {
@@ -737,17 +738,52 @@ function MealAllocationSummary({ mealTargets }: { mealTargets: { pctOfDaily: num
 // meals are being built out. So the page shows them read-only by default;
 // "Upravit" is the one path into the actual form, same drawer-editing
 // pattern as everywhere else in admin now.
+// Reopening an existing plan for editing starts with both the CEP and the
+// macro-split sections rolled up to a one-line summary (+ pencil) — same
+// visual language as the create-flow's calculator (macro-calculator.tsx),
+// but there's no saved weight/height/age/FFM/PAL/deficit chain to replay
+// here (nutrition_plans only ever persists the final numbers), so "editing"
+// CEP just means typing a new kcal figure directly rather than re-deriving
+// it from Harris-Benedict/Katch-McArdle again.
 function EditDailyTargetsDrawer({
   assignmentId,
   plan,
+  weightKg,
+  ffmKg,
 }: {
   assignmentId: string;
   plan: NutritionPlanDetail;
+  // Client's latest InBody reading (weight, and weight − fat mass) — only
+  // used for the macro table's g/kg columns; null just disables those two
+  // columns (see MacroRow) rather than blocking anything else.
+  weightKg: number | null;
+  ffmKg: number | null;
 }) {
   const [open, setOpen] = useState(false);
+  const [cepExpanded, setCepExpanded] = useState(false);
+  const [macrosExpanded, setMacrosExpanded] = useState(false);
+
+  const [dailyKcal, setDailyKcal] = useState(String(plan.dailyKcal));
+  const [proteinG, setProteinG] = useState(plan.proteinG);
+  const [carbG, setCarbG] = useState(plan.carbG);
+  const [fatG, setFatG] = useState(plan.fatG);
+
+  const cep = Number(dailyKcal) || 0;
+  const w = weightKg ?? 0;
+  const ffm = ffmKg ?? 0;
+  const totalMacroPercent = cep > 0 ? ((proteinG * 4 + carbG * 4 + fatG * 9) * 100) / cep : 100;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) {
+          setCepExpanded(false);
+          setMacrosExpanded(false);
+        }
+      }}
+    >
       <DialogTrigger render={<Button size="sm" variant="outline" />}>Upravit</DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
@@ -759,6 +795,11 @@ function EditDailyTargetsDrawer({
             setOpen(false);
           }}
           className="flex flex-col gap-4"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
+              e.preventDefault();
+            }
+          }}
         >
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="title">Název</Label>
@@ -768,72 +809,128 @@ function EditDailyTargetsDrawer({
             <Label htmlFor="subtitle">Podtitulek</Label>
             <Input id="subtitle" name="subtitle" defaultValue={plan.subtitle ?? ""} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="dailyKcal">Denní příjem</Label>
-              <InputGroup>
-                <InputGroupInput
-                  id="dailyKcal"
-                  name="dailyKcal"
-                  type="number"
-                  min="0"
-                  defaultValue={plan.dailyKcal}
-                  required
-                />
-                <InputGroupAddon align="inline-end">
-                  <InputGroupText>kcal</InputGroupText>
-                </InputGroupAddon>
-              </InputGroup>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="proteinG">Bílkoviny</Label>
-              <InputGroup>
-                <InputGroupInput
-                  id="proteinG"
-                  name="proteinG"
-                  type="number"
-                  min="0"
-                  defaultValue={plan.proteinG}
-                  required
-                />
-                <InputGroupAddon align="inline-end">
-                  <InputGroupText>g</InputGroupText>
-                </InputGroupAddon>
-              </InputGroup>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="carbG">Sacharidy</Label>
-              <InputGroup>
-                <InputGroupInput
-                  id="carbG"
-                  name="carbG"
-                  type="number"
-                  min="0"
-                  defaultValue={plan.carbG}
-                  required
-                />
-                <InputGroupAddon align="inline-end">
-                  <InputGroupText>g</InputGroupText>
-                </InputGroupAddon>
-              </InputGroup>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="fatG">Tuky</Label>
-              <InputGroup>
-                <InputGroupInput
-                  id="fatG"
-                  name="fatG"
-                  type="number"
-                  min="0"
-                  defaultValue={plan.fatG}
-                  required
-                />
-                <InputGroupAddon align="inline-end">
-                  <InputGroupText>g</InputGroupText>
-                </InputGroupAddon>
-              </InputGroup>
-            </div>
+
+          <div className="rounded-xl bg-muted/50 p-3">
+            {cepExpanded ? (
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-xs text-muted-foreground">CEP</Label>
+                <InputGroup>
+                  <InputGroupInput
+                    type="number"
+                    min="0"
+                    inputMode="decimal"
+                    value={dailyKcal}
+                    onChange={(e) => setDailyKcal(e.target.value)}
+                  />
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupText>kcal</InputGroupText>
+                  </InputGroupAddon>
+                </InputGroup>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm text-muted-foreground">
+                  CEP <span className="font-semibold text-foreground">{Math.round(cep)} kcal</span>
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Upravit CEP"
+                  onClick={() => setCepExpanded(true)}
+                >
+                  <Pencil />
+                </Button>
+              </div>
+            )}
           </div>
+
+          <div className="rounded-xl bg-muted/50 p-3">
+            {macrosExpanded ? (
+              <div className="flex flex-col gap-2">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  Rozpis makroživin
+                  {Math.abs(totalMacroPercent - 100) > 0.5 && (
+                    <span
+                      className="flex items-center gap-1 text-destructive"
+                      title={`Součet ${formatNum(totalMacroPercent, 0)} % CEP — mělo by být 100 %`}
+                    >
+                      <TriangleAlert className="size-3.5" />
+                      {formatNum(totalMacroPercent, 0)} % CEP
+                    </span>
+                  )}
+                </p>
+                <div className="grid grid-cols-[auto_repeat(4,1fr)] items-center gap-x-2 gap-y-2">
+                  <span />
+                  <span className="text-center text-xs text-muted-foreground">% CEP</span>
+                  <span className="text-center text-xs text-muted-foreground">g</span>
+                  <span className="text-center text-xs text-muted-foreground">g/kg hmotnosti</span>
+                  <span className="text-center text-xs text-muted-foreground">g/kg FFM</span>
+
+                  <MacroRow
+                    label="Bílkoviny"
+                    kcalPerG={4}
+                    grams={proteinG}
+                    onGramsChange={setProteinG}
+                    cep={cep}
+                    weightKg={w}
+                    ffmKg={ffm}
+                  />
+                  <MacroRow
+                    label="Sacharidy"
+                    kcalPerG={4}
+                    grams={carbG}
+                    onGramsChange={setCarbG}
+                    cep={cep}
+                    weightKg={w}
+                    ffmKg={ffm}
+                  />
+                  <MacroRow
+                    label="Tuky"
+                    kcalPerG={9}
+                    grams={fatG}
+                    onGramsChange={setFatG}
+                    cep={cep}
+                    weightKg={w}
+                    ffmKg={ffm}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-xs font-medium text-muted-foreground">Rozpis makroživin</p>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Upravit makroživiny"
+                    onClick={() => setMacrosExpanded(true)}
+                  >
+                    <Pencil />
+                  </Button>
+                </div>
+                <div className="flex flex-col gap-0.5 text-sm text-foreground">
+                  <span>
+                    Bílkoviny — {formatNum(cep > 0 ? (proteinG * 4 * 100) / cep : 0, 0)} % CEP ·{" "}
+                    {proteinG} g
+                  </span>
+                  <span>
+                    Sacharidy — {formatNum(cep > 0 ? (carbG * 4 * 100) / cep : 0, 0)} % CEP · {carbG} g
+                  </span>
+                  <span>
+                    Tuky — {formatNum(cep > 0 ? (fatG * 9 * 100) / cep : 0, 0)} % CEP · {fatG} g
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <input type="hidden" name="dailyKcal" value={dailyKcal} />
+          <input type="hidden" name="proteinG" value={proteinG} />
+          <input type="hidden" name="carbG" value={carbG} />
+          <input type="hidden" name="fatG" value={fatG} />
+
           <DialogFooter>
             <SaveButton />
           </DialogFooter>
@@ -847,10 +944,14 @@ function DailyTargetsCard({
   assignmentId,
   plan,
   history,
+  weightKg,
+  ffmKg,
 }: {
   assignmentId: string;
   plan: NutritionPlanDetail;
   history: NutritionPlanMacroHistoryRow[];
+  weightKg: number | null;
+  ffmKg: number | null;
 }) {
   // Same card treatment as the client zone's chart cards (ChartCard /
   // InbodyScoreCard, src/components/chart-card.tsx) — rounded-2xl, a plain
@@ -868,7 +969,12 @@ function DailyTargetsCard({
               <p className="text-xs text-muted-foreground">{plan.subtitle}</p>
             )}
           </div>
-          <EditDailyTargetsDrawer assignmentId={assignmentId} plan={plan} />
+          <EditDailyTargetsDrawer
+            assignmentId={assignmentId}
+            plan={plan}
+            weightKg={weightKg}
+            ffmKg={ffmKg}
+          />
         </div>
         <div className="flex justify-center">
           <MacroSplitRing
@@ -923,16 +1029,29 @@ export function NutritionPlanEditor({
   foods,
   recipes,
   macroHistory,
+  weightKg,
+  ffmKg,
 }: {
   assignmentId: string;
   plan: NutritionPlanDetail;
   foods: NutritionFood[];
   recipes: NutritionRecipe[];
   macroHistory: NutritionPlanMacroHistoryRow[];
+  // Client's latest InBody reading — only feeds the "upravit denní cíle"
+  // drawer's macro table (g/kg columns); null there just disables those
+  // two columns instead of blocking anything.
+  weightKg: number | null;
+  ffmKg: number | null;
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <DailyTargetsCard assignmentId={assignmentId} plan={plan} history={macroHistory} />
+      <DailyTargetsCard
+        assignmentId={assignmentId}
+        plan={plan}
+        history={macroHistory}
+        weightKg={weightKg}
+        ffmKg={ffmKg}
+      />
 
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">

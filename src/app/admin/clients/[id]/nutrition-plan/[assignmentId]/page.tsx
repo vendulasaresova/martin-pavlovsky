@@ -6,6 +6,7 @@ import { deleteNutritionPlan } from "@/app/admin/clients/[id]/nutrition-plan/[as
 import { DeleteIconButton } from "@/components/admin/training-plan-days-editor";
 import { NutritionPlanEditor } from "@/components/admin/nutrition-plan-editor";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
+import { getClientInbodyMeasurements } from "@/lib/db/queries/inbody";
 import {
   getNutritionFoods,
   getNutritionPlanDetail,
@@ -19,12 +20,19 @@ export default async function NutritionPlanEditorPage({
   await getCurrentProvider();
   const { id, assignmentId } = await params;
 
-  const [plan, foods, macroHistory] = await Promise.all([
+  const [plan, foods, macroHistory, inbodyMeasurements] = await Promise.all([
     getNutritionPlanDetail(assignmentId),
     getNutritionFoods(),
     getNutritionPlanMacroHistory(assignmentId),
+    getClientInbodyMeasurements(id),
   ]);
   if (!plan) notFound();
+
+  // Only ever feeds the "upravit denní cíle" drawer's macro table (g/kg
+  // columns) — see MacroRow in macro-calculator.tsx.
+  const latestInbody = inbodyMeasurements.at(-1) ?? null;
+  const weightKg = latestInbody?.weightKg ?? null;
+  const ffmKg = latestInbody ? latestInbody.weightKg - latestInbody.fatMassKg : null;
 
   const mealTypes = [...new Set(plan.mealTargets.map((target) => target.mealType))];
   const recipes = await getNutritionRecipes(mealTypes);
@@ -32,7 +40,7 @@ export default async function NutritionPlanEditorPage({
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <Link
-        href={`/admin/clients/${id}`}
+        href={`/admin/clients/${id}?tab=vyziva`}
         className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" />
@@ -56,6 +64,8 @@ export default async function NutritionPlanEditorPage({
         foods={foods}
         recipes={recipes}
         macroHistory={macroHistory}
+        weightKg={weightKg}
+        ffmKg={ffmKg}
       />
     </div>
   );
