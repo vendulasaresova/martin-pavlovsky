@@ -57,8 +57,9 @@ export type AxisDomain = {
   min: number;
   max: number;
   // The commonly-cited "normal" sub-range within [min, max], if this axis
-  // has one. Absent for the sex-specific bands below when the client's sex
-  // isn't on file.
+  // has one. Absent for score (higher is simply always better — no
+  // published pass/fail band) and for the sex-specific bands below when the
+  // client's sex isn't on file.
   healthyMin?: number;
   healthyMax?: number;
   // The single "target" point within the healthy band — the middle of the
@@ -72,10 +73,17 @@ export type AxisDomain = {
 // ideal (middle ring) → healthyMax (outer ring).
 type RingAnchors = { min: number; healthyMin: number; ideal: number; healthyMax: number };
 
+function midpoint(min: number, max: number) {
+  return (min + max) / 2;
+}
+
 // The trainer's own skeletal-muscle-mass (% of body weight) reference,
 // collapsed from an age-bracketed table (18–35/36–55/56–75, each split into
 // málo/norma/fit) down to one set of ring anchors per sex — not varied per
-// age bracket.
+// age bracket. This drives where a client's own reading plots on the
+// spoke; the separately-published recommended range shown as tick marks
+// (see getRecommendedRanges below) is a distinct, more specific number and
+// deliberately doesn't have to line up with these ring anchors.
 const MUSCLE_RINGS: Record<"muž" | "žena", RingAnchors> = {
   muž: { min: 25, healthyMin: 35, ideal: 42, healthyMax: 55 },
   žena: { min: 20, healthyMin: 25, ideal: 30, healthyMax: 40 },
@@ -101,10 +109,6 @@ const BODY_FAT_IDEAL: Record<"muž" | "žena", number> = {
   muž: 15,
 };
 
-function midpoint(min: number, max: number) {
-  return (min + max) / 2;
-}
-
 // Sex known -> the full 4-point ring domain; sex unknown -> just the plain
 // fallback [min, max] with no band, same as any other axis without a
 // published target.
@@ -122,7 +126,10 @@ function ringDomain(
 // range differs by sex (Tuk, Svaly, Voda), age-specific for Visc. tuk.
 // `sex`/`age` (from the client's anamnesis) pick those bands; pass null
 // when unknown — the axis still plots on its fixed scale, just without a
-// highlighted band/target.
+// highlighted band/target. This is *only* where a client's own reading
+// plots on the spoke — the separately-published recommended range shown as
+// tick marks in the enlarged view comes from getRecommendedRanges below,
+// on its own numbers, not these.
 export function getInbodyAxisDomains(
   sex: string | null,
   age: number | null,
@@ -177,6 +184,69 @@ export function getInbodyAxisDomains(
         // Unreachable — RADAR_AXES only ever uses the six keys above; this
         // satisfies TS, which sees the broader `keyof RadarMeasurement`.
         return { min: 0, max: 0 };
+    }
+  });
+}
+
+// The trainer's actually-published recommended range per axis — shown as
+// tick marks on the enlarged chart's spokes (see RadarSvg) and spelled out
+// in the explanation panel next to it. Deliberately separate from
+// AxisDomain/getInbodyAxisDomains above: that one only exists to decide
+// where a client's *own* reading sits on the spoke (its ring anchors are
+// tuned for a readable shape, not necessarily the exact published
+// thresholds), so a tick mark's position is computed by feeding this
+// range's numbers through that *same* per-axis domain — wherever they
+// happen to land, not forced onto one of the three background rings.
+// `max: null` means open-ended (more is simply better past `min`, no
+// published ceiling) — only the lower tick is drawn. `null` altogether
+// (inbodyScore) means no recommended range exists at all — no ticks, no
+// "Doporučeno" line.
+export type RecommendedRange = { min: number; max: number | null; ideal?: number };
+
+const MUSCLE_RECOMMENDED: Record<"muž" | "žena", RecommendedRange> = {
+  muž: { min: 44, max: null },
+  žena: { min: 33, max: null },
+};
+
+const BODY_FAT_RECOMMENDED: Record<"muž" | "žena", RecommendedRange> = {
+  muž: { min: 10, max: 20 },
+  žena: { min: 20, max: 30 },
+};
+
+const WATER_RECOMMENDED: Record<"muž" | "žena", RecommendedRange> = {
+  muž: { min: 60, max: 65 },
+  žena: { min: 50, max: 55 },
+};
+
+export function getRecommendedRanges(
+  sex: string | null,
+  age: number | null
+): (RecommendedRange | null)[] {
+  const sexed = <T>(ranges: Record<"muž" | "žena", T>): T | null =>
+    sex === "muž" || sex === "žena" ? ranges[sex] : null;
+
+  return RADAR_AXES.map((axis) => {
+    switch (axis.key) {
+      case "smmPercent":
+        return sexed(MUSCLE_RECOMMENDED);
+      case "bodyFatPercent":
+        return sexed(BODY_FAT_RECOMMENDED);
+      case "waterPercent":
+        return sexed(WATER_RECOMMENDED);
+      case "bmi":
+        return { min: 18.5, max: 24.9, ideal: 23 };
+      case "visceralFatLevel": {
+        // Upper bound is 2× the ideal itself (age/10), not a fixed 12 —
+        // an older client's "acceptable ceiling" rises right along with
+        // their age-adjusted target, same reasoning as the ideal.
+        const ideal = age !== null ? age / 10 : midpoint(1, 12);
+        return { min: 1, max: ideal * 2, ideal };
+      }
+      case "inbodyScore":
+        // No recommended range — higher is simply always better.
+        return null;
+      default:
+        return null;
     }
   });
 }
