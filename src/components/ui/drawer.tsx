@@ -69,12 +69,13 @@ function DialogContent({
         className={cn(
           // Shared: slide-in panel, padded like dialog.tsx's DialogContent so
           // existing form bodies keep their spacing. Scrolls as a whole when
-          // the form is taller than the panel; a short form pins its trailing
-          // <DialogFooter> to the bottom edge (KZ sheet behaviour) via the
-          // [&>form] rules below.
+          // the form is taller than the panel. Deliberately NOT pinning a
+          // trailing <DialogFooter>/submit button to the bottom edge (that
+          // used to happen via `mt-auto` on the form's last child) — the
+          // save action belongs right after whatever it's saving, not
+          // separated by empty space at the bottom of a tall panel.
           "fixed z-50 flex flex-col gap-4 overflow-y-auto bg-popover bg-clip-padding p-4 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-none",
           "data-open:animate-in data-open:duration-300 data-open:ease-out data-closed:animate-out data-closed:duration-200 data-closed:ease-in data-open:fade-in-0 data-closed:fade-out-0",
-          "[&>form]:flex-1 [&>form>*:last-child]:mt-auto",
           // Every admin drawer shares this one width (~third of a typical
           // desktop screen) — see sheet.tsx for the client zone's matching
           // default. A caller only overrides it for content that's
