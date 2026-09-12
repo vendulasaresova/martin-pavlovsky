@@ -1,12 +1,11 @@
 "use client";
 
-import { useTransition } from "react";
-
 import { deleteEvent, updateEvent } from "@/app/admin/actions";
 import { DatePickerField } from "@/components/date-picker-field";
 import { SaveButton } from "@/components/admin/save-button";
 import { TimePickerField } from "@/components/admin/time-picker-field";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +15,7 @@ import {
 } from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { toast } from "@/components/ui/toast";
 import { dateKeyLocal, formatCzechTime } from "@/lib/date";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -44,23 +44,18 @@ export type CalendarEvent = {
 };
 
 function DeleteEventButton({ eventId }: { eventId: string }) {
-  const [pending, startTransition] = useTransition();
-
   return (
-    <Button
-      type="button"
-      variant="destructive"
-      size="sm"
-      disabled={pending}
-      onClick={() => {
-        if (!confirm("Opravdu smazat tuto událost?")) return;
-        startTransition(async () => {
-          await deleteEvent(eventId, new FormData());
-        });
+    <ConfirmDialog
+      trigger={<Button type="button" variant="destructive" size="sm" />}
+      title="Opravdu smazat tuto událost?"
+      confirmLabel="Smazat"
+      onConfirm={async () => {
+        await deleteEvent(eventId, new FormData());
+        toast.success("Událost smazána.");
       }}
     >
-      {pending ? "Mažu…" : "Smazat"}
-    </Button>
+      Smazat
+    </ConfirmDialog>
   );
 }
 

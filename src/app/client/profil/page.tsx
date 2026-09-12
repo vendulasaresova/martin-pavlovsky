@@ -40,6 +40,7 @@ export default async function ClientProfilPage() {
 
       <div className="flex flex-col gap-3">
         <Button
+          size="sm"
           variant="outline"
           className="w-fit"
           nativeButton={false}
@@ -52,7 +53,7 @@ export default async function ClientProfilPage() {
         <EditGoalSheet existing={anamnesis} />
 
         <form action={logout}>
-          <Button type="submit" variant="destructive" className="w-fit">
+          <Button type="submit" size="sm" variant="destructive" className="w-fit">
             <LogOut />
             Odhlásit se
           </Button>

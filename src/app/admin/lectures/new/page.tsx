@@ -28,7 +28,7 @@ export default function NewLecturePage() {
         <CardContent>
           <form action={createLecture} className="flex flex-col gap-4">
             <LectureFormFields />
-            <Button type="submit" className="mt-2">
+            <Button type="submit" size="sm" className="mt-2">
               Uložit přednášku
             </Button>
           </form>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 
 import {
   deleteServiceType,
@@ -8,6 +8,7 @@ import {
 } from "@/app/admin/services/actions";
 import { FormSelect } from "@/components/admin/form-select";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -19,6 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast";
 
 const CATEGORY_OPTIONS = [
   { value: "trenink", label: "Trénink" },
@@ -38,26 +40,22 @@ function DeleteServiceButton({
   serviceTypeId: string;
   onDeleted: () => void;
 }) {
-  const [pending, startTransition] = useTransition();
-
   return (
-    <Button
-      type="button"
-      variant="destructive"
-      disabled={pending}
-      onClick={() => {
-        if (!confirm("Opravdu smazat tuto službu?")) return;
-        startTransition(async () => {
-          // Only reached if deleteServiceType *didn't* redirect (i.e. it
-          // succeeded, or hit a validation branch with no redirect at all —
-          // here that means success), so it's safe to close unconditionally.
-          await deleteServiceType(serviceTypeId);
-          onDeleted();
-        });
+    <ConfirmDialog
+      trigger={<Button type="button" variant="destructive" size="sm" />}
+      title="Opravdu smazat tuto službu?"
+      confirmLabel="Smazat"
+      onConfirm={async () => {
+        // Only reached if deleteServiceType *didn't* redirect (i.e. it
+        // succeeded, or hit a validation branch with no redirect at all —
+        // here that means success), so it's safe to close unconditionally.
+        await deleteServiceType(serviceTypeId);
+        onDeleted();
+        toast.success("Služba smazána.");
       }}
     >
-      {pending ? "Mažu…" : "Smazat"}
-    </Button>
+      Smazat
+    </ConfirmDialog>
   );
 }
 
@@ -151,7 +149,7 @@ export function EditServiceDialog({
               serviceTypeId={service.id}
               onDeleted={() => setOpen(false)}
             />
-            <Button type="submit">Uložit</Button>
+            <Button type="submit" size="sm">Uložit</Button>
           </DialogFooter>
         </form>
       </DialogContent>

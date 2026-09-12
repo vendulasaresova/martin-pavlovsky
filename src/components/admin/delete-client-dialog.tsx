@@ -68,7 +68,7 @@ export function DeleteClientDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="submit" variant="destructive" disabled={!canSubmit}>
+            <Button type="submit" variant="destructive" size="sm" disabled={!canSubmit}>
               Smazat natrvalo
             </Button>
           </DialogFooter>

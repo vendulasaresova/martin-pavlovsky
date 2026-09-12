@@ -1,12 +1,10 @@
 "use client";
 
-import { useTransition } from "react";
 import { format } from "date-fns";
 import { cs } from "date-fns/locale";
-import { Trash2 } from "lucide-react";
 
 import { deleteMeasurement } from "@/app/admin/clients/actions";
-import { Button } from "@/components/ui/button";
+import { DeleteIconButton } from "@/components/admin/training-plan-days-editor";
 import type { ClientMeasurement } from "@/lib/db/queries/measurements";
 
 function formatDate(dateString: string) {
@@ -15,34 +13,6 @@ function formatDate(dateString: string) {
 
 function formatWeight(kg: number) {
   return kg.toLocaleString("cs-CZ", { maximumFractionDigits: 1 });
-}
-
-function DeleteMeasurementButton({
-  clientId,
-  measurementId,
-}: {
-  clientId: string;
-  measurementId: string;
-}) {
-  const [pending, startTransition] = useTransition();
-
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-sm"
-      disabled={pending}
-      onClick={() => {
-        if (!confirm("Opravdu smazat toto měření?")) return;
-        startTransition(async () => {
-          await deleteMeasurement(clientId, measurementId);
-        });
-      }}
-    >
-      <Trash2 />
-      <span className="sr-only">Smazat</span>
-    </Button>
-  );
 }
 
 export function MeasurementsTable({
@@ -85,9 +55,10 @@ export function MeasurementsTable({
                 {measurement.note ?? "—"}
               </td>
               <td className="py-2 pl-4 text-right">
-                <DeleteMeasurementButton
-                  clientId={clientId}
-                  measurementId={measurement.id}
+                <DeleteIconButton
+                  label="Smazat"
+                  confirmMessage="Opravdu smazat toto měření?"
+                  onDelete={() => deleteMeasurement(clientId, measurement.id)}
                 />
               </td>
             </tr>

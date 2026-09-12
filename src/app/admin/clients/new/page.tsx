@@ -37,7 +37,7 @@ export default function NewClientPage() {
               <Label htmlFor="phone">Telefon</Label>
               <Input id="phone" name="phone" type="tel" />
             </div>
-            <Button type="submit" className="mt-2">
+            <Button type="submit" size="sm" className="mt-2">
               Uložit klienta
             </Button>
           </form>

@@ -118,7 +118,7 @@ export function AddInbodyMeasurementDialog() {
             <Input id="inbody-note" name="note" placeholder="Volitelné…" />
           </div>
           <DialogFooter>
-            <Button type="submit">Přidat</Button>
+            <Button type="submit" size="sm">Přidat</Button>
           </DialogFooter>
         </form>
       </DialogContent>

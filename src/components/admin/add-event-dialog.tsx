@@ -136,7 +136,7 @@ export function AddEventDialog({
               </div>
             </div>
             <DialogFooter>
-              <Button type="submit">Přidat</Button>
+              <Button type="submit" size="sm">Přidat</Button>
             </DialogFooter>
           </form>
         ) : (
@@ -216,7 +216,7 @@ export function AddEventDialog({
             </div>
 
             <DialogFooter>
-              <Button type="submit">Přidat</Button>
+              <Button type="submit" size="sm">Přidat</Button>
             </DialogFooter>
           </form>
         )}

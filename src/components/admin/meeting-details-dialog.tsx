@@ -1,8 +1,5 @@
 "use client";
 
-import { useTransition } from "react";
-import { Trash2 } from "lucide-react";
-
 import {
   deleteMeetingEvent,
   updateMeetingEvent,
@@ -10,6 +7,7 @@ import {
 import { TimePickerField } from "@/components/admin/time-picker-field";
 import { DatePickerField } from "@/components/date-picker-field";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -19,6 +17,7 @@ import {
 } from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { toast } from "@/components/ui/toast";
 import type { ClientMeetingEvent } from "@/lib/db/queries/meetings";
 import { dateKeyLocal, formatCzechTime } from "@/lib/date";
 
@@ -37,25 +36,19 @@ function DeleteMeetingButton({
   meetingId: string;
   onDeleted: () => void;
 }) {
-  const [pending, startTransition] = useTransition();
-
   return (
-    <Button
-      type="button"
-      variant="destructive"
-      size="sm"
-      disabled={pending}
-      onClick={() => {
-        if (!confirm("Opravdu smazat toto setkání?")) return;
-        startTransition(async () => {
-          await deleteMeetingEvent(clientId, meetingId);
-          onDeleted();
-        });
+    <ConfirmDialog
+      trigger={<Button type="button" variant="destructive" size="sm" />}
+      title="Opravdu smazat toto setkání?"
+      confirmLabel="Smazat"
+      onConfirm={async () => {
+        await deleteMeetingEvent(clientId, meetingId);
+        onDeleted();
+        toast.success("Setkání smazáno.");
       }}
     >
-      <Trash2 />
-      {pending ? "Mažu…" : "Smazat"}
-    </Button>
+      Smazat
+    </ConfirmDialog>
   );
 }
 
@@ -132,7 +125,7 @@ export function MeetingDetailsDialog({
                   meetingId={meeting.id}
                   onDeleted={() => onOpenChange(false)}
                 />
-                <Button type="submit">Uložit</Button>
+                <Button type="submit" size="sm">Uložit</Button>
               </DialogFooter>
             </form>
           </>

@@ -68,7 +68,7 @@ export function EditClientDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="submit">Uložit</Button>
+            <Button type="submit" size="sm">Uložit</Button>
           </DialogFooter>
         </form>
       </DialogContent>

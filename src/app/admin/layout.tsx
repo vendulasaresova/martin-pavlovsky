@@ -1,6 +1,7 @@
 import { logout } from "@/app/login/actions";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { Toaster } from "@/components/ui/toast";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 
 // Left sidebar (desktop icon-collapsible rail, off-canvas Sheet below md) —
@@ -19,6 +20,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         </header>
         <main className="flex flex-1 flex-col px-4 py-8 sm:px-6">{children}</main>
       </SidebarInset>
+      <Toaster />
     </SidebarProvider>
   );
 }

@@ -84,7 +84,7 @@ function DayDetailSheet({
                     defaultValue={entry?.note ?? ""}
                     placeholder="Zapiš si, co ses dnes věnoval/a…"
                   />
-                  <Button type="submit" className="w-fit">
+                  <Button type="submit" size="sm" className="w-fit">
                     Uložit
                   </Button>
                 </form>

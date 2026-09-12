@@ -162,7 +162,7 @@ function ScheduleDialog({
                 onCleared={() => setOpen(false)}
               />
             )}
-            <Button type="submit" className="ml-auto">
+            <Button type="submit" size="sm" className="ml-auto">
               Uložit
             </Button>
           </DialogFooter>

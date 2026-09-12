@@ -348,7 +348,7 @@ export function BookingSheet({
           </div>
 
           <div className="flex shrink-0 justify-end border-t px-6 py-4">
-            <Button type="button" onClick={handleSubmit} disabled={!selectedSlot || isPending}>
+            <Button type="button" size="sm" onClick={handleSubmit} disabled={!selectedSlot || isPending}>
               {isPending
                 ? "Rezervuji…"
                 : selectedSlot

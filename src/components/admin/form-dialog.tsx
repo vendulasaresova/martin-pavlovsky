@@ -107,7 +107,7 @@ export function FormDialog({
           {children}
           {!hideFooterSubmit && (
             <DialogFooter>
-              <Button type="submit">{submitLabel}</Button>
+              <Button type="submit" size="sm">{submitLabel}</Button>
             </DialogFooter>
           )}
         </form>

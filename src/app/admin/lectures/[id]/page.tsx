@@ -106,7 +106,7 @@ export default async function EditLecturePage({
               <LectureFormFields lecture={lecture} />
               <div className="mt-2 flex items-center justify-between gap-3">
                 <DeleteLectureButton lectureId={lecture.id} />
-                <Button type="submit">Uložit změny</Button>
+                <Button type="submit" size="sm">Uložit změny</Button>
               </div>
             </form>
           </CardContent>

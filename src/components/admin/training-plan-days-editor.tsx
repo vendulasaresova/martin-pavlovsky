@@ -25,8 +25,10 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { toast } from "@/components/ui/toast";
 import type { ExerciseLibraryItem } from "@/lib/db/queries/exercises";
 import type { TrainingPlanDay, TrainingPlanSet } from "@/lib/db/queries/training";
 import {
@@ -40,6 +42,10 @@ import { cn } from "@/lib/utils";
 // (see SetRow), and a <form> can't wrap a subset of a <tr>'s cells.
 const SET_ROW_GRID = "grid grid-cols-[2.5rem_1fr_1.4fr_1fr_2rem] items-center gap-2";
 
+// Shared by every "delete one row" spot across admin (training days/
+// exercises/sets, nutrition foods/meals/recipes, measurements, events,
+// clients, lectures, services, consultations, ...) — fixing the confirm
+// step and success feedback here covers all of them at once.
 export function DeleteIconButton({
   label,
   confirmMessage,
@@ -49,22 +55,19 @@ export function DeleteIconButton({
   confirmMessage: string;
   onDelete: () => Promise<void>;
 }) {
-  const [pending, startTransition] = useTransition();
-
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-sm"
-      disabled={pending}
-      onClick={() => {
-        if (!confirm(confirmMessage)) return;
-        startTransition(onDelete);
+    <ConfirmDialog
+      trigger={<Button type="button" variant="ghost" size="icon-sm" />}
+      title={confirmMessage}
+      confirmLabel="Smazat"
+      onConfirm={async () => {
+        await onDelete();
+        toast.success("Smazáno.");
       }}
     >
       <Trash2 />
       <span className="sr-only">{label}</span>
-    </Button>
+    </ConfirmDialog>
   );
 }
 

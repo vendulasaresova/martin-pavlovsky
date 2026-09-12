@@ -68,7 +68,7 @@ export function AddMeasurementDialog() {
             <Input name="note" placeholder="Volitelné — ráno nalačno…" />
           </div>
           <DialogFooter>
-            <Button type="submit">Přidat</Button>
+            <Button type="submit" size="sm">Přidat</Button>
           </DialogFooter>
         </form>
       </DialogContent>

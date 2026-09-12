@@ -1,12 +1,10 @@
 "use client";
 
-import { useTransition } from "react";
 import { format } from "date-fns";
 import { cs } from "date-fns/locale";
-import { Trash2 } from "lucide-react";
 
 import { deleteInbodyMeasurement } from "@/app/admin/clients/actions";
-import { Button } from "@/components/ui/button";
+import { DeleteIconButton } from "@/components/admin/training-plan-days-editor";
 import type { ClientInbodyMeasurement } from "@/lib/db/queries/inbody";
 
 function formatDate(dateString: string) {
@@ -15,34 +13,6 @@ function formatDate(dateString: string) {
 
 function formatNumber(n: number) {
   return n.toLocaleString("cs-CZ", { maximumFractionDigits: 1 });
-}
-
-function DeleteInbodyMeasurementButton({
-  clientId,
-  measurementId,
-}: {
-  clientId: string;
-  measurementId: string;
-}) {
-  const [pending, startTransition] = useTransition();
-
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-sm"
-      disabled={pending}
-      onClick={() => {
-        if (!confirm("Opravdu smazat toto InBody měření?")) return;
-        startTransition(async () => {
-          await deleteInbodyMeasurement(clientId, measurementId);
-        });
-      }}
-    >
-      <Trash2 />
-      <span className="sr-only">Smazat</span>
-    </Button>
-  );
 }
 
 export function InbodyMeasurementsTable({
@@ -84,7 +54,11 @@ export function InbodyMeasurementsTable({
               <td className="py-2 pr-4 whitespace-nowrap tabular-nums">{m.visceralFatLevel}</td>
               <td className="py-2 pr-4 whitespace-nowrap tabular-nums">{m.inbodyScore}</td>
               <td className="py-2 pl-4 text-right">
-                <DeleteInbodyMeasurementButton clientId={clientId} measurementId={m.id} />
+                <DeleteIconButton
+                  label="Smazat"
+                  confirmMessage="Opravdu smazat toto InBody měření?"
+                  onDelete={() => deleteInbodyMeasurement(clientId, m.id)}
+                />
               </td>
             </tr>
           ))}
