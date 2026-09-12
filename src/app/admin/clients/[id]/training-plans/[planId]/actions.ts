@@ -224,6 +224,8 @@ export async function deleteTrainingExercise(
   revalidatePlan(plan.clientId, planId);
 }
 
+// Name changes go through renameTrainingExercise instead (fired the moment
+// a cvik is picked in ExercisePicker) — this form only ever saves notes now.
 export async function updateTrainingExercise(
   planId: string,
   exerciseId: string,
@@ -235,13 +237,11 @@ export async function updateTrainingExercise(
   const plan = await getPlan(supabase, planId, provider.id);
   if (!plan) redirect("/admin/clients");
 
-  const name = String(formData.get("name") ?? "").trim();
   const notes = String(formData.get("notes") ?? "").trim() || null;
-  if (!name) redirect(`/admin/clients/${plan.clientId}/training-plans/${planId}`);
 
   await supabase
     .from("training_plan_exercises")
-    .update({ name, notes })
+    .update({ notes })
     .eq("id", exerciseId);
 
   revalidatePlan(plan.clientId, planId);

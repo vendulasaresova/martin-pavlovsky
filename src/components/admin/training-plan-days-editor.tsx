@@ -159,16 +159,21 @@ type ExerciseOption = { value: string; label: string; muscleGroup: string };
 
 // Searchable select over the shared exercise_library catalogue — keeps cvik
 // names consistent across every plan instead of retyping free text each
-// time. Picking an item fires immediately (no separate submit button, same
-// spirit as FormSelect's autoSubmit) — the caller adds the exercise right
-// away; selection then resets so the field is ready for the next pick.
+// time. This is now the permanent "Název cviku" field for every exercise,
+// not just a freshly-created one: opening it (a click, or clearing the
+// text) shows the current name marked as selected — when it matches a
+// catalogue entry — alongside every other cvik to switch to. Picking an
+// item fires immediately (no separate submit button, same spirit as
+// FormSelect's autoSubmit).
 function ExercisePicker({
   exercises,
+  currentName,
   disabled,
   pending,
   onSelect,
 }: {
   exercises: ExerciseLibraryItem[];
+  currentName?: string;
   disabled?: boolean;
   pending?: boolean;
   onSelect: (name: string) => void;
@@ -178,17 +183,20 @@ function ExercisePicker({
     label: e.name,
     muscleGroup: e.muscleGroup,
   }));
-  const [selected, setSelected] = useState<ExerciseOption | null>(null);
+  const [selected, setSelected] = useState<ExerciseOption | null>(
+    () => options.find((o) => o.label === currentName) ?? null
+  );
 
   return (
     <Combobox
       items={options}
       value={selected}
+      defaultInputValue={currentName}
       isItemEqualToValue={(a, b) => a.value === b.value}
       onValueChange={(item) => {
         if (!item) return;
         onSelect(item.label);
-        setSelected(null);
+        setSelected(item);
       }}
     >
       <ComboboxInput
@@ -347,13 +355,14 @@ function SetsList({
   );
 }
 
-// A freshly-created exercise (see addTrainingExercise) starts with name ""
-// — until it has a real name, this shows the searchable ExercisePicker where
-// the name field normally goes, so there's no separate "picking a name"
-// step/shape before the real card: it's the exact same card throughout,
-// sets and all. The moment a name is picked (ExercisePicker or "+ Nový cvik
-// do knihovny"), exercise.name stops being "" and this switches to the
-// ordinary editable-name form on its own.
+// The "Název cviku" field is always the searchable ExercisePicker now, not
+// just for a freshly-created exercise (see addTrainingExercise, which starts
+// one with name "") — clicking it (or clearing the text) opens the same
+// catalogue search, pre-marked with whatever name is already set, so
+// renaming an existing cvik works the same way as picking one for a brand
+// new card. Picking fires renameTrainingExercise immediately, no separate
+// "Uložit" for the name; notes stay their own small save (nothing about them
+// needs to be instant).
 function ExerciseBlock({
   planId,
   exercise,
@@ -369,63 +378,46 @@ function ExerciseBlock({
   exerciseLibrary: ExerciseLibraryItem[];
 }) {
   const [pending, startTransition] = useTransition();
-  const isUnnamed = exercise.name === "";
 
   return (
     <div className="flex flex-col gap-3 rounded-xl bg-white p-3">
-      {isUnnamed ? (
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2">
-            <ExercisePicker
-              exercises={exerciseLibrary}
-              disabled={pending}
-              pending={pending}
-              onSelect={(name) =>
-                startTransition(() => renameTrainingExercise(planId, exercise.id, name))
-              }
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={pending}
-              onClick={() => startTransition(() => deleteTrainingExercise(planId, exercise.id))}
-            >
-              Zrušit
-            </Button>
-          </div>
-          <NewExerciseForm planId={planId} exerciseId={exercise.id} />
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2">
+          <ExercisePicker
+            exercises={exerciseLibrary}
+            currentName={exercise.name || undefined}
+            disabled={pending}
+            pending={pending}
+            onSelect={(name) =>
+              startTransition(() => renameTrainingExercise(planId, exercise.id, name))
+            }
+          />
+          <DeleteIconButton
+            label="Smazat cvik"
+            confirmMessage="Smazat tento cvik i všechny jeho série?"
+            onDelete={() => deleteTrainingExercise(planId, exercise.id)}
+          />
         </div>
-      ) : (
+
+        {exercise.name === "" && (
+          <NewExerciseForm planId={planId} exerciseId={exercise.id} />
+        )}
+
         <form
           action={updateTrainingExercise.bind(null, planId, exercise.id)}
-          className="flex flex-col gap-2"
+          className="flex items-center gap-2"
         >
-          <Input
-            name="name"
-            defaultValue={exercise.name}
-            placeholder="Název cviku"
-            className="font-medium"
-            required
-          />
           <Input
             name="notes"
             defaultValue={exercise.notes ?? ""}
             placeholder="Poznámka ke cviku (nepovinné)"
             className="text-sm"
           />
-          <div className="flex items-center justify-end gap-2">
-            <DeleteIconButton
-              label="Smazat cvik"
-              confirmMessage="Smazat tento cvik i všechny jeho série?"
-              onDelete={() => deleteTrainingExercise(planId, exercise.id)}
-            />
-            <Button type="submit" size="sm" variant="outline">
-              Uložit
-            </Button>
-          </div>
+          <Button type="submit" size="sm" variant="outline">
+            Uložit
+          </Button>
         </form>
-      )}
+      </div>
 
       <SetsList planId={planId} exerciseId={exercise.id} sets={exercise.sets} />
     </div>
