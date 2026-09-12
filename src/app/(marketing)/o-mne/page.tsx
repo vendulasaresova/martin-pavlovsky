@@ -62,20 +62,22 @@ export default function AboutPage() {
       </PageHero>
 
       <Section>
-        <div className="grid gap-10 lg:grid-cols-[2fr_3fr] lg:items-start">
+        <div className="grid gap-10 lg:grid-cols-[1fr_2fr] lg:items-start">
           <div className="relative aspect-[4/5] overflow-hidden rounded-4xl ring-1 ring-foreground/10">
             <Image
               src="/me.jpeg"
               alt="Martin Pavlovský"
               fill
-              sizes="(min-width: 1024px) 35vw, 90vw"
+              sizes="(min-width: 1024px) 28vw, 90vw"
               className="object-cover"
             />
           </div>
           <div className="flex flex-col gap-4 text-muted-foreground text-pretty">
             <p>
-              Vystudoval jsem Fakultu sportovních studií a za 6 let praxe jsem
-              viděl, co s lidmi dělají polopravdy, extrémy a „zázračné“ pilulky.
+              Jsem Martin Pavlovský – výživový poradce, kondiční trenér a
+              masér. Vystudoval jsem Fakultu sportovních studií a za 6 let
+              praxe jsem viděl, co s lidmi dělají polopravdy, extrémy a
+              zázračné pilulky.
             </p>
             <p>
               Nezačal jsem proto, abych prodával suplementy nebo budoval osobní
