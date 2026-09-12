@@ -54,6 +54,10 @@ function readLectureFields(formData: FormData) {
   const title = String(formData.get("title") ?? "").trim();
   const location = String(formData.get("location") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim() || null;
+  const takeaways = String(formData.get("takeaways") ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
   const date = String(formData.get("date") ?? "");
   const startTime = String(formData.get("startTime") ?? "");
   const endTime = String(formData.get("endTime") ?? "");
@@ -86,6 +90,7 @@ function readLectureFields(formData: FormData) {
       title,
       location,
       description,
+      takeaways,
       starts_at: startsAt.toISOString(),
       ends_at: endsAt ? endsAt.toISOString() : null,
       price_cents: priceCents,

@@ -5,20 +5,29 @@ import { createClient } from "@/lib/supabase/server";
 // Re-derives the client from the current Supabase session — mirrors
 // getCurrentProvider(), used by every page/action under /client.
 export async function getCurrentClient() {
+  const client = await getOptionalCurrentClient();
+  if (!client) redirect("/login");
+  return client;
+}
+
+// Same lookup as getCurrentClient, but returns null instead of redirecting
+// — for pages reachable both signed in and signed out (e.g. a public
+// lecture page that offers one-click registration to a logged-in client
+// and a name/email form to everyone else) where "not a client" is a normal
+// state to render around, not an error to bounce away from.
+export async function getOptionalCurrentClient() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login");
+  if (!user) return null;
 
   const { data: client } = await supabase
     .from("clients")
     .select("id, name, email, avatarUrl:avatar_url")
     .eq("auth_user_id", user.id)
     .maybeSingle();
-
-  if (!client) redirect("/login");
 
   return client;
 }

@@ -400,6 +400,13 @@
       "when": 1789209466142,
       "tag": "0057_nutrition_plan_meal_target_macros",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1789216763814,
+      "tag": "0058_sturdy_mandroid",
+      "breakpoints": true
     }
   ]
 }

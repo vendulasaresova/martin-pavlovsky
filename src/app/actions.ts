@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
 import { getPublicAvailableSlots } from "@/lib/db/queries/availability";
 import { createClient } from "@/lib/supabase/server";
 
@@ -87,5 +89,6 @@ export async function registerForLecturePublic(input: {
     };
   }
 
+  revalidatePath(`/prednasky/${input.lectureId}`);
   return { ok: true as const };
 }

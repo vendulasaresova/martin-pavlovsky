@@ -284,9 +284,20 @@ export const payments = pgTable(
   "payments",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    assignmentId: uuid("assignment_id")
-      .notNull()
-      .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
+    // Exactly one of assignmentId/lectureRegistrationId is set per row —
+    // enforced by the two RPCs that are the only insert path
+    // (create_client_payment / create_lecture_payment, see 0026 and the
+    // accompanying lecture-payment migration), not a DB constraint, same
+    // "trusted function is the actual guard" choice as lectureRegistrations'
+    // unique constraint comment above.
+    assignmentId: uuid("assignment_id").references(
+      () => clientServiceAssignments.id,
+      { onDelete: "cascade" }
+    ),
+    lectureRegistrationId: uuid("lecture_registration_id").references(
+      () => lectureRegistrations.id,
+      { onDelete: "cascade" }
+    ),
     amountCents: integer("amount_cents").notNull(),
     currency: text("currency").notNull().default("CZK"),
     status: paymentStatusEnum("status").notNull().default("pending"),
@@ -309,6 +320,33 @@ export const payments = pgTable(
       to: "authenticated",
       withCheck: sql`assignment_id in (
         select id from client_service_assignments where client_id = current_client_id()
+      )`,
+    }),
+    // Same split as payments_insert_client above, for the lecture-payment
+    // path (create_lecture_payment / confirm_mock_lecture_payment).
+    pgPolicy("payments_insert_client_lecture", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`lecture_registration_id in (
+        select id from lecture_registrations where client_id = current_client_id()
+      )`,
+    }),
+    pgPolicy("payments_select_client_lecture", {
+      for: "select",
+      to: "authenticated",
+      using: sql`lecture_registration_id in (
+        select id from lecture_registrations where client_id = current_client_id()
+      )`,
+    }),
+    pgPolicy("payments_select_provider_lecture", {
+      for: "select",
+      to: "authenticated",
+      using: sql`lecture_registration_id in (
+        select id from lecture_registrations
+        where lecture_id in (
+          select id from lectures
+          where provider_id in (select id from providers where auth_user_id = auth.uid())
+        )
       )`,
     }),
   ]
@@ -1410,6 +1448,12 @@ export const lectures = pgTable(
     title: text("title").notNull(),
     location: text("location").notNull(),
     description: text("description"),
+    // Short bullet list — "co si z toho odneseš" — admin types one line per
+    // item (see LectureFormFields), shown on the public detail page
+    // (/prednasky/[id]) as a nudge toward registering. Free-text jsonb
+    // array, same convention clientAnamnesis's checklist fields use, just
+    // authored a line at a time instead of picked from checkboxes.
+    takeaways: jsonb("takeaways").notNull().default([]),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }),
     // Null = free (zdarma).
@@ -1474,6 +1518,11 @@ export const lectureRegistrations = pgTable(
     clientId: uuid("client_id")
       .notNull()
       .references(() => clients.id, { onDelete: "cascade" }),
+    // Denormalized convenience flag, same role as
+    // clientServiceAssignments.paidAt — set by confirm_mock_lecture_payment()
+    // alongside the payments ledger row it settles, so pages that just need
+    // "did this registration get paid" don't have to join payments.
+    paidAt: timestamp("paid_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

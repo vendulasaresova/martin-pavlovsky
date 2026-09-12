@@ -1,12 +1,13 @@
 import Image from "next/image";
 import {
-  Activity,
   Apple,
-  BadgeCheck,
+  ChevronRight,
   Dumbbell,
   HandHeart,
-  MapPin,
-  Video,
+  LineChart,
+  MessageCircle,
+  Scale,
+  Smartphone,
 } from "lucide-react";
 
 import { AvailabilityBadge } from "@/components/site/availability-badge";
@@ -20,10 +21,26 @@ import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
 import { getPublishedUpcomingLectures } from "@/lib/db/queries/lectures";
 
 const PROOF = [
-  { icon: Activity, label: "Měření složení těla na přístroji InBody" },
-  { icon: MapPin, label: "Brno — Modřice · nám. SNP · Jundrov" },
-  { icon: Video, label: "Konzultace online přes Google Meet" },
-  { icon: BadgeCheck, label: "První konzultace nezávazně a zdarma" },
+  {
+    icon: LineChart,
+    title: "Plány podle dat",
+    description: "Vycházíme z pravidelných měření a vašeho režimu.",
+  },
+  {
+    icon: Smartphone,
+    title: "Vše v aplikaci",
+    description: "Plány i pokroky máte neustále v telefonu.",
+  },
+  {
+    icon: Scale,
+    title: "Žádné extrémy",
+    description: "Udržitelná hmotnost a balanc pro normální život.",
+  },
+  {
+    icon: MessageCircle,
+    title: "Konzultace zdarma",
+    description: "Prvních 10 minut narovinu a bez závazků.",
+  },
 ];
 
 const SERVICES = [
@@ -142,16 +159,14 @@ export default async function Home() {
 
       {/* Proof strip */}
       <section className="bg-foreground text-background">
-        <div className="mx-auto grid w-full max-w-5xl gap-x-8 gap-y-5 px-6 py-10 sm:grid-cols-2 lg:grid-cols-4">
-          {PROOF.map(({ icon: Icon, label }) => (
-            <div key={label} className="flex items-start gap-3">
-              <Icon
-                className="mt-0.5 size-5 shrink-0 text-background"
-                strokeWidth={1.5}
-              />
-              <span className="text-sm text-background/80 text-pretty">
-                {label}
-              </span>
+        <div className="mx-auto grid w-full max-w-5xl gap-x-8 gap-y-8 px-6 py-12 sm:grid-cols-2 sm:py-16 lg:grid-cols-4">
+          {PROOF.map(({ icon: Icon, title, description }) => (
+            <div key={title} className="flex flex-col gap-2">
+              <Icon className="size-5 shrink-0 text-background/70" strokeWidth={1.5} />
+              <h3 className="font-medium text-background">{title}</h3>
+              <p className="text-sm text-background/70 text-pretty">
+                {description}
+              </p>
             </div>
           ))}
         </div>
@@ -163,6 +178,12 @@ export default async function Home() {
         eyebrow="Služby"
         title="Tři pilíře, jeden plán."
         description="Začni u jednoho, přiber další, když dává smysl — nebo je propoj."
+        action={
+          <SiteButton href="/sluzby" variant="ghost">
+            Všechny služby podrobně
+            <ChevronRight className="size-4" />
+          </SiteButton>
+        }
       >
         <div className="grid gap-4 sm:grid-cols-3">
           {SERVICES.map((service) => (
@@ -179,26 +200,14 @@ export default async function Home() {
             </Tile>
           ))}
         </div>
-        <div className="mt-8">
-          <SiteButton href="/sluzby" variant="outline">
-            Všechny služby podrobně
-          </SiteButton>
-        </div>
       </Section>
 
       <CtaBanner secondaryLabel="Časté dotazy" secondaryHref="/caste-dotazy" />
 
-      {/* Upcoming lectures (only when there's at least one) */}
-      {lectures.length > 0 && (
-        <Section
-          id="prednasky"
-          eyebrow="Přednášky a workshopy"
-          title="Nejbližší termíny."
-          description="Kapacita bývá omezená — místo si drž včas."
-        >
-          <NextLecture lectures={lectures} />
-        </Section>
-      )}
+      {/* Upcoming lectures (only when there's at least one) — owns its own
+          Section so the "show more" toggle can live in the header action
+          slot, same top-right spot the services button uses. */}
+      <NextLecture lectures={lectures} />
     </>
   );
 }

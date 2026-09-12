@@ -1,8 +1,9 @@
+import Link from "next/link";
 import Image from "next/image";
 import { CalendarDays, MapPin, Mic, Ticket } from "lucide-react";
 
-import { LectureRegistrationDialog } from "@/components/lecture-registration-dialog";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatLectureWhen } from "@/lib/date";
 import { formatLecturePrice, type Lecture } from "@/lib/db/queries/lectures";
@@ -19,7 +20,12 @@ const TYPE_LABEL: Record<Lecture["type"], string> = {
 export function LectureCard({ lecture }: { lecture: Lecture }) {
   return (
     <Card className="flex h-full flex-col overflow-hidden" elevated>
-      <div className="relative aspect-[3/2] w-full shrink-0 bg-muted">
+      {/* Bleeds out of Card's own py-4 *top* padding only (-mt-4, same trick
+          DialogFooter uses to touch the popup edges) — Card has no
+          horizontal padding of its own (that's CardContent's px-4 below),
+          so this is already flush left/right and needs no -mx. This div's
+          rounded-t-2xl matches Card's own rounded-2xl for a clean corner. */}
+      <div className="relative -mt-4 aspect-[3/2] w-full shrink-0 overflow-hidden rounded-t-2xl bg-muted">
         {lecture.imageUrl ? (
           <Image
             src={lecture.imageUrl}
@@ -65,10 +71,13 @@ export function LectureCard({ lecture }: { lecture: Lecture }) {
         )}
 
         <div className="mt-auto pt-1">
-          <LectureRegistrationDialog
-            lectureId={lecture.id}
-            lectureTitle={lecture.title}
-          />
+          <Button
+            className="h-10 w-full px-6"
+            nativeButton={false}
+            render={<Link href={`/prednasky/${lecture.id}`} />}
+          >
+            Zjistit více a zaregistrovat se
+          </Button>
         </div>
       </CardContent>
     </Card>

@@ -47,11 +47,15 @@ export function PageHero({
 
 // Standard content section: optional eyebrow/title/description header, then
 // arbitrary children. Thin top border gives the page a scannable rhythm.
+// `action` sits top-right of the header, next to the title — a ghost
+// link/button for "see all" or "show more" affordances (e.g. the homepage's
+// services and lectures sections), not a second header row.
 export function Section({
   id,
   eyebrow,
   title,
   description,
+  action,
   children,
   className,
 }: {
@@ -59,27 +63,31 @@ export function Section({
   eyebrow?: string;
   title?: ReactNode;
   description?: ReactNode;
+  action?: ReactNode;
   children?: ReactNode;
   className?: string;
 }) {
-  const hasHeader = eyebrow || title || description;
+  const hasHeader = eyebrow || title || description || action;
 
   return (
     <section id={id} className={cn("border-b border-border/60", className)}>
       <div className={cn(CONTAINER, "py-16 sm:py-20")}>
         {hasHeader && (
-          <div className="mb-10 flex max-w-2xl flex-col gap-3">
-            {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-            {title && (
-              <h2 className="text-3xl font-medium tracking-tight text-balance">
-                {title}
-              </h2>
-            )}
-            {description && (
-              <p className="text-lg text-muted-foreground text-pretty">
-                {description}
-              </p>
-            )}
+          <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
+            <div className="flex max-w-2xl flex-col gap-3">
+              {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+              {title && (
+                <h2 className="text-3xl font-medium tracking-tight text-balance">
+                  {title}
+                </h2>
+              )}
+              {description && (
+                <p className="text-lg text-muted-foreground text-pretty">
+                  {description}
+                </p>
+              )}
+            </div>
+            {action && <div className="shrink-0">{action}</div>}
           </div>
         )}
         {children}
@@ -125,10 +133,7 @@ export function CtaBanner({
   secondaryHref?: string;
 }) {
   return (
-    // Fixed dark slate rather than the shared bg-foreground/text-background
-    // pair the other dark bands (footer, proof strip) use — a deliberate
-    // one-off for this banner, so it doesn't flip with the theme toggle.
-    <section className="bg-slate-800 text-white">
+    <section className="bg-foreground text-background">
       <div
         className={cn(
           CONTAINER,
@@ -138,20 +143,13 @@ export function CtaBanner({
         <h2 className="max-w-xl text-3xl font-medium tracking-tight text-balance">
           {title}
         </h2>
-        <p className="max-w-md text-white/70 text-pretty">{description}</p>
+        <p className="max-w-md opacity-70 text-pretty">{description}</p>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-          <SiteButton
-            href={primaryHref}
-            className="bg-white text-slate-800 hover:bg-white/90"
-          >
+          <SiteButton href={primaryHref} variant="inverse">
             {primaryLabel}
           </SiteButton>
           {secondaryLabel && secondaryHref && (
-            <SiteButton
-              href={secondaryHref}
-              variant="ghost"
-              className="text-white hover:bg-white/10 hover:text-white"
-            >
+            <SiteButton href={secondaryHref} variant="inverse-ghost">
               {secondaryLabel}
             </SiteButton>
           )}

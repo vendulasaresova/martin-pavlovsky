@@ -54,6 +54,20 @@ export function LectureFormFields({ lecture }: { lecture?: Lecture }) {
       </div>
 
       <div className="flex flex-col gap-1.5">
+        <Label htmlFor="takeaways">Co si odneseš (nepovinné)</Label>
+        <Textarea
+          id="takeaways"
+          name="takeaways"
+          rows={4}
+          defaultValue={lecture?.takeaways.join("\n") ?? ""}
+          placeholder={"Jedna věc na řádek, např.:\nJak si sestavit jídelníček bez počítání kalorií\nCo dělat, když dieta přestane fungovat"}
+        />
+        <p className="text-xs text-muted-foreground">
+          Zobrazí se jako seznam na veřejné stránce přednášky. Jeden řádek = jedna věc.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
         <Label>Datum (kdy)</Label>
         <DatePickerField
           name="date"

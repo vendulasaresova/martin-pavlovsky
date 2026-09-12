@@ -6,6 +6,7 @@ export type Lecture = {
   title: string;
   location: string;
   description: string | null;
+  takeaways: string[];
   startsAt: Date;
   endsAt: Date | null;
   priceCents: number | null;
@@ -13,7 +14,7 @@ export type Lecture = {
   isPublished: boolean;
 };
 
-const LECTURE_COLUMNS = `id, type, title, location, description,
+const LECTURE_COLUMNS = `id, type, title, location, description, takeaways,
    startsAt:starts_at, endsAt:ends_at, priceCents:price_cents,
    imageUrl:image_url, isPublished:is_published`;
 
@@ -23,6 +24,7 @@ type LectureRow = {
   title: string;
   location: string;
   description: string | null;
+  takeaways: string[];
   startsAt: string;
   endsAt: string | null;
   priceCents: number | null;
@@ -60,7 +62,7 @@ export async function getLecturesForProvider(
     .from("lectures")
     .select(LECTURE_COLUMNS)
     .eq("provider_id", providerId)
-    .order("starts_at", { ascending: false })
+    .order("starts_at", { ascending: true })
     .returns<LectureRow[]>();
 
   if (error) throw error;
@@ -85,6 +87,29 @@ export async function getLectureById(
   return data ? mapLecture(data) : null;
 }
 
+// Public lecture detail page (/prednasky/[id]) — one published lecture,
+// reachable signed out (same RLS grant getPublishedUpcomingLectures relies
+// on). Doesn't check startsAt: an already-started lecture still renders
+// (registration just shows as closed, see register_for_lecture's own
+// "registration closed" check), so a shared link doesn't 404 the moment the
+// event starts.
+export async function getPublishedLectureById(
+  id: string
+): Promise<Lecture | null> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("lectures")
+    .select(LECTURE_COLUMNS)
+    .eq("id", id)
+    .eq("is_published", true)
+    .maybeSingle()
+    .returns<LectureRow | null>();
+
+  if (error) throw error;
+  return data ? mapLecture(data) : null;
+}
+
 // Public + client zone — only published, upcoming lectures. Works signed
 // out too (RLS lectures_select_published grants anon SELECT where
 // is_published = true — the one table in this schema anon can read
@@ -102,6 +127,27 @@ export async function getPublishedUpcomingLectures(): Promise<Lecture[]> {
 
   if (error) throw error;
   return (data ?? []).map(mapLecture);
+}
+
+// Public lecture detail page — the current client's own registration (if
+// any) for this one lecture, paid status included. Returns null both when
+// signed out and when signed in but not registered; the page can't tell
+// those apart from this alone and doesn't need to.
+export async function getMyLectureRegistration(
+  lectureId: string,
+  clientId: string
+): Promise<{ paidAt: string | null } | null> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("lecture_registrations")
+    .select("paidAt:paid_at")
+    .eq("lecture_id", lectureId)
+    .eq("client_id", clientId)
+    .maybeSingle<{ paidAt: string | null }>();
+
+  if (error) throw error;
+  return data;
 }
 
 // Client zone — which of the client's own lectures they're already

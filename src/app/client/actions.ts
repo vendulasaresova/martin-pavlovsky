@@ -322,5 +322,52 @@ export async function registerForLecture(lectureId: string) {
 
   revalidatePath("/client");
   revalidatePath("/client/prednasky");
+  revalidatePath(`/prednasky/${lectureId}`);
+  return { ok: true as const };
+}
+
+// Mirrors startPayment/confirmMockPayment (client/platby/actions.ts) for a
+// lecture registration instead of a service assignment — same split
+// between "client requests" (create_lecture_payment snapshots the price
+// server-side) and "client confirms" (confirm_mock_lecture_payment, the
+// mock stand-in for a real Stripe webhook). See the migration alongside
+// 0026_payments.sql for both RPCs.
+export async function payForLectureRegistration(lectureId: string) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase.rpc("create_lecture_payment", {
+    p_lecture_id: lectureId,
+  });
+
+  if (error) {
+    return {
+      ok: false as const,
+      error: "Platbu se nepodařilo založit. Zkus to prosím znovu.",
+    };
+  }
+
+  return { ok: true as const, paymentId: data as string };
+}
+
+export async function confirmMockLecturePayment(
+  lectureId: string,
+  paymentId: string
+) {
+  const supabase = await createClient();
+
+  const { error } = await supabase.rpc("confirm_mock_lecture_payment", {
+    p_payment_id: paymentId,
+  });
+
+  if (error) {
+    return {
+      ok: false as const,
+      error: "Platbu se nepodařilo potvrdit. Zkus to prosím znovu.",
+    };
+  }
+
+  revalidatePath(`/prednasky/${lectureId}`);
+  revalidatePath("/client/prednasky");
+  revalidatePath("/client");
   return { ok: true as const };
 }
