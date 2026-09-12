@@ -88,7 +88,7 @@ export function PaymentSheet({
       </SheetTrigger>
       <SheetContent
         side={isDesktop ? "right" : "bottom"}
-        className="w-full gap-0 p-0 data-[side=right]:sm:max-w-md"
+        className="w-full gap-0 p-0"
       >
         <SheetTitle className="sr-only">Platba za {serviceName}</SheetTitle>
         <div className="flex min-h-0 flex-1 flex-col">

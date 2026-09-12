@@ -17,6 +17,11 @@ const badgeVariants = cva(
         outline:
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         wine: "bg-wine/10 text-wine [a]:hover:bg-wine/20",
+        // Solid, but deliberately neutral — for a toggle/filter chip's
+        // "selected" state, where bg-primary (variant="default") reads as a
+        // primary call-to-action button instead of a plain filter.
+        slate:
+          "bg-slate-700 text-white hover:bg-slate-700/90 [a]:hover:bg-slate-700/90 dark:bg-slate-600 dark:hover:bg-slate-600/90 dark:[a]:hover:bg-slate-600/90",
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",

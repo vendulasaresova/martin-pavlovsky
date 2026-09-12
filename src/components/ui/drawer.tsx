@@ -75,14 +75,14 @@ function DialogContent({
           "fixed z-50 flex flex-col gap-4 overflow-y-auto bg-popover bg-clip-padding p-4 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-none",
           "data-open:animate-in data-open:duration-300 data-open:ease-out data-closed:animate-out data-closed:duration-200 data-closed:ease-in data-open:fade-in-0 data-closed:fade-out-0",
           "[&>form]:flex-1 [&>form>*:last-child]:mt-auto",
-          // Positioning is branched in JS (not `data-[side=]:` variants) so a
-          // caller's own `className="sm:max-w-*"` (several admin dialogs pass
-          // one) overrides the default width through ordinary Tailwind
-          // cascade order — a `data-[side=right]:` attribute selector would
-          // out-specificity a plain `sm:` override no matter which comes
-          // last in the className string.
+          // Every admin drawer shares this one width (~third of a typical
+          // desktop screen) — see sheet.tsx for the client zone's matching
+          // default. A caller only overrides it for content that's
+          // structurally wider than a form (e.g. MealFoodsDrawer's
+          // multi-column food-scoring table), not as a per-dialog style
+          // choice — that's what made drawers inconsistent before.
           side === "right"
-            ? "inset-y-0 right-0 h-full w-full max-w-md border-l data-open:slide-in-from-right data-closed:slide-out-to-right"
+            ? "inset-y-0 right-0 h-full w-full max-w-xl border-l data-open:slide-in-from-right data-closed:slide-out-to-right"
             : "inset-x-0 bottom-0 mx-auto max-h-[85svh] rounded-t-2xl border-t data-open:slide-in-from-bottom data-closed:slide-out-to-bottom",
           className
         )}

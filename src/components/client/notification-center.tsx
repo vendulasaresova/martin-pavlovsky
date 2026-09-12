@@ -49,7 +49,7 @@ export function NotificationCenter({
         </SheetTrigger>
         <SheetContent
           side={isDesktop ? "right" : "bottom"}
-          className="w-full gap-0 p-0 data-[side=right]:sm:max-w-sm"
+          className="w-full gap-0 p-0"
         >
           <div className="flex shrink-0 flex-col gap-2 border-b py-4 pr-12 pl-6">
             <Eyebrow>Notifikace</Eyebrow>
@@ -90,7 +90,7 @@ export function NotificationCenter({
       <Sheet open={wizardOpen} onOpenChange={setWizardOpen}>
         <SheetContent
           side={isDesktop ? "right" : "bottom"}
-          className="w-full gap-0 p-0 data-[side=right]:sm:max-w-md"
+          className="w-full gap-0 p-0"
         >
           <SheetTitle className="sr-only">Něco o mě</SheetTitle>
           <IntakeWizard

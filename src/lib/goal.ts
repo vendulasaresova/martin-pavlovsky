@@ -51,7 +51,7 @@ export function formatGoalProgress(
   if (primaryGoal !== "hubnutí" && primaryGoal !== "nárůst hmotnosti") return null;
 
   const diff = currentWeightKg - targetWeightKg;
-  if (Math.abs(diff) < 0.1) return "Cílové váhy dosaženo";
+  if (Math.abs(diff) < 0.1) return "Cílové hmotnosti dosaženo";
 
   const formatted = Math.abs(diff).toLocaleString("cs-CZ", {
     maximumFractionDigits: 1,

@@ -165,7 +165,7 @@ export function BookingSheet({
       </SheetTrigger>
       <SheetContent
         side={isDesktop ? "right" : "bottom"}
-        className="w-full gap-0 p-0 data-[side=right]:sm:max-w-md"
+        className="w-full gap-0 p-0"
       >
         <SheetTitle className="sr-only">Nová rezervace</SheetTitle>
         {/* min-h-0 overrides the flex-item default of min-height:auto —

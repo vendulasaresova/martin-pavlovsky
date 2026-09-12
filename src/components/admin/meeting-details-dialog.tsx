@@ -70,7 +70,7 @@ export function MeetingDetailsDialog({
 }) {
   return (
     <Dialog open={meeting !== null} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         {meeting && (
           <>
             <DialogHeader>

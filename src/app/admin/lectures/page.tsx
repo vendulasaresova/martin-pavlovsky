@@ -24,10 +24,10 @@ export default async function AdminLecturesPage() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-medium tracking-tight">Přednášky a workshopy</h1>
-        <Button size="sm" render={<Link href="/admin/lectures/new" />}>
+        <Button size="sm" nativeButton={false} render={<Link href="/admin/lectures/new" />}>
           + Nová přednáška
         </Button>
       </div>

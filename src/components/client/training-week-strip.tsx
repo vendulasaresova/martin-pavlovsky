@@ -37,7 +37,7 @@ function DayDetailSheet({
     <Sheet open={date !== null} onOpenChange={onOpenChange}>
       <SheetContent
         side={isDesktop ? "right" : "bottom"}
-        className="w-full gap-0 p-0 data-[side=right]:sm:max-w-md"
+        className="w-full gap-0 p-0"
       >
         <SheetTitle className="sr-only">{date ? formatCzechDate(date) : "Den"}</SheetTitle>
         {date && action && (

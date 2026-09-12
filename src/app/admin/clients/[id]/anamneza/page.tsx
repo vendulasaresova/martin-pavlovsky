@@ -75,7 +75,7 @@ const FAMILY_HISTORY_TYPES = [
 const PRIMARY_GOAL_OPTIONS = [
   { value: "hubnutí", label: "Hubnutí" },
   { value: "nárůst hmotnosti", label: "Nárůst hmotnosti" },
-  { value: "udržení váhy", label: "Udržení váhy" },
+  { value: "udržení váhy", label: "Udržení hmotnosti" },
   { value: "rekompozice", label: "Rekompozice" },
   { value: "výkon", label: "Sportovní výkon" },
 ];
@@ -168,7 +168,7 @@ export default async function ClientAnamnesisPage({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <div>
         <Link
           href={`/admin/clients/${id}`}
@@ -202,7 +202,7 @@ export default async function ClientAnamnesisPage({
       )}
 
       <form action={action} className="flex flex-col gap-6">
-        <Card>
+        <Card elevated>
           <CardHeader>
             <CardTitle>Základní údaje</CardTitle>
           </CardHeader>
@@ -225,7 +225,7 @@ export default async function ClientAnamnesisPage({
             <Field label="Výška" htmlFor="heightCm">
               <Input id="heightCm" name="heightCm" type="number" min="0" defaultValue={a?.heightCm ?? ""} placeholder="cm" />
             </Field>
-            <Field label="Aktuální váha" htmlFor="currentWeightKg">
+            <Field label="Aktuální hmotnost" htmlFor="currentWeightKg">
               <Input id="currentWeightKg" name="currentWeightKg" type="number" min="0" step="0.1" defaultValue={a?.currentWeightKg ?? ""} placeholder="kg" />
             </Field>
             <Field label="Obvod pasu" htmlFor="waistCm">
@@ -237,7 +237,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card elevated>
           <CardHeader>
             <CardTitle>Cíle</CardTitle>
           </CardHeader>
@@ -251,7 +251,7 @@ export default async function ClientAnamnesisPage({
                   options={PRIMARY_GOAL_OPTIONS}
                 />
               </Field>
-              <Field label="Cílová váha" htmlFor="targetWeightKg">
+              <Field label="Cílová hmotnost" htmlFor="targetWeightKg">
                 <Input id="targetWeightKg" name="targetWeightKg" type="number" min="0" step="0.1" defaultValue={a?.targetWeightKg ?? ""} placeholder="kg" />
               </Field>
             </div>
@@ -262,10 +262,10 @@ export default async function ClientAnamnesisPage({
               <Input
                 id="goalChangeNote"
                 name="goalChangeNote"
-                placeholder="např. dosažení cílové váhy, přechod na udržovací fázi"
+                placeholder="např. dosažení cílové hmotnosti, přechod na udržovací fázi"
               />
               <span className="text-xs text-muted-foreground">
-                Uloží se jen pokud se cíl (primární cíl nebo cílová váha) při tomto uložení skutečně změní.
+                Uloží se jen pokud se cíl (primární cíl nebo cílová hmotnost) při tomto uložení skutečně změní.
               </span>
             </Field>
 
@@ -316,7 +316,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card elevated>
           <CardHeader>
             <CardTitle>Zdravotní stav</CardTitle>
           </CardHeader>
@@ -341,7 +341,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card elevated>
           <CardHeader>
             <CardTitle>Rodinná anamnéza</CardTitle>
           </CardHeader>
@@ -367,7 +367,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card elevated>
           <CardHeader>
             <CardTitle>Stravování</CardTitle>
           </CardHeader>
@@ -399,7 +399,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card elevated>
           <CardHeader>
             <CardTitle>Životní styl</CardTitle>
           </CardHeader>
@@ -431,7 +431,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card elevated>
           <CardHeader>
             <CardTitle>Stravovací návyky</CardTitle>
           </CardHeader>
@@ -453,7 +453,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card elevated>
           <CardHeader>
             <CardTitle>Popis jídel</CardTitle>
           </CardHeader>
@@ -484,7 +484,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card elevated>
           <CardHeader>
             <CardTitle>Zvyky</CardTitle>
           </CardHeader>
@@ -507,7 +507,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card elevated>
           <CardHeader>
             <CardTitle>Motivace</CardTitle>
           </CardHeader>
@@ -529,7 +529,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card elevated>
           <CardHeader>
             <CardTitle>Poznámky (jen pro tebe)</CardTitle>
           </CardHeader>

@@ -26,7 +26,7 @@ export function IntakeSummaryCard({
 }) {
   if (!anamnesis?.submittedByClientAt) {
     return (
-      <Card>
+      <Card elevated>
         <CardHeader>
           <CardTitle>Vyhodnocení vstupního dotazníku</CardTitle>
         </CardHeader>
@@ -64,7 +64,7 @@ export function IntakeSummaryCard({
   ].filter((row): row is { label: string; value: string } => Boolean(row));
 
   return (
-    <Card>
+    <Card elevated>
       <CardHeader>
         <CardTitle>Vyhodnocení vstupního dotazníku</CardTitle>
       </CardHeader>

@@ -628,6 +628,14 @@ export const nutritionPlans = pgTable(
     proteinG: integer("protein_g").notNull(),
     carbG: integer("carb_g").notNull(),
     fatG: integer("fat_g").notNull(),
+    // The two CEP-calculator inputs that aren't otherwise recoverable from
+    // the client's current measurement data (weight/height/age/sex/FFM are
+    // re-read live from anamnesis/InBody on every edit — see macroPrefill
+    // in nutrition-plan/[assignmentId]/page.tsx) — persisted purely so
+    // reopening "Upravit CEP" can prefill PAL and deficit/surplus with what
+    // was actually used last time, instead of blank/zero.
+    pal: text("pal"),
+    deficitSurplus: integer("deficit_surplus").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -727,6 +735,11 @@ export const nutritionPlanMealTargets = pgTable(
       .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
     mealType: text("meal_type").notNull(), // "Snídaně" | "Obědy" | "Studené večeře" | "Teplé večeře" | "Svačiny"
     pctOfDaily: integer("pct_of_daily").notNull(),
+    // Null = no explicit per-meal split yet, falls back to pctOfDaily applied
+    // uniformly to the plan's daily macros (see mealMacroTargetGrams).
+    proteinG: integer("protein_g"),
+    carbG: integer("carb_g"),
+    fatG: integer("fat_g"),
     requiredScore: integer("required_score"),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -989,6 +1002,42 @@ export const trainingPlanDays = pgTable(
   () => assignmentScopedChildPolicies("training_plan_days")
 ).enableRLS();
 
+// Shared cvik catalogue, same reasoning as nutrition_foods (Fáze 3+ note
+// above) — one consistent name per exercise across every client's plan,
+// searchable via a combobox when adding a cvik, growable in place from that
+// same UI (see createLibraryExercise). training_plan_exercises.name stays a
+// plain text copy, not an FK — nothing needs to join back to this table.
+export const exerciseLibrary = pgTable(
+  "exercise_library",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    muscleGroup: text("muscle_group").notNull(), // "Nohy" | "Záda" | "Hrudník" | "Ramena" | "Biceps" | "Triceps" | "Předloktí" | "Core / břicho" | "Lýtka" | "Celé tělo"
+    equipment: text("equipment").notNull(), // "Velká činka" | "Jednoručky" | "Stroj" | "Kladka" | "Guma" | "Vlastní váha" | "Kettlebell" | "TRX" | "Jiné"
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  () => [
+    pgPolicy("exercise_library_select_authenticated", {
+      for: "select",
+      to: "authenticated",
+      using: sql`true`,
+    }),
+    // Grown in place from the admin training-plan editor — no delete policy,
+    // same reasoning as nutrition_foods (avoid FK-restrict headaches).
+    pgPolicy("exercise_library_insert_authenticated", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`true`,
+    }),
+    pgPolicy("exercise_library_update_authenticated", {
+      for: "update",
+      to: "authenticated",
+      using: sql`true`,
+      withCheck: sql`true`,
+    }),
+  ]
+).enableRLS();
+
 export const trainingPlanExercises = pgTable(
   "training_plan_exercises",
   {
@@ -1019,9 +1068,20 @@ export const trainingPlanSets = pgTable(
     assignmentId: uuid("assignment_id")
       .notNull()
       .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
-    label: text("label").notNull(), // "W", "1", "2", "3", ...
-    targetReps: text("target_reps").notNull(), // free text: "8", "6-8", "AMRAP"
-    targetWeightKg: integer("target_weight_kg"), // nullable — admin may leave to feel/RPE
+    // No free-text "label" — a série is either a warm-up ("W") or a working
+    // set, and working sets are always numbered by position among the
+    // *other working sets* of the same exercise (sortOrder order, warm-ups
+    // skipped), so the sequence can never drift after a delete.
+    isWarmup: boolean("is_warmup").notNull().default(false),
+    targetReps: text("target_reps"), // free text: "8", "6-8", "AMRAP" — nullable, filled in after the row exists
+    // A range (m:ss–m:ss); either end alone is a valid "just a floor/ceiling"
+    // rest time. Editing this on one série cascades forward to every later
+    // série of the same exercise that hasn't been individually edited yet
+    // (restIntervalOverridden) — see updateTrainingSet.
+    restFromSeconds: integer("rest_from_seconds"),
+    restToSeconds: integer("rest_to_seconds"),
+    restIntervalOverridden: boolean("rest_interval_overridden").notNull().default(false),
+    rpe: text("rpe"), // free text: "7", "7.5-8"
     sortOrder: integer("sort_order").notNull().default(0),
   },
   () => assignmentScopedChildPolicies("training_plan_sets")

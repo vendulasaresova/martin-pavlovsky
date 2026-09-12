@@ -44,6 +44,8 @@ export function AddNutritionPlanDialog({
   const [proteinG, setProteinG] = useState("");
   const [carbG, setCarbG] = useState("");
   const [fatG, setFatG] = useState("");
+  const [pal, setPal] = useState<string | null>(null);
+  const [deficitSurplus, setDeficitSurplus] = useState("0");
 
   const action =
     target.type === "assignment"
@@ -58,7 +60,6 @@ export function AddNutritionPlanDialog({
     <FormDialog
       trigger="+ Přidat výživový plán"
       title="Přidat výživový plán"
-      contentClassName="sm:max-w-2xl"
       description="Denní makro cíle. Rozpis jednotlivých jídel doplníš později."
       action={action}
       // createNutritionPlan redirects straight to the plan editor on
@@ -76,6 +77,8 @@ export function AddNutritionPlanDialog({
           setProteinG(String(result.proteinG));
           setCarbG(String(result.carbG));
           setFatG(String(result.fatG));
+          setPal(result.pal);
+          setDeficitSurplus(String(result.deficitSurplus));
         }}
       />
 
@@ -104,6 +107,8 @@ export function AddNutritionPlanDialog({
       <input type="hidden" name="proteinG" value={proteinG} />
       <input type="hidden" name="carbG" value={carbG} />
       <input type="hidden" name="fatG" value={fatG} />
+      <input type="hidden" name="pal" value={pal ?? ""} />
+      <input type="hidden" name="deficitSurplus" value={deficitSurplus} />
     </FormDialog>
   );
 }

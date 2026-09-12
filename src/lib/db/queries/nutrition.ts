@@ -4,6 +4,11 @@ export type NutritionPlanMealTarget = {
   id: string;
   mealType: string;
   pctOfDaily: number;
+  // Null = no explicit per-meal split, falls back to pctOfDaily applied
+  // uniformly to the plan's daily macros (see mealMacroTargetGrams).
+  proteinG: number | null;
+  carbG: number | null;
+  fatG: number | null;
   requiredScore: number | null;
 };
 
@@ -45,7 +50,7 @@ export async function getNutritionPlan(assignmentId: string) {
   const { data: mealTargets, error: mealTargetsError } = await supabase
     .from("nutrition_plan_meal_targets")
     .select(
-      "id, mealType:meal_type, pctOfDaily:pct_of_daily, requiredScore:required_score"
+      "id, mealType:meal_type, pctOfDaily:pct_of_daily, proteinG:protein_g, carbG:carb_g, fatG:fat_g, requiredScore:required_score"
     )
     .eq("plan_id", plan.id)
     .order("sort_order", { ascending: true })
@@ -244,6 +249,14 @@ export type NutritionPlanDetail = {
   proteinG: number;
   carbG: number;
   fatG: number;
+  // The CEP calculator's PAL/deficit inputs used to arrive at dailyKcal —
+  // weight/height/age/sex/FFM aren't stored here since those are re-read
+  // live from the client's current anamnesis/InBody instead (see
+  // macroPrefill in the nutrition-plan editor page). pal is null for a
+  // plan whose dailyKcal was typed in directly rather than via the
+  // calculator.
+  pal: string | null;
+  deficitSurplus: number;
   mealTargets: NutritionPlanMealTargetDetail[];
 };
 
@@ -258,7 +271,8 @@ export async function getNutritionPlanDetail(
     .from("nutrition_plans")
     .select(
       `id, assignmentId:assignment_id, title, subtitle,
-       dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g`
+       dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g,
+       pal, deficitSurplus:deficit_surplus`
     )
     .eq("assignment_id", assignmentId)
     .maybeSingle()
@@ -271,6 +285,8 @@ export async function getNutritionPlanDetail(
       proteinG: number;
       carbG: number;
       fatG: number;
+      pal: string | null;
+      deficitSurplus: number;
     } | null>();
 
   if (planError) throw planError;
@@ -279,7 +295,7 @@ export async function getNutritionPlanDetail(
   const { data: targetRows, error: targetsError } = await supabase
     .from("nutrition_plan_meal_targets")
     .select(
-      "id, mealType:meal_type, pctOfDaily:pct_of_daily, requiredScore:required_score"
+      "id, mealType:meal_type, pctOfDaily:pct_of_daily, proteinG:protein_g, carbG:carb_g, fatG:fat_g, requiredScore:required_score"
     )
     .eq("plan_id", plan.id)
     .order("sort_order", { ascending: true })
@@ -349,6 +365,8 @@ export async function getNutritionPlanDetail(
     proteinG: plan.proteinG,
     carbG: plan.carbG,
     fatG: plan.fatG,
+    pal: plan.pal,
+    deficitSurplus: plan.deficitSurplus,
     mealTargets,
   };
 }

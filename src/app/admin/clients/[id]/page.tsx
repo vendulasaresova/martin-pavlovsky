@@ -14,7 +14,7 @@ import { AddAssignmentDialog } from "@/components/admin/add-assignment-dialog";
 import { AddInbodyMeasurementDialog } from "@/components/admin/add-inbody-measurement-dialog";
 import { AddMeasurementDialog } from "@/components/admin/add-measurement-dialog";
 import { AddNutritionPlanDialog } from "@/components/admin/add-nutrition-plan-dialog";
-import { AddTrainingPlanDialog } from "@/components/admin/add-training-plan-dialog";
+import { AddTrainingPlanButton } from "@/components/admin/add-training-plan-button";
 import { ClientMeetingsPanel } from "@/components/admin/client-meetings-panel";
 import { ClientDetailTabs } from "@/components/admin/client-detail-tabs";
 import { DeleteClientDialog } from "@/components/admin/delete-client-dialog";
@@ -177,6 +177,7 @@ export default async function ClientDetailPage({
       (s) => s.category === "vyziva" && s.defaultMode === "cyclic"
     ) ?? null;
 
+  const latestInbodyForPrefill = inbodyMeasurements.at(-1) ?? null;
   const macroPrefill: MacroCalculatorPrefill | null = anamnesis
     ? {
         weightKg: anamnesis.currentWeightKg,
@@ -185,8 +186,9 @@ export default async function ClientDetailPage({
           ? differenceInYears(new Date(), new Date(anamnesis.birthDate))
           : null,
         sex: anamnesis.sex,
-        activityLevel: anamnesis.workType,
-        goal: anamnesis.primaryGoal,
+        ffmKg: latestInbodyForPrefill
+          ? latestInbodyForPrefill.weightKg - latestInbodyForPrefill.fatMassKg
+          : null,
       }
     : null;
 
@@ -204,7 +206,7 @@ export default async function ClientDetailPage({
 
   const prehled = (
     <>
-      <Card>
+      <Card elevated>
         <CardContent className="flex flex-wrap items-center gap-x-8 gap-y-4">
           <StatBlock value={stats.daysSinceStart ?? "—"} label="dní klientem" />
           <StatBlock value={activeCount} label="aktivních služeb" />
@@ -244,7 +246,7 @@ export default async function ClientDetailPage({
               Všechna měření
             </Link>
           </div>
-          <Card>
+          <Card elevated>
             <CardContent>
               <InbodyRadarChart
                 measurements={inbodyMeasurements}
@@ -257,7 +259,7 @@ export default async function ClientDetailPage({
         </div>
       )}
 
-      <Card>
+      <Card elevated>
         <CardHeader>
           <CardTitle>Poznámky</CardTitle>
         </CardHeader>
@@ -300,7 +302,7 @@ export default async function ClientDetailPage({
           const latestPayment = latestPayments.get(assignment.id);
 
           return (
-            <Card key={assignment.id}>
+            <Card key={assignment.id} elevated>
               <CardHeader>
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-2">
@@ -379,7 +381,7 @@ export default async function ClientDetailPage({
     <>
       {vyzivaAssignments.length === 0 &&
         (nutritionPlanService ? (
-          <Card>
+          <Card elevated>
             <CardHeader>
               <CardTitle>{nutritionPlanService.name}</CardTitle>
             </CardHeader>
@@ -400,9 +402,13 @@ export default async function ClientDetailPage({
       {vyzivaAssignments.map((assignment) => {
         const planSummary = nutritionPlanSummaries.get(assignment.id);
         return (
-          <Card key={assignment.id}>
+          <Card key={assignment.id} elevated>
             <CardHeader>
-              <CardTitle>{assignment.serviceName}</CardTitle>
+              {/* The plan's own editable title (set via "Upravit denní
+                  cíle" → Název) once it has one — assignment.serviceName is
+                  just the fixed service-catalog name ("Výživový plán"),
+                  same for every client. */}
+              <CardTitle>{planSummary?.title ?? assignment.serviceName}</CardTitle>
             </CardHeader>
             <CardContent>
               {planSummary ? (
@@ -461,7 +467,7 @@ export default async function ClientDetailPage({
       {treninkAssignments.map((assignment) => {
         const trainingPlans = trainingPlansByAssignment.get(assignment.id) ?? [];
         return (
-          <Card key={assignment.id}>
+          <Card key={assignment.id} elevated>
             <CardHeader>
               <CardTitle>{assignment.serviceName}</CardTitle>
             </CardHeader>
@@ -480,10 +486,14 @@ export default async function ClientDetailPage({
                   }
                 >
                   {plan.title}
+                  {plan.focus && ` – ${plan.focus}`}
                 </Button>
               ))}
               <div>
-                <AddTrainingPlanDialog assignmentId={assignment.id} />
+                <AddTrainingPlanButton
+                  assignmentId={assignment.id}
+                  nextIndex={trainingPlans.length + 1}
+                />
               </div>
             </CardContent>
           </Card>
@@ -509,7 +519,11 @@ export default async function ClientDetailPage({
       {inbodyUnlocked && latestInbody && baselineInbody ? (
         <>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <ChartCard title="Srovnání InBody měření" titleAction={<InbodyRadarInfo />}>
+            <ChartCard
+              title="Srovnání InBody měření"
+              titleAction={<InbodyRadarInfo />}
+              interactive
+            >
               <InbodyRadarChart
                 measurements={inbodyMeasurements}
                 sex={anamnesis?.sex ?? null}
@@ -524,7 +538,7 @@ export default async function ClientDetailPage({
           </div>
 
           <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <ChartCard title="Váha">
+            <ChartCard title="Hmotnost">
               <WeightProgressChart measurements={measurements} targetWeightKg={targetWeightKg} />
               {goalProgress && (
                 <p className="mt-2 text-xs text-muted-foreground">{goalProgress}</p>
@@ -540,10 +554,13 @@ export default async function ClientDetailPage({
                 deltaLabel="od prvního měření"
               />
             </ChartCard>
-            <ChartCard title="InBody skóre">
+            <ChartCard title="FFM">
               <SingleMetricTrendChart
-                data={inbodyMeasurements.map((m) => ({ measuredAt: m.measuredAt, value: m.inbodyScore }))}
-                decimals={0}
+                data={inbodyMeasurements.map((m) => ({
+                  measuredAt: m.measuredAt,
+                  value: m.weightKg - m.fatMassKg,
+                }))}
+                unit="kg"
                 deltaLabel="od prvního měření"
               />
             </ChartCard>
@@ -563,7 +580,7 @@ export default async function ClientDetailPage({
           </div>
         </>
       ) : (
-        <ChartCard title="Váha">
+        <ChartCard title="Hmotnost">
           <WeightProgressChart measurements={measurements} targetWeightKg={targetWeightKg} />
           {goalProgress && (
             <p className="mt-2 text-xs text-muted-foreground">{goalProgress}</p>
@@ -571,7 +588,7 @@ export default async function ClientDetailPage({
         </ChartCard>
       )}
 
-      <Card>
+      <Card elevated>
         <CardHeader>
           <CardTitle>Historie vážení</CardTitle>
         </CardHeader>
@@ -580,7 +597,7 @@ export default async function ClientDetailPage({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card elevated>
         <CardHeader>
           <CardTitle>Historie InBody</CardTitle>
         </CardHeader>
@@ -603,7 +620,7 @@ export default async function ClientDetailPage({
   );
 
   const nastaveni = (
-    <Card>
+    <Card elevated>
       <CardHeader>
         <CardTitle>Data a soukromí</CardTitle>
       </CardHeader>
@@ -627,7 +644,7 @@ export default async function ClientDetailPage({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-medium tracking-tight">{client.name}</h1>

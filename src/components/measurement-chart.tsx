@@ -145,7 +145,7 @@ export function WeightProgressChart({
           preserveAspectRatio="none"
           className={cn("w-full", minimal ? "h-full" : "h-24", !minimal && "cursor-crosshair")}
           role="img"
-          aria-label={`Vývoj váhy: ${measurements.map((m) => `${formatShortDate(m.measuredAt)} ${formatWeight(m.weightKg)} kg`).join(", ")}`}
+          aria-label={`Vývoj hmotnosti: ${measurements.map((m) => `${formatShortDate(m.measuredAt)} ${formatWeight(m.weightKg)} kg`).join(", ")}`}
           onMouseMove={!minimal ? handleMouseMove : undefined}
           onMouseLeave={!minimal ? handleMouseLeave : undefined}
         >

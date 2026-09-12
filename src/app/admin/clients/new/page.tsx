@@ -19,7 +19,7 @@ export default function NewClientPage() {
 
       <ErrorBanner />
 
-      <Card>
+      <Card elevated>
         <CardHeader>
           <CardTitle>Údaje klienta</CardTitle>
         </CardHeader>

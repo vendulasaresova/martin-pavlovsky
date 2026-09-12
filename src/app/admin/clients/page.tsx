@@ -11,10 +11,10 @@ export default async function ClientsPage() {
   const clients = await listClientsForProvider(provider.id);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-medium tracking-tight">Klienti</h1>
-        <Button size="sm" render={<Link href="/admin/clients/new" />}>
+        <Button size="sm" nativeButton={false} render={<Link href="/admin/clients/new" />}>
           + Nový klient
         </Button>
       </div>

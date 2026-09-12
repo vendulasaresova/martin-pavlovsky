@@ -178,7 +178,7 @@ export default async function AdminDashboardPage() {
       key: `near-goal-${client.clientId}`,
       icon: Target,
       title: client.clientName,
-      detail: `Blíží se cílové váze · ${formatWeight(client.latestWeightKg)} kg`,
+      detail: `Blíží se cílové hmotnosti · ${formatWeight(client.latestWeightKg)} kg`,
       href: `/admin/clients/${client.clientId}/anamneza`,
     });
   }
@@ -230,7 +230,7 @@ export default async function AdminDashboardPage() {
     .slice(0, 3);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
       <div className="flex flex-col gap-1">
         <Eyebrow>Přehled</Eyebrow>
         <h1 className="text-2xl font-medium tracking-tight">

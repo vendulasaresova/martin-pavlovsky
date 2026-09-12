@@ -391,7 +391,7 @@ export function IntakeWizard({
                 placeholder="Např. 170 cm"
               />
               <TextField
-                label="Váha"
+                label="Hmotnost"
                 type="number"
                 value={answers.currentWeightKg}
                 onChange={(v) => set("currentWeightKg", v === "" ? null : Number(v))}

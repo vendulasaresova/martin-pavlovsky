@@ -227,7 +227,7 @@ export async function addMyMeasurement(formData: FormData) {
   const input = parseMeasurementInput(formData);
   if (!input) {
     redirect(
-      `/client/mereni?error=${encodeURIComponent("Vyplňte datum a váhu.")}`
+      `/client/mereni?error=${encodeURIComponent("Vyplňte datum a hmotnost.")}`
     );
   }
 

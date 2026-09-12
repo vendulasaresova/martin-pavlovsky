@@ -64,7 +64,7 @@ export function InbodyMeasurementsTable({
         <thead>
           <tr className="border-b text-left text-xs text-muted-foreground">
             <th className="py-2 pr-4 font-medium">Datum</th>
-            <th className="py-2 pr-4 font-medium">Váha</th>
+            <th className="py-2 pr-4 font-medium">Hmotnost</th>
             <th className="py-2 pr-4 font-medium">SMM</th>
             <th className="py-2 pr-4 font-medium">Tuk</th>
             <th className="py-2 pr-4 font-medium">BMI</th>

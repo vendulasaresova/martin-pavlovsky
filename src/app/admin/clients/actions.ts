@@ -276,7 +276,7 @@ export async function addMeasurement(clientId: string, formData: FormData) {
 
   const input = parseMeasurementInput(formData);
   if (!input) {
-    redirectWithError(`/admin/clients/${clientId}?tab=mereni`, "Vyplňte datum a váhu.");
+    redirectWithError(`/admin/clients/${clientId}?tab=mereni`, "Vyplňte datum a hmotnost.");
   }
 
   const { error } = await insertMeasurement(supabase, clientId, input);
@@ -358,6 +358,11 @@ function parseMacros(clientId: string, formData: FormData) {
   const proteinG = Number(formData.get("proteinG"));
   const carbG = Number(formData.get("carbG"));
   const fatG = Number(formData.get("fatG"));
+  // Only ever set via the CEP calculator's "Použít do plánu" step — null/0
+  // just means dailyKcal came from somewhere else.
+  const pal = String(formData.get("pal") ?? "").trim() || null;
+  const deficitSurplusRaw = Number(formData.get("deficitSurplus"));
+  const deficitSurplus = Number.isFinite(deficitSurplusRaw) ? deficitSurplusRaw : 0;
 
   if (
     ![dailyKcal, proteinG, carbG, fatG].every(
@@ -370,7 +375,7 @@ function parseMacros(clientId: string, formData: FormData) {
     );
   }
 
-  return { dailyKcal, proteinG, carbG, fatG };
+  return { dailyKcal, proteinG, carbG, fatG, pal, deficitSurplus };
 }
 
 // Creates the plan "shell" only — daily macro targets, no meal targets or
@@ -392,7 +397,7 @@ export async function createNutritionPlan(
 
   if (!assignment) redirect("/admin/clients");
 
-  const { dailyKcal, proteinG, carbG, fatG } = parseMacros(
+  const { dailyKcal, proteinG, carbG, fatG, pal, deficitSurplus } = parseMacros(
     assignment.clientId,
     formData
   );
@@ -403,6 +408,8 @@ export async function createNutritionPlan(
     protein_g: proteinG,
     carb_g: carbG,
     fat_g: fatG,
+    pal,
+    deficit_surplus: deficitSurplus,
   });
 
   if (error) {
@@ -430,7 +437,10 @@ export async function createNutritionPlanForClient(
   const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
-  const { dailyKcal, proteinG, carbG, fatG } = parseMacros(clientId, formData);
+  const { dailyKcal, proteinG, carbG, fatG, pal, deficitSurplus } = parseMacros(
+    clientId,
+    formData
+  );
 
   const { data: service } = await supabase
     .from("service_types")
@@ -465,6 +475,8 @@ export async function createNutritionPlanForClient(
     protein_g: proteinG,
     carb_g: carbG,
     fat_g: fatG,
+    pal,
+    deficit_surplus: deficitSurplus,
   });
 
   if (error) {
@@ -507,6 +519,23 @@ export async function createTrainingPlan(
     .single();
 
   if (error || !plan) {
+    redirectWithError(
+      `/admin/clients/${assignment.clientId}?tab=trenink`,
+      "Plán se nepodařilo vytvořit."
+    );
+  }
+
+  // Every exercise needs a day to hang off (training_plan_exercises.day_id
+  // is required) even though "days" aren't their own concept in the UI
+  // anymore — one plan variant is what used to be a day. Created here
+  // (provider-only) rather than lazily on read, since the client-facing
+  // view reads the same plan and has no insert grant on
+  // training_plan_days.
+  const { error: dayError } = await supabase
+    .from("training_plan_days")
+    .insert({ plan_id: plan.id, assignment_id: assignmentId, name: "Trénink" });
+
+  if (dayError) {
     redirectWithError(
       `/admin/clients/${assignment.clientId}?tab=trenink`,
       "Plán se nepodařilo vytvořit."

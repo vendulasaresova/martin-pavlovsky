@@ -1,43 +1,41 @@
 "use client";
 
-import { createTrainingPlan } from "@/app/admin/clients/actions";
-import { FormDialog } from "@/components/admin/form-dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { useFormStatus } from "react-dom";
 
-export function AddTrainingPlanDialog({
+import { createTrainingPlan } from "@/app/admin/clients/actions";
+
+// Deliberately not the shared pill-shaped Button — a dashed "add" tile reads
+// as "create a new one" at a glance, instead of looking like just another
+// training variant next to Trénink 1, Trénink 2, ...
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-input px-3 py-2 text-sm text-muted-foreground transition-colors hover:border-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+    >
+      {pending ? "Přidávám…" : "+ Přidat trénink"}
+    </button>
+  );
+}
+
+// One click, no naming dialog first — creates the plan with a numbered
+// default title ("Trénink N") and lands straight on its exercises/sets
+// table (see createTrainingPlan), same as every other training variant.
+// The title (and "zaměření" — focus, e.g. "Celé tělo") is editable from the
+// editor page once it exists.
+export function AddTrainingPlanButton({
   assignmentId,
+  nextIndex,
 }: {
   assignmentId: string;
+  nextIndex: number;
 }) {
   return (
-    <FormDialog
-      trigger="+ Nový tréninkový plán"
-      title="Nový tréninkový plán"
-      submitLabel="Vytvořit a upravit"
-      action={createTrainingPlan.bind(null, assignmentId)}
-      // createTrainingPlan redirects straight to the plan editor on
-      // success, which unmounts this dialog — no manual close needed.
-      autoClose={false}
-    >
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="title">Název</Label>
-        <Input
-          id="title"
-          name="title"
-          placeholder="např. Plán pro posilovnu"
-          required
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="notes">Popis</Label>
-        <Textarea
-          id="notes"
-          name="notes"
-          placeholder="Krátký popis, který uvidí klient na kartě plánu…"
-        />
-      </div>
-    </FormDialog>
+    <form action={createTrainingPlan.bind(null, assignmentId)}>
+      <input type="hidden" name="title" value={`Trénink ${nextIndex}`} />
+      <SubmitButton />
+    </form>
   );
 }

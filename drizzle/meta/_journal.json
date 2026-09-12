@@ -358,6 +358,48 @@
       "when": 1788886567026,
       "tag": "0050_lean_cobalt_man",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1789198721657,
+      "tag": "0052_training_plan_sets_rework",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1789199502079,
+      "tag": "0053_training_plan_sets_warmup",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1789200000000,
+      "tag": "0054_nutrition_plans_pal_deficit",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1789201351618,
+      "tag": "0055_training_plan_sets_rest_range",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1789208433825,
+      "tag": "0056_exercise_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1789209466142,
+      "tag": "0057_nutrition_plan_meal_target_macros",
+      "breakpoints": true
     }
   ]
 }

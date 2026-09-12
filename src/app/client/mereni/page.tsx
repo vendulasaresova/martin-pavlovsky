@@ -108,7 +108,11 @@ export default async function ClientMereniPage({
       {inbodyUnlocked && latestInbody && baselineInbody ? (
         <>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <ChartCard title="Srovnání InBody měření" titleAction={<InbodyRadarInfo />}>
+            <ChartCard
+              title="Srovnání InBody měření"
+              titleAction={<InbodyRadarInfo />}
+              interactive
+            >
               <InbodyRadarChart
                 measurements={inbodyMeasurements}
                 sex={anamnesis?.sex ?? null}
@@ -136,10 +140,13 @@ export default async function ClientMereniPage({
                 deltaLabel="od prvního měření"
               />
             </ChartCard>
-            <ChartCard title="InBody skóre">
+            <ChartCard title="FFM">
               <SingleMetricTrendChart
-                data={inbodyMeasurements.map((m) => ({ measuredAt: m.measuredAt, value: m.inbodyScore }))}
-                decimals={0}
+                data={inbodyMeasurements.map((m) => ({
+                  measuredAt: m.measuredAt,
+                  value: m.weightKg - m.fatMassKg,
+                }))}
+                unit="kg"
                 deltaLabel="od prvního měření"
               />
             </ChartCard>

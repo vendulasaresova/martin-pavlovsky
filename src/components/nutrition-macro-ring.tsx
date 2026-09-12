@@ -113,7 +113,7 @@ export function MacroSplitRing({
           <div key={arc.key} className="flex items-center gap-2 text-sm">
             <span className={`size-2 shrink-0 rounded-full ${arc.dotClassName}`} />
             <span className="w-20 shrink-0 text-foreground">{arc.label}</span>
-            <span className="tabular-nums text-muted-foreground">{arc.g} g</span>
+            <span className="tabular-nums text-muted-foreground">{Math.round(arc.g)} g</span>
             <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">
               {Math.round(arc.fraction * 100)}%
             </span>

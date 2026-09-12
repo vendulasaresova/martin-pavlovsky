@@ -84,7 +84,7 @@ export function AddInbodyMeasurementDialog() {
             <DatePickerField name="measuredAt" defaultValue={todayDateString()} />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <NumberField id="weightKg" name="weightKg" label="Váha" unit="kg" placeholder="82.5" />
+            <NumberField id="weightKg" name="weightKg" label="Hmotnost" unit="kg" placeholder="82.5" />
             <NumberField id="smmKg" name="smmKg" label="Svalová hmota (SMM)" unit="kg" placeholder="35.2" />
             <NumberField id="fatMassKg" name="fatMassKg" label="Tuková hmota" unit="kg" placeholder="18.4" />
             <NumberField id="bodyFatPercent" name="bodyFatPercent" label="Tuk" unit="%" placeholder="22.3" />

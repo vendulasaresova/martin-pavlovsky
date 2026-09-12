@@ -48,7 +48,7 @@ export default async function AdminPaymentsPage() {
   const totalThisMonthCents = thisMonth.reduce((sum, p) => sum + p.amountCents, 0);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <div>
         <h1 className="text-2xl font-medium tracking-tight">Platby</h1>
         <p className="text-sm text-muted-foreground">
@@ -57,7 +57,7 @@ export default async function AdminPaymentsPage() {
         </p>
       </div>
 
-      <Card>
+      <Card elevated>
         <CardContent className="flex flex-wrap items-center gap-x-8 gap-y-4">
           <StatBlock
             value={formatPrice(totalThisMonthCents, "CZK")}
@@ -76,7 +76,7 @@ export default async function AdminPaymentsPage() {
       ) : (
         <div className="flex flex-col gap-2">
           {payments.map((payment) => (
-            <Card key={payment.id}>
+            <Card key={payment.id} elevated>
               <CardContent className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-col gap-0.5">
                   {payment.clientId ? (

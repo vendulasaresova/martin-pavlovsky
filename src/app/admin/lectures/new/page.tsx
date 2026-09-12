@@ -21,7 +21,7 @@ export default function NewLecturePage() {
 
       <ErrorBanner />
 
-      <Card>
+      <Card elevated>
         <CardHeader>
           <CardTitle>Údaje</CardTitle>
         </CardHeader>

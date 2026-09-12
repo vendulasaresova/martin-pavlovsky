@@ -25,7 +25,7 @@ export function AddMeasurementDialog({ clientId }: { clientId: string }) {
         <DatePickerField id="measurement-date" name="measuredAt" defaultValue={todayDateString()} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="measurement-weight">Váha</Label>
+        <Label htmlFor="measurement-weight">Hmotnost</Label>
         <InputGroup>
           <InputGroupInput
             id="measurement-weight"

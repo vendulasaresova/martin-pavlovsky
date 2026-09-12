@@ -33,7 +33,7 @@ export function InbodyScoreCard({
   const trend = delta > 0 ? "Zlepšuje se" : delta < 0 ? "Mírně kleslo" : "Beze změny";
 
   return (
-    <Card className="h-full rounded-2xl [--card-spacing:--spacing(8)]">
+    <Card elevated className="h-full [--card-spacing:--spacing(8)]">
       <CardContent className="flex h-full flex-col items-center justify-center gap-4 text-center">
         <div className="relative" style={{ width: SIZE, height: SIZE }}>
           <svg

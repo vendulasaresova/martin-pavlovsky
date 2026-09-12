@@ -5,12 +5,13 @@ import { Check, Pencil, TriangleAlert, Wand2 } from "lucide-react";
 
 import {
   addNutritionFoodItem,
-  addNutritionMealTarget,
+  addNutritionMealTargets,
   autoFillMealTargetMacro,
   createNutritionFood,
   createNutritionRecipe,
   deleteNutritionFoodItem,
   deleteNutritionMealTarget,
+  deleteNutritionPlanMacroHistoryEntry,
   deleteNutritionRecipe,
   updateNutritionFoodItem,
   updateNutritionPlanMacros,
@@ -18,7 +19,12 @@ import {
 } from "@/app/admin/clients/[id]/nutrition-plan/[assignmentId]/actions";
 import { DeleteIconButton } from "@/components/admin/training-plan-days-editor";
 import { FormSelect } from "@/components/admin/form-select";
-import { formatNum, MacroRow } from "@/components/admin/macro-calculator";
+import {
+  CepCalculatorFields,
+  formatNum,
+  MacroRow,
+  type MacroCalculatorPrefill,
+} from "@/components/admin/macro-calculator";
 import { SaveButton } from "@/components/admin/save-button";
 import { MacroSplitRing } from "@/components/nutrition-macro-ring";
 import {
@@ -30,6 +36,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Collapsible,
   CollapsiblePanel,
@@ -67,13 +74,16 @@ import type {
   NutritionPlanMacroHistoryRow,
   NutritionRecipe,
 } from "@/lib/db/queries/nutrition";
+import { mealMacroTargetGrams } from "@/lib/nutrition-autofill";
 import { MEAL_ORDER, MEAL_TYPE_ICON } from "@/lib/nutrition-meal-slugs";
-import { cn } from "@/lib/utils";
 
-const MEAL_TYPE_OPTIONS = MEAL_ORDER.map((mealType) => ({
-  value: mealType,
-  label: mealType,
-}));
+const EMPTY_PREFILL: MacroCalculatorPrefill = {
+  weightKg: null,
+  heightCm: null,
+  age: null,
+  sex: null,
+  ffmKg: null,
+};
 
 const MACRO_ORDER = ["Bílkoviny", "Sacharidy", "Tuky"];
 
@@ -551,7 +561,7 @@ function RecipeExamplesSection({
 
 // The food-scoring table can run to 50-60+ rows across all three macros
 // (every meal starts pre-seeded with the whole catalog — see
-// addNutritionMealTarget) — far more than a meal row on the plan page
+// addNutritionMealTargets) — far more than a meal row on the plan page
 // should show inline. Opening it in its own drawer keeps that long,
 // independently-scrolling table out of the page's own scroll entirely,
 // same "drill into a focused panel" pattern the rest of admin now uses
@@ -649,87 +659,364 @@ function MealTargetRow({
   );
 }
 
-function AddMealTargetDrawer({ assignmentId }: { assignmentId: string }) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="sm" />}>+ Přidat jídlo</DialogTrigger>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Přidat jídlo</DialogTitle>
-        </DialogHeader>
-        <form
-          action={async (formData) => {
-            await addNutritionMealTarget(assignmentId, formData);
-            setOpen(false);
-          }}
-          className="flex flex-col gap-4"
-        >
-          <div className="flex flex-col gap-1.5">
-            <Label>Jídlo</Label>
-            <FormSelect
-              name="mealType"
-              placeholder="Vyber"
-              className="w-full"
-              options={MEAL_TYPE_OPTIONS}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="add-meal-pct">% z denního příjmu</Label>
-            <InputGroup>
-              <InputGroupInput
-                id="add-meal-pct"
-                name="pctOfDaily"
-                type="number"
-                min="0"
-                max="100"
-                required
-              />
-              <InputGroupAddon align="inline-end">
-                <InputGroupText>%</InputGroupText>
-              </InputGroupAddon>
-            </InputGroup>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="add-meal-score">Cílové skóre (nepovinné)</Label>
-            <Input id="add-meal-score" name="requiredScore" type="number" min="0" />
-          </div>
-          <DialogFooter>
-            <Button type="submit">Přidat jídlo</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 // Each meal target's "% z CEP" is only checked against 0–100 individually
 // (see the pctOfDaily input's own min/max) — nothing anywhere sums them
 // across the whole plan, so it's easy to end up with meals that only cover
 // part of the day (or double-book calories past 100%) with no indication
 // anything's off. This is purely a read-only heads-up, not a hard block —
 // an admin building the plan meal-by-meal will legitimately sit under 100%
-// until the last one is added.
+// until the last one is added. Same TriangleAlert-based vocabulary as the
+// macro calculator's own "součet sedí na 100 %" check (macro-calculator.tsx)
+// so both places read as one consistent language.
 function MealAllocationSummary({ mealTargets }: { mealTargets: { pctOfDaily: number }[] }) {
   const total = mealTargets.reduce((sum, target) => sum + target.pctOfDaily, 0);
-  const isComplete = total === 100;
+  const isComplete = Math.abs(total - 100) <= 0.5;
 
   return (
-    <div
-      className={cn(
-        "flex items-center justify-between rounded-lg px-3 py-2 text-sm",
-        isComplete
-          ? "bg-muted text-muted-foreground"
-          : "bg-destructive/10 text-destructive"
-      )}
-    >
+    <div className="flex items-center justify-between rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
       <span>Rozdělení dne mezi jídly</span>
-      <span className="font-medium tabular-nums">
-        {total} % z 100 %{!isComplete && total < 100 ? " — chybí jídlo" : ""}
-        {!isComplete && total > 100 ? " — přetéká" : ""}
-      </span>
+      {isComplete ? (
+        <span className="font-medium tabular-nums text-foreground">{total} % z 100 %</span>
+      ) : (
+        <span
+          className="flex items-center gap-1 font-medium tabular-nums text-destructive"
+          title={total < 100 ? "Chybí jídlo" : "Přetéká přes 100 %"}
+        >
+          <TriangleAlert className="size-3.5" />
+          {total} % z 100 %
+        </span>
+      )}
     </div>
+  );
+}
+
+type MealDraftState = {
+  pctOfDaily: string;
+  proteinG: number;
+  carbG: number;
+  fatG: number;
+  requiredScore: string;
+};
+
+// Step 3's per-macro row — same "% ↔ g, editing either solves the other"
+// contract as MacroRow (macro-calculator.tsx), but scoped to one jídlo's own
+// share of the day's kcal instead of the whole CEP, and without the g/kg
+// columns (those only make sense against a full day's target).
+function MealMacroFieldRow({
+  label,
+  kcalPerG,
+  grams,
+  onGramsChange,
+  mealKcal,
+}: {
+  label: string;
+  kcalPerG: number;
+  grams: number;
+  onGramsChange: (grams: number) => void;
+  mealKcal: number;
+}) {
+  const percent = mealKcal > 0 ? (grams * kcalPerG * 100) / mealKcal : 0;
+
+  return (
+    <>
+      <span className="self-center text-sm font-medium text-foreground">{label}</span>
+      <Input
+        type="number"
+        inputMode="decimal"
+        value={formatNum(percent, 0)}
+        onChange={(e) =>
+          mealKcal > 0 &&
+          onGramsChange(((Number(e.target.value) || 0) / 100) * (mealKcal / kcalPerG))
+        }
+      />
+      <Input
+        type="number"
+        inputMode="decimal"
+        value={formatNum(grams, 0)}
+        onChange={(e) => onGramsChange(Number(e.target.value) || 0)}
+      />
+    </>
+  );
+}
+
+// Replaces the old one-meal-at-a-time AddMealTargetDrawer: first pick which
+// jídla to plan at once (step 1), then split the day's CEP between them
+// (step 2, same 100%-sum vykřičník as MealAllocationSummary above), then —
+// new — give each jídlo its own macro split instead of inheriting the day's
+// ratio uniformly (step 3, same vykřičník again but per jídlo). Submits
+// every drafted meal in one addNutritionMealTargets call.
+function AddMealsWizard({
+  assignmentId,
+  plan,
+}: {
+  assignmentId: string;
+  plan: Pick<NutritionPlanDetail, "dailyKcal" | "proteinG" | "carbG" | "fatG">;
+}) {
+  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [drafts, setDrafts] = useState<Record<string, MealDraftState>>({});
+  const [pending, startTransition] = useTransition();
+
+  const selectedTypes = MEAL_ORDER.filter((mealType) => selected.has(mealType));
+
+  function toggleType(mealType: string, checked: boolean) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(mealType);
+      else next.delete(mealType);
+      return next;
+    });
+  }
+
+  const emptyDraft: MealDraftState = {
+    pctOfDaily: "",
+    proteinG: 0,
+    carbG: 0,
+    fatG: 0,
+    requiredScore: "",
+  };
+
+  function updateDraft(mealType: string, patch: Partial<MealDraftState>) {
+    setDrafts((prev) => ({
+      ...prev,
+      [mealType]: { ...emptyDraft, ...prev[mealType], ...patch },
+    }));
+  }
+
+  function reset() {
+    setStep(1);
+    setSelected(new Set());
+    setDrafts({});
+  }
+
+  const pctTotal = selectedTypes.reduce(
+    (sum, mealType) => sum + (Number(drafts[mealType]?.pctOfDaily) || 0),
+    0
+  );
+  const pctComplete = Math.abs(pctTotal - 100) <= 0.5;
+  const canLeaveStep2 = selectedTypes.every(
+    (mealType) => (Number(drafts[mealType]?.pctOfDaily) || 0) > 0
+  );
+
+  // Seeds each newly-picked jídlo's macro split with the day's own ratio
+  // applied to its % z CEP (mealMacroTargetGrams) — a sensible starting
+  // point the trainer only has to touch when this jídlo should differ from
+  // the day's average. Meals that already have a draft (e.g. after "Zpět")
+  // keep whatever was typed instead of being reset.
+  function goToStep3() {
+    setDrafts((prev) => {
+      const next = { ...prev };
+      for (const mealType of selectedTypes) {
+        const existing = next[mealType];
+        if (existing && (existing.proteinG || existing.carbG || existing.fatG)) continue;
+        const pctOfDaily = Number(existing?.pctOfDaily) || 0;
+        next[mealType] = {
+          pctOfDaily: existing?.pctOfDaily ?? "",
+          proteinG: mealMacroTargetGrams("Bílkoviny", plan, pctOfDaily),
+          carbG: mealMacroTargetGrams("Sacharidy", plan, pctOfDaily),
+          fatG: mealMacroTargetGrams("Tuky", plan, pctOfDaily),
+          requiredScore: existing?.requiredScore ?? "",
+        };
+      }
+      return next;
+    });
+    setStep(3);
+  }
+
+  function submit() {
+    const drafted = selectedTypes.map((mealType) => {
+      const draft = drafts[mealType];
+      return {
+        mealType,
+        pctOfDaily: Math.round(Number(draft?.pctOfDaily) || 0),
+        proteinG: Math.round(draft?.proteinG ?? 0),
+        carbG: Math.round(draft?.carbG ?? 0),
+        fatG: Math.round(draft?.fatG ?? 0),
+        requiredScore:
+          draft?.requiredScore && Number(draft.requiredScore) > 0
+            ? Math.round(Number(draft.requiredScore))
+            : null,
+      };
+    });
+    startTransition(async () => {
+      await addNutritionMealTargets(assignmentId, drafted);
+      setOpen(false);
+      reset();
+    });
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) reset();
+      }}
+    >
+      <DialogTrigger render={<Button size="sm" />}>+ Přidat jídla</DialogTrigger>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>
+            {step === 1 && "Která jídla naplánovat?"}
+            {step === 2 && "Rozdělení dne mezi jídly"}
+            {step === 3 && "Rozpis makroživin po jídlech"}
+          </DialogTitle>
+        </DialogHeader>
+
+        {step === 1 && (
+          <div className="flex flex-col gap-2">
+            {MEAL_ORDER.map((mealType) => {
+              const Icon = MEAL_TYPE_ICON[mealType];
+              return (
+                <label
+                  key={mealType}
+                  className="flex items-center gap-2.5 rounded-lg border border-border px-3 py-2 text-sm"
+                >
+                  <Checkbox
+                    checked={selected.has(mealType)}
+                    onCheckedChange={(checked) => toggleType(mealType, checked === true)}
+                  />
+                  {Icon && <Icon className="size-4 text-muted-foreground" strokeWidth={1.75} />}
+                  {mealType}
+                </label>
+              );
+            })}
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="flex flex-col gap-3">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              Součet přes vybraná jídla
+              {!pctComplete && (
+                <span
+                  className="flex items-center gap-1 text-destructive"
+                  title={`Součet ${formatNum(pctTotal, 0)} % — mělo by být 100 %`}
+                >
+                  <TriangleAlert className="size-3.5" />
+                  {formatNum(pctTotal, 0)} %
+                </span>
+              )}
+            </p>
+            {selectedTypes.map((mealType) => (
+              <div key={mealType} className="flex items-center gap-3">
+                <span className="w-32 shrink-0 text-sm">{mealType}</span>
+                <InputGroup>
+                  <InputGroupInput
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={drafts[mealType]?.pctOfDaily ?? ""}
+                    onChange={(e) => updateDraft(mealType, { pctOfDaily: e.target.value })}
+                  />
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupText>%</InputGroupText>
+                  </InputGroupAddon>
+                </InputGroup>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto">
+            {selectedTypes.map((mealType) => {
+              const draft = drafts[mealType];
+              const pctOfDaily = Number(draft?.pctOfDaily) || 0;
+              const mealKcal = (plan.dailyKcal * pctOfDaily) / 100;
+              const proteinG = draft?.proteinG ?? 0;
+              const carbG = draft?.carbG ?? 0;
+              const fatG = draft?.fatG ?? 0;
+              const totalPercent =
+                mealKcal > 0 ? ((proteinG * 4 + carbG * 4 + fatG * 9) * 100) / mealKcal : 100;
+
+              return (
+                <div key={mealType} className="flex flex-col gap-2 rounded-xl bg-muted/50 p-3">
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                    {mealType} · {Math.round(mealKcal)} kcal
+                    {Math.abs(totalPercent - 100) > 0.5 && (
+                      <span
+                        className="flex items-center gap-1 text-destructive"
+                        title={`Součet ${formatNum(totalPercent, 0)} % energie jídla — mělo by být 100 %`}
+                      >
+                        <TriangleAlert className="size-3.5" />
+                        {formatNum(totalPercent, 0)} %
+                      </span>
+                    )}
+                  </p>
+                  <div className="grid grid-cols-[auto_1fr_1fr] items-center gap-x-2 gap-y-2">
+                    <span />
+                    <span className="text-center text-xs text-muted-foreground">% energie</span>
+                    <span className="text-center text-xs text-muted-foreground">g</span>
+                    <MealMacroFieldRow
+                      label="Bílkoviny"
+                      kcalPerG={4}
+                      grams={proteinG}
+                      onGramsChange={(g) => updateDraft(mealType, { proteinG: g })}
+                      mealKcal={mealKcal}
+                    />
+                    <MealMacroFieldRow
+                      label="Sacharidy"
+                      kcalPerG={4}
+                      grams={carbG}
+                      onGramsChange={(g) => updateDraft(mealType, { carbG: g })}
+                      mealKcal={mealKcal}
+                    />
+                    <MealMacroFieldRow
+                      label="Tuky"
+                      kcalPerG={9}
+                      grams={fatG}
+                      onGramsChange={(g) => updateDraft(mealType, { fatG: g })}
+                      mealKcal={mealKcal}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Label className="text-xs text-muted-foreground">
+                      Cílové skóre (nepovinné)
+                    </Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={draft?.requiredScore ?? ""}
+                      onChange={(e) => updateDraft(mealType, { requiredScore: e.target.value })}
+                      className="h-8"
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <DialogFooter>
+          {step > 1 && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setStep((s) => (s - 1) as 1 | 2)}
+            >
+              Zpět
+            </Button>
+          )}
+          {step === 1 && (
+            <Button type="button" disabled={selectedTypes.length === 0} onClick={() => setStep(2)}>
+              Pokračovat
+            </Button>
+          )}
+          {step === 2 && (
+            <Button type="button" disabled={!canLeaveStep2} onClick={goToStep3}>
+              Pokračovat
+            </Button>
+          )}
+          {step === 3 && (
+            <Button type="button" disabled={pending} onClick={submit}>
+              {pending ? "Přidávám…" : "Přidat jídla"}
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -740,16 +1027,19 @@ function MealAllocationSummary({ mealTargets }: { mealTargets: { pctOfDaily: num
 // pattern as everywhere else in admin now.
 // Reopening an existing plan for editing starts with both the CEP and the
 // macro-split sections rolled up to a one-line summary (+ pencil) — same
-// visual language as the create-flow's calculator (macro-calculator.tsx),
-// but there's no saved weight/height/age/FFM/PAL/deficit chain to replay
-// here (nutrition_plans only ever persists the final numbers), so "editing"
-// CEP just means typing a new kcal figure directly rather than re-deriving
-// it from Harris-Benedict/Katch-McArdle again.
+// visual language as the create-flow's calculator (macro-calculator.tsx).
+// Expanding CEP shows the exact same Harris-Benedict/Katch-McArdle/PAL/
+// deficit table as the create flow (CepCalculatorFields), seeded from the
+// client's current measurement data — there's no saved weight/height/age/
+// FFM/PAL/deficit chain to replay (nutrition_plans only ever persists the
+// final numbers), so it's a fresh calculation each time, not a replay of
+// whatever produced the persisted dailyKcal.
 function EditDailyTargetsDrawer({
   assignmentId,
   plan,
   weightKg,
   ffmKg,
+  macroPrefill,
 }: {
   assignmentId: string;
   plan: NutritionPlanDetail;
@@ -758,6 +1048,9 @@ function EditDailyTargetsDrawer({
   // columns (see MacroRow) rather than blocking anything else.
   weightKg: number | null;
   ffmKg: number | null;
+  // Feeds the CEP calculator's weight/height/age/sex/FFM inputs; null just
+  // starts it blank (same fallback as the create-flow dialog).
+  macroPrefill: MacroCalculatorPrefill | null;
 }) {
   const [open, setOpen] = useState(false);
   const [cepExpanded, setCepExpanded] = useState(false);
@@ -767,6 +1060,15 @@ function EditDailyTargetsDrawer({
   const [proteinG, setProteinG] = useState(plan.proteinG);
   const [carbG, setCarbG] = useState(plan.carbG);
   const [fatG, setFatG] = useState(plan.fatG);
+  const [pal, setPal] = useState(plan.pal);
+  const [deficitSurplus, setDeficitSurplus] = useState(plan.deficitSurplus);
+
+  // Seeds the CEP calculator with the PAL/deficit actually used last time
+  // (weight/height/age/sex/FFM come from the client's current measurement
+  // data instead — see macroPrefill) — so reopening "Upravit CEP" shows the
+  // same activity level and deficit/surplus already selected, and the CEP
+  // box lights up immediately instead of starting blank.
+  const cepPrefill = { ...(macroPrefill ?? EMPTY_PREFILL), pal, deficitSurplus };
 
   const cep = Number(dailyKcal) || 0;
   const w = weightKg ?? 0;
@@ -785,7 +1087,7 @@ function EditDailyTargetsDrawer({
       }}
     >
       <DialogTrigger render={<Button size="sm" variant="outline" />}>Upravit</DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Upravit denní cíle</DialogTitle>
         </DialogHeader>
@@ -810,23 +1112,18 @@ function EditDailyTargetsDrawer({
             <Input id="subtitle" name="subtitle" defaultValue={plan.subtitle ?? ""} />
           </div>
 
-          <div className="rounded-xl bg-muted/50 p-3">
+          <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-3">
             {cepExpanded ? (
-              <div className="flex flex-col gap-1.5">
-                <Label className="text-xs text-muted-foreground">CEP</Label>
-                <InputGroup>
-                  <InputGroupInput
-                    type="number"
-                    min="0"
-                    inputMode="decimal"
-                    value={dailyKcal}
-                    onChange={(e) => setDailyKcal(e.target.value)}
-                  />
-                  <InputGroupAddon align="inline-end">
-                    <InputGroupText>kcal</InputGroupText>
-                  </InputGroupAddon>
-                </InputGroup>
-              </div>
+              <CepCalculatorFields
+                prefill={cepPrefill}
+                confirmLabel="Použít vypočtené CEP"
+                onApply={(result) => {
+                  setDailyKcal(String(result.cep));
+                  setPal(result.pal);
+                  setDeficitSurplus(result.deficitSurplus);
+                  setCepExpanded(false);
+                }}
+              />
             ) : (
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm text-muted-foreground">
@@ -926,14 +1223,25 @@ function EditDailyTargetsDrawer({
             )}
           </div>
 
+          <div className="flex flex-col gap-3">
+            <div className="rounded-lg border border-dashed border-border p-3">
+              <MacroSplitRing
+                dailyKcal={cep}
+                proteinG={proteinG}
+                carbG={carbG}
+                fatG={fatG}
+                size="sm"
+              />
+            </div>
+            <SaveButton />
+          </div>
+
           <input type="hidden" name="dailyKcal" value={dailyKcal} />
           <input type="hidden" name="proteinG" value={proteinG} />
           <input type="hidden" name="carbG" value={carbG} />
           <input type="hidden" name="fatG" value={fatG} />
-
-          <DialogFooter>
-            <SaveButton />
-          </DialogFooter>
+          <input type="hidden" name="pal" value={pal ?? ""} />
+          <input type="hidden" name="deficitSurplus" value={deficitSurplus} />
         </form>
       </DialogContent>
     </Dialog>
@@ -946,21 +1254,23 @@ function DailyTargetsCard({
   history,
   weightKg,
   ffmKg,
+  macroPrefill,
 }: {
   assignmentId: string;
   plan: NutritionPlanDetail;
   history: NutritionPlanMacroHistoryRow[];
   weightKg: number | null;
   ffmKg: number | null;
+  macroPrefill: MacroCalculatorPrefill | null;
 }) {
   // Same card treatment as the client zone's chart cards (ChartCard /
   // InbodyScoreCard, src/components/chart-card.tsx) — rounded-2xl, a plain
-  // <h3> label instead of CardHeader/CardTitle, ring-only borders, no
-  // shadow. MacroSplitRing's own legend (colour dot + name + grams + %)
-  // replaces what used to be a separate, visually disconnected grid of
-  // plain numbers next to it.
+  // <h3> label instead of CardHeader/CardTitle, no border/shadow (this is a
+  // static summary, not a link/button). MacroSplitRing's own legend (colour
+  // dot + name + grams + %) replaces what used to be a separate, visually
+  // disconnected grid of plain numbers next to it.
   return (
-    <Card className="rounded-2xl">
+    <Card elevated>
       <CardContent className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
@@ -974,6 +1284,7 @@ function DailyTargetsCard({
             plan={plan}
             weightKg={weightKg}
             ffmKg={ffmKg}
+            macroPrefill={macroPrefill}
           />
         </div>
         <div className="flex justify-center">
@@ -999,7 +1310,7 @@ function DailyTargetsCard({
                 {history.map((row) => (
                   <div
                     key={row.id}
-                    className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground"
+                    className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg bg-muted/50 py-2 pr-1 pl-3 text-xs text-muted-foreground"
                   >
                     <span className="text-foreground">
                       {new Date(row.createdAt).toLocaleDateString("cs-CZ")}
@@ -1012,6 +1323,15 @@ function DailyTargetsCard({
                     <span>S {row.carbG} g</span>
                     <span>·</span>
                     <span>T {row.fatG} g</span>
+                    <div className="ml-auto">
+                      <DeleteIconButton
+                        label="Smazat záznam z historie"
+                        confirmMessage="Smazat tento záznam z historie denních cílů?"
+                        onDelete={() =>
+                          deleteNutritionPlanMacroHistoryEntry(assignmentId, row.id)
+                        }
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1031,6 +1351,7 @@ export function NutritionPlanEditor({
   macroHistory,
   weightKg,
   ffmKg,
+  macroPrefill,
 }: {
   assignmentId: string;
   plan: NutritionPlanDetail;
@@ -1042,6 +1363,9 @@ export function NutritionPlanEditor({
   // two columns instead of blocking anything.
   weightKg: number | null;
   ffmKg: number | null;
+  // Weight/height/age/sex/FFM for the drawer's CEP calculator; null just
+  // starts it blank.
+  macroPrefill: MacroCalculatorPrefill | null;
 }) {
   return (
     <div className="flex flex-col gap-6">
@@ -1051,6 +1375,7 @@ export function NutritionPlanEditor({
         history={macroHistory}
         weightKg={weightKg}
         ffmKg={ffmKg}
+        macroPrefill={macroPrefill}
       />
 
       <div className="flex flex-col gap-4">
@@ -1063,7 +1388,7 @@ export function NutritionPlanEditor({
               </span>
             )}
           </h2>
-          <AddMealTargetDrawer key={plan.mealTargets.length} assignmentId={assignmentId} />
+          <AddMealsWizard key={plan.mealTargets.length} assignmentId={assignmentId} plan={plan} />
         </div>
 
         {plan.mealTargets.length > 0 && (

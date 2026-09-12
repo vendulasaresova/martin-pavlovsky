@@ -28,7 +28,7 @@ export default async function EditLecturePage({
   ]);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <div>
         <Link
           href="/admin/lectures"
@@ -42,7 +42,7 @@ export default async function EditLecturePage({
       <ErrorBanner />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Card>
+        <Card elevated>
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
             <CardTitle>
               Přihlášení
@@ -94,7 +94,7 @@ export default async function EditLecturePage({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card elevated>
           <CardHeader>
             <CardTitle>Údaje</CardTitle>
           </CardHeader>

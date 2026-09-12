@@ -67,7 +67,7 @@ export function MeasurementsTable({
         <thead>
           <tr className="border-b text-left text-xs text-muted-foreground">
             <th className="py-2 pr-4 font-medium">Datum</th>
-            <th className="py-2 pr-4 font-medium">Váha</th>
+            <th className="py-2 pr-4 font-medium">Hmotnost</th>
             <th className="py-2 pr-4 font-medium">Poznámka</th>
             <th className="py-2 pl-4" />
           </tr>

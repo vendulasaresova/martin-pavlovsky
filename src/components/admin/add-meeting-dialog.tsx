@@ -20,7 +20,6 @@ export function AddMeetingDialog({
     <FormDialog
       trigger="+ Přidat setkání"
       title="Přidat setkání"
-      contentClassName="sm:max-w-md"
       action={createMeetingEvent.bind(null, clientId)}
     >
       <div className="flex flex-col gap-1.5">

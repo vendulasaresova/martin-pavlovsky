@@ -1,7 +1,7 @@
 // Shared compact data table — first column left-aligned label, every other
 // column right-aligned tabular-nums. Originally lived in nutrition-plan.tsx;
 // pulled out once the training plan pages needed the exact same look for
-// their sets tables (Sada/Opakování/Váha).
+// their séries tables (Série/Opakování/Odpočinek/RPE).
 export function Table({
   columns,
   rows,

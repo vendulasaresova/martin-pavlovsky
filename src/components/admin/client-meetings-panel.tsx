@@ -36,12 +36,7 @@ function MeetingRow({
 
   return (
     <button type="button" onClick={onSelect} className="w-full text-left">
-      <Card
-        className={cn(
-          "rounded-2xl transition-colors hover:bg-muted/50",
-          (faded || isCancelled) && "opacity-60"
-        )}
-      >
+      <Card interactive className={cn((faded || isCancelled) && "opacity-60")}>
         <CardContent className="flex items-center gap-3">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
             <Icon className="size-4" strokeWidth={1.5} />
@@ -140,10 +135,10 @@ export function ClientMeetingsPanel({
                 aria-pressed={active}
                 onClick={() => toggleCategory(value)}
                 className={cn(
-                  "rounded-full border border-input px-3 py-1.5 text-sm transition-colors",
+                  "rounded-full border px-3 py-1.5 text-sm transition-colors",
                   active
-                    ? "border-foreground bg-foreground text-background"
-                    : "text-muted-foreground hover:bg-muted"
+                    ? "border-slate-700 bg-slate-700 text-white dark:border-slate-600 dark:bg-slate-600"
+                    : "border-border text-muted-foreground hover:bg-muted/50"
                 )}
               >
                 {label}

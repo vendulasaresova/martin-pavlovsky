@@ -6,12 +6,44 @@ import { Table } from "@/components/client/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
-import { getTrainingPlanDetail } from "@/lib/db/queries/training";
+import { getTrainingPlanDetail, type TrainingPlanExercise } from "@/lib/db/queries/training";
+import { formatRestInterval, setsWithWorkingNumber } from "@/lib/training-sets";
 
 function ExerciseCountLabel(count: number) {
   if (count === 1) return "1 cvik";
   if (count >= 2 && count <= 4) return `${count} cviky`;
   return `${count} cviků`;
+}
+
+function ExerciseList({ exercises }: { exercises: TrainingPlanExercise[] }) {
+  return (
+    <div className="flex flex-col gap-5">
+      {exercises.map((exercise) => (
+        <div key={exercise.id} className="flex flex-col gap-2">
+          <div>
+            <p className="font-medium text-foreground">{exercise.name}</p>
+            {exercise.notes && (
+              <p className="text-xs text-muted-foreground">{exercise.notes}</p>
+            )}
+          </div>
+          {exercise.sets.length > 0 && (
+            <Table
+              columns={["Série", "Opakování", "Odpočinek", "RPE"]}
+              rows={setsWithWorkingNumber(exercise.sets).map(({ set, workingNumber }) => ({
+                key: set.id,
+                cells: [
+                  set.isWarmup ? "W" : String(workingNumber),
+                  set.targetReps ?? "—",
+                  formatRestInterval(set.restFromSeconds, set.restToSeconds),
+                  set.rpe ?? "—",
+                ],
+              }))}
+            />
+          )}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default async function ClientTrainingPlanPage({
@@ -47,7 +79,7 @@ export default async function ClientTrainingPlanPage({
         )}
       </div>
 
-      {plan.days.length === 0 ? (
+      {plan.days.every((day) => day.exercises.length === 0) ? (
         <Card elevated>
           <CardContent>
             <div className="flex flex-col items-center gap-3 py-10 text-center">
@@ -61,53 +93,36 @@ export default async function ClientTrainingPlanPage({
           </CardContent>
         </Card>
       ) : (
+        // A plan has exactly one day under the hood (see
+        // TrainingPlanDaysEditor) — its exercises are shown directly under
+        // the plan's own title/focus badge above, no redundant per-day
+        // heading. The multi-day layout only exists for plans from before
+        // this changed; still handled below so nothing breaks for them.
         <div className="flex flex-col gap-4">
-          {plan.days.map((day) => (
-            <Card key={day.id} elevated>
-              <CardHeader>
-                <div className="flex items-center gap-2.5">
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
-                    <Dumbbell className="size-4" strokeWidth={1.75} />
-                  </div>
-                  <div className="flex flex-col">
-                    <CardTitle>{day.name}</CardTitle>
-                    <span className="text-xs text-muted-foreground">
-                      {ExerciseCountLabel(day.exercises.length)}
-                    </span>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-5">
-                {day.exercises.map((exercise) => (
-                  <div key={exercise.id} className="flex flex-col gap-2">
-                    <div>
-                      <p className="font-medium text-foreground">{exercise.name}</p>
-                      {exercise.notes && (
-                        <p className="text-xs text-muted-foreground">
-                          {exercise.notes}
-                        </p>
-                      )}
+          {plan.days.length === 1 ? (
+            <ExerciseList exercises={plan.days[0].exercises} />
+          ) : (
+            plan.days.map((day) => (
+              <Card key={day.id} elevated>
+                <CardHeader>
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+                      <Dumbbell className="size-4" strokeWidth={1.75} />
                     </div>
-                    {exercise.sets.length > 0 && (
-                      <Table
-                        columns={["Sada", "Opakování", "Váha"]}
-                        rows={exercise.sets.map((set) => ({
-                          key: set.id,
-                          cells: [
-                            set.label,
-                            set.targetReps,
-                            set.targetWeightKg !== null
-                              ? `${set.targetWeightKg} kg`
-                              : "—",
-                          ],
-                        }))}
-                      />
-                    )}
+                    <div className="flex flex-col">
+                      <CardTitle>{day.name}</CardTitle>
+                      <span className="text-xs text-muted-foreground">
+                        {ExerciseCountLabel(day.exercises.length)}
+                      </span>
+                    </div>
                   </div>
-                ))}
-              </CardContent>
-            </Card>
-          ))}
+                </CardHeader>
+                <CardContent>
+                  <ExerciseList exercises={day.exercises} />
+                </CardContent>
+              </Card>
+            ))
+          )}
         </div>
       )}
     </div>

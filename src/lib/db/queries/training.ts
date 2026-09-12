@@ -114,9 +114,19 @@ export async function getTrainingPlansForClient(clientId: string) {
 
 export type TrainingPlanSet = {
   id: string;
-  label: string;
-  targetReps: string;
-  targetWeightKg: number | null;
+  // No stored number — a working set's position among the OTHER working
+  // sets (warm-ups skipped) is computed by setsWithWorkingNumber
+  // (lib/training-sets.ts), so there's nothing to read here beyond the
+  // warm-up/working distinction itself.
+  isWarmup: boolean;
+  targetReps: string | null;
+  // A range (each end optional on its own) — editing this on one série
+  // cascades forward to every later, not-yet-individually-edited série of
+  // the same exercise (see restIntervalOverridden and updateTrainingSet).
+  restFromSeconds: number | null;
+  restToSeconds: number | null;
+  restIntervalOverridden: boolean;
+  rpe: string | null;
 };
 
 export type TrainingPlanExercise = {
@@ -165,6 +175,14 @@ export async function getTrainingPlanDetail(
   if (planError) throw planError;
   if (!plan) return null;
 
+  // Exercises live under a day (training_plan_exercises.day_id is
+  // required), but the admin/client UIs no longer surface "days" as their
+  // own concept — one plan variant ("Trénink 1 – Nohy") is what used to be
+  // a day, so every plan effectively needs exactly one. That single day is
+  // guaranteed to exist by createTrainingPlan (provider-only) at plan
+  // creation time — not auto-created here, since this query also runs for
+  // the client-facing view, which has no insert grant on
+  // training_plan_days.
   const { data: dayRows, error: daysError } = await supabase
     .from("training_plan_days")
     .select("id, name")
@@ -195,7 +213,7 @@ export async function getTrainingPlanDetail(
     ? await supabase
         .from("training_plan_sets")
         .select(
-          "id, exerciseId:exercise_id, label, targetReps:target_reps, targetWeightKg:target_weight_kg"
+          "id, exerciseId:exercise_id, isWarmup:is_warmup, targetReps:target_reps, restFromSeconds:rest_from_seconds, restToSeconds:rest_to_seconds, restIntervalOverridden:rest_interval_overridden, rpe"
         )
         .in("exercise_id", exerciseIds)
         .order("sort_order", { ascending: true })
@@ -203,9 +221,12 @@ export async function getTrainingPlanDetail(
           {
             id: string;
             exerciseId: string;
-            label: string;
-            targetReps: string;
-            targetWeightKg: number | null;
+            isWarmup: boolean;
+            targetReps: string | null;
+            restFromSeconds: number | null;
+            restToSeconds: number | null;
+            restIntervalOverridden: boolean;
+            rpe: string | null;
           }[]
         >()
     : { data: [], error: null };
@@ -217,9 +238,12 @@ export async function getTrainingPlanDetail(
     const list = setsByExercise.get(set.exerciseId) ?? [];
     list.push({
       id: set.id,
-      label: set.label,
+      isWarmup: set.isWarmup,
       targetReps: set.targetReps,
-      targetWeightKg: set.targetWeightKg,
+      restFromSeconds: set.restFromSeconds,
+      restToSeconds: set.restToSeconds,
+      restIntervalOverridden: set.restIntervalOverridden,
+      rpe: set.rpe,
     });
     setsByExercise.set(set.exerciseId, list);
   }

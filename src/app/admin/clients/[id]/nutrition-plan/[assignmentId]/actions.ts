@@ -85,6 +85,10 @@ export async function updateNutritionPlanMacros(
   const proteinG = parsePositiveInt(formData.get("proteinG"));
   const carbG = parsePositiveInt(formData.get("carbG"));
   const fatG = parsePositiveInt(formData.get("fatG"));
+  // Only ever set via the CEP calculator's "Použít vypočtené CEP" button —
+  // null/0 just means dailyKcal was typed in directly instead.
+  const pal = String(formData.get("pal") ?? "").trim() || null;
+  const deficitSurplus = parseOptionalInt(formData.get("deficitSurplus")) ?? 0;
 
   if (!dailyKcal || !proteinG || !carbG || !fatG) {
     redirect(
@@ -122,6 +126,8 @@ export async function updateNutritionPlanMacros(
       protein_g: proteinG,
       carb_g: carbG,
       fat_g: fatG,
+      pal,
+      deficit_surplus: deficitSurplus,
     })
     .eq("id", ctx.planId);
 
@@ -139,6 +145,10 @@ export async function updateNutritionPlanMacros(
   }
 
   revalidatePlan(ctx.clientId, assignmentId);
+  // The client detail page's Výživový plán card shows this same title (see
+  // ClientDetailPage's vyziva section) — without this it'd keep showing the
+  // stale one until some unrelated navigation happened to revalidate it.
+  revalidatePath(`/admin/clients/${ctx.clientId}`);
 }
 
 export async function deleteNutritionPlan(assignmentId: string) {
@@ -154,9 +164,21 @@ export async function deleteNutritionPlan(assignmentId: string) {
   redirect(`/admin/clients/${ctx.clientId}`);
 }
 
-export async function addNutritionMealTarget(
+export type MealTargetDraft = {
+  mealType: string;
+  pctOfDaily: number;
+  proteinG: number;
+  carbG: number;
+  fatG: number;
+  requiredScore: number | null;
+};
+
+// Called directly from the "Přidat jídla" wizard (see AddMealsWizard in
+// nutrition-plan-editor.tsx) with every meal the trainer just configured at
+// once — replaces the old one-meal-at-a-time addNutritionMealTarget.
+export async function addNutritionMealTargets(
   assignmentId: string,
-  formData: FormData
+  drafts: MealTargetDraft[]
 ) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
@@ -164,14 +186,11 @@ export async function addNutritionMealTarget(
   const ctx = await getContext(supabase, assignmentId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
-  const mealType = String(formData.get("mealType") ?? "").trim();
-  const pctOfDaily = parsePositiveInt(formData.get("pctOfDaily"));
-  const requiredScore = parseOptionalInt(formData.get("requiredScore"));
-
-  if (!mealType || !pctOfDaily) {
-    redirect(
-      `/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`
-    );
+  const validDrafts = drafts.filter(
+    (draft) => draft.mealType.trim() && draft.pctOfDaily > 0
+  );
+  if (validDrafts.length === 0) {
+    redirect(`/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`);
   }
 
   const { count } = await supabase
@@ -179,20 +198,50 @@ export async function addNutritionMealTarget(
     .select("id", { count: "exact", head: true })
     .eq("plan_id", ctx.planId);
 
-  const { data: target, error } = await supabase
-    .from("nutrition_plan_meal_targets")
-    .insert({
-      plan_id: ctx.planId,
-      assignment_id: assignmentId,
-      meal_type: mealType,
-      pct_of_daily: pctOfDaily,
-      required_score: requiredScore,
-      sort_order: count ?? 0,
-    })
-    .select("id")
-    .single();
+  const { data: foods } = await supabase
+    .from("nutrition_foods")
+    .select(
+      `id, macro,
+       energyKcalPer100g:energy_kcal_per_100g,
+       proteinG:protein_g_per_100g,
+       carbG:carb_g_per_100g,
+       fatG:fat_g_per_100g`
+    )
+    .order("macro", { ascending: true })
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true })
+    .returns<
+      {
+        id: string;
+        macro: string;
+        energyKcalPer100g: number | null;
+        proteinG: number | null;
+        carbG: number | null;
+        fatG: number | null;
+      }[]
+    >();
 
-  if (!error && target) {
+  const baseSortOrder = count ?? 0;
+
+  for (const [index, draft] of validDrafts.entries()) {
+    const { data: target, error } = await supabase
+      .from("nutrition_plan_meal_targets")
+      .insert({
+        plan_id: ctx.planId,
+        assignment_id: assignmentId,
+        meal_type: draft.mealType,
+        pct_of_daily: draft.pctOfDaily,
+        protein_g: draft.proteinG,
+        carb_g: draft.carbG,
+        fat_g: draft.fatG,
+        required_score: draft.requiredScore,
+        sort_order: baseSortOrder + index,
+      })
+      .select("id")
+      .single();
+
+    if (error || !target) continue;
+
     // Every client picks from essentially the same food catalog for a meal
     // — only the portion sizes differ — so a new meal target starts out
     // pre-seeded with the whole catalog instead of making the provider
@@ -202,92 +251,73 @@ export async function addNutritionMealTarget(
     // macros here) — a coach setting up a meal shouldn't have to open each
     // macro section and click a button just to see the same numbers that
     // could already be derived from what they just typed in.
-    const { data: foods } = await supabase
-      .from("nutrition_foods")
-      .select(
-        `id, macro,
-         energyKcalPer100g:energy_kcal_per_100g,
-         proteinG:protein_g_per_100g,
-         carbG:carb_g_per_100g,
-         fatG:fat_g_per_100g`
-      )
-      .order("macro", { ascending: true })
-      .order("sort_order", { ascending: true })
-      .order("name", { ascending: true })
-      .returns<
-        {
-          id: string;
-          macro: string;
-          energyKcalPer100g: number | null;
-          proteinG: number | null;
-          carbG: number | null;
-          fatG: number | null;
-        }[]
-      >();
+    if (!foods || foods.length === 0) continue;
 
-    if (foods && foods.length > 0) {
-      let plan: { proteinG: number; carbG: number; fatG: number } | null =
-        null;
-      if (requiredScore != null) {
-        const { data } = await supabase
-          .from("nutrition_plans")
-          .select("proteinG:protein_g, carbG:carb_g, fatG:fat_g")
-          .eq("id", ctx.planId)
-          .maybeSingle<{ proteinG: number; carbG: number; fatG: number }>();
-        plan = data;
-      }
+    const mealMacroTargetByMacro = {
+      Bílkoviny: draft.proteinG,
+      Sacharidy: draft.carbG,
+      Tuky: draft.fatG,
+    };
 
-      const mealMacroTargetByMacro = plan
-        ? {
-            Bílkoviny: mealMacroTargetGrams("Bílkoviny", plan, pctOfDaily),
-            Sacharidy: mealMacroTargetGrams("Sacharidy", plan, pctOfDaily),
-            Tuky: mealMacroTargetGrams("Tuky", plan, pctOfDaily),
-          }
-        : null;
+    await supabase.from("nutrition_plan_food_items").insert(
+      foods.map((food, foodIndex) => {
+        const density = isMacroCategory(food.macro)
+          ? MACRO_DENSITY[food.macro](food)
+          : null;
 
-      await supabase.from("nutrition_plan_food_items").insert(
-        foods.map((food, index) => {
-          const density = isMacroCategory(food.macro)
-            ? MACRO_DENSITY[food.macro](food)
-            : null;
-
-          let score: number | null = null;
-          let grams = 0;
-          let energyKcal = 0;
-          if (
-            mealMacroTargetByMacro &&
-            requiredScore != null &&
-            isMacroCategory(food.macro) &&
-            food.energyKcalPer100g != null &&
-            density != null &&
-            density > 0
-          ) {
-            score = 1;
-            const result = suggestFoodPortion({
-              macroDensityPer100g: density,
-              energyKcalPer100g: food.energyKcalPer100g,
-              mealMacroTargetG: mealMacroTargetByMacro[food.macro],
-              requiredScore,
-              score,
-            });
-            grams = result.grams;
-            energyKcal = result.energyKcal;
-          }
-
-          return {
-            meal_target_id: target.id,
-            assignment_id: assignmentId,
-            food_id: food.id,
+        let score: number | null = null;
+        let grams = 0;
+        let energyKcal = 0;
+        if (
+          draft.requiredScore != null &&
+          isMacroCategory(food.macro) &&
+          food.energyKcalPer100g != null &&
+          density != null &&
+          density > 0
+        ) {
+          score = 1;
+          const result = suggestFoodPortion({
+            macroDensityPer100g: density,
+            energyKcalPer100g: food.energyKcalPer100g,
+            mealMacroTargetG: mealMacroTargetByMacro[food.macro],
+            requiredScore: draft.requiredScore,
             score,
-            portion_note: null,
-            grams,
-            energy_kcal: energyKcal,
-            sort_order: index,
-          };
-        })
-      );
-    }
+          });
+          grams = result.grams;
+          energyKcal = result.energyKcal;
+        }
+
+        return {
+          meal_target_id: target.id,
+          assignment_id: assignmentId,
+          food_id: food.id,
+          score,
+          portion_note: null,
+          grams,
+          energy_kcal: energyKcal,
+          sort_order: foodIndex,
+        };
+      })
+    );
   }
+
+  revalidatePlan(ctx.clientId, assignmentId);
+}
+
+export async function deleteNutritionPlanMacroHistoryEntry(
+  assignmentId: string,
+  historyId: string
+) {
+  const provider = await getCurrentProvider();
+  const supabase = await createClient();
+
+  const ctx = await getContext(supabase, assignmentId, provider.id);
+  if (!ctx) redirect("/admin/clients");
+
+  await supabase
+    .from("nutrition_plan_macro_history")
+    .delete()
+    .eq("id", historyId);
 
   revalidatePlan(ctx.clientId, assignmentId);
 }
@@ -313,7 +343,7 @@ export async function deleteNutritionMealTarget(
 // For re-adding a food that was removed from this meal, or one added to
 // the catalog after this meal was created — the normal case is that a
 // meal target already comes pre-seeded with the full catalog (see
-// addNutritionMealTarget), so this is the exception path, not the default
+// addNutritionMealTargets), so this is the exception path, not the default
 // workflow. Starts blank like every seeded row; the provider fills in the
 // numbers inline afterward.
 export async function addNutritionFoodItem(
@@ -431,9 +461,17 @@ export async function autoFillMealTargetMacro(
   const [{ data: target }, { data: plan }] = await Promise.all([
     supabase
       .from("nutrition_plan_meal_targets")
-      .select("pctOfDaily:pct_of_daily, requiredScore:required_score")
+      .select(
+        "pctOfDaily:pct_of_daily, proteinG:protein_g, carbG:carb_g, fatG:fat_g, requiredScore:required_score"
+      )
       .eq("id", mealTargetId)
-      .maybeSingle<{ pctOfDaily: number; requiredScore: number | null }>(),
+      .maybeSingle<{
+        pctOfDaily: number;
+        proteinG: number | null;
+        carbG: number | null;
+        fatG: number | null;
+        requiredScore: number | null;
+      }>(),
     supabase
       .from("nutrition_plans")
       .select("proteinG:protein_g, carbG:carb_g, fatG:fat_g")
@@ -445,7 +483,14 @@ export async function autoFillMealTargetMacro(
     redirect(`/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`);
   }
 
-  const mealMacroTargetG = mealMacroTargetGrams(macro, plan, target.pctOfDaily);
+  const explicitMealMacroG =
+    macro === "Bílkoviny"
+      ? target.proteinG
+      : macro === "Sacharidy"
+        ? target.carbG
+        : target.fatG;
+  const mealMacroTargetG =
+    explicitMealMacroG ?? mealMacroTargetGrams(macro, plan, target.pctOfDaily);
 
   const { data: items } = await supabase
     .from("nutrition_plan_food_items")

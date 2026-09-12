@@ -61,6 +61,11 @@ export type MacroCalculatorPrefill = {
   age: number | null;
   sex: string | null;
   ffmKg: number | null;
+  // Only meaningful for CepCalculatorFields, and only when reopening an
+  // existing plan for editing — a fresh plan has no previous PAL/deficit to
+  // carry over, so the create-flow dialog just leaves these undefined.
+  pal?: string | null;
+  deficitSurplus?: number | null;
 };
 
 export type MacroResult = {
@@ -68,6 +73,8 @@ export type MacroResult = {
   proteinG: number;
   carbG: number;
   fatG: number;
+  pal: string | null;
+  deficitSurplus: number;
 };
 
 function NumberField({
@@ -173,21 +180,33 @@ export function MacroRow({
   );
 }
 
+export type CepResult = {
+  cep: number;
+  weightKg: number;
+  ffmKg: number;
+  pal: string | null;
+  deficitSurplus: number;
+};
+
 // The energy side of the plan, worked as a visible sequence of steps (not
 // one opaque formula): Harris-Benedict and Katch-McArdle each give a BMR
 // estimate → their average (editable — a trainer's own judgment can
 // override it) → × PAL → the trainer's own kcal deficit/surplus on top →
-// CEP (celkový energetický příjem). Confirming that (the "Použít do plánu"
-// button) collapses this step to one summary row (still reopenable via the
-// pencil) and unlocks step 2: the same CEP split into protein/carb/fat,
-// each editable as % of CEP, grams, g/kg body weight, or g/kg FFM at once
-// — see MacroRow.
-export function MacroCalculatorFields({
+// CEP (celkový energetický příjem). This is the full table, with no
+// expand/collapse or "step 2" concept of its own — a caller mounts it only
+// while its own CEP section is expanded, and decides what "confirm" means
+// (the create-flow calculator unlocks a fresh macro split; the edit drawer
+// just overwrites the plan's existing dailyKcal). Exported so both places
+// render literally the same table instead of two implementations of this
+// math ever drifting apart.
+export function CepCalculatorFields({
   prefill,
-  onCalculate,
+  onApply,
+  confirmLabel = "Použít do plánu",
 }: {
   prefill: MacroCalculatorPrefill;
-  onCalculate: (result: MacroResult) => void;
+  onApply: (result: CepResult) => void;
+  confirmLabel?: string;
 }) {
   const [weightKg, setWeightKg] = useState(prefill.weightKg?.toString() ?? "");
   const [heightCm, setHeightCm] = useState(prefill.heightCm?.toString() ?? "");
@@ -202,14 +221,10 @@ export function MacroCalculatorFields({
   // Base UI's Select treats `undefined` as "stay uncontrolled" and anything
   // else (including null) as controlled; flipping between the two after
   // mount is what it warns about.
-  const [pal, setPal] = useState<string | null>(null);
-  const [deficitSurplus, setDeficitSurplus] = useState("0");
-
-  const [step1Expanded, setStep1Expanded] = useState(true);
-  const [step2Unlocked, setStep2Unlocked] = useState(false);
-  const [proteinG, setProteinG] = useState(0);
-  const [fatG, setFatG] = useState(0);
-  const [carbG, setCarbG] = useState(0);
+  const [pal, setPal] = useState<string | null>(prefill.pal ?? null);
+  const [deficitSurplus, setDeficitSurplus] = useState(
+    prefill.deficitSurplus ? String(prefill.deficitSurplus) : "0"
+  );
 
   const w = Number(weightKg);
   const h = Number(heightCm);
@@ -226,7 +241,121 @@ export function MacroCalculatorFields({
   const tdee = avgBmr !== null && palMultiplier ? avgBmr * palMultiplier : null;
   const cep = tdee !== null ? tdee + (Number(deficitSurplus) || 0) : null;
 
-  const canConfirmCep = cep !== null && cep > 0;
+  const canConfirm = cep !== null && cep > 0;
+
+  return (
+    <>
+      <p className="text-xs font-medium text-muted-foreground">
+        Výpočet celkového energetického příjmu (CEP)
+      </p>
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <NumberField label="Hmotnost (kg)" value={weightKg} onChange={setWeightKg} step="0.1" />
+        <NumberField label="Výška (cm)" value={heightCm} onChange={setHeightCm} />
+        <NumberField label="Věk" value={age} onChange={setAge} />
+        <div className="flex flex-col gap-1">
+          <Label className="text-xs text-muted-foreground">Pohlaví</Label>
+          <Select value={sex} onValueChange={(v) => setSex(v ?? null)}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Vyberte" />
+            </SelectTrigger>
+            <SelectContent>
+              {SEX_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <NumberField label="FFM (kg)" value={ffmKg} onChange={setFfmKg} step="0.1" />
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <ResultBlock label="Harris-Benedict" value={hbBmr} />
+        <ResultBlock label="Katch-McArdle" value={kmBmr} />
+      </div>
+
+      <NumberField
+        label="Průměr BMR (lze ručně upravit)"
+        value={avgBmrOverride ?? (computedAvgBmr !== null ? String(Math.round(computedAvgBmr)) : "")}
+        onChange={setAvgBmrOverride}
+      />
+
+      <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-col gap-1">
+          <Label className="text-xs text-muted-foreground">PAL (aktivita)</Label>
+          <Select value={pal} onValueChange={(v) => setPal(v ?? null)}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Vyberte" />
+            </SelectTrigger>
+            <SelectContent>
+              {PAL_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.value} ({option.multiplier})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <NumberField
+          label="Deficit (−) / nadbytek (+), kcal"
+          value={deficitSurplus}
+          onChange={setDeficitSurplus}
+        />
+      </div>
+
+      <div className="flex flex-col gap-0.5 rounded-lg bg-card px-3 py-2 text-center ring-1 ring-border">
+        <span className="text-xs text-muted-foreground">CEP</span>
+        <span className="text-xl font-semibold text-foreground">
+          {cep !== null ? `${Math.round(cep)} kcal` : "—"}
+        </span>
+      </div>
+
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        disabled={!canConfirm}
+        onClick={() =>
+          canConfirm &&
+          onApply({
+            cep: Math.round(cep!),
+            weightKg: w,
+            ffmKg: ffm,
+            pal,
+            deficitSurplus: Number(deficitSurplus) || 0,
+          })
+        }
+      >
+        {confirmLabel}
+      </Button>
+    </>
+  );
+}
+
+// Confirming step 1 (the "Použít do plánu" button inside CepCalculatorFields
+// above) collapses it to one summary row (still reopenable via the pencil)
+// and unlocks step 2: the same CEP split into protein/carb/fat, each
+// editable as % of CEP, grams, g/kg body weight, or g/kg FFM at once — see
+// MacroRow.
+export function MacroCalculatorFields({
+  prefill,
+  onCalculate,
+}: {
+  prefill: MacroCalculatorPrefill;
+  onCalculate: (result: MacroResult) => void;
+}) {
+  const [step1Expanded, setStep1Expanded] = useState(true);
+  const [step2Unlocked, setStep2Unlocked] = useState(false);
+  const [cep, setCep] = useState<number | null>(null);
+  const [weightKg, setWeightKg] = useState(prefill.weightKg ?? 0);
+  const [ffmKg, setFfmKg] = useState(prefill.ffmKg ?? 0);
+  const [pal, setPal] = useState<string | null>(null);
+  const [deficitSurplus, setDeficitSurplus] = useState(0);
+  const [proteinG, setProteinG] = useState(0);
+  const [fatG, setFatG] = useState(0);
+  const [carbG, setCarbG] = useState(0);
 
   // Each MacroRow recomputes its own % independently (see there) — this is
   // just their sum, to flag when the three rows' grams don't actually add
@@ -247,18 +376,24 @@ export function MacroCalculatorFields({
       proteinG: Math.round(proteinG),
       carbG: Math.round(carbG),
       fatG: Math.round(fatG),
+      pal,
+      deficitSurplus,
     });
     // onCalculate identity isn't stable across parent renders and isn't
     // part of what should retrigger this sync.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step2Unlocked, cep, proteinG, carbG, fatG]);
+  }, [step2Unlocked, cep, proteinG, carbG, fatG, pal, deficitSurplus]);
 
-  function handleConfirmCep() {
-    if (!canConfirmCep) return;
+  function handleApplyCep(result: CepResult) {
+    setCep(result.cep);
+    setWeightKg(result.weightKg);
+    setFfmKg(result.ffmKg);
+    setPal(result.pal);
+    setDeficitSurplus(result.deficitSurplus);
     if (!step2Unlocked) {
-      const defaultProteinG = 2 * w;
-      const defaultFatG = (cep! * 0.25) / 9;
-      const defaultCarbG = Math.max(0, (cep! - defaultProteinG * 4 - defaultFatG * 9) / 4);
+      const defaultProteinG = 2 * result.weightKg;
+      const defaultFatG = (result.cep * 0.25) / 9;
+      const defaultCarbG = Math.max(0, (result.cep - defaultProteinG * 4 - defaultFatG * 9) / 4);
       setProteinG(defaultProteinG);
       setFatG(defaultFatG);
       setCarbG(defaultCarbG);
@@ -271,86 +406,7 @@ export function MacroCalculatorFields({
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-3">
         {step1Expanded ? (
-          <>
-            <p className="text-xs font-medium text-muted-foreground">
-              Výpočet celkového energetického příjmu (CEP)
-            </p>
-
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-              <NumberField label="Hmotnost (kg)" value={weightKg} onChange={setWeightKg} step="0.1" />
-              <NumberField label="Výška (cm)" value={heightCm} onChange={setHeightCm} />
-              <NumberField label="Věk" value={age} onChange={setAge} />
-              <div className="flex flex-col gap-1">
-                <Label className="text-xs text-muted-foreground">Pohlaví</Label>
-                <Select value={sex} onValueChange={(v) => setSex(v ?? null)}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Vyberte" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SEX_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <NumberField label="FFM (kg)" value={ffmKg} onChange={setFfmKg} step="0.1" />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <ResultBlock label="Harris-Benedict" value={hbBmr} />
-              <ResultBlock label="Katch-McArdle" value={kmBmr} />
-            </div>
-
-            <NumberField
-              label="Průměr BMR (lze ručně upravit)"
-              value={
-                avgBmrOverride ?? (computedAvgBmr !== null ? String(Math.round(computedAvgBmr)) : "")
-              }
-              onChange={setAvgBmrOverride}
-            />
-
-            <div className="grid grid-cols-2 gap-2">
-              <div className="flex flex-col gap-1">
-                <Label className="text-xs text-muted-foreground">PAL (aktivita)</Label>
-                <Select value={pal} onValueChange={(v) => setPal(v ?? null)}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Vyberte" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PAL_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.value} ({option.multiplier})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <NumberField
-                label="Deficit (−) / nadbytek (+), kcal"
-                value={deficitSurplus}
-                onChange={setDeficitSurplus}
-              />
-            </div>
-
-            <div className="flex flex-col gap-0.5 rounded-lg bg-card px-3 py-2 text-center ring-1 ring-border">
-              <span className="text-xs text-muted-foreground">CEP</span>
-              <span className="text-xl font-semibold text-foreground">
-                {cep !== null ? `${Math.round(cep)} kcal` : "—"}
-              </span>
-            </div>
-
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={!canConfirmCep}
-              onClick={handleConfirmCep}
-            >
-              Použít do plánu
-            </Button>
-          </>
+          <CepCalculatorFields prefill={prefill} onApply={handleApplyCep} />
         ) : (
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm text-muted-foreground">
@@ -396,8 +452,8 @@ export function MacroCalculatorFields({
               grams={proteinG}
               onGramsChange={setProteinG}
               cep={cep}
-              weightKg={w}
-              ffmKg={ffm}
+              weightKg={weightKg}
+              ffmKg={ffmKg}
             />
             <MacroRow
               label="Sacharidy"
@@ -405,8 +461,8 @@ export function MacroCalculatorFields({
               grams={carbG}
               onGramsChange={setCarbG}
               cep={cep}
-              weightKg={w}
-              ffmKg={ffm}
+              weightKg={weightKg}
+              ffmKg={ffmKg}
             />
             <MacroRow
               label="Tuky"
@@ -414,8 +470,8 @@ export function MacroCalculatorFields({
               grams={fatG}
               onGramsChange={setFatG}
               cep={cep}
-              weightKg={w}
-              ffmKg={ffm}
+              weightKg={weightKg}
+              ffmKg={ffmKg}
             />
           </div>
         </div>
