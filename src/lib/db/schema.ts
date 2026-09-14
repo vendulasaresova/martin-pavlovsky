@@ -1088,6 +1088,13 @@ export const trainingPlanExercises = pgTable(
       .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
     name: text("name").notNull(), // "Bench press", ...
     notes: text("notes"), // optional cue, e.g. "pomalá excentrická fáze"
+    // How every série of this exercise is entered/shown — one setting per
+    // exercise, not per série (see training-plan-days-editor.tsx's mode
+    // selects). "single" = one number, "range" = od-do, and (reps only)
+    // "amrap" = no number at all, every série just reads "AMRAP".
+    repsMode: text("reps_mode").notNull().default("single"), // "single" | "range" | "amrap"
+    restMode: text("rest_mode").notNull().default("range"), // "single" | "range"
+    rpeMode: text("rpe_mode").notNull().default("single"), // "single" | "range"
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -1111,15 +1118,27 @@ export const trainingPlanSets = pgTable(
     // *other working sets* of the same exercise (sortOrder order, warm-ups
     // skipped), so the sequence can never drift after a delete.
     isWarmup: boolean("is_warmup").notNull().default(false),
-    targetReps: text("target_reps"), // free text: "8", "6-8", "AMRAP" — nullable, filled in after the row exists
+    // A range (each end optional on its own) — same shape as the rest
+    // columns below. Only meaningful when the parent exercise's repsMode
+    // isn't "amrap" (see schema comment on trainingPlanExercises); "single"
+    // mode just leaves repsTo null. Editing this on the first working série
+    // cascades forward to every later working série that hasn't been
+    // individually edited yet (repsOverridden) — see updateTrainingSet.
+    repsFrom: integer("reps_from"),
+    repsTo: integer("reps_to"),
+    repsOverridden: boolean("reps_overridden").notNull().default(false),
     // A range (m:ss–m:ss); either end alone is a valid "just a floor/ceiling"
-    // rest time. Editing this on one série cascades forward to every later
-    // série of the same exercise that hasn't been individually edited yet
-    // (restIntervalOverridden) — see updateTrainingSet.
+    // rest time. Same cascade-from-first-working-série behavior as reps
+    // above (restIntervalOverridden) — see updateTrainingSet.
     restFromSeconds: integer("rest_from_seconds"),
     restToSeconds: integer("rest_to_seconds"),
     restIntervalOverridden: boolean("rest_interval_overridden").notNull().default(false),
-    rpe: text("rpe"), // free text: "7", "7.5-8"
+    // Free text, not integer — RPE runs in half-points ("7.5"). A range
+    // (each end optional on its own). Same cascade-from-first-working-série
+    // behavior as reps/rest above (rpeOverridden) — see updateTrainingSet.
+    rpeFrom: text("rpe_from"),
+    rpeTo: text("rpe_to"),
+    rpeOverridden: boolean("rpe_overridden").notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   () => assignmentScopedChildPolicies("training_plan_sets")

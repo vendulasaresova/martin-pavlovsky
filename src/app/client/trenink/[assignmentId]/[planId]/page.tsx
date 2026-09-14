@@ -7,7 +7,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { getTrainingPlanDetail, type TrainingPlanExercise } from "@/lib/db/queries/training";
-import { formatRestInterval, setsWithWorkingNumber } from "@/lib/training-sets";
+import {
+  formatRepsInterval,
+  formatRestInterval,
+  formatRpeInterval,
+  setsWithWorkingNumber,
+} from "@/lib/training-sets";
 
 function ExerciseCountLabel(count: number) {
   if (count === 1) return "1 cvik";
@@ -33,9 +38,9 @@ function ExerciseList({ exercises }: { exercises: TrainingPlanExercise[] }) {
                 key: set.id,
                 cells: [
                   set.isWarmup ? "W" : String(workingNumber),
-                  set.targetReps ?? "—",
+                  formatRepsInterval(exercise.repsMode, set.repsFrom, set.repsTo),
                   formatRestInterval(set.restFromSeconds, set.restToSeconds),
-                  set.rpe ?? "—",
+                  formatRpeInterval(set.rpeFrom, set.rpeTo),
                 ],
               }))}
             />

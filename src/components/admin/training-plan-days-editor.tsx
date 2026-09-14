@@ -11,11 +11,16 @@ import {
   deleteTrainingSet,
   renameTrainingExercise,
   toggleTrainingSetWarmup,
+  updateExerciseRepsMode,
+  updateExerciseRestMode,
+  updateExerciseRpeMode,
   updateTrainingExercise,
   updateTrainingSet,
 } from "@/app/admin/clients/[id]/training-plans/[planId]/actions";
 import { AutoSubmitTextField } from "@/components/admin/auto-submit-text-field";
 import { FormSelect } from "@/components/admin/form-select";
+import { MinSecField } from "@/components/admin/min-sec-field";
+import { RpeRangeFields, RpeSelectField } from "@/components/admin/rpe-select-field";
 import { Button } from "@/components/ui/button";
 import {
   Combobox,
@@ -28,15 +33,79 @@ import {
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import type { ExerciseLibraryItem } from "@/lib/db/queries/exercises";
-import type { TrainingPlanDay, TrainingPlanSet } from "@/lib/db/queries/training";
+import type {
+  RepsMode,
+  RestMode,
+  RpeMode,
+  TrainingPlanDay,
+  TrainingPlanSet,
+} from "@/lib/db/queries/training";
 import {
   EQUIPMENT_OPTIONS,
   MUSCLE_GROUP_OPTIONS,
 } from "@/lib/exercise-library-options";
 import { secondsToMinSecInput, setsWithWorkingNumber } from "@/lib/training-sets";
 import { cn } from "@/lib/utils";
+
+const REPS_MODE_OPTIONS: { value: RepsMode; label: string }[] = [
+  { value: "single", label: "Číslo" },
+  { value: "range", label: "Rozsah" },
+  { value: "amrap", label: "AMRAP" },
+];
+
+const REST_MODE_OPTIONS: { value: RestMode; label: string }[] = [
+  { value: "single", label: "Číslo" },
+  { value: "range", label: "Rozsah" },
+];
+
+const RPE_MODE_OPTIONS: { value: RpeMode; label: string }[] = [
+  { value: "single", label: "Číslo" },
+  { value: "range", label: "Rozsah" },
+];
+
+// Per-exercise mode selects (not per-série) — every série of this exercise
+// reads/renders reps/rest according to these, see SetRow. Fires immediately,
+// same "no separate submit" spirit as the rest of this file.
+function ModeSelect<Mode extends string>({
+  mode,
+  options,
+  onChange,
+}: {
+  mode: Mode;
+  options: { value: Mode; label: string }[];
+  onChange: (mode: Mode) => Promise<void>;
+}) {
+  const [pending, startTransition] = useTransition();
+
+  return (
+    <Select
+      items={options}
+      value={mode}
+      disabled={pending}
+      onValueChange={(value) => value && startTransition(() => onChange(value as Mode))}
+    >
+      <SelectTrigger size="sm" className="h-6 py-0 text-xs font-normal normal-case">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
 
 // A grid, not a <table> — each série's fields are their own tiny form
 // (see SetRow), and a <form> can't wrap a subset of a <tr>'s cells.
@@ -106,46 +175,105 @@ function SetLabelToggle({
 
 // One tiny auto-submitting form per série — reps/interval odpočinku/RPE
 // all save together on blur (see AutoSubmitTextField), independently of
-// every other série.
+// every other série. repsMode/restMode are the parent exercise's own
+// settings (see ExerciseBlock/SetsList) — they decide how many fields (0/1/2)
+// render here, but every field keeps the same name (repsFrom/repsTo,
+// restFrom/restTo) regardless of mode, so updateTrainingSet doesn't need to
+// know the mode itself, only what was actually submitted.
 function SetRow({
   planId,
   set,
   workingNumber,
+  repsMode,
+  restMode,
+  rpeMode,
 }: {
   planId: string;
   set: TrainingPlanSet;
   workingNumber: number;
+  repsMode: RepsMode;
+  restMode: RestMode;
+  rpeMode: RpeMode;
 }) {
+  // Only the first working (non-warmup) série cascades its reps/rest
+  // forward to later, not-yet-individually-edited working séries (see
+  // updateTrainingSet) — a warm-up never cascades, and never a target
+  // either, since it's always filled in by hand.
+  const isFirstWorkingSet = !set.isWarmup && workingNumber === 1;
+
   return (
-    <form action={updateTrainingSet.bind(null, planId, set.id)} className={SET_ROW_GRID}>
+    <form
+      action={updateTrainingSet.bind(null, planId, set.id, isFirstWorkingSet)}
+      className={SET_ROW_GRID}
+    >
       <SetLabelToggle planId={planId} set={set} workingNumber={workingNumber} />
-      <AutoSubmitTextField
-        name="targetReps"
-        defaultValue={set.targetReps ?? ""}
-        placeholder="8 nebo 6-8"
-        className="text-sm"
-      />
-      <div className="flex items-center gap-1">
+      {repsMode === "amrap" ? (
+        <span className="text-sm text-muted-foreground">AMRAP</span>
+      ) : repsMode === "range" ? (
+        <div className="flex items-center gap-1">
+          <AutoSubmitTextField
+            name="repsFrom"
+            type="number"
+            min="0"
+            inputMode="numeric"
+            defaultValue={set.repsFrom?.toString() ?? ""}
+            placeholder="6"
+            className="min-w-0 flex-1 px-1.5 text-sm"
+          />
+          <span className="text-xs text-muted-foreground">–</span>
+          <AutoSubmitTextField
+            name="repsTo"
+            type="number"
+            min="0"
+            inputMode="numeric"
+            defaultValue={set.repsTo?.toString() ?? ""}
+            placeholder="8"
+            className="min-w-0 flex-1 px-1.5 text-sm"
+          />
+        </div>
+      ) : (
         <AutoSubmitTextField
+          name="repsFrom"
+          type="number"
+          min="0"
+          inputMode="numeric"
+          defaultValue={set.repsFrom?.toString() ?? ""}
+          placeholder="8"
+          className="text-sm"
+        />
+      )}
+      <div className="flex items-center gap-1">
+        <MinSecField
           name="restFrom"
           defaultValue={secondsToMinSecInput(set.restFromSeconds)}
           placeholder="1:30"
           className="text-sm"
         />
-        <span className="text-xs text-muted-foreground">–</span>
-        <AutoSubmitTextField
-          name="restTo"
-          defaultValue={secondsToMinSecInput(set.restToSeconds)}
-          placeholder="2:30"
-          className="text-sm"
-        />
+        {restMode === "range" && (
+          <>
+            <span className="text-xs text-muted-foreground">–</span>
+            <MinSecField
+              name="restTo"
+              defaultValue={secondsToMinSecInput(set.restToSeconds)}
+              placeholder="2:30"
+              className="text-sm"
+            />
+          </>
+        )}
       </div>
-      <AutoSubmitTextField
-        name="rpe"
-        defaultValue={set.rpe ?? ""}
-        placeholder="7-8"
-        className="text-sm"
-      />
+      <div className="flex items-center gap-1">
+        {rpeMode === "range" ? (
+          <RpeRangeFields
+            nameFrom="rpeFrom"
+            nameTo="rpeTo"
+            defaultFrom={set.rpeFrom ?? ""}
+            defaultTo={set.rpeTo ?? ""}
+            className="flex-1"
+          />
+        ) : (
+          <RpeSelectField name="rpeFrom" defaultValue={set.rpeFrom ?? ""} className="flex-1" />
+        )}
+      </div>
       <DeleteIconButton
         label="Smazat sérii"
         confirmMessage="Smazat tuto sérii?"
@@ -321,10 +449,16 @@ function SetsList({
   planId,
   exerciseId,
   sets,
+  repsMode,
+  restMode,
+  rpeMode,
 }: {
   planId: string;
   exerciseId: string;
   sets: TrainingPlanSet[];
+  repsMode: RepsMode;
+  restMode: RestMode;
+  rpeMode: RpeMode;
 }) {
   const rows = setsWithWorkingNumber(sets);
 
@@ -332,19 +466,53 @@ function SetsList({
     <div className="flex flex-col gap-2">
       {sets.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <div className={cn(SET_ROW_GRID, "text-xs text-muted-foreground")}>
+          <div className={cn(SET_ROW_GRID, "items-center text-xs text-muted-foreground")}>
             <span>Série</span>
-            <span>Opakování</span>
-            <span>Odpočinek</span>
-            <span>RPE</span>
+            <div className="flex flex-wrap items-center gap-1">
+              <span>Opakování</span>
+              <ModeSelect
+                mode={repsMode}
+                options={REPS_MODE_OPTIONS}
+                onChange={(mode) => updateExerciseRepsMode(planId, exerciseId, mode)}
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <span>Odpočinek</span>
+              <ModeSelect
+                mode={restMode}
+                options={REST_MODE_OPTIONS}
+                onChange={(mode) => updateExerciseRestMode(planId, exerciseId, mode)}
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <span>RPE</span>
+              <ModeSelect
+                mode={rpeMode}
+                options={RPE_MODE_OPTIONS}
+                onChange={(mode) => updateExerciseRpeMode(planId, exerciseId, mode)}
+              />
+            </div>
             <span />
           </div>
           {rows.map(({ set, workingNumber }) => (
             <SetRow
-              key={set.id}
+              // Row fields (AutoSubmitTextField/MinSecField) are
+              // uncontrolled-from-defaultValue, so an update that comes
+              // from somewhere OTHER than this row's own form — the série 1
+              // cascade writing into a later série's reps/rest — never shows
+              // up without this: React reuses the existing DOM node on a
+              // key={set.id}-only remount, and defaultValue only applies once,
+              // at mount. Folding the changing fields into the key forces a
+              // remount (fresh defaultValue) exactly when they change from
+              // outside this row. Same fix as FoodItemRow in
+              // nutrition-plan-editor.tsx.
+              key={`${set.id}:${set.repsFrom}:${set.repsTo}:${set.restFromSeconds}:${set.restToSeconds}:${set.rpeFrom}:${set.rpeTo}`}
               planId={planId}
               set={set}
               workingNumber={workingNumber}
+              repsMode={repsMode}
+              restMode={restMode}
+              rpeMode={rpeMode}
             />
           ))}
         </div>
@@ -373,6 +541,9 @@ function ExerciseBlock({
     id: string;
     name: string;
     notes: string | null;
+    repsMode: RepsMode;
+    restMode: RestMode;
+    rpeMode: RpeMode;
     sets: TrainingPlanSet[];
   };
   exerciseLibrary: ExerciseLibraryItem[];
@@ -419,7 +590,14 @@ function ExerciseBlock({
         </form>
       </div>
 
-      <SetsList planId={planId} exerciseId={exercise.id} sets={exercise.sets} />
+      <SetsList
+        planId={planId}
+        exerciseId={exercise.id}
+        sets={exercise.sets}
+        repsMode={exercise.repsMode}
+        restMode={exercise.restMode}
+        rpeMode={exercise.rpeMode}
+      />
     </div>
   );
 }

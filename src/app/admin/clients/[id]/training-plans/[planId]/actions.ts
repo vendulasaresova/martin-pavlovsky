@@ -247,6 +247,70 @@ export async function updateTrainingExercise(
   revalidatePlan(plan.clientId, planId);
 }
 
+// Called directly (useTransition) the moment the "Opakování" mode select
+// changes — every série of this exercise reads/renders reps according to
+// this one setting (see SetRow), so nothing on the séries themselves needs
+// to change here.
+export async function updateExerciseRepsMode(
+  planId: string,
+  exerciseId: string,
+  mode: "single" | "range" | "amrap"
+) {
+  const provider = await getCurrentProvider();
+  const supabase = await createClient();
+
+  const plan = await getPlan(supabase, planId, provider.id);
+  if (!plan) redirect("/admin/clients");
+
+  await supabase
+    .from("training_plan_exercises")
+    .update({ reps_mode: mode })
+    .eq("id", exerciseId);
+
+  revalidatePlan(plan.clientId, planId);
+}
+
+// Same as updateExerciseRepsMode, for the "Odpočinek" mode select.
+export async function updateExerciseRestMode(
+  planId: string,
+  exerciseId: string,
+  mode: "single" | "range"
+) {
+  const provider = await getCurrentProvider();
+  const supabase = await createClient();
+
+  const plan = await getPlan(supabase, planId, provider.id);
+  if (!plan) redirect("/admin/clients");
+
+  await supabase
+    .from("training_plan_exercises")
+    .update({ rest_mode: mode })
+    .eq("id", exerciseId);
+
+  revalidatePlan(plan.clientId, planId);
+}
+
+// Same as updateExerciseRepsMode/updateExerciseRestMode, for the "RPE" mode
+// select.
+export async function updateExerciseRpeMode(
+  planId: string,
+  exerciseId: string,
+  mode: "single" | "range"
+) {
+  const provider = await getCurrentProvider();
+  const supabase = await createClient();
+
+  const plan = await getPlan(supabase, planId, provider.id);
+  if (!plan) redirect("/admin/clients");
+
+  await supabase
+    .from("training_plan_exercises")
+    .update({ rpe_mode: mode })
+    .eq("id", exerciseId);
+
+  revalidatePlan(plan.clientId, planId);
+}
+
 // No fields to fill in up front — a new série starts empty (sort_order
 // puts it last) and every field is edited in place afterward, same as
 // the three séries addTrainingExercise creates by default.
@@ -294,12 +358,37 @@ export async function deleteTrainingSet(planId: string, setId: string) {
   revalidatePlan(plan.clientId, planId);
 }
 
+function parseOptionalInt(raw: FormDataEntryValue | null) {
+  const value = String(raw ?? "").trim();
+  if (!value) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.round(parsed) : null;
+}
+
 // Reps/rest/RPE all live in one row's form and save together on blur (see
 // SetRow) — each série is independently editable, but a field doesn't need
-// its own separate action/round-trip to do that.
+// its own separate action/round-trip to do that. The reps/rest fields
+// themselves are the same repsFrom/repsTo/restFrom/restTo names regardless
+// of the exercise's repsMode/restMode — "single" mode just never renders
+// (so never submits) the second end, so this doesn't need to know the mode
+// at all, only what actually came through.
+//
+// cascadeFromFirstWorkingSet (see SetRow's isFirstWorkingSet) gates the
+// whole cascade: only editing the first WORKING série (never a warm-up)
+// pre-fills reps/rest/RPE into every later, not-yet-individually-edited
+// working série of the same exercise — editing série 2, 3, ... just saves
+// that one série, nothing propagates from it. A warm-up is also never a
+// cascade *target* (is_warmup = false below) — it's always filled in by
+// hand. reps_overridden/rest_interval_overridden/rpe_overridden each "pin"
+// a série once it's been individually edited, independently of one another,
+// exactly the way the rest cascade originally worked (see the user's spec:
+// edit série 1 → 2/3 follow; then edit série 3 by hand → it stops
+// following; re-edit série 1 → only série 2 follows) — reps and RPE now get
+// the same treatment.
 export async function updateTrainingSet(
   planId: string,
   setId: string,
+  cascadeFromFirstWorkingSet: boolean,
   formData: FormData
 ) {
   const provider = await getCurrentProvider();
@@ -308,52 +397,81 @@ export async function updateTrainingSet(
   const plan = await getPlan(supabase, planId, provider.id);
   if (!plan) redirect("/admin/clients");
 
-  const targetReps = String(formData.get("targetReps") ?? "").trim() || null;
+  const repsFrom = parseOptionalInt(formData.get("repsFrom"));
+  const repsTo = parseOptionalInt(formData.get("repsTo"));
   const restFromSeconds = parseMinSecInput(String(formData.get("restFrom") ?? ""));
   const restToSeconds = parseMinSecInput(String(formData.get("restTo") ?? ""));
-  const rpe = String(formData.get("rpe") ?? "").trim() || null;
+  const rpeFrom = String(formData.get("rpeFrom") ?? "").trim() || null;
+  const rpeTo = String(formData.get("rpeTo") ?? "").trim() || null;
 
   const { data: current } = await supabase
     .from("training_plan_sets")
     .select(
-      "exerciseId:exercise_id, sortOrder:sort_order, restFromSeconds:rest_from_seconds, restToSeconds:rest_to_seconds"
+      "exerciseId:exercise_id, sortOrder:sort_order, repsFrom:reps_from, repsTo:reps_to, restFromSeconds:rest_from_seconds, restToSeconds:rest_to_seconds, rpeFrom:rpe_from, rpeTo:rpe_to"
     )
     .eq("id", setId)
     .maybeSingle<{
       exerciseId: string;
       sortOrder: number;
+      repsFrom: number | null;
+      repsTo: number | null;
       restFromSeconds: number | null;
       restToSeconds: number | null;
+      rpeFrom: string | null;
+      rpeTo: string | null;
     }>();
 
+  const repsChanged =
+    !!current && (current.repsFrom !== repsFrom || current.repsTo !== repsTo);
   const restChanged =
     !!current &&
     (current.restFromSeconds !== restFromSeconds || current.restToSeconds !== restToSeconds);
+  const rpeChanged =
+    !!current && (current.rpeFrom !== rpeFrom || current.rpeTo !== rpeTo);
 
   await supabase
     .from("training_plan_sets")
     .update({
-      target_reps: targetReps,
+      reps_from: repsFrom,
+      reps_to: repsTo,
       rest_from_seconds: restFromSeconds,
       rest_to_seconds: restToSeconds,
-      rpe,
+      rpe_from: rpeFrom,
+      rpe_to: rpeTo,
+      ...(repsChanged ? { reps_overridden: true } : {}),
       ...(restChanged ? { rest_interval_overridden: true } : {}),
+      ...(rpeChanged ? { rpe_overridden: true } : {}),
     })
     .eq("id", setId);
 
-  // Cascade the new rest range forward to every later série of the same
-  // exercise that hasn't had its own rest edited yet — an individually
-  // edited (rest_interval_overridden) série is "pinned" and keeps its own
-  // value, exactly like the earlier ones that already followed a previous
-  // cascade (see the user's spec: edit série 1 → 2/3 follow; then edit série
-  // 3 by hand → it stops following; re-edit série 1 → only série 2 follows).
-  if (restChanged && current) {
-    await supabase
-      .from("training_plan_sets")
-      .update({ rest_from_seconds: restFromSeconds, rest_to_seconds: restToSeconds })
-      .eq("exercise_id", current.exerciseId)
-      .eq("rest_interval_overridden", false)
-      .gt("sort_order", current.sortOrder);
+  if (cascadeFromFirstWorkingSet && current) {
+    if (repsChanged) {
+      await supabase
+        .from("training_plan_sets")
+        .update({ reps_from: repsFrom, reps_to: repsTo })
+        .eq("exercise_id", current.exerciseId)
+        .eq("is_warmup", false)
+        .eq("reps_overridden", false)
+        .gt("sort_order", current.sortOrder);
+    }
+    if (restChanged) {
+      await supabase
+        .from("training_plan_sets")
+        .update({ rest_from_seconds: restFromSeconds, rest_to_seconds: restToSeconds })
+        .eq("exercise_id", current.exerciseId)
+        .eq("is_warmup", false)
+        .eq("rest_interval_overridden", false)
+        .gt("sort_order", current.sortOrder);
+    }
+    if (rpeChanged) {
+      await supabase
+        .from("training_plan_sets")
+        .update({ rpe_from: rpeFrom, rpe_to: rpeTo })
+        .eq("exercise_id", current.exerciseId)
+        .eq("is_warmup", false)
+        .eq("rpe_overridden", false)
+        .gt("sort_order", current.sortOrder);
+    }
   }
 
   revalidatePlan(plan.clientId, planId);

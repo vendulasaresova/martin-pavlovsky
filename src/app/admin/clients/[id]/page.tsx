@@ -18,6 +18,7 @@ import { AddTrainingPlanButton } from "@/components/admin/add-training-plan-butt
 import { CancelPaymentDialog } from "@/components/admin/cancel-payment-dialog";
 import { ClientMeetingsPanel } from "@/components/admin/client-meetings-panel";
 import { ClientDetailTabs } from "@/components/admin/client-detail-tabs";
+import { ClientTrainingScheduleSections } from "@/components/admin/client-training-schedule-sections";
 import { DeleteClientDialog } from "@/components/admin/delete-client-dialog";
 import { EditClientDialog } from "@/components/admin/edit-client-dialog";
 import { ErrorBanner } from "@/components/admin/error-banner";
@@ -63,6 +64,7 @@ import {
   paymentSourceLabel,
 } from "@/lib/db/queries/payments";
 import {
+  getClientTrainingScheduleEntries,
   getClientTrainingScheduleForWeek,
   getTrainingPlansForAssignments,
   getTrainingPlansForClient,
@@ -141,6 +143,7 @@ export default async function ClientDetailPage({
     meetings,
     trainingPlansForClient,
     trainingSchedule,
+    trainingScheduleEntries,
   ] = await Promise.all([
     getClientMeasurements(client.id),
     getClientInbodyMeasurements(client.id),
@@ -153,6 +156,7 @@ export default async function ClientDetailPage({
     getClientMeetingEvents(client.id),
     getTrainingPlansForClient(client.id),
     getClientTrainingScheduleForWeek(client.id, days),
+    getClientTrainingScheduleEntries(client.id),
   ]);
   const nextEvent = upcomingEvents[0] ?? null;
   const activeCount = assignments.filter((a) => a.status === "active").length;
@@ -553,12 +557,19 @@ export default async function ClientDetailPage({
           />
         </div>
       )}
+      {trainingPlansForClient.length > 0 && (
+        <ClientTrainingScheduleSections
+          clientId={client.id}
+          entries={trainingScheduleEntries}
+          plans={trainingPlansForClient}
+        />
+      )}
       {treninkAssignments.map((assignment) => {
         const trainingPlans = trainingPlansByAssignment.get(assignment.id) ?? [];
         return (
           <Card key={assignment.id} elevated>
             <CardHeader>
-              <CardTitle>{assignment.serviceName}</CardTitle>
+              <CardTitle>Tréninkové plány</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
               {trainingPlans.map((plan) => (

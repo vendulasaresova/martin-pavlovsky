@@ -70,7 +70,10 @@ function ClearDayButton({
 // týden" button, nothing pre-checked) — same form, same action, the only
 // difference is which date checkboxes start ticked. Solves the "not one at
 // a time" requirement without a separate bulk-only UI.
-function ScheduleDialog({
+// Exported so ClientTrainingScheduleSections can reuse the exact same
+// single-day edit dialog for a date outside the current week (pass
+// days={[date]} — it doesn't have to be the whole week's array).
+export function ScheduleDialog({
   clientId,
   days,
   plans,
