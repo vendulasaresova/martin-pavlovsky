@@ -173,10 +173,17 @@ export type MealTargetDraft = {
   requiredScore: number | null;
 };
 
-// Called directly from the "Přidat jídla" wizard (see AddMealsWizard in
-// nutrition-plan-editor.tsx) with every meal the trainer just configured at
-// once — replaces the old one-meal-at-a-time addNutritionMealTarget.
-export async function addNutritionMealTargets(
+// Called directly from the "Přidat jídla" / "Upravit jídla" wizard (see
+// AddMealsWizard in nutrition-plan-editor.tsx) with the FULL desired set of
+// meals — not just newly-added ones — so this reconciles against whatever
+// already exists rather than only ever inserting: a mealType present before
+// and still present gets updated in place (its food items untouched — this
+// is just adjusting the split, not recreating the meal), a mealType that's
+// gone missing gets deleted (cascades to its food items), and a genuinely
+// new mealType gets inserted with the catalog pre-seeded exactly like
+// before. Same wizard/action for first-time setup and later edits — on
+// first use there's simply nothing to update or delete yet.
+export async function saveNutritionMealTargets(
   assignmentId: string,
   drafts: MealTargetDraft[]
 ) {
@@ -189,8 +196,46 @@ export async function addNutritionMealTargets(
   const validDrafts = drafts.filter(
     (draft) => draft.mealType.trim() && draft.pctOfDaily > 0
   );
-  if (validDrafts.length === 0) {
-    redirect(`/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`);
+
+  const { data: existingTargets } = await supabase
+    .from("nutrition_plan_meal_targets")
+    .select("id, mealType:meal_type")
+    .eq("plan_id", ctx.planId)
+    .returns<{ id: string; mealType: string }[]>();
+
+  const existingIdByType = new Map(
+    (existingTargets ?? []).map((t) => [t.mealType, t.id])
+  );
+  const draftTypes = new Set(validDrafts.map((d) => d.mealType));
+
+  const idsToDelete = (existingTargets ?? [])
+    .filter((t) => !draftTypes.has(t.mealType))
+    .map((t) => t.id);
+  if (idsToDelete.length > 0) {
+    await supabase
+      .from("nutrition_plan_meal_targets")
+      .delete()
+      .in("id", idsToDelete);
+  }
+
+  const toUpdate = validDrafts.filter((d) => existingIdByType.has(d.mealType));
+  for (const draft of toUpdate) {
+    await supabase
+      .from("nutrition_plan_meal_targets")
+      .update({
+        pct_of_daily: draft.pctOfDaily,
+        protein_g: draft.proteinG,
+        carb_g: draft.carbG,
+        fat_g: draft.fatG,
+        required_score: draft.requiredScore,
+      })
+      .eq("id", existingIdByType.get(draft.mealType)!);
+  }
+
+  const toInsert = validDrafts.filter((d) => !existingIdByType.has(d.mealType));
+  if (toInsert.length === 0) {
+    revalidatePlan(ctx.clientId, assignmentId);
+    return;
   }
 
   const { count } = await supabase
@@ -223,7 +268,7 @@ export async function addNutritionMealTargets(
 
   const baseSortOrder = count ?? 0;
 
-  for (const [index, draft] of validDrafts.entries()) {
+  for (const [index, draft] of toInsert.entries()) {
     const { data: target, error } = await supabase
       .from("nutrition_plan_meal_targets")
       .insert({
@@ -335,6 +380,41 @@ export async function deleteNutritionMealTarget(
   await supabase
     .from("nutrition_plan_meal_targets")
     .delete()
+    .eq("id", mealTargetId);
+
+  revalidatePlan(ctx.clientId, assignmentId);
+}
+
+// Called directly (useTransition) from MealFoodsDrawer's own "% z CEP +
+// makra" edit section — the only place a meal target's own split (as
+// opposed to its food items) can be changed after AddMealsWizard first
+// created it.
+export async function updateNutritionMealTarget(
+  assignmentId: string,
+  mealTargetId: string,
+  data: {
+    pctOfDaily: number;
+    proteinG: number;
+    carbG: number;
+    fatG: number;
+    requiredScore: number | null;
+  }
+) {
+  const provider = await getCurrentProvider();
+  const supabase = await createClient();
+
+  const ctx = await getContext(supabase, assignmentId, provider.id);
+  if (!ctx) redirect("/admin/clients");
+
+  await supabase
+    .from("nutrition_plan_meal_targets")
+    .update({
+      pct_of_daily: data.pctOfDaily,
+      protein_g: data.proteinG,
+      carb_g: data.carbG,
+      fat_g: data.fatG,
+      required_score: data.requiredScore,
+    })
     .eq("id", mealTargetId);
 
   revalidatePlan(ctx.clientId, assignmentId);
@@ -479,9 +559,16 @@ export async function autoFillMealTargetMacro(
       .maybeSingle<{ proteinG: number; carbG: number; fatG: number }>(),
   ]);
 
-  if (target?.requiredScore == null || !plan) {
+  if (!target || !plan) {
     redirect(`/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`);
   }
+
+  // "Cílové skóre" is an optional field (MealMacroEditor) — most jídla
+  // never set one. Defaulting to 1 here (matching each food item's own
+  // score ?? 1 below) means "Dopočítat" works immediately: every food is
+  // sized to deliver the meal's full macro target on its own, i.e. an
+  // exchange list of interchangeable single-food options.
+  const requiredScore = target.requiredScore ?? 1;
 
   const explicitMealMacroG =
     macro === "Bílkoviny"
@@ -529,7 +616,7 @@ export async function autoFillMealTargetMacro(
         macroDensityPer100g: density,
         energyKcalPer100g,
         mealMacroTargetG,
-        requiredScore: target.requiredScore!,
+        requiredScore,
         score,
       });
 

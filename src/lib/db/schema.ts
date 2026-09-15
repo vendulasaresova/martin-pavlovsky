@@ -1309,6 +1309,11 @@ export const clientAnamnesis = pgTable(
     afternoonSnackDescription: text("afternoon_snack_description"),
     dinnerDescription: text("dinner_description"),
     secondDinnerDescription: text("second_dinner_description"),
+    // Which of the 6 daily meal slots (see MEAL_ORDER, nutrition-meal-slugs.ts)
+    // the client wants the plan itself to include — distinct from
+    // mealTypesPerDay above, which is about current habits, not what the new
+    // plan should contain. Seeds AddMealsWizard's step-1 default selection.
+    desiredMealTypes: jsonb("desired_meal_types").notNull().default([]),
     unwantedFoods: text("unwanted_foods"),
 
     // Zvyky

@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion"
 import { ChevronDownIcon } from "lucide-react"
 
@@ -25,10 +26,17 @@ function AccordionItem({
 function AccordionTrigger({
   className,
   children,
+  actions,
   ...props
-}: AccordionPrimitive.Trigger.Props) {
+}: AccordionPrimitive.Trigger.Props & {
+  // Rendered as a sibling of the trigger button itself, not inside it —
+  // AccordionPrimitive.Trigger is a real <button>, so an interactive
+  // action (e.g. a "Dopočítat" button) can't nest inside it without
+  // invalid HTML and without also toggling the accordion on every click.
+  actions?: ReactNode
+}) {
   return (
-    <AccordionPrimitive.Header className="flex">
+    <AccordionPrimitive.Header className="flex items-center">
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
@@ -40,6 +48,7 @@ function AccordionTrigger({
         {children}
         <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[panel-open]/accordion-trigger:rotate-180" />
       </AccordionPrimitive.Trigger>
+      {actions && <div className="pr-3">{actions}</div>}
     </AccordionPrimitive.Header>
   )
 }

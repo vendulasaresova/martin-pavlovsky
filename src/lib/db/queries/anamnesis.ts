@@ -44,6 +44,7 @@ export type ClientAnamnesis = {
   afternoonSnackDescription: string | null;
   dinnerDescription: string | null;
   secondDinnerDescription: string | null;
+  desiredMealTypes: string[];
   unwantedFoods: string | null;
   fluidIntakeLiters: number | null;
   coffeeType: string | null;
@@ -76,6 +77,7 @@ const COLUMNS = `id, clientId:client_id,
   breakfastDescription:breakfast_description, morningSnackDescription:morning_snack_description,
   lunchDescription:lunch_description, afternoonSnackDescription:afternoon_snack_description,
   dinnerDescription:dinner_description, secondDinnerDescription:second_dinner_description,
+  desiredMealTypes:desired_meal_types,
   unwantedFoods:unwanted_foods,
   fluidIntakeLiters:fluid_intake_liters, coffeeType:coffee_type, coffeeCupsPerDay:coffee_cups_per_day,
   alcoholFrequency:alcohol_frequency, smoking,

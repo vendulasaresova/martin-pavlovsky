@@ -2,14 +2,18 @@
 
 import { useRef, useState } from "react";
 
-import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group";
 import { cn } from "@/lib/utils";
 
 function clamp(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, n));
 }
 
-// 9:59 — minutes stays a single digit (native max="9" on that field).
+// 9:59 — minutes stays a single digit.
 const MAX_SECONDS = 9 * 60 + 59;
 
 function parseMinSec(value: string) {
@@ -17,18 +21,18 @@ function parseMinSec(value: string) {
   return match ? { minutes: match[1], seconds: match[2] } : { minutes: "", seconds: "" };
 }
 
-// Same design/interaction as the opakování fields (see AutoSubmitTextField's
-// type="number" usage) — real <input type="number"> fields, so the spin
-// arrows are the browser's own (hover/focus-only by default, no CSS needed)
-// and always step from whatever's actually in the field, not from a custom
-// JS stepper that could drift out of sync with it. Odpočinek needs two
-// numbers (minuty:vteřiny) rather than one, so this is minutes and seconds
-// side by side, joined by ":", each with its own native spinner — a hidden
-// input carries the combined "m:ss" under the real field `name` for the
-// form to submit. Seconds steps by 5 and is deliberately left unclamped on
-// the input itself (no min/max) so overflow/underflow reaches
-// normalizeAndSet, which carries it into/out of minutes — that's how
-// "2:55, step up once → 3:00" falls out.
+// Two native <input type="number"> fields (minuty, vteřiny) inside one
+// InputGroup box — same bordered-box treatment as the g/kcal fields in
+// nutrition-plan-editor.tsx. Only the vteřiny field keeps its native spin
+// arrows (minuty's are hidden via CSS — appearance:textfield / the
+// webkit spin-button pseudo-elements), so there's exactly one set of
+// arrows, sitting at the field's right edge same as it would on its own —
+// design-identical to the opakování fields, since it *is* the same
+// <input type="number"> spinner, just on the vteřiny half. Stepping only
+// ever moves seconds directly; minutes only change as a side effect of
+// seconds crossing 0 or 59 (2:55 stepped up once → 3:00, 3:00 stepped down
+// once → 2:55) — normalizeAndSet converts to total seconds, clamps, and
+// converts back, so that carry just falls out of it.
 export function MinSecField({
   name,
   defaultValue,
@@ -78,9 +82,9 @@ export function MinSecField({
   }
 
   return (
-    <div className={cn("flex min-w-0 flex-1 items-center gap-0.5", className)}>
+    <InputGroup className={cn("min-w-0 flex-1", className)}>
       <input type="hidden" name={name} value={combined} readOnly />
-      <Input
+      <InputGroupInput
         ref={minutesRef}
         type="number"
         inputMode="numeric"
@@ -98,10 +102,10 @@ export function MinSecField({
           if (Number.isFinite(parsed)) normalizeAndSet(parsed, Number(seconds) || 0);
         }}
         onBlur={submitIfChanged}
-        className="min-w-0 flex-1 px-1 text-sm"
+        className="w-4 flex-none pl-1.5 pr-0 text-sm [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
-      <span className="text-xs text-muted-foreground">:</span>
-      <Input
+      <InputGroupText className="px-0">:</InputGroupText>
+      <InputGroupInput
         type="number"
         inputMode="numeric"
         step="5"
@@ -117,8 +121,8 @@ export function MinSecField({
           if (Number.isFinite(parsed)) normalizeAndSet(Number(minutes) || 0, parsed);
         }}
         onBlur={submitIfChanged}
-        className="min-w-0 flex-1 px-1 text-sm"
+        className="min-w-0 pl-0 pr-1.5 text-sm"
       />
-    </div>
+    </InputGroup>
   );
 }

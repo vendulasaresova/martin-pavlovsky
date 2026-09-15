@@ -409,6 +409,13 @@
       "breakpoints": true
     },
     {
+      "idx": 59,
+      "version": "7",
+      "when": 1789218069685,
+      "tag": "0059_client_anamnesis_desired_meal_types",
+      "breakpoints": true
+    },
+    {
       "idx": 60,
       "version": "7",
       "when": 1789227773707,

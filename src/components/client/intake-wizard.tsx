@@ -11,6 +11,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import type { MyAnamnesis } from "@/lib/db/queries/anamnesis";
+import { MEAL_ORDER } from "@/lib/nutrition-meal-slugs";
 
 export type IntakeAnswers = {
   sex: string | null;
@@ -54,6 +55,7 @@ export type IntakeAnswers = {
   afternoonSnackDescription: string | null;
   dinnerDescription: string | null;
   secondDinnerDescription: string | null;
+  desiredMealTypes: string[];
   unwantedFoods: string | null;
   fluidIntakeLiters: number | null;
   coffeeType: string | null;
@@ -108,6 +110,7 @@ const EMPTY_ANSWERS: IntakeAnswers = {
   afternoonSnackDescription: null,
   dinnerDescription: null,
   secondDinnerDescription: null,
+  desiredMealTypes: [],
   unwantedFoods: null,
   fluidIntakeLiters: null,
   coffeeType: null,
@@ -129,6 +132,7 @@ function fromExisting(existing: MyAnamnesis | null): IntakeAnswers {
     healthIssues: existing.healthIssues ?? [],
     familyHistoryTypes: existing.familyHistoryTypes ?? [],
     mealTypesPerDay: existing.mealTypesPerDay ?? [],
+    desiredMealTypes: existing.desiredMealTypes ?? [],
     foundVia: existing.foundVia ? existing.foundVia.split(", ").filter(Boolean) : [],
   };
 }
@@ -746,7 +750,7 @@ export function IntakeWizard({
                 label="Která jídla během dne jíš?"
                 value={answers.mealTypesPerDay}
                 onChange={(v) => set("mealTypesPerDay", v)}
-                options={["Snídaně", "Dopolední svačina", "Oběd", "Odpolední svačina", "Večeře", "Druhá večeře"]}
+                options={MEAL_ORDER}
               />
               <RadioField
                 label="Kde se stravuješ?"
@@ -775,6 +779,12 @@ export function IntakeWizard({
               <TextAreaField label="Odpolední svačina" value={answers.afternoonSnackDescription} onChange={(v) => set("afternoonSnackDescription", v)} placeholder={DETAIL_PLACEHOLDER} />
               <TextAreaField label="Večeře" value={answers.dinnerDescription} onChange={(v) => set("dinnerDescription", v)} placeholder={DETAIL_PLACEHOLDER} />
               <TextAreaField label="Druhá večeře" value={answers.secondDinnerDescription} onChange={(v) => set("secondDinnerDescription", v)} placeholder={DETAIL_PLACEHOLDER} />
+              <CheckboxGroupField
+                label="Která jídla bys chtěl/a mít zařazené v jídelníčku?"
+                value={answers.desiredMealTypes}
+                onChange={(v) => set("desiredMealTypes", v)}
+                options={MEAL_ORDER}
+              />
               <TextAreaField label="Co NECHCEŠ mít v jídelníčku?" value={answers.unwantedFoods} onChange={(v) => set("unwantedFoods", v)} placeholder={DETAIL_PLACEHOLDER} />
             </>
           )}

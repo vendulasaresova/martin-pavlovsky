@@ -1,11 +1,10 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Check, Pencil, TriangleAlert, Wand2 } from "lucide-react";
 
 import {
   addNutritionFoodItem,
-  addNutritionMealTargets,
   autoFillMealTargetMacro,
   createNutritionFood,
   createNutritionRecipe,
@@ -13,7 +12,9 @@ import {
   deleteNutritionMealTarget,
   deleteNutritionPlanMacroHistoryEntry,
   deleteNutritionRecipe,
+  saveNutritionMealTargets,
   updateNutritionFoodItem,
+  updateNutritionMealTarget,
   updateNutritionPlanMacros,
   updateNutritionRecipe,
 } from "@/app/admin/clients/[id]/nutrition-plan/[assignmentId]/actions";
@@ -85,7 +86,11 @@ const EMPTY_PREFILL: MacroCalculatorPrefill = {
   ffmKg: null,
 };
 
-const MACRO_ORDER = ["Bílkoviny", "Sacharidy", "Tuky"];
+// Sacharidy first — that's the order the trainer actually fills these in
+// (carbs, then protein, then fat last). Drives both the "+ Přidat jídla"
+// wizard step 3 formerly and now the "Přidat suroviny" drawer's own
+// accordion order below.
+const MACRO_ORDER = ["Sacharidy", "Bílkoviny", "Tuky"];
 
 const MACRO_OPTIONS = MACRO_ORDER.map((macro) => ({
   value: macro,
@@ -176,6 +181,30 @@ function NewFoodForm({
 // Every field in a row shares one form; the whole row saves at once when
 // focus leaves it (not on every single field's blur), so a provider can
 // tab through score/porce/gramáž/energie and only trigger one save.
+// Some catalog entries are a category average rather than one specific
+// food (e.g. "Bobule, citrusy a peckovice (Meloun vodní, Jahody, ...)" —
+// see nutrition_foods seed) — the parenthetical is what's actually being
+// averaged together, worth keeping visible but clearly secondary to the
+// short category name it's attached to. Falls back to a single plain line
+// for every ordinary (non-parenthetical) food name.
+function FoodNameCell({ name }: { name: string }) {
+  const match = name.match(/^(.+?)\s*\((.+)\)$/);
+  if (!match) {
+    return (
+      <span className="truncate text-sm" title={name}>
+        {name}
+      </span>
+    );
+  }
+  const [, short, detail] = match;
+  return (
+    <span className="flex min-w-0 flex-col" title={name}>
+      <span className="truncate text-sm font-medium">{short}</span>
+      <span className="truncate text-xs text-muted-foreground italic">({detail})</span>
+    </span>
+  );
+}
+
 function FoodItemRow({
   assignmentId,
   item,
@@ -197,9 +226,7 @@ function FoodItemRow({
       }}
       className={`${ROW_GRID} items-center px-1 py-1.5 transition-colors hover:bg-muted/30 ${isIncomplete ? "bg-muted/30" : ""}`}
     >
-      <span className="truncate text-sm" title={item.foodName}>
-        {item.foodName}
-      </span>
+      <FoodNameCell name={item.foodName} />
       <Input
         name="score"
         type="number"
@@ -239,12 +266,14 @@ function FoodItemRow({
   );
 }
 
-// Bulk-computes grams/kcal for every food in this macro section from the
-// plan's macro target + each food's own per-100g density (see
-// nutrition-autofill.ts) — an alternative to filling in ~20-30 rows by
-// hand. Only meaningful once the meal has a cílové skóre (it defines the
-// "1 exchange unit" the portions are scaled against), so it's hidden
-// otherwise rather than silently no-op-ing.
+// Bulk-computes grams/kcal for every food in this macro section, sized so
+// that EACH food on its own would supply exactly this jídlo's target for
+// that macro (see nutrition-autofill.ts) — an alternative to filling in
+// ~20-30 rows by hand. Sits right on the accordion header, next to the
+// "Sacharidy · 97 g" target it's computing against. Server-side defaults
+// the "cílové skóre" (the exchange-unit divisor) to 1 when the trainer
+// hasn't set one explicitly, so this works immediately without that
+// optional field being filled in first.
 function AutoFillButton({
   assignmentId,
   mealTargetId,
@@ -271,7 +300,7 @@ function AutoFillButton({
       }
     >
       <Wand2 className="size-3.5" />
-      {pending ? "Počítám…" : "Dopočítat gramáž"}
+      {pending ? "Počítám…" : "Dopočítat"}
     </Button>
   );
 }
@@ -279,14 +308,17 @@ function AutoFillButton({
 function MacroSection({
   assignmentId,
   mealTargetId,
-  requiredScore,
   macro,
+  targetGrams,
   items,
 }: {
   assignmentId: string;
   mealTargetId: string;
-  requiredScore: number | null;
   macro: string;
+  // This jídlo's own target for this macro (from MealMacroEditor, on the
+  // page) — shown right on the accordion header so it's visible before
+  // even opening the section, not just once you're deep in the food table.
+  targetGrams: number | null;
   items: NutritionPlanFoodItemDetail[];
 }) {
   const filledCount = items.filter((item) => item.grams > 0).length;
@@ -294,8 +326,26 @@ function MacroSection({
 
   return (
     <AccordionItem value={macro}>
-      <AccordionTrigger>
-        <span className="flex-1 text-left">{macro}</span>
+      <AccordionTrigger
+        actions={
+          targetGrams !== null && targetGrams > 0 && items.length > 0 ? (
+            <AutoFillButton
+              assignmentId={assignmentId}
+              mealTargetId={mealTargetId}
+              macro={macro}
+              disabled={filledCount === items.length}
+            />
+          ) : undefined
+        }
+      >
+        <span className="flex-1 text-left">
+          {macro}
+          {targetGrams !== null && (
+            <span className="ml-1.5 font-normal text-muted-foreground">
+              · {formatNum(targetGrams, 0)} g
+            </span>
+          )}
+        </span>
         <span className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
           {isComplete && <Check className="size-3.5 shrink-0" strokeWidth={2} />}
           {items.length > 0 ? `${filledCount}/${items.length} vyplněno` : "Žádná potravina"}
@@ -303,16 +353,6 @@ function MacroSection({
       </AccordionTrigger>
       <AccordionPanel>
         <div className="flex flex-col gap-2">
-          {requiredScore !== null && items.length > 0 && (
-            <div>
-              <AutoFillButton
-                assignmentId={assignmentId}
-                mealTargetId={mealTargetId}
-                macro={macro}
-                disabled={filledCount === items.length}
-              />
-            </div>
-          )}
           {items.length > 0 ? (
             <div className="overflow-x-auto rounded-lg border border-border">
               <div className="min-w-[34rem]">
@@ -358,13 +398,16 @@ function MacroSection({
 function FoodItemsSection({
   assignmentId,
   mealTargetId,
-  requiredScore,
+  macroTargetGrams,
   foods,
   foodItems,
 }: {
   assignmentId: string;
   mealTargetId: string;
-  requiredScore: number | null;
+  // This jídlo's own macro split (target.proteinG/carbG/fatG, keyed by the
+  // same macro names used throughout this file) — shown on each accordion
+  // header, see MacroSection.
+  macroTargetGrams: Record<string, number | null>;
   foods: NutritionFood[];
   foodItems: NutritionPlanFoodItemDetail[];
 }) {
@@ -395,8 +438,8 @@ function FoodItemsSection({
             key={macro}
             assignmentId={assignmentId}
             mealTargetId={mealTargetId}
-            requiredScore={requiredScore}
             macro={macro}
+            targetGrams={macroTargetGrams[macro] ?? null}
             items={byMacro.get(macro) ?? []}
           />
         ))}
@@ -566,6 +609,164 @@ function RecipeExamplesSection({
 // independently-scrolling table out of the page's own scroll entirely,
 // same "drill into a focused panel" pattern the rest of admin now uses
 // for editing.
+// Only reachable from MealFoodsDrawer's own pencil toggle — the pctOfDaily/
+// makra a meal target got at creation time (AddMealsWizard) had no way to
+// be revisited afterward until this existed. Same % ↔ g contract as the
+// wizard's own step 3 (MealMacroFieldRow, reused as-is) and the same
+// "součet energie jídla ≠ 100 %" TriangleAlert.
+// Lives directly on the page now, under each jídlo in the "Jídla" list —
+// this used to be AddMealsWizard's step 3, but a whole wizard step per edit
+// was overkill and easy to lose track of; now it's always visible right
+// where the day-level "Součet maker z chodů" summary already is, so a
+// change and its effect on that summary are on the same screen. Auto-saves
+// on blur (see MealMacroFieldRow's onBlur) rather than a separate Uložit —
+// same "edit in place" contract as the rest of this page. % z CEP itself is
+// NOT edited here — that's still AddMealsWizard's job ("Upravit jídla").
+function MealMacroEditor({
+  assignmentId,
+  target,
+  mealKcal,
+  initiallyExpanded,
+  onLiveChange,
+}: {
+  assignmentId: string;
+  target: NutritionPlanDetail["mealTargets"][number];
+  mealKcal: number;
+  // True only the moment this jídlo comes fresh out of AddMealsWizard (see
+  // NutritionPlanEditor's lastWizardMealTypes) — an already-set-up jídlo
+  // reopened later (or after its own Uložit/Zrušit) keeps its own expanded
+  // state regardless of this, since only the *initial* mount reads it.
+  initiallyExpanded: boolean;
+  // Fires on every edit (not just blur/save) with whatever's currently
+  // typed, so the page-level "Součet maker z chodů" can track it live —
+  // same idea as the %↔g recompute within this one jídlo, just one level
+  // up. See NutritionPlanEditor's liveMacros.
+  onLiveChange: (macros: { proteinG: number; carbG: number; fatG: number }) => void;
+}) {
+  // Always mounted (even collapsed, see the early return below) so this
+  // stays the one source of truth for the jídlo's in-progress macros
+  // between expand/collapse toggles.
+  const [expanded, setExpanded] = useState(initiallyExpanded);
+  const [proteinG, setProteinG] = useState(target.proteinG ?? 0);
+  const [carbG, setCarbG] = useState(target.carbG ?? 0);
+  const [fatG, setFatG] = useState(target.fatG ?? 0);
+  const [requiredScore, setRequiredScore] = useState(
+    target.requiredScore !== null ? String(target.requiredScore) : ""
+  );
+  const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    onLiveChange({ proteinG, carbG, fatG });
+    // onLiveChange itself isn't stable across renders (defined inline by
+    // the parent) and including it would refire this on every unrelated
+    // parent render — only the three macro values actually matter here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proteinG, carbG, fatG]);
+
+  const totalPercent =
+    mealKcal > 0 ? ((proteinG * 4 + carbG * 4 + fatG * 9) * 100) / mealKcal : 100;
+  const totalPercentOff = Math.abs(totalPercent - 100) > 0.5;
+
+  function save() {
+    startTransition(async () => {
+      await updateNutritionMealTarget(assignmentId, target.id, {
+        pctOfDaily: target.pctOfDaily,
+        proteinG: Math.round(proteinG),
+        carbG: Math.round(carbG),
+        fatG: Math.round(fatG),
+        requiredScore:
+          requiredScore && Number(requiredScore) > 0
+            ? Math.round(Number(requiredScore))
+            : null,
+      });
+      setExpanded(false);
+    });
+  }
+
+  // Discard whatever was typed, back to the last-saved values — otherwise
+  // re-expanding after "Zrušit" would show the abandoned draft instead of
+  // what's actually saved.
+  function cancel() {
+    setProteinG(target.proteinG ?? 0);
+    setCarbG(target.carbG ?? 0);
+    setFatG(target.fatG ?? 0);
+    setRequiredScore(target.requiredScore !== null ? String(target.requiredScore) : "");
+    setExpanded(false);
+  }
+
+  // Returns to collapsed after Uložit/Zrušit, and starts collapsed on a
+  // fresh page load for any jídlo that was already set up before — so
+  // leaving and coming back to this page doesn't re-expand everything.
+  // The one exception is initiallyExpanded (a jídlo fresh out of the
+  // wizard). Click the row to reopen it.
+  if (!expanded) {
+    return (
+      <button
+        type="button"
+        onClick={() => setExpanded(true)}
+        className="flex items-center gap-1.5 border-t border-border pt-3 text-left text-xs font-medium text-muted-foreground hover:text-foreground"
+      >
+        <span className="tabular-nums">
+          B: {formatNum(proteinG, 0)} g · S: {formatNum(carbG, 0)} g · T: {formatNum(fatG, 0)} g
+        </span>
+        {totalPercentOff && (
+          <span
+            className="flex items-center gap-1 text-destructive"
+            title={`Součet ${formatNum(totalPercent, 0)} % energie jídla — mělo by být 100 %`}
+          >
+            <TriangleAlert className="size-3.5" />
+            {formatNum(totalPercent, 0)} %
+          </span>
+        )}
+        <span className="ml-auto underline decoration-dotted">Upravit</span>
+      </button>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-border pt-3">
+      <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        Rozpis makroživin
+        {totalPercentOff && (
+          <span
+            className="flex items-center gap-1 text-destructive"
+            title={`Součet ${formatNum(totalPercent, 0)} % energie jídla — mělo by být 100 %`}
+          >
+            <TriangleAlert className="size-3.5" />
+            {formatNum(totalPercent, 0)} %
+          </span>
+        )}
+      </p>
+      <div className="grid grid-cols-[auto_1fr_1fr] items-center gap-x-2 gap-y-2">
+        <span />
+        <span className="text-center text-xs text-muted-foreground">% energie</span>
+        <span className="text-center text-xs text-muted-foreground">g</span>
+        <MealMacroFieldRow label="Bílkoviny" kcalPerG={4} grams={proteinG} onGramsChange={setProteinG} mealKcal={mealKcal} />
+        <MealMacroFieldRow label="Sacharidy" kcalPerG={4} grams={carbG} onGramsChange={setCarbG} mealKcal={mealKcal} />
+        <MealMacroFieldRow label="Tuky" kcalPerG={9} grams={fatG} onGramsChange={setFatG} mealKcal={mealKcal} />
+      </div>
+      <div className="flex flex-col gap-1">
+        <Label className="text-xs text-muted-foreground">Cílové skóre (nepovinné)</Label>
+        <Input
+          type="number"
+          min="0"
+          value={requiredScore}
+          onChange={(e) => setRequiredScore(e.target.value)}
+          className="h-8 w-32"
+        />
+      </div>
+      <div className="flex items-center justify-end gap-2">
+        <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={cancel}>
+          Zrušit
+        </Button>
+        <Button type="button" size="sm" disabled={pending} onClick={save}>
+          {pending ? "Ukládám…" : "Uložit"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function MealFoodsDrawer({
   assignmentId,
   target,
@@ -583,13 +784,13 @@ function MealFoodsDrawer({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button size="sm" variant="outline" />}>
-        Upravit jídlo
+        Přidat suroviny
       </DialogTrigger>
       {/* Wider than a typical admin drawer — the food table's "Potravina"
           column needs the room, otherwise every longer food name truncates. */}
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 pr-8">
             {Icon && <Icon className="size-4.5 shrink-0 text-muted-foreground" strokeWidth={1.75} />}
             <DialogTitle className="flex-1">{target.mealType}</DialogTitle>
             <Badge variant="outline">{target.pctOfDaily}% CEP</Badge>
@@ -601,7 +802,11 @@ function MealFoodsDrawer({
         <FoodItemsSection
           assignmentId={assignmentId}
           mealTargetId={target.id}
-          requiredScore={target.requiredScore}
+          macroTargetGrams={{
+            Bílkoviny: target.proteinG,
+            Sacharidy: target.carbG,
+            Tuky: target.fatG,
+          }}
           foods={foods}
           foodItems={target.foodItems}
         />
@@ -620,39 +825,55 @@ function MealTargetRow({
   target,
   foods,
   recipes,
+  dailyKcal,
+  initiallyExpanded,
+  onLiveMacroChange,
 }: {
   assignmentId: string;
   target: NutritionPlanDetail["mealTargets"][number];
   foods: NutritionFood[];
   recipes: NutritionRecipe[];
+  dailyKcal: number;
+  initiallyExpanded: boolean;
+  onLiveMacroChange: (macros: { proteinG: number; carbG: number; fatG: number }) => void;
 }) {
   const Icon = MEAL_TYPE_ICON[target.mealType];
   const totalItems = target.foodItems.length;
   const filledItems = target.foodItems.filter((item) => item.grams > 0).length;
+  const mealKcal = (dailyKcal * target.pctOfDaily) / 100;
 
   return (
     <Card elevated>
-      <CardContent className="flex flex-wrap items-center gap-3">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
-          {Icon && <Icon className="size-4.5" strokeWidth={1.75} />}
+      <CardContent className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+            {Icon && <Icon className="size-4.5" strokeWidth={1.75} />}
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="font-medium">{target.mealType}</span>
+            <span className="text-xs text-muted-foreground">
+              {totalItems > 0 ? `${filledItems}/${totalItems} vyplněno` : "Zatím žádná potravina"}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Badge variant="outline">
+              {target.pctOfDaily}% CEP · {Math.round(mealKcal)} kcal
+            </Badge>
+          </div>
+          <MealFoodsDrawer assignmentId={assignmentId} target={target} foods={foods} recipes={recipes} />
+          <DeleteIconButton
+            label="Smazat jídlo"
+            confirmMessage="Smazat toto jídlo i všechny jeho potraviny?"
+            onDelete={() => deleteNutritionMealTarget(assignmentId, target.id)}
+          />
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="font-medium">{target.mealType}</span>
-          <span className="text-xs text-muted-foreground">
-            {totalItems > 0 ? `${filledItems}/${totalItems} vyplněno` : "Zatím žádná potravina"}
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <Badge variant="outline">{target.pctOfDaily}% CEP</Badge>
-          {target.requiredScore !== null && (
-            <Badge variant="wine">skóre {target.requiredScore}</Badge>
-          )}
-        </div>
-        <MealFoodsDrawer assignmentId={assignmentId} target={target} foods={foods} recipes={recipes} />
-        <DeleteIconButton
-          label="Smazat jídlo"
-          confirmMessage="Smazat toto jídlo i všechny jeho potraviny?"
-          onDelete={() => deleteNutritionMealTarget(assignmentId, target.id)}
+
+        <MealMacroEditor
+          assignmentId={assignmentId}
+          target={target}
+          mealKcal={mealKcal}
+          initiallyExpanded={initiallyExpanded}
+          onLiveChange={onLiveMacroChange}
         />
       </CardContent>
     </Card>
@@ -674,7 +895,7 @@ function MealAllocationSummary({ mealTargets }: { mealTargets: { pctOfDaily: num
 
   return (
     <div className="flex items-center justify-between rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
-      <span>Rozdělení dne mezi jídly</span>
+      <span>Rozdělení CEP mezi jídly</span>
       {isComplete ? (
         <span className="font-medium tabular-nums text-foreground">{total} % z 100 %</span>
       ) : (
@@ -686,6 +907,83 @@ function MealAllocationSummary({ mealTargets }: { mealTargets: { pctOfDaily: num
           {total} % z 100 %
         </span>
       )}
+    </div>
+  );
+}
+
+// A meal target's own proteinG/carbG/fatG (set in AddMealsWizard, editable
+// afterward via MealSplitEditForm) can drift from the day's actual
+// proteinG/carbG/fatG targets — nothing enforced that they'd add back up.
+// Same read-only-heads-up TriangleAlert language as MealAllocationSummary
+// just above, one macro at a time.
+function MacroReconciliationChip({
+  label,
+  sum,
+  target,
+}: {
+  label: string;
+  sum: number;
+  target: number;
+}) {
+  // sum arrives raw while a MealMacroEditor is still open (the live %↔g
+  // recompute isn't rounded on every keystroke, same reasoning as the g
+  // field's own display) — round only here, for this chip's own display
+  // and its off-by-more-than-1g check, same as what actually gets saved
+  // (Math.round in MealMacroEditor's save()).
+  const roundedSum = Math.round(sum);
+  const isOff = Math.abs(roundedSum - target) > 1;
+  return (
+    <span className="flex items-center gap-1">
+      {label}
+      {isOff ? (
+        <span
+          className="flex items-center gap-1 font-medium tabular-nums text-destructive"
+          title={`Součet z chodů je ${roundedSum} g — cíl je ${target} g`}
+        >
+          <TriangleAlert className="size-3.5" />
+          {roundedSum}/{target} g
+        </span>
+      ) : (
+        <span className="font-medium tabular-nums text-foreground">
+          {roundedSum}/{target} g
+        </span>
+      )}
+    </span>
+  );
+}
+
+function MealMacroReconciliationSummary({
+  mealTargets,
+  liveMacros,
+  plan,
+}: {
+  mealTargets: { id: string; proteinG: number | null; carbG: number | null; fatG: number | null }[];
+  // Per-jídlo macros as currently typed, not yet saved — see
+  // NutritionPlanEditor/MealMacroEditor's onLiveChange. Falls back to the
+  // target's own last-saved values for any jídlo not (yet) reported here.
+  liveMacros: Record<string, { proteinG: number; carbG: number; fatG: number }>;
+  plan: Pick<NutritionPlanDetail, "proteinG" | "carbG" | "fatG">;
+}) {
+  const sums = mealTargets.reduce<{ proteinG: number; carbG: number; fatG: number }>(
+    (acc, t) => {
+      const live = liveMacros[t.id];
+      return {
+        proteinG: acc.proteinG + (live ? live.proteinG : t.proteinG ?? 0),
+        carbG: acc.carbG + (live ? live.carbG : t.carbG ?? 0),
+        fatG: acc.fatG + (live ? live.fatG : t.fatG ?? 0),
+      };
+    },
+    { proteinG: 0, carbG: 0, fatG: 0 }
+  );
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+      <span>Součet maker z chodů</span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <MacroReconciliationChip label="Bílkoviny" sum={sums.proteinG} target={plan.proteinG} />
+        <MacroReconciliationChip label="Sacharidy" sum={sums.carbG} target={plan.carbG} />
+        <MacroReconciliationChip label="Tuky" sum={sums.fatG} target={plan.fatG} />
+      </div>
     </div>
   );
 }
@@ -708,12 +1006,16 @@ function MealMacroFieldRow({
   grams,
   onGramsChange,
   mealKcal,
+  onBlur,
 }: {
   label: string;
   kcalPerG: number;
   grams: number;
   onGramsChange: (grams: number) => void;
   mealKcal: number;
+  // Fires on either field losing focus — used by MealMacroEditor to
+  // auto-save without a round-trip on every keystroke.
+  onBlur?: () => void;
 }) {
   const percent = mealKcal > 0 ? (grams * kcalPerG * 100) / mealKcal : 0;
 
@@ -728,12 +1030,14 @@ function MealMacroFieldRow({
           mealKcal > 0 &&
           onGramsChange(((Number(e.target.value) || 0) / 100) * (mealKcal / kcalPerG))
         }
+        onBlur={onBlur}
       />
       <Input
         type="number"
         inputMode="decimal"
         value={formatNum(grams, 0)}
         onChange={(e) => onGramsChange(Number(e.target.value) || 0)}
+        onBlur={onBlur}
       />
     </>
   );
@@ -741,21 +1045,62 @@ function MealMacroFieldRow({
 
 // Replaces the old one-meal-at-a-time AddMealTargetDrawer: first pick which
 // jídla to plan at once (step 1), then split the day's CEP between them
-// (step 2, same 100%-sum vykřičník as MealAllocationSummary above), then —
-// new — give each jídlo its own macro split instead of inheriting the day's
-// ratio uniformly (step 3, same vykřičník again but per jídlo). Submits
-// every drafted meal in one addNutritionMealTargets call.
+// (step 2, same 100%-sum vykřičník as MealAllocationSummary above), then
+// give each jídlo its own macro split instead of inheriting the day's ratio
+// uniformly (step 3, same vykřičník again but per jídlo). Also doubles as
+// the edit flow for already-planned meals — see hasExistingMeals below —
+// since saveNutritionMealTargets reconciles the submitted set against
+// whatever already exists either way.
 function AddMealsWizard({
   assignmentId,
   plan,
+  desiredMealTypes,
+  onSaved,
 }: {
   assignmentId: string;
-  plan: Pick<NutritionPlanDetail, "dailyKcal" | "proteinG" | "carbG" | "fatG">;
+  plan: Pick<NutritionPlanDetail, "dailyKcal" | "proteinG" | "carbG" | "fatG" | "mealTargets">;
+  // From the client's intake questionnaire ("Která jídla bys chtěl/a mít
+  // zařazené v jídelníčku?") — seeds step 1's checkboxes on first-time setup
+  // (no meal targets yet) so the trainer doesn't have to re-pick what the
+  // client already told us, while staying fully editable (add/remove any
+  // chod). Once meals exist, step 1 seeds from THOSE instead — see
+  // hasExistingMeals.
+  desiredMealTypes: string[];
+  // Fires right after a successful save with every mealType that was just
+  // submitted — lets the page start a freshly-created jídlo's
+  // MealMacroEditor expanded (see NutritionPlanEditor's lastWizardMealTypes)
+  // instead of collapsed like an already-set-up one.
+  onSaved: (mealTypes: string[]) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [drafts, setDrafts] = useState<Record<string, MealDraftState>>({});
+  const [step, setStep] = useState<1 | 2>(1);
+  const hasExistingMeals = plan.mealTargets.length > 0;
+  const plannedMealTypes = new Set(plan.mealTargets.map((t) => t.mealType));
+
+  function initialSelected() {
+    return hasExistingMeals
+      ? new Set(plannedMealTypes)
+      : new Set(desiredMealTypes.filter((mealType) => !plannedMealTypes.has(mealType)));
+  }
+
+  // Existing meals seed their real current split, not a fresh default — so
+  // opening "Upravit jídla" shows what's actually saved, ready to tweak.
+  function initialDrafts(): Record<string, MealDraftState> {
+    const result: Record<string, MealDraftState> = {};
+    for (const target of plan.mealTargets) {
+      result[target.mealType] = {
+        pctOfDaily: String(target.pctOfDaily),
+        proteinG: target.proteinG ?? 0,
+        carbG: target.carbG ?? 0,
+        fatG: target.fatG ?? 0,
+        requiredScore: target.requiredScore !== null ? String(target.requiredScore) : "",
+      };
+    }
+    return result;
+  }
+
+  const [selected, setSelected] = useState<Set<string>>(initialSelected);
+  const [drafts, setDrafts] = useState<Record<string, MealDraftState>>(initialDrafts);
   const [pending, startTransition] = useTransition();
 
   const selectedTypes = MEAL_ORDER.filter((mealType) => selected.has(mealType));
@@ -786,8 +1131,8 @@ function AddMealsWizard({
 
   function reset() {
     setStep(1);
-    setSelected(new Set());
-    setDrafts({});
+    setSelected(initialSelected());
+    setDrafts(initialDrafts());
   }
 
   const pctTotal = selectedTypes.reduce(
@@ -799,40 +1144,33 @@ function AddMealsWizard({
     (mealType) => (Number(drafts[mealType]?.pctOfDaily) || 0) > 0
   );
 
-  // Seeds each newly-picked jídlo's macro split with the day's own ratio
-  // applied to its % z CEP (mealMacroTargetGrams) — a sensible starting
-  // point the trainer only has to touch when this jídlo should differ from
-  // the day's average. Meals that already have a draft (e.g. after "Zpět")
-  // keep whatever was typed instead of being reset.
-  function goToStep3() {
-    setDrafts((prev) => {
-      const next = { ...prev };
-      for (const mealType of selectedTypes) {
-        const existing = next[mealType];
-        if (existing && (existing.proteinG || existing.carbG || existing.fatG)) continue;
-        const pctOfDaily = Number(existing?.pctOfDaily) || 0;
-        next[mealType] = {
-          pctOfDaily: existing?.pctOfDaily ?? "",
-          proteinG: mealMacroTargetGrams("Bílkoviny", plan, pctOfDaily),
-          carbG: mealMacroTargetGrams("Sacharidy", plan, pctOfDaily),
-          fatG: mealMacroTargetGrams("Tuky", plan, pctOfDaily),
-          requiredScore: existing?.requiredScore ?? "",
-        };
-      }
-      return next;
-    });
-    setStep(3);
-  }
-
+  // The macro breakdown itself is no longer part of this wizard (see
+  // MealMacroEditor on the page, under "Jídla") — this wizard only picks
+  // which chody exist and their % z CEP. A newly-picked jídlo (nothing
+  // drafted yet) still needs *some* starting macros though, so it seeds
+  // from the day's own ratio applied to its % z CEP (mealMacroTargetGrams),
+  // same as before — the trainer fine-tunes it afterward inline on the
+  // page. A jídlo that already existed keeps whatever's already saved
+  // (drafts[mealType] was pre-filled from it in initialDrafts) completely
+  // untouched — changing just the % here must not clobber macros already
+  // fine-tuned on the page.
   function submit() {
     const drafted = selectedTypes.map((mealType) => {
       const draft = drafts[mealType];
+      const pctOfDaily = Math.round(Number(draft?.pctOfDaily) || 0);
+      const hasDraftedMacros = !!(draft?.proteinG || draft?.carbG || draft?.fatG);
       return {
         mealType,
-        pctOfDaily: Math.round(Number(draft?.pctOfDaily) || 0),
-        proteinG: Math.round(draft?.proteinG ?? 0),
-        carbG: Math.round(draft?.carbG ?? 0),
-        fatG: Math.round(draft?.fatG ?? 0),
+        pctOfDaily,
+        proteinG: Math.round(
+          hasDraftedMacros ? draft!.proteinG : mealMacroTargetGrams("Bílkoviny", plan, pctOfDaily)
+        ),
+        carbG: Math.round(
+          hasDraftedMacros ? draft!.carbG : mealMacroTargetGrams("Sacharidy", plan, pctOfDaily)
+        ),
+        fatG: Math.round(
+          hasDraftedMacros ? draft!.fatG : mealMacroTargetGrams("Tuky", plan, pctOfDaily)
+        ),
         requiredScore:
           draft?.requiredScore && Number(draft.requiredScore) > 0
             ? Math.round(Number(draft.requiredScore))
@@ -840,7 +1178,8 @@ function AddMealsWizard({
       };
     });
     startTransition(async () => {
-      await addNutritionMealTargets(assignmentId, drafted);
+      await saveNutritionMealTargets(assignmentId, drafted);
+      onSaved(selectedTypes);
       setOpen(false);
       reset();
     });
@@ -854,13 +1193,17 @@ function AddMealsWizard({
         if (!next) reset();
       }}
     >
-      <DialogTrigger render={<Button size="sm" />}>+ Přidat jídla</DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
+      <DialogTrigger render={<Button size="sm" />}>
+        {hasExistingMeals ? "Upravit jídla" : "+ Přidat jídla"}
+      </DialogTrigger>
+      {/* No width override — the shared drawer default (~third of the page,
+          see drawer.tsx) matches every other admin drawer; this one used to
+          override down to a narrower sm:max-w-lg for no real reason. */}
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>
             {step === 1 && "Která jídla naplánovat?"}
-            {step === 2 && "Rozdělení dne mezi jídly"}
-            {step === 3 && "Rozpis makroživin po jídlech"}
+            {step === 2 && "Rozdělení CEP do jednotlivých chodů"}
           </DialogTitle>
         </DialogHeader>
 
@@ -899,90 +1242,52 @@ function AddMealsWizard({
                 </span>
               )}
             </p>
-            {selectedTypes.map((mealType) => (
-              <div key={mealType} className="flex items-center gap-3">
-                <span className="w-32 shrink-0 text-sm">{mealType}</span>
-                <InputGroup>
-                  <InputGroupInput
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={drafts[mealType]?.pctOfDaily ?? ""}
-                    onChange={(e) => updateDraft(mealType, { pctOfDaily: e.target.value })}
-                  />
-                  <InputGroupAddon align="inline-end">
-                    <InputGroupText>%</InputGroupText>
-                  </InputGroupAddon>
-                </InputGroup>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto">
             {selectedTypes.map((mealType) => {
-              const draft = drafts[mealType];
-              const pctOfDaily = Number(draft?.pctOfDaily) || 0;
-              const mealKcal = (plan.dailyKcal * pctOfDaily) / 100;
-              const proteinG = draft?.proteinG ?? 0;
-              const carbG = draft?.carbG ?? 0;
-              const fatG = draft?.fatG ?? 0;
-              const totalPercent =
-                mealKcal > 0 ? ((proteinG * 4 + carbG * 4 + fatG * 9) * 100) / mealKcal : 100;
+              // % ↔ kcal, same "editing either solves the other" contract as
+              // MealMacroFieldRow's % ↔ g — pctOfDaily is still the one value
+              // actually stored in the draft, kcal is just a derived view of
+              // it against plan.dailyKcal.
+              const pct = Number(drafts[mealType]?.pctOfDaily) || 0;
+              const kcal = (plan.dailyKcal * pct) / 100;
 
               return (
-                <div key={mealType} className="flex flex-col gap-2 rounded-xl bg-muted/50 p-3">
-                  <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                    {mealType} · {Math.round(mealKcal)} kcal
-                    {Math.abs(totalPercent - 100) > 0.5 && (
-                      <span
-                        className="flex items-center gap-1 text-destructive"
-                        title={`Součet ${formatNum(totalPercent, 0)} % energie jídla — mělo by být 100 %`}
-                      >
-                        <TriangleAlert className="size-3.5" />
-                        {formatNum(totalPercent, 0)} %
-                      </span>
-                    )}
-                  </p>
-                  <div className="grid grid-cols-[auto_1fr_1fr] items-center gap-x-2 gap-y-2">
-                    <span />
-                    <span className="text-center text-xs text-muted-foreground">% energie</span>
-                    <span className="text-center text-xs text-muted-foreground">g</span>
-                    <MealMacroFieldRow
-                      label="Bílkoviny"
-                      kcalPerG={4}
-                      grams={proteinG}
-                      onGramsChange={(g) => updateDraft(mealType, { proteinG: g })}
-                      mealKcal={mealKcal}
-                    />
-                    <MealMacroFieldRow
-                      label="Sacharidy"
-                      kcalPerG={4}
-                      grams={carbG}
-                      onGramsChange={(g) => updateDraft(mealType, { carbG: g })}
-                      mealKcal={mealKcal}
-                    />
-                    <MealMacroFieldRow
-                      label="Tuky"
-                      kcalPerG={9}
-                      grams={fatG}
-                      onGramsChange={(g) => updateDraft(mealType, { fatG: g })}
-                      mealKcal={mealKcal}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <Label className="text-xs text-muted-foreground">
-                      Cílové skóre (nepovinné)
-                    </Label>
-                    <Input
+                <div key={mealType} className="flex items-center gap-3">
+                  <span className="w-32 shrink-0 text-sm">{mealType}</span>
+                  <InputGroup>
+                    <InputGroupInput
                       type="number"
                       min="0"
-                      value={draft?.requiredScore ?? ""}
-                      onChange={(e) => updateDraft(mealType, { requiredScore: e.target.value })}
-                      className="h-8"
+                      max="100"
+                      value={drafts[mealType]?.pctOfDaily ?? ""}
+                      onChange={(e) => updateDraft(mealType, { pctOfDaily: e.target.value })}
                     />
-                  </div>
+                    <InputGroupAddon align="inline-end">
+                      <InputGroupText>%</InputGroupText>
+                    </InputGroupAddon>
+                  </InputGroup>
+                  <InputGroup>
+                    <InputGroupInput
+                      type="number"
+                      min="0"
+                      value={formatNum(kcal, 0)}
+                      onChange={(e) => {
+                        const nextKcal = Number(e.target.value) || 0;
+                        const nextPct =
+                          plan.dailyKcal > 0 ? (nextKcal / plan.dailyKcal) * 100 : 0;
+                        // 3 decimals, not 1 — rounding pct too coarsely here
+                        // fed back into the kcal field's own derived display
+                        // and made it snap away from whatever was just typed
+                        // (e.g. typing "4" of "450" briefly showed "3"), since
+                        // a 0.1-point pct error is a large swing in kcal for
+                        // small numbers. 3 decimals keeps that error well
+                        // under 0.5 kcal for any realistic dailyKcal.
+                        updateDraft(mealType, { pctOfDaily: formatNum(nextPct, 3) });
+                      }}
+                    />
+                    <InputGroupAddon align="inline-end">
+                      <InputGroupText>kcal</InputGroupText>
+                    </InputGroupAddon>
+                  </InputGroup>
                 </div>
               );
             })}
@@ -1005,13 +1310,8 @@ function AddMealsWizard({
             </Button>
           )}
           {step === 2 && (
-            <Button type="button" disabled={!canLeaveStep2} onClick={goToStep3}>
-              Pokračovat
-            </Button>
-          )}
-          {step === 3 && (
-            <Button type="button" disabled={pending} onClick={submit}>
-              {pending ? "Přidávám…" : "Přidat jídla"}
+            <Button type="button" disabled={!canLeaveStep2 || pending} onClick={submit}>
+              {pending ? "Ukládám…" : "Přidat jídla"}
             </Button>
           )}
         </DialogFooter>
@@ -1352,6 +1652,7 @@ export function NutritionPlanEditor({
   weightKg,
   ffmKg,
   macroPrefill,
+  desiredMealTypes,
 }: {
   assignmentId: string;
   plan: NutritionPlanDetail;
@@ -1366,7 +1667,26 @@ export function NutritionPlanEditor({
   // Weight/height/age/sex/FFM for the drawer's CEP calculator; null just
   // starts it blank.
   macroPrefill: MacroCalculatorPrefill | null;
+  // From the intake questionnaire — seeds AddMealsWizard's step-1 selection.
+  desiredMealTypes: string[];
 }) {
+  // Per-jídlo macros as currently typed in its (possibly still-open)
+  // MealMacroEditor, keyed by meal target id — lets
+  // MealMacroReconciliationSummary track edits live, before they're even
+  // saved, instead of only after. See MealMacroEditor's onLiveChange.
+  const [liveMacros, setLiveMacros] = useState<
+    Record<string, { proteinG: number; carbG: number; fatG: number }>
+  >({});
+
+  // mealTypes from the most recent AddMealsWizard submit — a target whose
+  // mealType is in here gets its MealMacroEditor seeded open (see
+  // MealTargetRow/MealMacroEditor's initiallyExpanded) instead of
+  // collapsed, since it just came out of the wizard and is worth a look
+  // before it's saved on its own. Only matters for a target's *first*
+  // mount — an already-existing target reused across this render (stable
+  // id, no remount) ignores it and keeps whatever expand state it's in.
+  const [lastWizardMealTypes, setLastWizardMealTypes] = useState<Set<string>>(new Set());
+
   return (
     <div className="flex flex-col gap-6">
       <DailyTargetsCard
@@ -1388,11 +1708,31 @@ export function NutritionPlanEditor({
               </span>
             )}
           </h2>
-          <AddMealsWizard key={plan.mealTargets.length} assignmentId={assignmentId} plan={plan} />
+          <AddMealsWizard
+            // Remounts on ANY saved change (add/remove/edit), not just a
+            // count change — the wizard seeds its initial state straight
+            // from `plan` on mount (see initialSelected/initialDrafts), so
+            // without this an edit that doesn't change the meal count would
+            // reopen showing stale pre-edit values.
+            key={plan.mealTargets
+              .map((t) => `${t.id}:${t.pctOfDaily}:${t.proteinG}:${t.carbG}:${t.fatG}`)
+              .join(",")}
+            assignmentId={assignmentId}
+            plan={plan}
+            desiredMealTypes={desiredMealTypes}
+            onSaved={(mealTypes) => setLastWizardMealTypes(new Set(mealTypes))}
+          />
         </div>
 
         {plan.mealTargets.length > 0 && (
-          <MealAllocationSummary mealTargets={plan.mealTargets} />
+          <>
+            <MealAllocationSummary mealTargets={plan.mealTargets} />
+            <MealMacroReconciliationSummary
+              mealTargets={plan.mealTargets}
+              liveMacros={liveMacros}
+              plan={plan}
+            />
+          </>
         )}
 
         {plan.mealTargets.length > 0 ? (
@@ -1404,6 +1744,11 @@ export function NutritionPlanEditor({
                 target={target}
                 foods={foods}
                 recipes={recipes.filter((recipe) => recipe.mealType === target.mealType)}
+                dailyKcal={plan.dailyKcal}
+                initiallyExpanded={lastWizardMealTypes.has(target.mealType)}
+                onLiveMacroChange={(macros) =>
+                  setLiveMacros((prev) => ({ ...prev, [target.id]: macros }))
+                }
               />
             ))}
           </div>
