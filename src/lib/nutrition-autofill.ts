@@ -35,6 +35,24 @@ export function mealMacroTargetGrams(
   return (dailyMacroGrams(macro, plan) * pctOfDaily) / 100;
 }
 
+// Sacharidy foods aren't pure carbs — averaging protein-per-100g over
+// carb-per-100g across the catalog (excluding Fazole/Čočka/Cizrna, which run
+// 3-4x higher and would skew what a "typical" carb food looks like) lands
+// at ~0.16 g protein per 1 g carb. A meal's carb target already delivers
+// that much protein for free, so the Bílkoviny target only needs to cover
+// what's left after subtracting it — otherwise the same protein gets
+// planned for twice, once via Sacharidy foods and again via Bílkoviny foods.
+export const PROTEIN_PER_CARB_G = 0.16;
+
+export function adjustedProteinTargetG(
+  proteinTargetG: number | null,
+  carbTargetG: number | null
+): number | null {
+  if (proteinTargetG == null) return null;
+  const fromCarbs = (carbTargetG ?? 0) * PROTEIN_PER_CARB_G;
+  return Math.max(0, proteinTargetG - fromCarbs);
+}
+
 // One food's suggested grams + kcal to be worth `score` points of this
 // meal's macro requirement, given that food's own per-100g density.
 // Grams round to the nearest 5g — a coach writes "120 g", not "117 g".

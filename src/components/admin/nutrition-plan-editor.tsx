@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Check, Pencil, TriangleAlert, Wand2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, Pencil, TriangleAlert, Wand2 } from "lucide-react";
 
 import {
   addNutritionFoodItem,
@@ -75,7 +75,11 @@ import type {
   NutritionPlanMacroHistoryRow,
   NutritionRecipe,
 } from "@/lib/db/queries/nutrition";
-import { mealMacroTargetGrams } from "@/lib/nutrition-autofill";
+import {
+  adjustedProteinTargetG,
+  mealMacroTargetGrams,
+  PROTEIN_PER_CARB_G,
+} from "@/lib/nutrition-autofill";
 import { MEAL_ORDER, MEAL_TYPE_ICON } from "@/lib/nutrition-meal-slugs";
 
 const EMPTY_PREFILL: MacroCalculatorPrefill = {
@@ -305,11 +309,35 @@ function AutoFillButton({
   );
 }
 
+// null = catalog order (sort_order). Cycles null -> desc -> asc -> null.
+type EnergySort = "asc" | "desc" | null;
+
+function EnergySortHeaderButton({
+  sort,
+  onCycle,
+}: {
+  sort: EnergySort;
+  onCycle: () => void;
+}) {
+  const Icon = sort === "asc" ? ArrowUp : sort === "desc" ? ArrowDown : ArrowUpDown;
+  return (
+    <button
+      type="button"
+      onClick={onCycle}
+      className={`flex items-center gap-1 ${sort ? "text-foreground" : "hover:text-foreground"}`}
+    >
+      Energie
+      <Icon className="size-3.5" />
+    </button>
+  );
+}
+
 function MacroSection({
   assignmentId,
   mealTargetId,
   macro,
   targetGrams,
+  carbTargetGrams,
   items,
 }: {
   assignmentId: string;
@@ -319,16 +347,34 @@ function MacroSection({
   // page) — shown right on the accordion header so it's visible before
   // even opening the section, not just once you're deep in the food table.
   targetGrams: number | null;
+  // Only meaningful for macro === "Bílkoviny" — this jídlo's Sacharidy
+  // target, used to net out the protein that already comes along with its
+  // carb foods (see adjustedProteinTargetG). Ignored otherwise.
+  carbTargetGrams: number | null;
   items: NutritionPlanFoodItemDetail[];
 }) {
+  const [energySort, setEnergySort] = useState<EnergySort>(null);
   const filledCount = items.filter((item) => item.grams > 0).length;
   const isComplete = items.length > 0 && filledCount === items.length;
+  const sortedItems =
+    energySort === null
+      ? items
+      : [...items].sort((a, b) =>
+          energySort === "asc"
+            ? a.energyKcal - b.energyKcal
+            : b.energyKcal - a.energyKcal
+        );
+
+  // The number "Dopočítat" actually targets — for Bílkoviny this is the raw
+  // target minus what the meal's Sacharidy foods already deliver for free.
+  const effectiveTargetGrams =
+    macro === "Bílkoviny" ? adjustedProteinTargetG(targetGrams, carbTargetGrams) : targetGrams;
 
   return (
     <AccordionItem value={macro}>
       <AccordionTrigger
         actions={
-          targetGrams !== null && targetGrams > 0 && items.length > 0 ? (
+          effectiveTargetGrams !== null && effectiveTargetGrams > 0 && items.length > 0 ? (
             <AutoFillButton
               assignmentId={assignmentId}
               mealTargetId={mealTargetId}
@@ -338,11 +384,20 @@ function MacroSection({
           ) : undefined
         }
       >
-        <span className="flex-1 text-left">
-          {macro}
-          {targetGrams !== null && (
-            <span className="ml-1.5 font-normal text-muted-foreground">
-              · {formatNum(targetGrams, 0)} g
+        <span className="flex flex-1 flex-col items-start text-left">
+          <span>
+            {macro}
+            {targetGrams !== null && (
+              <span className="ml-1.5 font-normal text-muted-foreground">
+                · {formatNum(effectiveTargetGrams ?? targetGrams, 0)} g
+              </span>
+            )}
+          </span>
+          {macro === "Bílkoviny" && targetGrams !== null && !!carbTargetGrams && (
+            <span className="text-xs font-normal text-muted-foreground">
+              {formatNum(targetGrams, 0)} − {formatNum(carbTargetGrams, 0)}×{PROTEIN_PER_CARB_G}
+              {" (bílkoviny ze sacharidů) = "}
+              {formatNum(effectiveTargetGrams ?? 0, 0)} g
             </span>
           )}
         </span>
@@ -361,11 +416,18 @@ function MacroSection({
                   <span>Skóre</span>
                   <span>Porce</span>
                   <span>Gramáž</span>
-                  <span>Energie</span>
+                  <EnergySortHeaderButton
+                    sort={energySort}
+                    onCycle={() =>
+                      setEnergySort((prev) =>
+                        prev === null ? "desc" : prev === "desc" ? "asc" : null
+                      )
+                    }
+                  />
                   <span />
                 </div>
                 <div className="divide-y divide-border">
-                  {items.map((item) => (
+                  {sortedItems.map((item) => (
                     // Row fields are uncontrolled (defaultValue) so a user's own
                     // typing/blur-save never fights a re-render. But that means an
                     // EXTERNAL update — "Dopočítat gramáž" writing score/grams/kcal
@@ -440,6 +502,7 @@ function FoodItemsSection({
             mealTargetId={mealTargetId}
             macro={macro}
             targetGrams={macroTargetGrams[macro] ?? null}
+            carbTargetGrams={macroTargetGrams["Sacharidy"] ?? null}
             items={byMacro.get(macro) ?? []}
           />
         ))}

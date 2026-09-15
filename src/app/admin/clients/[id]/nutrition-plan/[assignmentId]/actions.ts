@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import {
+  adjustedProteinTargetG,
   isMacroCategory,
   mealMacroTargetGrams,
   suggestFoodPortion,
@@ -298,8 +299,11 @@ export async function saveNutritionMealTargets(
     // could already be derived from what they just typed in.
     if (!foods || foods.length === 0) continue;
 
+    // Same protein-from-carbs netting as autoFillMealTargetMacro — a meal
+    // set up with a cílové skóre up front shouldn't get double-counted
+    // protein (once via its Sacharidy foods, again via its Bílkoviny foods).
     const mealMacroTargetByMacro = {
-      Bílkoviny: draft.proteinG,
+      Bílkoviny: adjustedProteinTargetG(draft.proteinG, draft.carbG) ?? draft.proteinG,
       Sacharidy: draft.carbG,
       Tuky: draft.fatG,
     };
@@ -576,8 +580,18 @@ export async function autoFillMealTargetMacro(
       : macro === "Sacharidy"
         ? target.carbG
         : target.fatG;
-  const mealMacroTargetG =
+  const rawMealMacroTargetG =
     explicitMealMacroG ?? mealMacroTargetGrams(macro, plan, target.pctOfDaily);
+  // Bílkoviny's real target nets out the protein its own meal's Sacharidy
+  // foods already deliver for free — see adjustedProteinTargetG. Mirrors
+  // the same subtraction shown on the accordion header in MacroSection.
+  const mealMacroTargetG =
+    macro === "Bílkoviny"
+      ? (adjustedProteinTargetG(
+          rawMealMacroTargetG,
+          target.carbG ?? mealMacroTargetGrams("Sacharidy", plan, target.pctOfDaily)
+        ) ?? 0)
+      : rawMealMacroTargetG;
 
   const { data: items } = await supabase
     .from("nutrition_plan_food_items")
