@@ -1,4 +1,4 @@
-import type { TrainingPlanSet } from "@/lib/db/queries/training";
+import type { RepsMode, TrainingPlanSet } from "@/lib/db/queries/training";
 
 // Kept in a plain module rather than exported from lib/db/queries/training.ts
 // itself: that file pulls in the server-only Supabase client (next/headers),
@@ -30,6 +30,21 @@ function formatMinSec(totalSeconds: number) {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
+// "8", "6–8" (or just one side if only one end is set), "AMRAP" when the
+// exercise's repsMode is "amrap" (there's nothing numeric to show then), or
+// "—" if neither end is set.
+export function formatRepsInterval(
+  mode: RepsMode,
+  repsFrom: number | null,
+  repsTo: number | null
+): string {
+  if (mode === "amrap") return "AMRAP";
+  if (repsFrom === null && repsTo === null) return "—";
+  if (repsFrom === null) return String(repsTo);
+  if (repsTo === null || repsFrom === repsTo) return String(repsFrom);
+  return `${repsFrom}–${repsTo}`;
+}
+
 // "1:30–2:30", or just one side ("1:30") if only one end of the range is
 // set, or "—" if neither is.
 export function formatRestInterval(
@@ -41,6 +56,19 @@ export function formatRestInterval(
   if (toSeconds === null) return formatMinSec(fromSeconds);
   if (fromSeconds === toSeconds) return formatMinSec(fromSeconds);
   return `${formatMinSec(fromSeconds)}–${formatMinSec(toSeconds)}`;
+}
+
+// "7", "7–7.5" (or just one side if only one end is set), or "—" if neither
+// is — rpeFrom/rpeTo are free text (not numeric), so this is just string
+// formatting, no arithmetic.
+export function formatRpeInterval(
+  rpeFrom: string | null,
+  rpeTo: string | null
+): string {
+  if (!rpeFrom && !rpeTo) return "—";
+  if (!rpeFrom) return rpeTo!;
+  if (!rpeTo || rpeFrom === rpeTo) return rpeFrom;
+  return `${rpeFrom}–${rpeTo}`;
 }
 
 // For the editable "m:ss" text inputs (one end of the range each) — "" when

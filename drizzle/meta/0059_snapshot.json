@@ -1,0 +1,3874 @@
+{
+  "id": "aaaf8387-79ee-404e-a8dd-520261c32f73",
+  "prevId": "65fa80f9-68c5-455f-abfd-9b64a23c21c2",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "auth.users": {
+      "name": "users",
+      "schema": "auth",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.availability_windows": {
+      "name": "availability_windows",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "weekday": {
+          "name": "weekday",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "start_time": {
+          "name": "start_time",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "end_time": {
+          "name": "end_time",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "start_date": {
+          "name": "start_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recurrence_unit": {
+          "name": "recurrence_unit",
+          "type": "availability_recurrence_unit",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'week'"
+        },
+        "interval_weeks": {
+          "name": "interval_weeks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "end_date": {
+          "name": "end_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "categories": {
+          "name": "categories",
+          "type": "service_category[]",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"trenink\",\"vyziva\",\"regenerace\"}'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "availability_windows_provider_id_providers_id_fk": {
+          "name": "availability_windows_provider_id_providers_id_fk",
+          "tableFrom": "availability_windows",
+          "columnsFrom": [
+            "provider_id"
+          ],
+          "tableTo": "providers",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "availability_select_provider": {
+          "name": "availability_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        },
+        "availability_insert_provider": {
+          "name": "availability_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        },
+        "availability_delete_provider": {
+          "name": "availability_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.calendar_events": {
+      "name": "calendar_events",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "service_type_id": {
+          "name": "service_type_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "assignment_id": {
+          "name": "assignment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "event_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'booked'"
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "client_message": {
+          "name": "client_message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "calendar_events_provider_id_providers_id_fk": {
+          "name": "calendar_events_provider_id_providers_id_fk",
+          "tableFrom": "calendar_events",
+          "columnsFrom": [
+            "provider_id"
+          ],
+          "tableTo": "providers",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "calendar_events_client_id_clients_id_fk": {
+          "name": "calendar_events_client_id_clients_id_fk",
+          "tableFrom": "calendar_events",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "tableTo": "clients",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        },
+        "calendar_events_service_type_id_service_types_id_fk": {
+          "name": "calendar_events_service_type_id_service_types_id_fk",
+          "tableFrom": "calendar_events",
+          "columnsFrom": [
+            "service_type_id"
+          ],
+          "tableTo": "service_types",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        },
+        "calendar_events_assignment_id_client_service_assignments_id_fk": {
+          "name": "calendar_events_assignment_id_client_service_assignments_id_fk",
+          "tableFrom": "calendar_events",
+          "columnsFrom": [
+            "assignment_id"
+          ],
+          "tableTo": "client_service_assignments",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "events_select_provider": {
+          "name": "events_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        },
+        "events_select_client": {
+          "name": "events_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id = current_client_id()"
+        },
+        "events_insert_provider": {
+          "name": "events_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        },
+        "events_update_provider": {
+          "name": "events_update_provider",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "provider_id in (select id from providers where auth_user_id = auth.uid())",
+          "withCheck": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        },
+        "events_delete_provider": {
+          "name": "events_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.client_anamnesis": {
+      "name": "client_anamnesis",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "birth_date": {
+          "name": "birth_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sex": {
+          "name": "sex",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "height_cm": {
+          "name": "height_cm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "current_weight_kg": {
+          "name": "current_weight_kg",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "waist_cm": {
+          "name": "waist_cm",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hip_cm": {
+          "name": "hip_cm",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "primary_goal": {
+          "name": "primary_goal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_weight_kg": {
+          "name": "target_weight_kg",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secondary_goals": {
+          "name": "secondary_goals",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "health_issues": {
+          "name": "health_issues",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "health_issues_other": {
+          "name": "health_issues_other",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "medications": {
+          "name": "medications",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "supplements": {
+          "name": "supplements",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "supplements_monthly_cost_czk": {
+          "name": "supplements_monthly_cost_czk",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "family_history_exists": {
+          "name": "family_history_exists",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "family_history_types": {
+          "name": "family_history_types",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "family_history_detail": {
+          "name": "family_history_detail",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "allergies": {
+          "name": "allergies",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "intolerances": {
+          "name": "intolerances",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "diet_direction": {
+          "name": "diet_direction",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "diet_direction_other": {
+          "name": "diet_direction_other",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "past_diets": {
+          "name": "past_diets",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "past_diets_experience": {
+          "name": "past_diets_experience",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "work_type": {
+          "name": "work_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "shift_work": {
+          "name": "shift_work",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sleep_time": {
+          "name": "sleep_time",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wake_time": {
+          "name": "wake_time",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sleep_quality": {
+          "name": "sleep_quality",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "exercise_frequency": {
+          "name": "exercise_frequency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sports": {
+          "name": "sports",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "training_frequency_per_week": {
+          "name": "training_frequency_per_week",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "meal_regularity": {
+          "name": "meal_regularity",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "meal_types_per_day": {
+          "name": "meal_types_per_day",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "where_eats": {
+          "name": "where_eats",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "eating_out_frequency": {
+          "name": "eating_out_frequency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "breakfast_description": {
+          "name": "breakfast_description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "morning_snack_description": {
+          "name": "morning_snack_description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lunch_description": {
+          "name": "lunch_description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "afternoon_snack_description": {
+          "name": "afternoon_snack_description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dinner_description": {
+          "name": "dinner_description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "second_dinner_description": {
+          "name": "second_dinner_description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unwanted_foods": {
+          "name": "unwanted_foods",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fluid_intake_liters": {
+          "name": "fluid_intake_liters",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "coffee_type": {
+          "name": "coffee_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "coffee_cups_per_day": {
+          "name": "coffee_cups_per_day",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alcohol_frequency": {
+          "name": "alcohol_frequency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "smoking": {
+          "name": "smoking",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "why_now": {
+          "name": "why_now",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "commitment_level": {
+          "name": "commitment_level",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "found_via": {
+          "name": "found_via",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "additional_notes": {
+          "name": "additional_notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "admin_notes": {
+          "name": "admin_notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "submitted_by_client_at": {
+          "name": "submitted_by_client_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "client_anamnesis_client_id_clients_id_fk": {
+          "name": "client_anamnesis_client_id_clients_id_fk",
+          "tableFrom": "client_anamnesis",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "tableTo": "clients",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "client_anamnesis_client_id_unique": {
+          "name": "client_anamnesis_client_id_unique",
+          "columns": [
+            "client_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "client_anamnesis_select_provider": {
+          "name": "client_anamnesis_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "client_anamnesis_select_client": {
+          "name": "client_anamnesis_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id = current_client_id()"
+        },
+        "client_anamnesis_insert_provider": {
+          "name": "client_anamnesis_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "client_anamnesis_insert_client": {
+          "name": "client_anamnesis_insert_client",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "client_id = current_client_id()"
+        },
+        "client_anamnesis_update_client": {
+          "name": "client_anamnesis_update_client",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id = current_client_id()",
+          "withCheck": "client_id = current_client_id()"
+        },
+        "client_anamnesis_update_provider": {
+          "name": "client_anamnesis_update_provider",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )",
+          "withCheck": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.client_goal_history": {
+      "name": "client_goal_history",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "primary_goal": {
+          "name": "primary_goal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_weight_kg": {
+          "name": "target_weight_kg",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "changed_by": {
+          "name": "changed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "client_goal_history_client_id_clients_id_fk": {
+          "name": "client_goal_history_client_id_clients_id_fk",
+          "tableFrom": "client_goal_history",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "tableTo": "clients",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "client_goal_history_select_provider": {
+          "name": "client_goal_history_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "client_goal_history_select_client": {
+          "name": "client_goal_history_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id = current_client_id()"
+        },
+        "client_goal_history_insert_provider": {
+          "name": "client_goal_history_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "client_goal_history_insert_client": {
+          "name": "client_goal_history_insert_client",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "client_id = current_client_id()"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.client_inbody_measurements": {
+      "name": "client_inbody_measurements",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "measured_at": {
+          "name": "measured_at",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "weight_kg": {
+          "name": "weight_kg",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "smm_kg": {
+          "name": "smm_kg",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fat_mass_kg": {
+          "name": "fat_mass_kg",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "body_fat_percent": {
+          "name": "body_fat_percent",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bmi": {
+          "name": "bmi",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "visceral_fat_level": {
+          "name": "visceral_fat_level",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total_body_water_l": {
+          "name": "total_body_water_l",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "inbody_score": {
+          "name": "inbody_score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "client_inbody_measurements_client_id_clients_id_fk": {
+          "name": "client_inbody_measurements_client_id_clients_id_fk",
+          "tableFrom": "client_inbody_measurements",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "tableTo": "clients",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "client_inbody_measurements_select_provider": {
+          "name": "client_inbody_measurements_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "client_inbody_measurements_select_client": {
+          "name": "client_inbody_measurements_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id = current_client_id()"
+        },
+        "client_inbody_measurements_insert_provider": {
+          "name": "client_inbody_measurements_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "client_inbody_measurements_insert_client": {
+          "name": "client_inbody_measurements_insert_client",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "client_id = current_client_id()"
+        },
+        "client_inbody_measurements_delete_provider": {
+          "name": "client_inbody_measurements_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.client_measurements": {
+      "name": "client_measurements",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "measured_at": {
+          "name": "measured_at",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "weight_kg": {
+          "name": "weight_kg",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "client_measurements_client_id_clients_id_fk": {
+          "name": "client_measurements_client_id_clients_id_fk",
+          "tableFrom": "client_measurements",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "tableTo": "clients",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "client_measurements_select_provider": {
+          "name": "client_measurements_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "client_measurements_select_client": {
+          "name": "client_measurements_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id = current_client_id()"
+        },
+        "client_measurements_insert_provider": {
+          "name": "client_measurements_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "client_measurements_insert_client": {
+          "name": "client_measurements_insert_client",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "client_id = current_client_id()"
+        },
+        "client_measurements_delete_provider": {
+          "name": "client_measurements_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.client_service_assignments": {
+      "name": "client_service_assignments",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "service_type_id": {
+          "name": "service_type_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mode_override": {
+          "name": "mode_override",
+          "type": "service_mode",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "price_cents": {
+          "name": "price_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'CZK'"
+        },
+        "status": {
+          "name": "status",
+          "type": "assignment_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "care_notes": {
+          "name": "care_notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "paid_at": {
+          "name": "paid_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "client_service_assignments_client_id_clients_id_fk": {
+          "name": "client_service_assignments_client_id_clients_id_fk",
+          "tableFrom": "client_service_assignments",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "tableTo": "clients",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "client_service_assignments_service_type_id_service_types_id_fk": {
+          "name": "client_service_assignments_service_type_id_service_types_id_fk",
+          "tableFrom": "client_service_assignments",
+          "columnsFrom": [
+            "service_type_id"
+          ],
+          "tableTo": "service_types",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "client_service_assignments_provider_id_providers_id_fk": {
+          "name": "client_service_assignments_provider_id_providers_id_fk",
+          "tableFrom": "client_service_assignments",
+          "columnsFrom": [
+            "provider_id"
+          ],
+          "tableTo": "providers",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "assignments_select_provider": {
+          "name": "assignments_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        },
+        "assignments_select_client": {
+          "name": "assignments_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id = current_client_id()"
+        },
+        "assignments_insert_provider": {
+          "name": "assignments_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        },
+        "assignments_update_provider": {
+          "name": "assignments_update_provider",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "provider_id in (select id from providers where auth_user_id = auth.uid())",
+          "withCheck": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.client_training_schedule": {
+      "name": "client_training_schedule",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date": {
+          "name": "date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "training_plan_id": {
+          "name": "training_plan_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "time_of_day": {
+          "name": "time_of_day",
+          "type": "time_of_day",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "client_training_schedule_client_id_clients_id_fk": {
+          "name": "client_training_schedule_client_id_clients_id_fk",
+          "tableFrom": "client_training_schedule",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "tableTo": "clients",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "client_training_schedule_training_plan_id_training_plans_id_fk": {
+          "name": "client_training_schedule_training_plan_id_training_plans_id_fk",
+          "tableFrom": "client_training_schedule",
+          "columnsFrom": [
+            "training_plan_id"
+          ],
+          "tableTo": "training_plans",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "client_training_schedule_client_id_date_unique": {
+          "name": "client_training_schedule_client_id_date_unique",
+          "columns": [
+            "client_id",
+            "date"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "client_training_schedule_select_provider": {
+          "name": "client_training_schedule_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "client_training_schedule_select_client": {
+          "name": "client_training_schedule_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id = current_client_id()"
+        },
+        "client_training_schedule_insert_provider": {
+          "name": "client_training_schedule_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "client_training_schedule_update_provider": {
+          "name": "client_training_schedule_update_provider",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )",
+          "withCheck": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "client_training_schedule_delete_provider": {
+          "name": "client_training_schedule_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id in (\n        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "client_training_schedule_insert_client": {
+          "name": "client_training_schedule_insert_client",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "client_id = current_client_id()"
+        },
+        "client_training_schedule_update_client": {
+          "name": "client_training_schedule_update_client",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id = current_client_id()",
+          "withCheck": "client_id = current_client_id()"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.clients": {
+      "name": "clients",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "auth_user_id": {
+          "name": "auth_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "avatar_url": {
+          "name": "avatar_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "clients_provider_id_providers_id_fk": {
+          "name": "clients_provider_id_providers_id_fk",
+          "tableFrom": "clients",
+          "columnsFrom": [
+            "provider_id"
+          ],
+          "tableTo": "providers",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "clients_auth_user_id_users_id_fk": {
+          "name": "clients_auth_user_id_users_id_fk",
+          "tableFrom": "clients",
+          "columnsFrom": [
+            "auth_user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "clients_auth_user_id_unique": {
+          "name": "clients_auth_user_id_unique",
+          "columns": [
+            "auth_user_id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "clients_email_unique": {
+          "name": "clients_email_unique",
+          "columns": [
+            "email"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "clients_select_own": {
+          "name": "clients_select_own",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "auth_user_id = auth.uid()"
+        },
+        "clients_select_provider": {
+          "name": "clients_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        },
+        "clients_insert_provider": {
+          "name": "clients_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        },
+        "clients_update_provider": {
+          "name": "clients_update_provider",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "provider_id in (select id from providers where auth_user_id = auth.uid())",
+          "withCheck": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        },
+        "clients_delete_provider": {
+          "name": "clients_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.exercise_library": {
+      "name": "exercise_library",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "muscle_group": {
+          "name": "muscle_group",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "equipment": {
+          "name": "equipment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "exercise_library_select_authenticated": {
+          "name": "exercise_library_select_authenticated",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "true"
+        },
+        "exercise_library_insert_authenticated": {
+          "name": "exercise_library_insert_authenticated",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "true"
+        },
+        "exercise_library_update_authenticated": {
+          "name": "exercise_library_update_authenticated",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "true",
+          "withCheck": "true"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.lecture_registrations": {
+      "name": "lecture_registrations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "lecture_id": {
+          "name": "lecture_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paid_at": {
+          "name": "paid_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "lecture_registrations_lecture_id_lectures_id_fk": {
+          "name": "lecture_registrations_lecture_id_lectures_id_fk",
+          "tableFrom": "lecture_registrations",
+          "columnsFrom": [
+            "lecture_id"
+          ],
+          "tableTo": "lectures",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "lecture_registrations_client_id_clients_id_fk": {
+          "name": "lecture_registrations_client_id_clients_id_fk",
+          "tableFrom": "lecture_registrations",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "tableTo": "clients",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "lecture_registrations_lecture_id_client_id_unique": {
+          "name": "lecture_registrations_lecture_id_client_id_unique",
+          "columns": [
+            "lecture_id",
+            "client_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "lecture_registrations_select_provider": {
+          "name": "lecture_registrations_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "lecture_id in (\n        select id from lectures\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "lecture_registrations_select_client": {
+          "name": "lecture_registrations_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "client_id = current_client_id()"
+        },
+        "lecture_registrations_insert_provider": {
+          "name": "lecture_registrations_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "lecture_id in (\n        select id from lectures\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "lecture_registrations_delete_provider": {
+          "name": "lecture_registrations_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "lecture_id in (\n        select id from lectures\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.lectures": {
+      "name": "lectures",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "lecture_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "location": {
+          "name": "location",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "takeaways": {
+          "name": "takeaways",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "price_cents": {
+          "name": "price_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "image_url": {
+          "name": "image_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_published": {
+          "name": "is_published",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "lectures_provider_id_providers_id_fk": {
+          "name": "lectures_provider_id_providers_id_fk",
+          "tableFrom": "lectures",
+          "columnsFrom": [
+            "provider_id"
+          ],
+          "tableTo": "providers",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "lectures_select_provider": {
+          "name": "lectures_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        },
+        "lectures_select_published": {
+          "name": "lectures_select_published",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "anon",
+            "authenticated"
+          ],
+          "using": "is_published = true"
+        },
+        "lectures_insert_provider": {
+          "name": "lectures_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        },
+        "lectures_update_provider": {
+          "name": "lectures_update_provider",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "provider_id in (select id from providers where auth_user_id = auth.uid())",
+          "withCheck": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        },
+        "lectures_delete_provider": {
+          "name": "lectures_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "provider_id in (select id from providers where auth_user_id = auth.uid())"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.nutrition_foods": {
+      "name": "nutrition_foods",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "macro": {
+          "name": "macro",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "energy_kcal_per_100g": {
+          "name": "energy_kcal_per_100g",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "protein_g_per_100g": {
+          "name": "protein_g_per_100g",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "carb_g_per_100g": {
+          "name": "carb_g_per_100g",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sugars_g_per_100g": {
+          "name": "sugars_g_per_100g",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fat_g_per_100g": {
+          "name": "fat_g_per_100g",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "saturated_fat_g_per_100g": {
+          "name": "saturated_fat_g_per_100g",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fiber_g_per_100g": {
+          "name": "fiber_g_per_100g",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "salt_g_per_100g": {
+          "name": "salt_g_per_100g",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "nutrition_foods_select_authenticated": {
+          "name": "nutrition_foods_select_authenticated",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "true"
+        },
+        "nutrition_foods_insert_authenticated": {
+          "name": "nutrition_foods_insert_authenticated",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "true"
+        },
+        "nutrition_foods_update_authenticated": {
+          "name": "nutrition_foods_update_authenticated",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "true",
+          "withCheck": "true"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.nutrition_plan_food_items": {
+      "name": "nutrition_plan_food_items",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "meal_target_id": {
+          "name": "meal_target_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assignment_id": {
+          "name": "assignment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "food_id": {
+          "name": "food_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "score": {
+          "name": "score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "portion_note": {
+          "name": "portion_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "grams": {
+          "name": "grams",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "energy_kcal": {
+          "name": "energy_kcal",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "nutrition_plan_food_items_meal_target_id_nutrition_plan_meal_targets_id_fk": {
+          "name": "nutrition_plan_food_items_meal_target_id_nutrition_plan_meal_targets_id_fk",
+          "tableFrom": "nutrition_plan_food_items",
+          "columnsFrom": [
+            "meal_target_id"
+          ],
+          "tableTo": "nutrition_plan_meal_targets",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "nutrition_plan_food_items_assignment_id_client_service_assignments_id_fk": {
+          "name": "nutrition_plan_food_items_assignment_id_client_service_assignments_id_fk",
+          "tableFrom": "nutrition_plan_food_items",
+          "columnsFrom": [
+            "assignment_id"
+          ],
+          "tableTo": "client_service_assignments",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "nutrition_plan_food_items_food_id_nutrition_foods_id_fk": {
+          "name": "nutrition_plan_food_items_food_id_nutrition_foods_id_fk",
+          "tableFrom": "nutrition_plan_food_items",
+          "columnsFrom": [
+            "food_id"
+          ],
+          "tableTo": "nutrition_foods",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "nutrition_plan_food_items_select_provider": {
+          "name": "nutrition_plan_food_items_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "nutrition_plan_food_items_select_client": {
+          "name": "nutrition_plan_food_items_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments where client_id = current_client_id()\n      )"
+        },
+        "nutrition_plan_food_items_insert_provider": {
+          "name": "nutrition_plan_food_items_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "nutrition_plan_food_items_update_provider": {
+          "name": "nutrition_plan_food_items_update_provider",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )",
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "nutrition_plan_food_items_delete_provider": {
+          "name": "nutrition_plan_food_items_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.nutrition_plan_macro_history": {
+      "name": "nutrition_plan_macro_history",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "plan_id": {
+          "name": "plan_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assignment_id": {
+          "name": "assignment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subtitle": {
+          "name": "subtitle",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "daily_kcal": {
+          "name": "daily_kcal",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "protein_g": {
+          "name": "protein_g",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "carb_g": {
+          "name": "carb_g",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fat_g": {
+          "name": "fat_g",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "nutrition_plan_macro_history_plan_id_nutrition_plans_id_fk": {
+          "name": "nutrition_plan_macro_history_plan_id_nutrition_plans_id_fk",
+          "tableFrom": "nutrition_plan_macro_history",
+          "columnsFrom": [
+            "plan_id"
+          ],
+          "tableTo": "nutrition_plans",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "nutrition_plan_macro_history_assignment_id_client_service_assignments_id_fk": {
+          "name": "nutrition_plan_macro_history_assignment_id_client_service_assignments_id_fk",
+          "tableFrom": "nutrition_plan_macro_history",
+          "columnsFrom": [
+            "assignment_id"
+          ],
+          "tableTo": "client_service_assignments",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "nutrition_plan_macro_history_select_provider": {
+          "name": "nutrition_plan_macro_history_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "nutrition_plan_macro_history_select_client": {
+          "name": "nutrition_plan_macro_history_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments where client_id = current_client_id()\n      )"
+        },
+        "nutrition_plan_macro_history_insert_provider": {
+          "name": "nutrition_plan_macro_history_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "nutrition_plan_macro_history_update_provider": {
+          "name": "nutrition_plan_macro_history_update_provider",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )",
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "nutrition_plan_macro_history_delete_provider": {
+          "name": "nutrition_plan_macro_history_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.nutrition_plan_meal_targets": {
+      "name": "nutrition_plan_meal_targets",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "plan_id": {
+          "name": "plan_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assignment_id": {
+          "name": "assignment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "meal_type": {
+          "name": "meal_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pct_of_daily": {
+          "name": "pct_of_daily",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "protein_g": {
+          "name": "protein_g",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "carb_g": {
+          "name": "carb_g",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fat_g": {
+          "name": "fat_g",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "required_score": {
+          "name": "required_score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "nutrition_plan_meal_targets_plan_id_nutrition_plans_id_fk": {
+          "name": "nutrition_plan_meal_targets_plan_id_nutrition_plans_id_fk",
+          "tableFrom": "nutrition_plan_meal_targets",
+          "columnsFrom": [
+            "plan_id"
+          ],
+          "tableTo": "nutrition_plans",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "nutrition_plan_meal_targets_assignment_id_client_service_assignments_id_fk": {
+          "name": "nutrition_plan_meal_targets_assignment_id_client_service_assignments_id_fk",
+          "tableFrom": "nutrition_plan_meal_targets",
+          "columnsFrom": [
+            "assignment_id"
+          ],
+          "tableTo": "client_service_assignments",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "nutrition_plan_meal_targets_select_provider": {
+          "name": "nutrition_plan_meal_targets_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "nutrition_plan_meal_targets_select_client": {
+          "name": "nutrition_plan_meal_targets_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments where client_id = current_client_id()\n      )"
+        },
+        "nutrition_plan_meal_targets_insert_provider": {
+          "name": "nutrition_plan_meal_targets_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "nutrition_plan_meal_targets_update_provider": {
+          "name": "nutrition_plan_meal_targets_update_provider",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )",
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "nutrition_plan_meal_targets_delete_provider": {
+          "name": "nutrition_plan_meal_targets_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.nutrition_plans": {
+      "name": "nutrition_plans",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "assignment_id": {
+          "name": "assignment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Výživový přehled'"
+        },
+        "subtitle": {
+          "name": "subtitle",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "daily_kcal": {
+          "name": "daily_kcal",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "protein_g": {
+          "name": "protein_g",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "carb_g": {
+          "name": "carb_g",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fat_g": {
+          "name": "fat_g",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pal": {
+          "name": "pal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "deficit_surplus": {
+          "name": "deficit_surplus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "nutrition_plans_assignment_id_client_service_assignments_id_fk": {
+          "name": "nutrition_plans_assignment_id_client_service_assignments_id_fk",
+          "tableFrom": "nutrition_plans",
+          "columnsFrom": [
+            "assignment_id"
+          ],
+          "tableTo": "client_service_assignments",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "nutrition_plans_assignment_id_unique": {
+          "name": "nutrition_plans_assignment_id_unique",
+          "columns": [
+            "assignment_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "nutrition_plans_select_provider": {
+          "name": "nutrition_plans_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "nutrition_plans_select_client": {
+          "name": "nutrition_plans_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments where client_id = current_client_id()\n      )"
+        },
+        "nutrition_plans_insert_provider": {
+          "name": "nutrition_plans_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "nutrition_plans_update_provider": {
+          "name": "nutrition_plans_update_provider",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )",
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "nutrition_plans_delete_provider": {
+          "name": "nutrition_plans_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.nutrition_recipes": {
+      "name": "nutrition_recipes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "meal_type": {
+          "name": "meal_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "nutrition_recipes_select_authenticated": {
+          "name": "nutrition_recipes_select_authenticated",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "true"
+        },
+        "nutrition_recipes_insert_authenticated": {
+          "name": "nutrition_recipes_insert_authenticated",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "true"
+        },
+        "nutrition_recipes_update_authenticated": {
+          "name": "nutrition_recipes_update_authenticated",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "true",
+          "withCheck": "true"
+        },
+        "nutrition_recipes_delete_authenticated": {
+          "name": "nutrition_recipes_delete_authenticated",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "true"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.nutrition_substitutions": {
+      "name": "nutrition_substitutions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "ingredient_name": {
+          "name": "ingredient_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "change_note": {
+          "name": "change_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "weight_before_g": {
+          "name": "weight_before_g",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "weight_after_g": {
+          "name": "weight_after_g",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "nutrition_substitutions_select_authenticated": {
+          "name": "nutrition_substitutions_select_authenticated",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "true"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.payments": {
+      "name": "payments",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "assignment_id": {
+          "name": "assignment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lecture_registration_id": {
+          "name": "lecture_registration_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "amount_cents": {
+          "name": "amount_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'CZK'"
+        },
+        "status": {
+          "name": "status",
+          "type": "payment_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "stripe_checkout_session_id": {
+          "name": "stripe_checkout_session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stripe_payment_intent_id": {
+          "name": "stripe_payment_intent_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_mock": {
+          "name": "is_mock",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "paid_at": {
+          "name": "paid_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "payments_assignment_id_client_service_assignments_id_fk": {
+          "name": "payments_assignment_id_client_service_assignments_id_fk",
+          "tableFrom": "payments",
+          "columnsFrom": [
+            "assignment_id"
+          ],
+          "tableTo": "client_service_assignments",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "payments_lecture_registration_id_lecture_registrations_id_fk": {
+          "name": "payments_lecture_registration_id_lecture_registrations_id_fk",
+          "tableFrom": "payments",
+          "columnsFrom": [
+            "lecture_registration_id"
+          ],
+          "tableTo": "lecture_registrations",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "payments_select_provider": {
+          "name": "payments_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "payments_select_client": {
+          "name": "payments_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments where client_id = current_client_id()\n      )"
+        },
+        "payments_insert_provider": {
+          "name": "payments_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "payments_update_provider": {
+          "name": "payments_update_provider",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )",
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "payments_delete_provider": {
+          "name": "payments_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "payments_insert_client": {
+          "name": "payments_insert_client",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments where client_id = current_client_id()\n      )"
+        },
+        "payments_insert_client_lecture": {
+          "name": "payments_insert_client_lecture",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "lecture_registration_id in (\n        select id from lecture_registrations where client_id = current_client_id()\n      )"
+        },
+        "payments_select_client_lecture": {
+          "name": "payments_select_client_lecture",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "lecture_registration_id in (\n        select id from lecture_registrations where client_id = current_client_id()\n      )"
+        },
+        "payments_select_provider_lecture": {
+          "name": "payments_select_provider_lecture",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "lecture_registration_id in (\n        select id from lecture_registrations\n        where lecture_id in (\n          select id from lectures\n          where provider_id in (select id from providers where auth_user_id = auth.uid())\n        )\n      )"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.providers": {
+      "name": "providers",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "auth_user_id": {
+          "name": "auth_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "providers_auth_user_id_users_id_fk": {
+          "name": "providers_auth_user_id_users_id_fk",
+          "tableFrom": "providers",
+          "columnsFrom": [
+            "auth_user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "providers_auth_user_id_unique": {
+          "name": "providers_auth_user_id_unique",
+          "columns": [
+            "auth_user_id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "providers_email_unique": {
+          "name": "providers_email_unique",
+          "columns": [
+            "email"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "providers_select_own": {
+          "name": "providers_select_own",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "auth_user_id = auth.uid()"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.service_types": {
+      "name": "service_types",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "service_category",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "price_cents": {
+          "name": "price_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "default_mode": {
+          "name": "default_mode",
+          "type": "service_mode",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "duration_minutes": {
+          "name": "duration_minutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "service_types_slug_unique": {
+          "name": "service_types_slug_unique",
+          "columns": [
+            "slug"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "service_types_select_authenticated": {
+          "name": "service_types_select_authenticated",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "true"
+        },
+        "service_types_select_anon": {
+          "name": "service_types_select_anon",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "anon"
+          ],
+          "using": "true"
+        },
+        "service_types_insert_provider": {
+          "name": "service_types_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "exists (select 1 from providers where auth_user_id = auth.uid())"
+        },
+        "service_types_update_provider": {
+          "name": "service_types_update_provider",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "exists (select 1 from providers where auth_user_id = auth.uid())",
+          "withCheck": "exists (select 1 from providers where auth_user_id = auth.uid())"
+        },
+        "service_types_delete_provider": {
+          "name": "service_types_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "exists (select 1 from providers where auth_user_id = auth.uid())"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.training_plan_days": {
+      "name": "training_plan_days",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "plan_id": {
+          "name": "plan_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assignment_id": {
+          "name": "assignment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "training_plan_days_plan_id_training_plans_id_fk": {
+          "name": "training_plan_days_plan_id_training_plans_id_fk",
+          "tableFrom": "training_plan_days",
+          "columnsFrom": [
+            "plan_id"
+          ],
+          "tableTo": "training_plans",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "training_plan_days_assignment_id_client_service_assignments_id_fk": {
+          "name": "training_plan_days_assignment_id_client_service_assignments_id_fk",
+          "tableFrom": "training_plan_days",
+          "columnsFrom": [
+            "assignment_id"
+          ],
+          "tableTo": "client_service_assignments",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "training_plan_days_select_provider": {
+          "name": "training_plan_days_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "training_plan_days_select_client": {
+          "name": "training_plan_days_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments where client_id = current_client_id()\n      )"
+        },
+        "training_plan_days_insert_provider": {
+          "name": "training_plan_days_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "training_plan_days_update_provider": {
+          "name": "training_plan_days_update_provider",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )",
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "training_plan_days_delete_provider": {
+          "name": "training_plan_days_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.training_plan_exercises": {
+      "name": "training_plan_exercises",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "day_id": {
+          "name": "day_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assignment_id": {
+          "name": "assignment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "training_plan_exercises_day_id_training_plan_days_id_fk": {
+          "name": "training_plan_exercises_day_id_training_plan_days_id_fk",
+          "tableFrom": "training_plan_exercises",
+          "columnsFrom": [
+            "day_id"
+          ],
+          "tableTo": "training_plan_days",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "training_plan_exercises_assignment_id_client_service_assignments_id_fk": {
+          "name": "training_plan_exercises_assignment_id_client_service_assignments_id_fk",
+          "tableFrom": "training_plan_exercises",
+          "columnsFrom": [
+            "assignment_id"
+          ],
+          "tableTo": "client_service_assignments",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "training_plan_exercises_select_provider": {
+          "name": "training_plan_exercises_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "training_plan_exercises_select_client": {
+          "name": "training_plan_exercises_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments where client_id = current_client_id()\n      )"
+        },
+        "training_plan_exercises_insert_provider": {
+          "name": "training_plan_exercises_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "training_plan_exercises_update_provider": {
+          "name": "training_plan_exercises_update_provider",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )",
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "training_plan_exercises_delete_provider": {
+          "name": "training_plan_exercises_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.training_plan_sets": {
+      "name": "training_plan_sets",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "exercise_id": {
+          "name": "exercise_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assignment_id": {
+          "name": "assignment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_warmup": {
+          "name": "is_warmup",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "target_reps": {
+          "name": "target_reps",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rest_from_seconds": {
+          "name": "rest_from_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rest_to_seconds": {
+          "name": "rest_to_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rest_interval_overridden": {
+          "name": "rest_interval_overridden",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "rpe": {
+          "name": "rpe",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "training_plan_sets_exercise_id_training_plan_exercises_id_fk": {
+          "name": "training_plan_sets_exercise_id_training_plan_exercises_id_fk",
+          "tableFrom": "training_plan_sets",
+          "columnsFrom": [
+            "exercise_id"
+          ],
+          "tableTo": "training_plan_exercises",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "training_plan_sets_assignment_id_client_service_assignments_id_fk": {
+          "name": "training_plan_sets_assignment_id_client_service_assignments_id_fk",
+          "tableFrom": "training_plan_sets",
+          "columnsFrom": [
+            "assignment_id"
+          ],
+          "tableTo": "client_service_assignments",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "training_plan_sets_select_provider": {
+          "name": "training_plan_sets_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "training_plan_sets_select_client": {
+          "name": "training_plan_sets_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments where client_id = current_client_id()\n      )"
+        },
+        "training_plan_sets_insert_provider": {
+          "name": "training_plan_sets_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "training_plan_sets_update_provider": {
+          "name": "training_plan_sets_update_provider",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )",
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "training_plan_sets_delete_provider": {
+          "name": "training_plan_sets_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.training_plans": {
+      "name": "training_plans",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "assignment_id": {
+          "name": "assignment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Tréninkový plán'"
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "focus": {
+          "name": "focus",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "training_plans_assignment_id_client_service_assignments_id_fk": {
+          "name": "training_plans_assignment_id_client_service_assignments_id_fk",
+          "tableFrom": "training_plans",
+          "columnsFrom": [
+            "assignment_id"
+          ],
+          "tableTo": "client_service_assignments",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "training_plans_select_provider": {
+          "name": "training_plans_select_provider",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "training_plans_select_client": {
+          "name": "training_plans_select_client",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments where client_id = current_client_id()\n      )"
+        },
+        "training_plans_insert_provider": {
+          "name": "training_plans_insert_provider",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "training_plans_update_provider": {
+          "name": "training_plans_update_provider",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )",
+          "withCheck": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        },
+        "training_plans_delete_provider": {
+          "name": "training_plans_delete_provider",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "assignment_id in (\n        select id from client_service_assignments\n        where provider_id in (select id from providers where auth_user_id = auth.uid())\n      )"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    }
+  },
+  "enums": {
+    "public.assignment_status": {
+      "name": "assignment_status",
+      "schema": "public",
+      "values": [
+        "active",
+        "paused",
+        "ended"
+      ]
+    },
+    "public.availability_recurrence_unit": {
+      "name": "availability_recurrence_unit",
+      "schema": "public",
+      "values": [
+        "day",
+        "week"
+      ]
+    },
+    "public.event_status": {
+      "name": "event_status",
+      "schema": "public",
+      "values": [
+        "booked",
+        "completed",
+        "cancelled",
+        "blocked"
+      ]
+    },
+    "public.lecture_type": {
+      "name": "lecture_type",
+      "schema": "public",
+      "values": [
+        "prednaska",
+        "workshop"
+      ]
+    },
+    "public.payment_status": {
+      "name": "payment_status",
+      "schema": "public",
+      "values": [
+        "pending",
+        "succeeded",
+        "failed",
+        "canceled"
+      ]
+    },
+    "public.service_category": {
+      "name": "service_category",
+      "schema": "public",
+      "values": [
+        "trenink",
+        "vyziva",
+        "regenerace"
+      ]
+    },
+    "public.service_mode": {
+      "name": "service_mode",
+      "schema": "public",
+      "values": [
+        "cyclic",
+        "reactive"
+      ]
+    },
+    "public.time_of_day": {
+      "name": "time_of_day",
+      "schema": "public",
+      "values": [
+        "rano",
+        "odpoledne",
+        "vecer"
+      ]
+    }
+  },
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

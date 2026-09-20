@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getProviderContext } from "@/lib/auth/get-current-provider";
+import { isValidDateString, todayDateString } from "@/lib/date";
 import {
   insertInbodyMeasurement,
   insertMeasurement,
@@ -712,7 +713,14 @@ export async function recordManualPayment(
     redirectWithError(`/admin/clients/${assignment.clientId}`, "Vyplňte platnou částku.");
   }
   const amountCents = Math.round(amountKc * 100);
-  const now = new Date().toISOString();
+
+  // The date the payment actually happened (admin-editable, e.g. logging a
+  // cash payment a few days after the fact) — not necessarily "now", which
+  // is only when this record itself gets created (payments.created_at,
+  // left at its DB default).
+  const paidAtDateRaw = String(formData.get("paidAtDate") ?? "");
+  const paidAtDate = isValidDateString(paidAtDateRaw) ? paidAtDateRaw : todayDateString();
+  const paidAt = new Date(`${paidAtDate}T12:00:00`).toISOString();
 
   const { error } = await supabase.from("payments").insert({
     assignment_id: assignmentId,
@@ -720,7 +728,7 @@ export async function recordManualPayment(
     currency: assignment.currency,
     status: "succeeded",
     is_mock: false,
-    paid_at: now,
+    paid_at: paidAt,
   });
 
   if (error) {
@@ -732,7 +740,7 @@ export async function recordManualPayment(
 
   const { error: updateError } = await supabase
     .from("client_service_assignments")
-    .update({ paid_at: now })
+    .update({ paid_at: paidAt })
     .eq("id", assignmentId);
 
   if (updateError) {

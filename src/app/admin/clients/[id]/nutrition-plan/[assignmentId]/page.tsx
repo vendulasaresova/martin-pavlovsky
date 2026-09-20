@@ -84,6 +84,7 @@ export default async function NutritionPlanEditorPage({
         weightKg={weightKg}
         ffmKg={ffmKg}
         macroPrefill={macroPrefill}
+        desiredMealTypes={anamnesis?.desiredMealTypes ?? []}
       />
     </div>
   );

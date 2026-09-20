@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type ComponentProps } from "react";
 
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -13,17 +13,26 @@ export function AutoSubmitTextField({
   defaultValue,
   className,
   placeholder,
+  type,
+  min,
+  inputMode,
 }: {
   name: string;
   defaultValue: string;
   className?: string;
   placeholder?: string;
+  type?: string;
+  min?: string;
+  inputMode?: ComponentProps<"input">["inputMode"];
 }) {
   const lastSaved = useRef(defaultValue);
 
   return (
     <Input
       name={name}
+      type={type}
+      min={min}
+      inputMode={inputMode}
       defaultValue={defaultValue}
       placeholder={placeholder}
       className={cn(className)}

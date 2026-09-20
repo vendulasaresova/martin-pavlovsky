@@ -104,6 +104,7 @@ export async function saveClientAnamnesis(
       ),
       dinner_description: str(formData, "dinnerDescription"),
       second_dinner_description: str(formData, "secondDinnerDescription"),
+      desired_meal_types: checkboxGroup(formData, "desiredMealTypes"),
       unwanted_foods: str(formData, "unwantedFoods"),
       fluid_intake_liters: num(formData, "fluidIntakeLiters"),
       coffee_type: str(formData, "coffeeType"),

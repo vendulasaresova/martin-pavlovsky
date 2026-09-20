@@ -3,17 +3,18 @@
 import { useState } from "react";
 
 import { recordManualPayment } from "@/app/admin/clients/actions";
+import { DatePickerField } from "@/components/date-picker-field";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { todayDateString } from "@/lib/date";
 
 // Records a cash/bank-transfer payment (see recordManualPayment) — the
 // counterpart to the client zone's own Stripe(-mock) checkout, for services
@@ -59,9 +60,19 @@ export function RecordPaymentDialog({
               required
             />
           </div>
-          <DialogFooter>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`record-payment-date-${assignmentId}`}>
+              Datum platby
+            </Label>
+            <DatePickerField
+              id={`record-payment-date-${assignmentId}`}
+              name="paidAtDate"
+              defaultValue={todayDateString()}
+            />
+          </div>
+          <div className="flex justify-center">
             <Button type="submit" size="sm">Uložit</Button>
-          </DialogFooter>
+          </div>
         </form>
       </DialogContent>
     </Dialog>

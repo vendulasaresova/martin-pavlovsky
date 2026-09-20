@@ -1,7 +1,7 @@
 import { differenceInYears } from "date-fns";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Link2 } from "lucide-react";
+import { ArrowDownToLine, Clock, Link2 } from "lucide-react";
 
 import {
   inviteClient,
@@ -15,8 +15,10 @@ import { AddInbodyMeasurementDialog } from "@/components/admin/add-inbody-measur
 import { AddMeasurementDialog } from "@/components/admin/add-measurement-dialog";
 import { AddNutritionPlanDialog } from "@/components/admin/add-nutrition-plan-dialog";
 import { AddTrainingPlanButton } from "@/components/admin/add-training-plan-button";
+import { CancelPaymentDialog } from "@/components/admin/cancel-payment-dialog";
 import { ClientMeetingsPanel } from "@/components/admin/client-meetings-panel";
 import { ClientDetailTabs } from "@/components/admin/client-detail-tabs";
+import { ClientTrainingScheduleSections } from "@/components/admin/client-training-schedule-sections";
 import { DeleteClientDialog } from "@/components/admin/delete-client-dialog";
 import { EditClientDialog } from "@/components/admin/edit-client-dialog";
 import { ErrorBanner } from "@/components/admin/error-banner";
@@ -62,6 +64,7 @@ import {
   paymentSourceLabel,
 } from "@/lib/db/queries/payments";
 import {
+  getClientTrainingScheduleEntries,
   getClientTrainingScheduleForWeek,
   getTrainingPlansForAssignments,
   getTrainingPlansForClient,
@@ -82,6 +85,7 @@ const TAB_VALUES = [
   "trenink",
   "mereni",
   "setkani",
+  "objednavky",
   "nastaveni",
 ] as const;
 
@@ -139,6 +143,7 @@ export default async function ClientDetailPage({
     meetings,
     trainingPlansForClient,
     trainingSchedule,
+    trainingScheduleEntries,
   ] = await Promise.all([
     getClientMeasurements(client.id),
     getClientInbodyMeasurements(client.id),
@@ -151,6 +156,7 @@ export default async function ClientDetailPage({
     getClientMeetingEvents(client.id),
     getTrainingPlansForClient(client.id),
     getClientTrainingScheduleForWeek(client.id, days),
+    getClientTrainingScheduleEntries(client.id),
   ]);
   const nextEvent = upcomingEvents[0] ?? null;
   const activeCount = assignments.filter((a) => a.status === "active").length;
@@ -375,6 +381,95 @@ export default async function ClientDetailPage({
     </>
   );
 
+  const unpaidAssignments = assignments.filter(
+    (a) => a.priceCents !== null && !a.paidAt
+  );
+  const unpaidTotalCents = unpaidAssignments.reduce(
+    (sum, a) => sum + (a.priceCents ?? 0),
+    0
+  );
+
+  const objednavky = (
+    <>
+      {assignments.length === 0 ? (
+        <p className="text-muted-foreground">Klient nemá žádnou službu.</p>
+      ) : (
+        <>
+          {unpaidAssignments.length > 0 && (
+            <Card elevated>
+              <CardContent className="flex flex-wrap items-center gap-x-8 gap-y-4">
+                <StatBlock
+                  value={formatPrice(unpaidTotalCents, "CZK")}
+                  label={`nezaplaceno · ${unpaidAssignments.length} ${unpaidAssignments.length === 1 ? "služba" : "služeb"}`}
+                />
+              </CardContent>
+            </Card>
+          )}
+          <div className="flex flex-col gap-2">
+            {assignments.map((assignment) => {
+              const price = formatPrice(assignment.priceCents, assignment.currency);
+              const latestPayment = latestPayments.get(assignment.id);
+              return (
+                <Card key={assignment.id} elevated>
+                  <CardContent className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex flex-col gap-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">{assignment.serviceName}</span>
+                          {assignment.paidAt ? (
+                            <Badge variant="wine">
+                              <ArrowDownToLine className="size-3.5" strokeWidth={1.75} />
+                              Zaplaceno
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline">
+                              <Clock className="size-3.5" strokeWidth={1.75} />
+                              Nezaplaceno
+                            </Badge>
+                          )}
+                        </div>
+                        {price && (
+                          <span className="text-sm text-muted-foreground">{price}</span>
+                        )}
+                      </div>
+                      {assignment.paidAt ? (
+                        <CancelPaymentDialog
+                          assignmentId={assignment.id}
+                          paymentSummary={
+                            latestPayment
+                              ? `${paymentSourceLabel(latestPayment)} · ${formatPrice(latestPayment.amountCents, latestPayment.currency)} · ${formatCzechDayMonth(new Date(latestPayment.createdAt))}`
+                              : undefined
+                          }
+                        />
+                      ) : (
+                        <RecordPaymentDialog
+                          assignmentId={assignment.id}
+                          defaultAmountKc={
+                            assignment.priceCents !== null
+                              ? assignment.priceCents / 100
+                              : null
+                          }
+                        />
+                      )}
+                    </div>
+                    {latestPayment && (
+                      <p className="text-xs text-muted-foreground">
+                        {paymentSourceLabel(latestPayment)} ·{" "}
+                        {formatPrice(latestPayment.amountCents, latestPayment.currency)} ·{" "}
+                        {formatCzechDayMonth(new Date(latestPayment.createdAt))} ·{" "}
+                        {PAYMENT_STATUS_LABEL[latestPayment.status]}
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </>
+  );
+
   const vyziva = (
     <>
       {vyzivaAssignments.length === 0 &&
@@ -462,12 +557,19 @@ export default async function ClientDetailPage({
           />
         </div>
       )}
+      {trainingPlansForClient.length > 0 && (
+        <ClientTrainingScheduleSections
+          clientId={client.id}
+          entries={trainingScheduleEntries}
+          plans={trainingPlansForClient}
+        />
+      )}
       {treninkAssignments.map((assignment) => {
         const trainingPlans = trainingPlansByAssignment.get(assignment.id) ?? [];
         return (
           <Card key={assignment.id} elevated>
             <CardHeader>
-              <CardTitle>{assignment.serviceName}</CardTitle>
+              <CardTitle>Tréninkové plány</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
               {trainingPlans.map((plan) => (
@@ -702,6 +804,7 @@ export default async function ClientDetailPage({
         trenink={trenink}
         mereni={mereni}
         setkani={setkani}
+        objednavky={objednavky}
         nastaveni={nastaveni}
       />
     </div>
