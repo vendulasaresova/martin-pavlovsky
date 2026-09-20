@@ -153,11 +153,8 @@ export function BookingSheet({
         render={
           <Button
             type="button"
-            size="sm"
-            className={cn(
-              "h-auto gap-1.5 px-3.5 py-2 text-sm",
-              triggerClassName
-            )}
+            size="xl"
+            className={cn(triggerClassName)}
           />
         }
       >
@@ -268,7 +265,7 @@ export function BookingSheet({
                             type="button"
                             onClick={() => setSelectedSlot(slot)}
                             className={cn(
-                              "rounded-full border px-2 py-1.5 text-center text-sm transition-colors",
+                              "cursor-pointer rounded-full border px-2 py-1.5 text-center text-sm transition-colors",
                               slot.startsAtISO === selectedSlot?.startsAtISO
                                 ? "border-transparent bg-primary text-primary-foreground"
                                 : "border-border hover:bg-muted"
@@ -306,7 +303,7 @@ export function BookingSheet({
                         type="button"
                         onClick={() => setPaymentMethod("card")}
                         className={cn(
-                          "flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition-colors",
+                          "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition-colors",
                           paymentMethod === "card"
                             ? "bg-primary text-primary-foreground"
                             : "text-muted-foreground hover:text-foreground"
@@ -319,7 +316,7 @@ export function BookingSheet({
                         type="button"
                         onClick={() => setPaymentMethod("cash")}
                         className={cn(
-                          "flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition-colors",
+                          "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition-colors",
                           paymentMethod === "cash"
                             ? "bg-primary text-primary-foreground"
                             : "text-muted-foreground hover:text-foreground"
@@ -348,7 +345,7 @@ export function BookingSheet({
           </div>
 
           <div className="flex shrink-0 justify-end border-t px-6 py-4">
-            <Button type="button" size="sm" onClick={handleSubmit} disabled={!selectedSlot || isPending}>
+            <Button type="button" size="xl" onClick={handleSubmit} disabled={!selectedSlot || isPending}>
               {isPending
                 ? "Rezervuji…"
                 : selectedSlot

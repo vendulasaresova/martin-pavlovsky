@@ -64,3 +64,36 @@ export async function getPublicAvailableSlots({
     endsAt: new Date(slot.ends_at),
   }));
 }
+
+// Dashboard "last-minute opening" nudge — the single soonest slot across
+// every bookable service, within a short window (a slot three weeks out
+// isn't "last minute"). Checks each service's own get_public_available_slots
+// in parallel; a solo trainer only has a handful of service types, so this
+// stays cheap. Returns null rather than an empty result shape so the caller
+// can decide not to render anything when there's nothing to promote.
+export async function getSoonestAvailableSlot(
+  services: { id: string; name: string }[],
+  withinDays = 3
+) {
+  const results = await Promise.all(
+    services.map(async (service) => {
+      const slots = await getPublicAvailableSlots({
+        serviceTypeId: service.id,
+        days: withinDays,
+      });
+      return slots.map((slot) => ({ ...slot, service }));
+    })
+  );
+
+  const soonest = results
+    .flat()
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())[0];
+
+  if (!soonest) return null;
+  return {
+    serviceTypeId: soonest.service.id,
+    serviceName: soonest.service.name,
+    startsAt: soonest.startsAt,
+    endsAt: soonest.endsAt,
+  };
+}

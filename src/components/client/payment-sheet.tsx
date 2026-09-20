@@ -79,8 +79,8 @@ export function PaymentSheet({
         render={
           <Button
             type="button"
-            size="sm"
-            className={cn("h-auto px-3.5 py-2 text-sm", triggerClassName)}
+            size="xl"
+            className={cn(triggerClassName)}
           />
         }
       >
@@ -143,7 +143,7 @@ export function PaymentSheet({
           <div className="shrink-0 border-t px-6 py-4">
             <Button
               type="button"
-              size="sm"
+              size="xl"
               className="w-full"
               disabled={!paymentId || isPending}
               onClick={handleConfirm}

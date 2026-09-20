@@ -84,7 +84,7 @@ function DayDetailSheet({
                     defaultValue={entry?.note ?? ""}
                     placeholder="Zapiš si, co ses dnes věnoval/a…"
                   />
-                  <Button type="submit" size="sm" className="w-fit">
+                  <Button type="submit" size="xl" className="w-fit">
                     Uložit
                   </Button>
                 </form>
@@ -141,7 +141,7 @@ export function TrainingWeekStrip({
               type="button"
               onClick={() => setActiveDate(date)}
               className={cn(
-                "flex flex-col items-center gap-1 rounded-xl bg-card p-2 text-center ring-1 ring-foreground/10 transition-colors hover:ring-foreground/20 sm:p-3",
+                "flex cursor-pointer flex-col items-center gap-1 rounded-xl bg-card p-2 text-center ring-1 ring-foreground/10 transition-colors hover:ring-foreground/20 sm:p-3",
                 isToday && "ring-2 ring-foreground/40"
               )}
             >

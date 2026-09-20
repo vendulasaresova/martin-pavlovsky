@@ -38,8 +38,8 @@ const PROOF = [
   },
   {
     icon: MessageCircle,
-    title: "Konzultace zdarma",
-    description: "Prvních 10 minut narovinu a bez závazků.",
+    title: "Úvodní setkání zdarma",
+    description: "Prvních 15–20 minut narovinu a bez závazků.",
   },
 ];
 
@@ -88,7 +88,7 @@ export default async function Home() {
               Ne jen pro sportovce — pro každého, komu na tom záleží. Výživa,
               trénink a masáže, co do sebe zapadají.
             </p>
-            <SiteButton href="/rezervace">Domluvit konzultaci</SiteButton>
+            <SiteButton href="/rezervace">Domluvit úvodní setkání</SiteButton>
             <dl className="mt-2 flex gap-10">
               <div>
                 <dt className="text-3xl font-medium tracking-tight">6 let</dt>

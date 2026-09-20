@@ -65,7 +65,7 @@ export function AddInbodyMeasurementDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="sm" variant="outline" />}>
+      <DialogTrigger render={<Button size="xl" variant="outline" />}>
         + Přidat InBody měření
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
@@ -118,7 +118,7 @@ export function AddInbodyMeasurementDialog() {
             <Input id="inbody-note" name="note" placeholder="Volitelné…" />
           </div>
           <DialogFooter>
-            <Button type="submit" size="sm">Přidat</Button>
+            <Button type="submit" size="xl">Přidat</Button>
           </DialogFooter>
         </form>
       </DialogContent>

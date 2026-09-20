@@ -139,7 +139,7 @@ export function MealComposer({
                       key={item.id}
                       type="button"
                       onClick={() => pick(macro, item)}
-                      className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left text-sm transition-colors ${
+                      className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left text-sm transition-colors ${
                         isSelected
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-border hover:bg-muted/50"
@@ -191,7 +191,7 @@ export function MealComposer({
                   onClick={() =>
                     setExtras((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
                   }
-                  className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+                  className={`cursor-pointer rounded-full border px-3 py-1 text-xs transition-colors ${
                     active
                       ? "border-chip bg-chip text-chip-foreground"
                       : "border-border text-muted-foreground hover:bg-muted/50"
@@ -212,7 +212,7 @@ export function MealComposer({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
+              size="xl"
               onClick={() => {
                 setSelected({});
                 setExtras({});

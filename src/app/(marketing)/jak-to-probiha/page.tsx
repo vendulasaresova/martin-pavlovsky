@@ -2,21 +2,22 @@ import type { Metadata } from "next";
 
 import { CtaBanner, FeatureList, PageHero, Section } from "@/components/site/page-section";
 import { SiteButton } from "@/components/site/site-button";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Jak to probíhá",
   description:
-    "Průběh spolupráce v pěti krocích: od nezávazné konzultace po pravidelná sezení.",
+    "Průběh spolupráce v pěti krocích: od nezávazného úvodního setkání po pravidelná sezení.",
 };
 
 const STEPS = [
   {
-    title: "Dotazník a konzultace",
-    body: "Předem vyplníš podrobný dotazník — na konzultaci pak jdeme rovnou k věci. Potkáme se online přes Google Meet, nebo osobně po domluvě.",
+    title: "Úvodní setkání",
+    body: "Krátký nezávazný hovor, cca 15–20 minut — co řešíš a jestli si sedneme. Online přes Google Meet, nebo osobně po domluvě.",
   },
   {
-    title: "Vstupní zhodnocení",
-    body: "Cíle, výchozí stav, omezení a tvůj reálný týden. U výživy k tomu měření složení těla na InBody.",
+    title: "Vstupní konzultace",
+    body: "Tady už jdeme do hloubky: cíle, výchozí stav, omezení a tvůj reálný týden. U výživy k tomu měření složení těla na InBody.",
   },
   {
     title: "Plán na míru",
@@ -50,26 +51,36 @@ export default function HowItWorksPage() {
       <PageHero
         eyebrow="Jak to probíhá"
         title="Pět kroků, žádná překvapení."
-        lead="Žádný závazek na půl roku dopředu. Začneme konzultací a pokračujeme, jen když to sedne oběma."
+        lead="Žádný závazek na půl roku dopředu. Začneme úvodním setkáním a pokračujeme, jen když to sedne oběma."
       >
-        <SiteButton href="/rezervace">Domluvit konzultaci</SiteButton>
+        <SiteButton href="/rezervace">Domluvit úvodní setkání</SiteButton>
       </PageHero>
 
       <Section eyebrow="Průběh spolupráce" title="Od první zprávy k pravidelným sezením.">
-        <ol className="divide-y divide-border/60 border-y border-border/60">
-          {STEPS.map((step, i) => (
-            <li key={step.title} className="flex gap-5 py-5">
-              <span className="text-sm font-medium text-wine tabular-nums">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <div className="flex flex-col gap-1">
-                <h3 className="font-medium">{step.title}</h3>
-                <p className="text-sm text-muted-foreground text-pretty">
-                  {step.body}
-                </p>
-              </div>
-            </li>
-          ))}
+        {/* Vertical timeline, not a flat divided list — the marker column is
+            its own flex-col (circle + connector line as a flex-1 filler),
+            so the line's length always matches that row's real height
+            instead of needing an absolutely-positioned guess. */}
+        <ol className="flex max-w-2xl flex-col">
+          {STEPS.map((step, i) => {
+            const isLast = i === STEPS.length - 1;
+            return (
+              <li key={step.title} className="flex gap-5">
+                <div className="flex flex-col items-center">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-wine text-sm font-medium text-wine-foreground tabular-nums">
+                    {i + 1}
+                  </span>
+                  {!isLast && <span className="mt-1 w-px flex-1 bg-border" />}
+                </div>
+                <div className={cn("flex flex-col gap-1.5", !isLast && "pb-10")}>
+                  <h3 className="font-medium">{step.title}</h3>
+                  <p className="text-sm text-muted-foreground text-pretty">
+                    {step.body}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
         </ol>
       </Section>
 
@@ -86,9 +97,9 @@ export default function HowItWorksPage() {
         </div>
       </Section>
 
-      <Section eyebrow="První konzultace" title="Nezávazná a zdarma.">
+      <Section eyebrow="Úvodní setkání" title="Nezávazné a zdarma.">
         <p className="max-w-xl text-muted-foreground text-pretty">
-          30–45 minut, osobně v Brně nebo online. Nic si nepřipravuješ. Na
+          Cca 15–20 minut, osobně v Brně nebo online. Nic si nepřipravuješ. Na
           konci víš, jestli a jak dál — bez tlaku na místě.
         </p>
         <SiteButton href="/rezervace" className="mt-6">

@@ -14,7 +14,11 @@ export function NextLecture({ lectures }: { lectures: Lecture[] }) {
   return (
     <LecturesGrid
       cards={lectures.map((lecture) => (
-        <LectureCard key={lecture.id} lecture={lecture} />
+        <LectureCard
+          key={lecture.id}
+          lecture={lecture}
+          href={`/prednasky/${lecture.id}`}
+        />
       ))}
     />
   );

@@ -32,3 +32,26 @@ export async function getBookableServices(): Promise<BookableService[]> {
   if (error) throw error;
   return data ?? [];
 }
+
+// The one thing a signed-out visitor can book on the public /rezervace page
+// — a free, ~15–20 min "get acquainted" call. Deliberately not the same
+// service as "Vstupní konzultace" (paid, 45 min, anamnéza + InBody — the
+// real intake, booked once someone's already a client-in-progress): the two
+// used to blur together under one name, which is how the site ended up
+// promising a free consultation while the only bookable one cost 800 Kč.
+// Matched by slug, not name — slugs are the table's actual unique key,
+// names are just display text an admin could edit later.
+export async function getIntroConsultationService(): Promise<BookableService | null> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("service_types")
+    .select("id, name, category, priceCents:price_cents, durationMinutes:duration_minutes")
+    .eq("slug", "uvodni-setkani")
+    .not("duration_minutes", "is", null)
+    .maybeSingle()
+    .returns<BookableService | null>();
+
+  if (error) throw error;
+  return data;
+}

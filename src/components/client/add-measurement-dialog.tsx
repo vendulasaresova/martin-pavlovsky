@@ -28,7 +28,7 @@ export function AddMeasurementDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="sm" variant="outline" />}>
+      <DialogTrigger render={<Button size="xl" variant="outline" />}>
         + Přidat měření
       </DialogTrigger>
       <DialogContent>
@@ -68,7 +68,7 @@ export function AddMeasurementDialog() {
             <Input name="note" placeholder="Volitelné — ráno nalačno…" />
           </div>
           <DialogFooter>
-            <Button type="submit" size="sm">Přidat</Button>
+            <Button type="submit" size="xl">Přidat</Button>
           </DialogFooter>
         </form>
       </DialogContent>

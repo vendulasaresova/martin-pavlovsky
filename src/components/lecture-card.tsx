@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { CalendarDays, MapPin, Mic, Ticket } from "lucide-react";
+import { CalendarDays, CheckCircle2, MapPin, Mic, Ticket } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,8 +16,19 @@ const TYPE_LABEL: Record<Lecture["type"], string> = {
 // Photo-forward card for the public "Přednášky a workshopy" grid — a role
 // pill sits over the photo's bottom-left corner, date/place/price follow as
 // a plain icon list, then the description and the register CTA. Falls back
-// to a centered mic icon when the lecture has no photo yet.
-export function LectureCard({ lecture }: { lecture: Lecture }) {
+// to a centered mic icon when the lecture has no photo yet. Shared with the
+// client zone's own listing (/client/prednasky) — `href` picks which detail
+// route the card links to, `isRegistered` (client zone only) swaps the CTA
+// for a status badge instead of asking someone to register again.
+export function LectureCard({
+  lecture,
+  href,
+  isRegistered,
+}: {
+  lecture: Lecture;
+  href: string;
+  isRegistered?: boolean;
+}) {
   return (
     <Card className="flex h-full flex-col overflow-hidden" elevated>
       {/* Bleeds out of Card's own py-4 *top* padding only (-mt-4, same trick
@@ -42,6 +53,12 @@ export function LectureCard({ lecture }: { lecture: Lecture }) {
         <Badge className="absolute bottom-3 left-3 border-transparent bg-background/90 text-foreground backdrop-blur-sm">
           {TYPE_LABEL[lecture.type]}
         </Badge>
+        {isRegistered && (
+          <Badge variant="wine" className="absolute top-3 right-3">
+            <CheckCircle2 className="size-3.5" strokeWidth={1.75} />
+            Přihlášeno
+          </Badge>
+        )}
       </div>
 
       <CardContent className="flex flex-1 flex-col gap-3">
@@ -72,11 +89,13 @@ export function LectureCard({ lecture }: { lecture: Lecture }) {
 
         <div className="mt-auto pt-1">
           <Button
-            className="h-10 w-full px-6"
+            size="xl"
+            className="w-full"
+            variant={isRegistered ? "outline" : "default"}
             nativeButton={false}
-            render={<Link href={`/prednasky/${lecture.id}`} />}
+            render={<Link href={href} />}
           >
-            Zjistit více a zaregistrovat se
+            {isRegistered ? "Zobrazit detail" : "Zjistit více a zaregistrovat se"}
           </Button>
         </div>
       </CardContent>

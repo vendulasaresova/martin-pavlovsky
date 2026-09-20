@@ -122,3 +122,15 @@ export function formatLectureWhen(startsAt: Date, endsAt: Date | null) {
   if (!endsAt) return `${day}, ${start}`;
   return `${day}, ${start}–${formatCzechTime(endsAt)}`;
 }
+
+// Shared by the dashboard's "Poslední návštěva" tile and EmptyScheduleCard
+// (client/page.tsx) — both turn a completed event's daysAgo into the same
+// Czech phrase.
+export function formatDaysAgo(days: number) {
+  if (days === 0) return "Dnes";
+  if (days === 1) return "Včera";
+  // "před" governs the instrumental case, which for "den" stays "dny" in
+  // the plural no matter the count (unlike nominative, which splits into
+  // dny/dní above 4) — "před 7 dní" would be a genitive/instrumental mix-up.
+  return `Před ${days} dny`;
+}

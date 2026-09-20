@@ -17,3 +17,14 @@ export const BOOKING_CATEGORY_LABELS: Record<
   vyziva: "Konzultace",
   regenerace: "Masáž",
 };
+
+// Headline price shown on both /sluzby (as a teaser next to each service)
+// and /cenik (as the full plan) — one source so the two pages can't quietly
+// drift apart. Not DB-backed: these are orientační ceny, not a live catalog
+// (see /cenik's own disclaimer), so a plain hand-maintained constant is
+// enough.
+export const SERVICE_PRICING = {
+  trenink: { price: "800 Kč", unit: "/ trénink 60 min" },
+  vyziva: { price: "1 900 Kč", unit: "jednorázově" },
+  masaz: { price: "900 Kč", unit: "/ 60 min · 1 250 Kč / 90 min" },
+} as const;

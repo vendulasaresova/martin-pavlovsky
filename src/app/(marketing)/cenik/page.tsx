@@ -10,12 +10,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { SERVICE_PRICING } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Ceník",
   description:
-    "Ceny za trénink, výživu a masáž bez skrytých poplatků. Vstupní konzultace zdarma.",
+    "Ceny za trénink, výživu a masáž bez skrytých poplatků. Úvodní setkání zdarma.",
 };
 
 type Plan = {
@@ -30,8 +31,7 @@ type Plan = {
 const PLANS: Plan[] = [
   {
     name: "Trénink",
-    price: "800 Kč",
-    unit: "/ trénink 60 min",
+    ...SERVICE_PRICING.trenink,
     description: "Osobní vedený trénink 1:1.",
     includes: [
       "Úvodní konzultace: cíle, výchozí stav, omezení",
@@ -42,8 +42,7 @@ const PLANS: Plan[] = [
   },
   {
     name: "Výživa",
-    price: "1 900 Kč",
-    unit: "jednorázově",
+    ...SERVICE_PRICING.vyziva,
     description: "Plán na míru, který si spolu nastavíme.",
     includes: [
       "Konzultace online přes Google Meet, osobně po domluvě",
@@ -53,8 +52,7 @@ const PLANS: Plan[] = [
   },
   {
     name: "Masáž",
-    price: "900 Kč",
-    unit: "/ 60 min · 1 250 Kč / 90 min",
+    ...SERVICE_PRICING.masaz,
     description: "Sportovní a regenerační.",
     includes: [
       "Cílená práce podle toho, co tělo potřebuje",
@@ -70,9 +68,9 @@ export default function PricingPage() {
       <PageHero
         eyebrow="Ceník"
         title="Ceny na rovinu."
-        lead="Žádné vstupní poplatky, žádné automatické prodlužování. Vstupní konzultace je vždy zdarma."
+        lead="Žádné vstupní poplatky, žádné automatické prodlužování. Úvodní seznamovací hovor je vždy zdarma."
       >
-        <SiteButton href="/rezervace">Domluvit konzultaci</SiteButton>
+        <SiteButton href="/rezervace">Domluvit úvodní setkání</SiteButton>
       </PageHero>
 
       <Section>
@@ -106,7 +104,7 @@ export default function PricingPage() {
                   variant={plan.highlight ? "primary" : "outline"}
                   className="mt-auto"
                 >
-                  Domluvit konzultaci
+                  Domluvit úvodní setkání
                 </SiteButton>
               </CardContent>
             </Card>

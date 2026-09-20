@@ -1,13 +1,13 @@
 import { format } from "date-fns";
 import { cs } from "date-fns/locale";
-import Link from "next/link";
-import { ArrowLeft, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 
 import { AddInbodyMeasurementDialog } from "@/components/client/add-inbody-measurement-dialog";
 import { AddMeasurementDialog } from "@/components/client/add-measurement-dialog";
+import { Table } from "@/components/client/data-table";
 import { ChartCard } from "@/components/chart-card";
 import { InbodyCompositionChart } from "@/components/inbody-composition-chart";
-import { InbodyRadarChart, InbodyRadarInfo } from "@/components/inbody-radar-chart";
+import { InbodyRadarChart } from "@/components/inbody-radar-chart";
 import { InbodyScoreCard } from "@/components/inbody-score-card";
 import { WeightProgressChart } from "@/components/measurement-chart";
 import { SingleMetricTrendChart } from "@/components/single-metric-trend-chart";
@@ -29,34 +29,6 @@ function formatDate(dateString: string) {
 type HistoryEntry =
   | { kind: "weight"; measurement: ClientMeasurement }
   | { kind: "inbody"; measurement: ClientInbodyMeasurement };
-
-// One row per log — plain weigh-ins and InBody scans share the same list
-// (sorted together, newest first) but carry a badge so it's obvious at a
-// glance which kind of entry it is.
-function HistoryRow({ entry }: { entry: HistoryEntry }) {
-  const isInbody = entry.kind === "inbody";
-  const { measuredAt, weightKg, note } = entry.measurement;
-  return (
-    <Card className="rounded-2xl">
-      <CardContent className="flex items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-foreground">
-              {formatWeight(weightKg)} kg
-            </span>
-            <Badge variant={isInbody ? "wine" : "outline"}>
-              {isInbody ? "InBody" : "Hmotnost"}
-            </Badge>
-          </div>
-          <span className="text-xs text-muted-foreground">{formatDate(measuredAt)}</span>
-        </div>
-        {note && (
-          <span className="max-w-[60%] text-right text-sm text-muted-foreground">{note}</span>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
 
 export default async function ClientMereniPage({
   searchParams,
@@ -81,13 +53,6 @@ export default async function ClientMereniPage({
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 py-6 sm:py-10">
       <div className="flex flex-col gap-4">
-        <Link
-          href="/client"
-          className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Přehled
-        </Link>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Měření
@@ -108,11 +73,7 @@ export default async function ClientMereniPage({
       {inbodyUnlocked && latestInbody && baselineInbody ? (
         <>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <ChartCard
-              title="Srovnání InBody měření"
-              titleAction={<InbodyRadarInfo />}
-              interactive
-            >
+            <ChartCard title="Srovnání InBody měření" interactive>
               <InbodyRadarChart
                 measurements={inbodyMeasurements}
                 sex={anamnesis?.sex ?? null}
@@ -188,11 +149,27 @@ export default async function ClientMereniPage({
         {historyRows.length === 0 ? (
           <p className="text-sm text-muted-foreground">Zatím žádná měření.</p>
         ) : (
-          <div className="flex flex-col gap-2">
-            {historyRows.map((entry) => (
-              <HistoryRow key={`${entry.kind}-${entry.measurement.id}`} entry={entry} />
-            ))}
-          </div>
+          <Card elevated>
+            <CardContent>
+              <Table
+                columns={["Datum", "Typ", "Hmotnost", "Poznámka"]}
+                rows={historyRows.map((entry) => ({
+                  key: `${entry.kind}-${entry.measurement.id}`,
+                  cells: [
+                    formatDate(entry.measurement.measuredAt),
+                    <Badge
+                      key="type"
+                      variant={entry.kind === "inbody" ? "wine" : "outline"}
+                    >
+                      {entry.kind === "inbody" ? "InBody" : "Hmotnost"}
+                    </Badge>,
+                    `${formatWeight(entry.measurement.weightKg)} kg`,
+                    entry.measurement.note ?? "—",
+                  ],
+                }))}
+              />
+            </CardContent>
+          </Card>
         )}
       </section>
     </div>

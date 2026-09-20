@@ -25,7 +25,7 @@ export function EditGoalSheet({ existing }: { existing: MyAnamnesis | null }) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
-        render={<Button type="button" size="sm" variant="outline" className="w-fit" />}
+        render={<Button type="button" size="xl" variant="outline" className="w-fit" />}
       >
         <ClipboardList />
         Něco o mě

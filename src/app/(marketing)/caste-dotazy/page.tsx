@@ -39,7 +39,7 @@ const FAQ = [
   },
   {
     q: "Musím se zavázat na několik měsíců dopředu?",
-    a: "Ne. Začínáme nezávaznou konzultací, dál pokračujeme po sezeních nebo po měsíci. Balíček je volba, ne podmínka.",
+    a: "Ne. Začínáme nezávazným úvodním setkáním, dál pokračujeme po sezeních nebo po měsíci. Balíček je volba, ne podmínka.",
   },
   {
     q: "Jak funguje placení a rušení termínů?",

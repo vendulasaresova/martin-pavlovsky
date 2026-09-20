@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
-import { LectureRow } from "@/components/client/lecture-row";
+import { LectureCard } from "@/components/lecture-card";
 import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import {
@@ -9,6 +9,11 @@ import {
   getPublishedUpcomingLectures,
 } from "@/lib/db/queries/lectures";
 
+// Same photo-forward LectureCard as the public "Přednášky a workshopy"
+// section (src/components/site/next-lecture.tsx) — one visual language
+// instead of a plainer client-zone-only treatment. Unlike the homepage
+// teaser this page doesn't cap/expand (it's already the full listing), and
+// each card knows the client's own registration status up front.
 export default async function ClientPrednaskyPage() {
   const client = await getCurrentClient();
   const [lectures, registeredIds] = await Promise.all([
@@ -38,11 +43,12 @@ export default async function ClientPrednaskyPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {lectures.map((lecture) => (
-            <LectureRow
+            <LectureCard
               key={lecture.id}
               lecture={lecture}
+              href={`/client/prednasky/${lecture.id}`}
               isRegistered={registeredIds.has(lecture.id)}
             />
           ))}

@@ -1,3 +1,4 @@
+import { dateKeyLocal, getMondayOfWeek, shiftDateString } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
 
 export async function getClientAssignments(clientId: string) {
@@ -114,6 +115,9 @@ function monthKey(date: Date) {
   return `${date.getFullYear()}-${date.getMonth()}`;
 }
 
+// How many weeks the hero card's streak calendar shows.
+const RECENT_WEEK_COUNT = 10;
+
 export async function getClientStats(clientId: string) {
   const supabase = await createClient();
 
@@ -154,6 +158,20 @@ export async function getClientStats(clientId: string) {
     (e) => e.serviceType?.category === "trenink"
   );
 
+  // Powers the dashboard's "progress" line chart — cumulative completed
+  // sessions over time (any category), so the line only ever climbs. Same
+  // solid-line-plus-dashed-reference shape as WeightProgressChart, just
+  // built from a running count instead of a measured value — the dashed
+  // line there gets computed the same way (see ProgressLineChart), a
+  // straight interpolation across the visible range.
+  const sortedEvents = [...events].sort((a, b) =>
+    a.startsAt.localeCompare(b.startsAt)
+  );
+  const progressSeries = sortedEvents.map((e, i) => ({
+    date: dateKeyLocal(new Date(e.startsAt)),
+    cumulative: i + 1,
+  }));
+
   const now = new Date();
   const thisMonthKey = monthKey(now);
   const lastMonthKey = monthKey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
@@ -165,6 +183,44 @@ export async function getClientStats(clientId: string) {
     (e) => monthKey(new Date(e.startsAt)) === lastMonthKey
   ).length;
 
+  // Any completed session counts — trénink, výživa or masáž alike — so a
+  // client who never does trénink (the category trainingThisMonth/
+  // trainingCompleted are scoped to) still gets an honest streak instead of
+  // a permanent zero. Weeks (Po–Ne), not days: sessions are typically
+  // weekly at most, so a daily streak would reset constantly regardless of
+  // how consistent someone actually is.
+  const weeksWithActivity = new Set(
+    events.map((e) => getMondayOfWeek(dateKeyLocal(new Date(e.startsAt))))
+  );
+  const currentWeekMonday = getMondayOfWeek();
+  let weekCursor = currentWeekMonday;
+  // This week not having a session yet doesn't break the streak — it's
+  // still in progress, not missed — so counting starts from the most
+  // recent week that already has one.
+  if (!weeksWithActivity.has(weekCursor)) {
+    weekCursor = shiftDateString(weekCursor, -7);
+  }
+  let currentStreakWeeks = 0;
+  while (weeksWithActivity.has(weekCursor)) {
+    currentStreakWeeks++;
+    weekCursor = shiftDateString(weekCursor, -7);
+  }
+
+  // Powers the hero card's streak calendar — one dot per week, oldest to
+  // newest, ending on the current week — so the streak number above it has
+  // a visual history to back it up instead of standing alone.
+  const weeklyActivity = Array.from({ length: RECENT_WEEK_COUNT }, (_, i) => {
+    const weekStart = shiftDateString(
+      currentWeekMonday,
+      -(RECENT_WEEK_COUNT - 1 - i) * 7
+    );
+    return {
+      weekStart,
+      active: weeksWithActivity.has(weekStart),
+      isCurrent: weekStart === currentWeekMonday,
+    };
+  });
+
   return {
     daysSinceStart,
     totalCompleted: events.length,
@@ -174,6 +230,9 @@ export async function getClientStats(clientId: string) {
     // honest sense of direction without inventing a per-client target that
     // doesn't exist anywhere in the data model.
     trainingMonthDelta: trainingThisMonth - trainingLastMonth,
+    currentStreakWeeks,
+    weeklyActivity,
+    progressSeries,
   };
 }
 

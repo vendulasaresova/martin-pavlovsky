@@ -125,7 +125,7 @@ export function AddEventDialog({
               <DatePickerField name="date" defaultValue={initialDate} />
             </div>
             <ClientCategoryFields assignments={assignments} />
-            <div className="flex gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row">
               <div className="flex flex-1 flex-col gap-1.5">
                 <Label>Od</Label>
                 <TimePickerField name="startTime" defaultValue={initialStartTime} />
@@ -158,7 +158,7 @@ export function AddEventDialog({
               <Label>Datum</Label>
               <DatePickerField name="date" defaultValue={initialDate} />
             </div>
-            <div className="flex gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row">
               <div className="flex flex-1 flex-col gap-1.5">
                 <Label>Od</Label>
                 <TimePickerField name="startTime" defaultValue={initialStartTime} />

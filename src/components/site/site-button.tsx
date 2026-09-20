@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 // One button for the whole public site so size, shape and padding never
-// drift between pages. The base Button's own sizes are tight pill chips
-// tuned for dense admin UI — the marketing pages want a roomier, medium
-// control, so this fixes a single comfortable size (h-10, px-6, pill).
+// drift between pages. Sizes to the shared "xl" Button size (h-10, px-6) —
+// the same one the client zone uses — rather than its own one-off classes,
+// so a roomier CTA looks identical whether it's on the marketing site or in
+// the client zone; only variant/color handling is specific to this site.
 //
 // `variant`:
 //   primary        — filled, default page CTA
@@ -76,11 +77,8 @@ export function SiteButton({
       nativeButton={false}
       render={target}
       variant={BASE_VARIANT[variant]}
-      className={cn(
-        "h-10 gap-2 rounded-full px-6 text-sm",
-        VARIANT_CLASS[variant],
-        className
-      )}
+      size="xl"
+      className={cn(VARIANT_CLASS[variant], className)}
     >
       {children}
     </Button>

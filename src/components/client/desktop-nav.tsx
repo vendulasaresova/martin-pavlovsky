@@ -6,11 +6,12 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { useClientNavTabs } from "./nav-tabs";
 
-// Header-only primary nav (md+) — same pill visual language as BottomNav,
-// including the sliding indicator, but measured from the DOM instead of a
-// fixed slot size: unlike BottomNav's equal-width icon buttons, each tab
-// here is only as wide as its label, so the indicator's position/width
-// can't be computed from a constant the way BottomNav's can.
+// Header-only primary nav (md+) — no container of its own, just the tabs
+// flush in the header row; the active tab gets a solid sliding pill behind
+// it instead. Measured from the DOM rather than a fixed slot size: unlike
+// BottomNav's equal-width icon buttons, each tab here is only as wide as
+// its label, so the indicator's position/width can't be computed from a
+// constant the way BottomNav's can.
 export function DesktopNav({
   nutritionPlanAssignmentId,
   trainingPlanAssignmentId,
@@ -29,20 +30,15 @@ export function DesktopNav({
   }, [activeIndex, tabs.length]);
 
   return (
-    <nav
-      className={cn(
-        "relative hidden items-center gap-1 rounded-full bg-background p-1.5 md:flex",
-        // Neumorphic "carved in" look — a dark shadow just inside the top
-        // edge (as if that lip isn't catching light) plus a soft light
-        // highlight just inside the bottom edge (ambient bounce), instead
-        // of a regular drop shadow which would read as floating, not sunken.
-        "shadow-[inset_0_2px_3px_0_rgba(0,0,0,0.12),inset_0_-1px_1px_0_rgba(255,255,255,0.8)]"
-      )}
-    >
+    <nav className="relative hidden items-center gap-1 md:flex">
       {indicator && (
         <div
           aria-hidden="true"
-          className="absolute top-1.5 bottom-1.5 left-0 rounded-full bg-card shadow-md transition-[transform,width] duration-300 ease-out"
+          // Pure white, same as the client zone's elevated Card surfaces
+          // (ring-0 in card.tsx) — no border/shadow, the definition comes
+          // purely from bg-card reading against the cool-tinted
+          // bg-background/backdrop-blur behind it.
+          className="absolute inset-y-0 left-0 rounded-full bg-card transition-[transform,width] duration-300 ease-out"
           style={{ transform: `translateX(${indicator.left}px)`, width: indicator.width }}
         />
       )}
@@ -55,7 +51,12 @@ export function DesktopNav({
             ref={(el) => {
               tabRefs.current[i] = el;
             }}
-            className="relative z-10 flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium text-foreground"
+            className={cn(
+              "relative z-10 flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
+              tab.active
+                ? "text-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            )}
           >
             <Icon className="size-4" strokeWidth={tab.active ? 2 : 1.5} />
             {tab.label}

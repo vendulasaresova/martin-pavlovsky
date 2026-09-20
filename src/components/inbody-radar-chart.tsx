@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Polygon, getPoints } from "@visx/shape";
 import { differenceInYears, format } from "date-fns";
 import { cs } from "date-fns/locale";
-import { ArrowLeft, Check, Info } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -20,12 +20,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import type { ClientInbodyMeasurement } from "@/lib/db/queries/inbody";
 import {
   buildRadarMeasurements,
@@ -51,36 +45,22 @@ function formatShortDate(dateString: string) {
 }
 const formatAxisValue = formatInbodyAxisValue;
 
-// A small "i" button explaining which direction is good per axis — not
-// every axis agrees (Svaly/Voda/Skóre: further out is better; Tuk/Visc.
-// tuk/BMI: closer to the middle is better), so the chart's shape alone
-// doesn't say it. Exported separately from InbodyRadarChart itself so a
-// caller can place it next to whatever heading sits above the chart
-// (a ChartCard title, a page's own <h2>, ...) instead of it always floating
-// inside the chart's own layout.
-export function InbodyRadarInfo() {
-  return (
-    <Popover>
-      <PopoverTrigger
-        className="text-muted-foreground hover:text-foreground"
-        aria-label="Jak číst tento graf"
-      >
-        <Info className="size-4" strokeWidth={1.5} />
-      </PopoverTrigger>
-      <PopoverContent className="w-64">
-        <PopoverDescription>
-          Svaly, Voda a Skóre: čím dál od středu (blíž vnějšímu kruhu), tím
-          líp. U Vody ale pozor — hodně vysoká hodnota může být jen odrazem
-          pitného režimu v den měření, ne fyzické kondice.
-          <br />
-          <br />
-          Tuk, Visc. tuk a BMI: naopak čím blíž středu (prostřednímu kruhu),
-          tím líp — daleko od středu znamená mimo doporučené rozmezí.
-        </PopoverDescription>
-      </PopoverContent>
-    </Popover>
-  );
-}
+// Which direction is good per axis — not every axis agrees (Svaly/Voda/
+// Skóre: further out is better; Tuk/Visc. tuk/BMI: closer to the middle is
+// better), so the chart's shape alone doesn't say it. Used to caption each
+// row of the enlarged view's explanation panel (see AxisExplanation) —
+// used to be one paragraph behind an "i" popover next to the chart's
+// heading, moved here so the direction sits right next to the number it's
+// actually about.
+const AXIS_HINTS: Record<string, string> = {
+  smmPercent: "čím dál od středu, tím líp",
+  bodyFatPercent: "čím blíž středu, tím líp",
+  visceralFatLevel: "čím blíž středu, tím líp",
+  bmi: "čím blíž středu, tím líp",
+  waterPercent:
+    "čím dál od středu, tím líp — ovlivňuje ho ale i pitný režim v den měření",
+  inbodyScore: "čím dál od středu, tím líp",
+};
 
 // Pixel geometry for one rendered size of the chart — shared by the compact
 // preview and the enlarged dialog view, which only differ in how big the
@@ -326,7 +306,7 @@ function AxisExplanation({
   const baselineValue = formatAxisValue(baseline[axis.key] as number, axis.unit);
 
   return (
-    <div className="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0">
+    <div className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
       <span className="font-medium text-foreground">{axis.label}</span>
       <span className="text-sm text-muted-foreground">
         Teď: <span className="font-medium text-foreground">{latestValue}</span>
@@ -346,6 +326,9 @@ function AxisExplanation({
           {range.ideal !== undefined && `, ideál ${formatAxisValue(range.ideal, axis.unit)}`}
         </span>
       )}
+      <span className="text-xs text-muted-foreground/70 italic">
+        {AXIS_HINTS[axis.key]}
+      </span>
     </div>
   );
 }

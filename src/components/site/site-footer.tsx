@@ -8,12 +8,17 @@ import { FOOTER_NAV } from "@/components/site/nav";
 import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
 
 // Shared closing block for every marketing page. Inverted surface
-// (bg-foreground/text-background) so it reads as the end of the page in
-// both themes; the CTA points at the dedicated booking page (/rezervace) —
-// the one place availability is actually read.
+// (bg-foreground/text-background), same as CtaBanner right above it on
+// every page that has one — deliberately no border between them, so the
+// two don't read as two stacked black boxes with a seam, just one
+// continuous closing band. (On the two pages with no CtaBanner —
+// /rezervace, /prednasky/[id] — the hard light→dark color change is
+// already a clear enough boundary on its own; no hairline needed there
+// either.) The CTA points at the dedicated booking page (/rezervace) — the
+// one place availability is actually read.
 export function SiteFooter() {
   return (
-    <footer className="border-t border-background/10 bg-foreground text-background">
+    <footer className="bg-foreground text-background">
       <div className="mx-auto w-full max-w-5xl px-6 py-16">
         <div className="flex flex-col gap-12 sm:flex-row sm:justify-between">
           <div className="flex max-w-xs flex-col gap-4">
@@ -25,7 +30,7 @@ export function SiteFooter() {
               polopravd — bez výmluv.
             </p>
             <SiteButton href="/rezervace" variant="inverse" className="mt-1 w-fit">
-              Domluvit konzultaci
+              Domluvit úvodní setkání
             </SiteButton>
           </div>
 

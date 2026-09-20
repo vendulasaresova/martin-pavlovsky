@@ -29,8 +29,9 @@ import { RecordPaymentDialog } from "@/components/admin/record-payment-dialog";
 import { SaveButton } from "@/components/admin/save-button";
 import { WeeklyScheduleEditor } from "@/components/admin/weekly-schedule-editor";
 import { ChartCard } from "@/components/chart-card";
+import { InbodyBodyMap } from "@/components/inbody-body-map";
 import { InbodyCompositionChart } from "@/components/inbody-composition-chart";
-import { InbodyRadarChart, InbodyRadarInfo } from "@/components/inbody-radar-chart";
+import { InbodyRadarChart } from "@/components/inbody-radar-chart";
 import { InbodyScoreCard } from "@/components/inbody-score-card";
 import { WeightProgressChart } from "@/components/measurement-chart";
 import { MacroSplitRing } from "@/components/nutrition-macro-ring";
@@ -235,10 +236,7 @@ export default async function ClientDetailPage({
       {inbodyMeasurements.length > 0 && (
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-1.5">
-              <h2 className="text-lg font-medium tracking-tight">InBody</h2>
-              <InbodyRadarInfo />
-            </div>
+            <h2 className="text-lg font-medium tracking-tight">InBody</h2>
             <Link
               href={`/admin/clients/${client.id}?tab=mereni`}
               className="text-sm text-muted-foreground hover:text-foreground"
@@ -518,12 +516,8 @@ export default async function ClientDetailPage({
 
       {inbodyUnlocked && latestInbody && baselineInbody ? (
         <>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <ChartCard
-              title="Srovnání InBody měření"
-              titleAction={<InbodyRadarInfo />}
-              interactive
-            >
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <ChartCard title="Srovnání InBody měření" interactive>
               <InbodyRadarChart
                 measurements={inbodyMeasurements}
                 sex={anamnesis?.sex ?? null}
@@ -534,6 +528,11 @@ export default async function ClientDetailPage({
               measurements={inbodyMeasurements}
               baseline={baselineInbody}
               latest={latestInbody}
+            />
+            <InbodyBodyMap
+              measurements={inbodyMeasurements}
+              sex={anamnesis?.sex ?? null}
+              birthDate={anamnesis?.birthDate ?? null}
             />
           </div>
 

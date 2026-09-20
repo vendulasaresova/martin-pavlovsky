@@ -125,7 +125,8 @@ export function LectureRegistrationPanel({
         {isLoggedIn ? (
           <Button
             type="button"
-            className="h-10 w-full px-6"
+            size="xl"
+            className="w-full"
             disabled={isPending}
             onClick={handleOneClickRegister}
           >
@@ -145,7 +146,7 @@ export function LectureRegistrationPanel({
               <Label htmlFor="lecture-reg-phone">Telefon (nepovinné)</Label>
               <Input id="lecture-reg-phone" name="phone" type="tel" />
             </div>
-            <Button type="submit" className="h-10 w-full px-6" disabled={isPending}>
+            <Button type="submit" size="xl" className="w-full" disabled={isPending}>
               {isPending ? "Odesílám…" : "Zaregistrovat se"}
             </Button>
           </form>
@@ -215,7 +216,8 @@ export function LectureRegistrationPanel({
       {!paymentId ? (
         <Button
           type="button"
-          className="h-10 w-full px-6"
+          size="xl"
+          className="w-full"
           disabled={isPending}
           onClick={handleStartPayment}
         >
@@ -224,7 +226,8 @@ export function LectureRegistrationPanel({
       ) : (
         <Button
           type="button"
-          className="h-10 w-full px-6"
+          size="xl"
+          className="w-full"
           disabled={isPending}
           onClick={handleConfirmPayment}
         >

@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { MyAnamnesis } from "@/lib/db/queries/anamnesis";
+import { cn } from "@/lib/utils";
 
 export function NotificationCenter({
   needsIntake,
@@ -35,13 +36,22 @@ export function NotificationCenter({
           render={
             <Button
               type="button"
-              variant="secondary"
+              variant="ghost"
               size="icon-lg"
-              className="relative rounded-full bg-card shadow-md hover:bg-card/80"
+              // Same "active tab" look DesktopNav gives the current page —
+              // plain bg-card pill, no shadow — so the bell reads as one
+              // more item in that menu, not a separately-styled floating
+              // button, once the sheet is open.
+              className={cn(
+                "relative rounded-full",
+                listOpen
+                  ? "bg-card text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
             />
           }
         >
-          <Bell className="size-5" strokeWidth={1.75} />
+          <Bell className="size-5" strokeWidth={listOpen ? 2 : 1.5} />
           {showNotification && (
             <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-destructive ring-2 ring-background" />
           )}
@@ -66,7 +76,7 @@ export function NotificationCenter({
                   setListOpen(false);
                   setWizardOpen(true);
                 }}
-                className="flex w-full items-start gap-3 rounded-md p-2 text-left transition-colors hover:bg-muted"
+                className="flex w-full cursor-pointer items-start gap-3 rounded-md p-2 text-left transition-colors hover:bg-muted"
               >
                 <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
                   <ClipboardList className="size-4" strokeWidth={1.5} />

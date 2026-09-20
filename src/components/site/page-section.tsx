@@ -118,7 +118,7 @@ export function FeatureList({
 
 // Repeated closing call-to-action, identical on every subpage.
 export function CtaBanner({
-  title = "Domluvme si první konzultaci.",
+  title = "Domluvme si úvodní setkání.",
   description = "Nezávazné a zdarma. Projdeme, co řešíš, a řekneme si, jestli si sedneme.",
   primaryLabel = "Vybrat termín",
   primaryHref = "/rezervace",

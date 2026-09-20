@@ -883,15 +883,15 @@ export function IntakeWizard({
       </div>
 
       <div className="flex shrink-0 justify-between border-t px-6 py-4">
-        <Button type="button" size="sm" variant="outline" onClick={goBack} disabled={step === 0}>
+        <Button type="button" size="xl" variant="outline" onClick={goBack} disabled={step === 0}>
           Zpět
         </Button>
         {isLast ? (
-          <Button type="button" size="sm" onClick={handleSubmit} disabled={isPending}>
+          <Button type="button" size="xl" onClick={handleSubmit} disabled={isPending}>
             {isPending ? "Odesílám…" : "Odeslat"}
           </Button>
         ) : (
-          <Button type="button" size="sm" onClick={goNext}>
+          <Button type="button" size="xl" onClick={goNext}>
             Další
           </Button>
         )}

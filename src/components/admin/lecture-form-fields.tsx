@@ -75,15 +75,15 @@ export function LectureFormFields({ lecture }: { lecture?: Lecture }) {
         />
       </div>
 
-      <div className="flex gap-4">
-        <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-4 sm:flex-row">
+        <div className="flex flex-1 flex-col gap-1.5">
           <Label>Začátek</Label>
           <TimePickerField
             name="startTime"
             defaultValue={lecture ? formatCzechTime(lecture.startsAt) : undefined}
           />
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-1 flex-col gap-1.5">
           <Label>Konec (nepovinné)</Label>
           <TimePickerField
             name="endTime"

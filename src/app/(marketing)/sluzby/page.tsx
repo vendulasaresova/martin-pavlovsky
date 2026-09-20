@@ -4,7 +4,7 @@ import { Apple, Dumbbell, HandHeart, type LucideIcon } from "lucide-react";
 
 import { CtaBanner, FeatureList, PageHero, Section } from "@/components/site/page-section";
 import { SiteButton } from "@/components/site/site-button";
-import { Badge } from "@/components/ui/badge";
+import { SERVICE_PRICING } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -18,6 +18,8 @@ type Service = {
   icon: LucideIcon;
   name: string;
   tagline: string;
+  price: string;
+  unit: string;
   intro: string;
   includes: string[];
   format: string;
@@ -32,6 +34,7 @@ const SERVICES: Service[] = [
     icon: Apple,
     name: "Výživa",
     tagline: "Online program",
+    ...SERVICE_PRICING.vyziva,
     intro:
       "Výživový plán funguje jako systém, ne seznam receptů. Pochopíš principy a jídlo si pak skládáš podle vlastní chuti — žádné vážení, žádné odříkání.",
     includes: [
@@ -51,6 +54,7 @@ const SERVICES: Service[] = [
     icon: Dumbbell,
     name: "Trénink a pohyb",
     tagline: "Plán, volitelně i osobky",
+    ...SERVICE_PRICING.trenink,
     intro:
       "Konkrétní a strukturovaný tréninkový plán šitý na míru — do posilovny i na doma. Vždycky víš nejen co dělat, ale i proč.",
     includes: [
@@ -70,6 +74,7 @@ const SERVICES: Service[] = [
     icon: HandHeart,
     name: "Masáže",
     tagline: "Jednotlivá sezení",
+    ...SERVICE_PRICING.masaz,
     intro:
       "Sportovní a regenerační masáž jako součást systému — tělo, které se dobře regeneruje, líp trénuje a líp funguje.",
     includes: [
@@ -89,7 +94,12 @@ function ServiceBlock({ service, index }: { service: Service; index: number }) {
   const imageFirst = index % 2 === 1;
 
   return (
-    <Section id={service.id}>
+    <Section
+      id={service.id}
+      eyebrow={service.tagline}
+      title={service.name}
+      className={index % 2 === 1 ? "bg-muted/40" : undefined}
+    >
       <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
         <div
           className={cn(
@@ -104,6 +114,18 @@ function ServiceBlock({ service, index }: { service: Service; index: number }) {
             sizes="(min-width: 1024px) 45vw, 90vw"
             className="object-cover"
           />
+          {/* Floating price chip — same "photo + frosted card anchored to an
+              edge" treatment as the homepage hero photo and /o-mne, so this
+              page reads as the same site instead of a bolted-on template. */}
+          <div className="absolute inset-x-6 bottom-6 flex items-center gap-3 rounded-2xl border border-foreground/10 bg-background/70 p-4 backdrop-blur-md">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-wine text-wine-foreground">
+              <Icon className="size-5" strokeWidth={1.5} />
+            </div>
+            <div>
+              <p className="text-sm font-medium">{service.price}</p>
+              <p className="text-xs text-muted-foreground">{service.unit}</p>
+            </div>
+          </div>
         </div>
 
         <div
@@ -112,12 +134,6 @@ function ServiceBlock({ service, index }: { service: Service; index: number }) {
             imageFirst ? "lg:order-2" : "lg:order-1"
           )}
         >
-          <div className="flex flex-wrap items-center gap-3">
-            <Icon className="size-6 text-foreground" strokeWidth={1.5} />
-            <h2 className="text-3xl font-medium tracking-tight">{service.name}</h2>
-            <Badge variant="secondary">{service.tagline}</Badge>
-          </div>
-
           <p className="text-lg text-muted-foreground text-pretty">
             {service.intro}
           </p>
@@ -147,10 +163,10 @@ export default function ServicesPage() {
     <>
       <PageHero
         eyebrow="Služby"
-        title="Co spolu můžeme dělat."
+        title="Výživa, trénink, masáže."
         lead="Tři služby, jeden přístup: nejdřív pochopit, co potřebuješ, pak podle toho postavit plán. Můžeš využít jednu, nebo je propojit."
       >
-        <SiteButton href="/rezervace">Domluvit konzultaci</SiteButton>
+        <SiteButton href="/rezervace">Domluvit úvodní setkání</SiteButton>
         <SiteButton href="/cenik" variant="ghost">
           Ceník
         </SiteButton>
