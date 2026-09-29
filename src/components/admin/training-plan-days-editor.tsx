@@ -11,11 +11,16 @@ import {
   deleteTrainingSet,
   renameTrainingExercise,
   toggleTrainingSetWarmup,
+  updateExerciseRepsMode,
+  updateExerciseRestMode,
+  updateExerciseRpeMode,
   updateTrainingExercise,
   updateTrainingSet,
 } from "@/app/admin/clients/[id]/training-plans/[planId]/actions";
 import { AutoSubmitTextField } from "@/components/admin/auto-submit-text-field";
 import { FormSelect } from "@/components/admin/form-select";
+import { MinSecField } from "@/components/admin/min-sec-field";
+import { RpeRangeFields, RpeSelectField } from "@/components/admin/rpe-select-field";
 import { Button } from "@/components/ui/button";
 import {
   Combobox,
@@ -28,15 +33,79 @@ import {
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import type { ExerciseLibraryItem } from "@/lib/db/queries/exercises";
-import type { TrainingPlanDay, TrainingPlanSet } from "@/lib/db/queries/training";
+import type {
+  RepsMode,
+  RestMode,
+  RpeMode,
+  TrainingPlanDay,
+  TrainingPlanSet,
+} from "@/lib/db/queries/training";
 import {
   EQUIPMENT_OPTIONS,
   MUSCLE_GROUP_OPTIONS,
 } from "@/lib/exercise-library-options";
 import { secondsToMinSecInput, setsWithWorkingNumber } from "@/lib/training-sets";
 import { cn } from "@/lib/utils";
+
+const REPS_MODE_OPTIONS: { value: RepsMode; label: string }[] = [
+  { value: "single", label: "Číslo" },
+  { value: "range", label: "Rozsah" },
+  { value: "amrap", label: "AMRAP" },
+];
+
+const REST_MODE_OPTIONS: { value: RestMode; label: string }[] = [
+  { value: "single", label: "Číslo" },
+  { value: "range", label: "Rozsah" },
+];
+
+const RPE_MODE_OPTIONS: { value: RpeMode; label: string }[] = [
+  { value: "single", label: "Číslo" },
+  { value: "range", label: "Rozsah" },
+];
+
+// Per-exercise mode selects (not per-série) — every série of this exercise
+// reads/renders reps/rest according to these, see SetRow. Fires immediately,
+// same "no separate submit" spirit as the rest of this file.
+function ModeSelect<Mode extends string>({
+  mode,
+  options,
+  onChange,
+}: {
+  mode: Mode;
+  options: { value: Mode; label: string }[];
+  onChange: (mode: Mode) => Promise<void>;
+}) {
+  const [pending, startTransition] = useTransition();
+
+  return (
+    <Select
+      items={options}
+      value={mode}
+      disabled={pending}
+      onValueChange={(value) => value && startTransition(() => onChange(value as Mode))}
+    >
+      <SelectTrigger size="sm" className="h-6 py-0 text-xs font-normal normal-case">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
 
 // A grid, not a <table> — each série's fields are their own tiny form
 // (see SetRow), and a <form> can't wrap a subset of a <tr>'s cells.
@@ -106,46 +175,105 @@ function SetLabelToggle({
 
 // One tiny auto-submitting form per série — reps/interval odpočinku/RPE
 // all save together on blur (see AutoSubmitTextField), independently of
-// every other série.
+// every other série. repsMode/restMode are the parent exercise's own
+// settings (see ExerciseBlock/SetsList) — they decide how many fields (0/1/2)
+// render here, but every field keeps the same name (repsFrom/repsTo,
+// restFrom/restTo) regardless of mode, so updateTrainingSet doesn't need to
+// know the mode itself, only what was actually submitted.
 function SetRow({
   planId,
   set,
   workingNumber,
+  repsMode,
+  restMode,
+  rpeMode,
 }: {
   planId: string;
   set: TrainingPlanSet;
   workingNumber: number;
+  repsMode: RepsMode;
+  restMode: RestMode;
+  rpeMode: RpeMode;
 }) {
+  // Only the first working (non-warmup) série cascades its reps/rest
+  // forward to later, not-yet-individually-edited working séries (see
+  // updateTrainingSet) — a warm-up never cascades, and never a target
+  // either, since it's always filled in by hand.
+  const isFirstWorkingSet = !set.isWarmup && workingNumber === 1;
+
   return (
-    <form action={updateTrainingSet.bind(null, planId, set.id)} className={SET_ROW_GRID}>
+    <form
+      action={updateTrainingSet.bind(null, planId, set.id, isFirstWorkingSet)}
+      className={SET_ROW_GRID}
+    >
       <SetLabelToggle planId={planId} set={set} workingNumber={workingNumber} />
-      <AutoSubmitTextField
-        name="targetReps"
-        defaultValue={set.targetReps ?? ""}
-        placeholder="8 nebo 6-8"
-        className="text-sm"
-      />
-      <div className="flex items-center gap-1">
+      {repsMode === "amrap" ? (
+        <span className="text-sm text-muted-foreground">AMRAP</span>
+      ) : repsMode === "range" ? (
+        <div className="flex items-center gap-1">
+          <AutoSubmitTextField
+            name="repsFrom"
+            type="number"
+            min="0"
+            inputMode="numeric"
+            defaultValue={set.repsFrom?.toString() ?? ""}
+            placeholder="6"
+            className="min-w-0 flex-1 px-1.5 text-sm"
+          />
+          <span className="text-xs text-muted-foreground">–</span>
+          <AutoSubmitTextField
+            name="repsTo"
+            type="number"
+            min="0"
+            inputMode="numeric"
+            defaultValue={set.repsTo?.toString() ?? ""}
+            placeholder="8"
+            className="min-w-0 flex-1 px-1.5 text-sm"
+          />
+        </div>
+      ) : (
         <AutoSubmitTextField
+          name="repsFrom"
+          type="number"
+          min="0"
+          inputMode="numeric"
+          defaultValue={set.repsFrom?.toString() ?? ""}
+          placeholder="8"
+          className="text-sm"
+        />
+      )}
+      <div className="flex items-center gap-1">
+        <MinSecField
           name="restFrom"
           defaultValue={secondsToMinSecInput(set.restFromSeconds)}
           placeholder="1:30"
           className="text-sm"
         />
-        <span className="text-xs text-muted-foreground">–</span>
-        <AutoSubmitTextField
-          name="restTo"
-          defaultValue={secondsToMinSecInput(set.restToSeconds)}
-          placeholder="2:30"
-          className="text-sm"
-        />
+        {restMode === "range" && (
+          <>
+            <span className="text-xs text-muted-foreground">–</span>
+            <MinSecField
+              name="restTo"
+              defaultValue={secondsToMinSecInput(set.restToSeconds)}
+              placeholder="2:30"
+              className="text-sm"
+            />
+          </>
+        )}
       </div>
-      <AutoSubmitTextField
-        name="rpe"
-        defaultValue={set.rpe ?? ""}
-        placeholder="7-8"
-        className="text-sm"
-      />
+      <div className="flex items-center gap-1">
+        {rpeMode === "range" ? (
+          <RpeRangeFields
+            nameFrom="rpeFrom"
+            nameTo="rpeTo"
+            defaultFrom={set.rpeFrom ?? ""}
+            defaultTo={set.rpeTo ?? ""}
+            className="flex-1"
+          />
+        ) : (
+          <RpeSelectField name="rpeFrom" defaultValue={set.rpeFrom ?? ""} className="flex-1" />
+        )}
+      </div>
       <DeleteIconButton
         label="Smazat sérii"
         confirmMessage="Smazat tuto sérii?"
@@ -159,16 +287,21 @@ type ExerciseOption = { value: string; label: string; muscleGroup: string };
 
 // Searchable select over the shared exercise_library catalogue — keeps cvik
 // names consistent across every plan instead of retyping free text each
-// time. Picking an item fires immediately (no separate submit button, same
-// spirit as FormSelect's autoSubmit) — the caller adds the exercise right
-// away; selection then resets so the field is ready for the next pick.
+// time. This is now the permanent "Název cviku" field for every exercise,
+// not just a freshly-created one: opening it (a click, or clearing the
+// text) shows the current name marked as selected — when it matches a
+// catalogue entry — alongside every other cvik to switch to. Picking an
+// item fires immediately (no separate submit button, same spirit as
+// FormSelect's autoSubmit).
 function ExercisePicker({
   exercises,
+  currentName,
   disabled,
   pending,
   onSelect,
 }: {
   exercises: ExerciseLibraryItem[];
+  currentName?: string;
   disabled?: boolean;
   pending?: boolean;
   onSelect: (name: string) => void;
@@ -178,17 +311,20 @@ function ExercisePicker({
     label: e.name,
     muscleGroup: e.muscleGroup,
   }));
-  const [selected, setSelected] = useState<ExerciseOption | null>(null);
+  const [selected, setSelected] = useState<ExerciseOption | null>(
+    () => options.find((o) => o.label === currentName) ?? null
+  );
 
   return (
     <Combobox
       items={options}
       value={selected}
+      defaultInputValue={currentName}
       isItemEqualToValue={(a, b) => a.value === b.value}
       onValueChange={(item) => {
         if (!item) return;
         onSelect(item.label);
-        setSelected(null);
+        setSelected(item);
       }}
     >
       <ComboboxInput
@@ -313,10 +449,16 @@ function SetsList({
   planId,
   exerciseId,
   sets,
+  repsMode,
+  restMode,
+  rpeMode,
 }: {
   planId: string;
   exerciseId: string;
   sets: TrainingPlanSet[];
+  repsMode: RepsMode;
+  restMode: RestMode;
+  rpeMode: RpeMode;
 }) {
   const rows = setsWithWorkingNumber(sets);
 
@@ -324,19 +466,53 @@ function SetsList({
     <div className="flex flex-col gap-2">
       {sets.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <div className={cn(SET_ROW_GRID, "text-xs text-muted-foreground")}>
+          <div className={cn(SET_ROW_GRID, "items-center text-xs text-muted-foreground")}>
             <span>Série</span>
-            <span>Opakování</span>
-            <span>Odpočinek</span>
-            <span>RPE</span>
+            <div className="flex flex-wrap items-center gap-1">
+              <span>Opakování</span>
+              <ModeSelect
+                mode={repsMode}
+                options={REPS_MODE_OPTIONS}
+                onChange={(mode) => updateExerciseRepsMode(planId, exerciseId, mode)}
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <span>Odpočinek</span>
+              <ModeSelect
+                mode={restMode}
+                options={REST_MODE_OPTIONS}
+                onChange={(mode) => updateExerciseRestMode(planId, exerciseId, mode)}
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <span>RPE</span>
+              <ModeSelect
+                mode={rpeMode}
+                options={RPE_MODE_OPTIONS}
+                onChange={(mode) => updateExerciseRpeMode(planId, exerciseId, mode)}
+              />
+            </div>
             <span />
           </div>
           {rows.map(({ set, workingNumber }) => (
             <SetRow
-              key={set.id}
+              // Row fields (AutoSubmitTextField/MinSecField) are
+              // uncontrolled-from-defaultValue, so an update that comes
+              // from somewhere OTHER than this row's own form — the série 1
+              // cascade writing into a later série's reps/rest — never shows
+              // up without this: React reuses the existing DOM node on a
+              // key={set.id}-only remount, and defaultValue only applies once,
+              // at mount. Folding the changing fields into the key forces a
+              // remount (fresh defaultValue) exactly when they change from
+              // outside this row. Same fix as FoodItemRow in
+              // nutrition-plan-editor.tsx.
+              key={`${set.id}:${set.repsFrom}:${set.repsTo}:${set.restFromSeconds}:${set.restToSeconds}:${set.rpeFrom}:${set.rpeTo}`}
               planId={planId}
               set={set}
               workingNumber={workingNumber}
+              repsMode={repsMode}
+              restMode={restMode}
+              rpeMode={rpeMode}
             />
           ))}
         </div>
@@ -347,13 +523,14 @@ function SetsList({
   );
 }
 
-// A freshly-created exercise (see addTrainingExercise) starts with name ""
-// — until it has a real name, this shows the searchable ExercisePicker where
-// the name field normally goes, so there's no separate "picking a name"
-// step/shape before the real card: it's the exact same card throughout,
-// sets and all. The moment a name is picked (ExercisePicker or "+ Nový cvik
-// do knihovny"), exercise.name stops being "" and this switches to the
-// ordinary editable-name form on its own.
+// The "Název cviku" field is always the searchable ExercisePicker now, not
+// just for a freshly-created exercise (see addTrainingExercise, which starts
+// one with name "") — clicking it (or clearing the text) opens the same
+// catalogue search, pre-marked with whatever name is already set, so
+// renaming an existing cvik works the same way as picking one for a brand
+// new card. Picking fires renameTrainingExercise immediately, no separate
+// "Uložit" for the name; notes stay their own small save (nothing about them
+// needs to be instant).
 function ExerciseBlock({
   planId,
   exercise,
@@ -364,70 +541,63 @@ function ExerciseBlock({
     id: string;
     name: string;
     notes: string | null;
+    repsMode: RepsMode;
+    restMode: RestMode;
+    rpeMode: RpeMode;
     sets: TrainingPlanSet[];
   };
   exerciseLibrary: ExerciseLibraryItem[];
 }) {
   const [pending, startTransition] = useTransition();
-  const isUnnamed = exercise.name === "";
 
   return (
     <div className="flex flex-col gap-3 rounded-xl bg-white p-3">
-      {isUnnamed ? (
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2">
-            <ExercisePicker
-              exercises={exerciseLibrary}
-              disabled={pending}
-              pending={pending}
-              onSelect={(name) =>
-                startTransition(() => renameTrainingExercise(planId, exercise.id, name))
-              }
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={pending}
-              onClick={() => startTransition(() => deleteTrainingExercise(planId, exercise.id))}
-            >
-              Zrušit
-            </Button>
-          </div>
-          <NewExerciseForm planId={planId} exerciseId={exercise.id} />
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2">
+          <ExercisePicker
+            exercises={exerciseLibrary}
+            currentName={exercise.name || undefined}
+            disabled={pending}
+            pending={pending}
+            onSelect={(name) =>
+              startTransition(() => renameTrainingExercise(planId, exercise.id, name))
+            }
+          />
+          <DeleteIconButton
+            label="Smazat cvik"
+            confirmMessage="Smazat tento cvik i všechny jeho série?"
+            onDelete={() => deleteTrainingExercise(planId, exercise.id)}
+          />
         </div>
-      ) : (
+
+        {exercise.name === "" && (
+          <NewExerciseForm planId={planId} exerciseId={exercise.id} />
+        )}
+
         <form
           action={updateTrainingExercise.bind(null, planId, exercise.id)}
-          className="flex flex-col gap-2"
+          className="flex items-center gap-2"
         >
-          <Input
-            name="name"
-            defaultValue={exercise.name}
-            placeholder="Název cviku"
-            className="font-medium"
-            required
-          />
           <Input
             name="notes"
             defaultValue={exercise.notes ?? ""}
             placeholder="Poznámka ke cviku (nepovinné)"
             className="text-sm"
           />
-          <div className="flex items-center justify-end gap-2">
-            <DeleteIconButton
-              label="Smazat cvik"
-              confirmMessage="Smazat tento cvik i všechny jeho série?"
-              onDelete={() => deleteTrainingExercise(planId, exercise.id)}
-            />
-            <Button type="submit" size="sm" variant="outline">
-              Uložit
-            </Button>
-          </div>
+          <Button type="submit" size="sm" variant="outline">
+            Uložit
+          </Button>
         </form>
-      )}
+      </div>
 
-      <SetsList planId={planId} exerciseId={exercise.id} sets={exercise.sets} />
+      <SetsList
+        planId={planId}
+        exerciseId={exercise.id}
+        sets={exercise.sets}
+        repsMode={exercise.repsMode}
+        restMode={exercise.restMode}
+        rpeMode={exercise.rpeMode}
+      />
     </div>
   );
 }

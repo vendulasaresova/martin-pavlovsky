@@ -31,17 +31,10 @@ export function paymentStatusBadgeVariant(status: PaymentRecord["status"]) {
   return "outline" as const;
 }
 
-// create_client_payment() (drizzle/0026) always stamps a stripe_checkout_session_id
-// (a real one later, a "mock_cs_..." one today) — a row with none never went
-// through that checkout flow at all, which is exactly what recordManualPayment
-// (src/app/admin/clients/actions.ts) leaves null, so its absence doubles as
-// "admin recorded this by hand" without needing a dedicated source column.
-export function paymentSourceLabel(
-  payment: Pick<PaymentRecord, "isMock" | "stripeCheckoutSessionId">
-) {
-  if (!payment.stripeCheckoutSessionId) return "Ručně zaznamenáno";
-  return payment.isMock ? "Stripe (mock)" : "Stripe";
-}
+// Actual definition lives in lib/payment-source-label.ts (a plain module,
+// safe for "use client" components to import) — re-exported here so
+// existing Server Component callers don't need to change their import path.
+export { paymentSourceLabel } from "@/lib/payment-source-label";
 
 // Most recent payment row per assignment (one map entry per assignmentId,
 // newest first) — used by the admin client detail page to show "poslední

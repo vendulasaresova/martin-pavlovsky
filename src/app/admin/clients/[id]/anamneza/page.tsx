@@ -21,6 +21,7 @@ import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getClientAnamnesis, getClientGoalHistory } from "@/lib/db/queries/anamnesis";
 import { getClientWithAssignments } from "@/lib/db/queries/clients";
 import { pairGoalHistory } from "@/lib/goal";
+import { MEAL_ORDER } from "@/lib/nutrition-meal-slugs";
 
 // Includes both the original admin-authored options and the ones offered
 // by the client-facing "Něco o mě" wizard (notification-center drawer) — a
@@ -91,15 +92,6 @@ function formatGoalDate(iso: string) {
     year: "numeric",
   });
 }
-
-const MEAL_TYPES_PER_DAY = [
-  "Snídaně",
-  "Dopolední svačina",
-  "Oběd",
-  "Odpolední svačina",
-  "Večeře",
-  "Druhá večeře",
-];
 
 function Field({
   label,
@@ -440,7 +432,7 @@ export default async function ClientAnamnesisPage({
               <Input id="mealRegularity" name="mealRegularity" defaultValue={a?.mealRegularity ?? ""} />
             </Field>
             <Field label="Typy jídel za den">
-              <CheckboxGroup name="mealTypesPerDay" options={MEAL_TYPES_PER_DAY} selected={a?.mealTypesPerDay ?? []} />
+              <CheckboxGroup name="mealTypesPerDay" options={MEAL_ORDER} selected={a?.mealTypesPerDay ?? []} />
             </Field>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Kde jí" htmlFor="whereEats">
@@ -476,6 +468,11 @@ export default async function ClientAnamnesisPage({
             <Field label="Druhá večeře" htmlFor="secondDinnerDescription">
               <Textarea id="secondDinnerDescription" name="secondDinnerDescription" defaultValue={a?.secondDinnerDescription ?? ""} />
             </Field>
+            <div className="col-span-2">
+              <Field label="Jídla, která chce mít v jídelníčku">
+                <CheckboxGroup name="desiredMealTypes" options={MEAL_ORDER} selected={a?.desiredMealTypes ?? []} />
+              </Field>
+            </div>
             <div className="col-span-2">
               <Field label="Nechtěné potraviny" htmlFor="unwantedFoods">
                 <Textarea id="unwantedFoods" name="unwantedFoods" defaultValue={a?.unwantedFoods ?? ""} />

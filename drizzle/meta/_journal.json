@@ -407,6 +407,41 @@
       "when": 1789216763814,
       "tag": "0058_sturdy_mandroid",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1789218069685,
+      "tag": "0059_client_anamnesis_desired_meal_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1789227773707,
+      "tag": "0060_training_plan_reps_range",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1789230294998,
+      "tag": "0061_training_plan_rpe_range",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1789382064345,
+      "tag": "0062_training_plan_sets_reps_overridden",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1789384583562,
+      "tag": "0063_training_plan_sets_rpe_overridden",
+      "breakpoints": true
     }
   ]
 }

@@ -112,6 +112,10 @@ export async function getTrainingPlansForClient(clientId: string) {
   return data ?? [];
 }
 
+export type RepsMode = "single" | "range" | "amrap";
+export type RestMode = "single" | "range";
+export type RpeMode = "single" | "range";
+
 export type TrainingPlanSet = {
   id: string;
   // No stored number — a working set's position among the OTHER working
@@ -119,20 +123,31 @@ export type TrainingPlanSet = {
   // (lib/training-sets.ts), so there's nothing to read here beyond the
   // warm-up/working distinction itself.
   isWarmup: boolean;
-  targetReps: string | null;
+  // A range (each end optional on its own) — meaningful only when the
+  // parent exercise's repsMode isn't "amrap" (see TrainingPlanExercise).
+  repsFrom: number | null;
+  repsTo: number | null;
   // A range (each end optional on its own) — editing this on one série
   // cascades forward to every later, not-yet-individually-edited série of
   // the same exercise (see restIntervalOverridden and updateTrainingSet).
   restFromSeconds: number | null;
   restToSeconds: number | null;
   restIntervalOverridden: boolean;
-  rpe: string | null;
+  // A range (each end optional on its own) — free text, not numeric (RPE
+  // runs in half-points, e.g. "7.5").
+  rpeFrom: string | null;
+  rpeTo: string | null;
 };
 
 export type TrainingPlanExercise = {
   id: string;
   name: string;
   notes: string | null;
+  // How every série of this exercise is entered/shown — one setting per
+  // exercise, not per série (see schema.ts).
+  repsMode: RepsMode;
+  restMode: RestMode;
+  rpeMode: RpeMode;
   sets: TrainingPlanSet[];
 };
 
@@ -197,11 +212,21 @@ export async function getTrainingPlanDetail(
   const { data: exerciseRows, error: exercisesError } = dayIds.length
     ? await supabase
         .from("training_plan_exercises")
-        .select("id, dayId:day_id, name, notes")
+        .select(
+          "id, dayId:day_id, name, notes, repsMode:reps_mode, restMode:rest_mode, rpeMode:rpe_mode"
+        )
         .in("day_id", dayIds)
         .order("sort_order", { ascending: true })
         .returns<
-          { id: string; dayId: string; name: string; notes: string | null }[]
+          {
+            id: string;
+            dayId: string;
+            name: string;
+            notes: string | null;
+            repsMode: RepsMode;
+            restMode: RestMode;
+            rpeMode: RpeMode;
+          }[]
         >()
     : { data: [], error: null };
 
@@ -213,7 +238,7 @@ export async function getTrainingPlanDetail(
     ? await supabase
         .from("training_plan_sets")
         .select(
-          "id, exerciseId:exercise_id, isWarmup:is_warmup, targetReps:target_reps, restFromSeconds:rest_from_seconds, restToSeconds:rest_to_seconds, restIntervalOverridden:rest_interval_overridden, rpe"
+          "id, exerciseId:exercise_id, isWarmup:is_warmup, repsFrom:reps_from, repsTo:reps_to, restFromSeconds:rest_from_seconds, restToSeconds:rest_to_seconds, restIntervalOverridden:rest_interval_overridden, rpeFrom:rpe_from, rpeTo:rpe_to"
         )
         .in("exercise_id", exerciseIds)
         .order("sort_order", { ascending: true })
@@ -222,11 +247,13 @@ export async function getTrainingPlanDetail(
             id: string;
             exerciseId: string;
             isWarmup: boolean;
-            targetReps: string | null;
+            repsFrom: number | null;
+            repsTo: number | null;
             restFromSeconds: number | null;
             restToSeconds: number | null;
             restIntervalOverridden: boolean;
-            rpe: string | null;
+            rpeFrom: string | null;
+            rpeTo: string | null;
           }[]
         >()
     : { data: [], error: null };
@@ -239,11 +266,13 @@ export async function getTrainingPlanDetail(
     list.push({
       id: set.id,
       isWarmup: set.isWarmup,
-      targetReps: set.targetReps,
+      repsFrom: set.repsFrom,
+      repsTo: set.repsTo,
       restFromSeconds: set.restFromSeconds,
       restToSeconds: set.restToSeconds,
       restIntervalOverridden: set.restIntervalOverridden,
-      rpe: set.rpe,
+      rpeFrom: set.rpeFrom,
+      rpeTo: set.rpeTo,
     });
     setsByExercise.set(set.exerciseId, list);
   }
@@ -255,6 +284,9 @@ export async function getTrainingPlanDetail(
       id: exercise.id,
       name: exercise.name,
       notes: exercise.notes,
+      repsMode: exercise.repsMode,
+      restMode: exercise.restMode,
+      rpeMode: exercise.rpeMode,
       sets: setsByExercise.get(exercise.id) ?? [],
     });
     exercisesByDay.set(exercise.dayId, list);
@@ -329,4 +361,44 @@ export async function getClientTrainingScheduleForWeek(
     });
   }
   return byDate;
+}
+
+// Every scheduled day the client has (or ever had), not just the current
+// week — the admin client page splits this into "Budoucí tréninky" /
+// "Absolvované tréninky" by comparing each date against today (see
+// ClientTrainingScheduleSections), the same "upcoming vs. past" split as
+// ClientMeetingsPanel uses for setkání.
+export async function getClientTrainingScheduleEntries(
+  clientId: string
+): Promise<TrainingScheduleEntry[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("client_training_schedule")
+    .select(
+      `date, trainingPlanId:training_plan_id, timeOfDay:time_of_day, note,
+       plan:training_plans ( title, focus )`
+    )
+    .eq("client_id", clientId)
+    .order("date", { ascending: true })
+    .returns<
+      {
+        date: string;
+        trainingPlanId: string | null;
+        timeOfDay: "rano" | "odpoledne" | "vecer" | null;
+        note: string | null;
+        plan: { title: string; focus: string | null } | null;
+      }[]
+    >();
+
+  if (error) throw error;
+
+  return (data ?? []).map((row) => ({
+    date: row.date,
+    trainingPlanId: row.trainingPlanId,
+    planTitle: row.plan?.title ?? null,
+    planFocus: row.plan?.focus ?? null,
+    timeOfDay: row.timeOfDay,
+    note: row.note,
+  }));
 }

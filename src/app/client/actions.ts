@@ -109,6 +109,7 @@ export async function submitMyAnamnesis(answers: IntakeAnswers) {
       afternoon_snack_description: answers.afternoonSnackDescription,
       dinner_description: answers.dinnerDescription,
       second_dinner_description: answers.secondDinnerDescription,
+      desired_meal_types: answers.desiredMealTypes,
       unwanted_foods: answers.unwantedFoods,
       fluid_intake_liters: answers.fluidIntakeLiters,
       coffee_type: answers.coffeeType,
