@@ -13,9 +13,12 @@ import { cn } from "@/lib/utils";
 // accepting, the dot is a muted grey instead, with a different label.
 export function AvailabilityBadge({
   accepting = true,
+  label,
   className,
 }: {
   accepting?: boolean;
+  /** Overrides the default accepting/not-accepting copy, e.g. a headcount. */
+  label?: string;
   className?: string;
 }) {
   return (
@@ -31,9 +34,10 @@ export function AvailabilityBadge({
           )}
         />
       </span>
-      {accepting
-        ? "Aktuálně přijímám nové klienty"
-        : "Kapacita je teď plná — napiš a ozvu se"}
+      {label ??
+        (accepting
+          ? "Aktuálně přijímám nové klienty"
+          : "Kapacita je teď plná — napiš a ozvu se")}
     </Badge>
   );
 }

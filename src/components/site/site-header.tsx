@@ -5,8 +5,6 @@ import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { SiteButton } from "@/components/site/site-button";
-import { ThemeToggleIcon } from "@/components/theme-toggle-icon";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -71,14 +69,12 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <ThemeToggleIcon />
-          <SiteButton
+          <Link
             href="/login"
-            variant="primary"
-            className="hidden lg:inline-flex"
+            className="hidden px-2 text-sm text-muted-foreground transition-colors hover:text-foreground lg:inline-flex lg:items-center"
           >
             Přihlásit se
-          </SiteButton>
+          </Link>
 
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger

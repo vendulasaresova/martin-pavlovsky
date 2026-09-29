@@ -34,15 +34,15 @@ const STEPS = [
 ];
 
 const FROM_ME = [
-  "Odpovím do 24 hodin v pracovní dny.",
-  "Řeknu ti rovnou, když něco nedává smysl.",
-  "Plán dostaneš písemně a zůstává ti.",
+  "Odpovím do 24 hodin v pracovní dny — žádné čekání na zprávu týden dopředu.",
+  "Řeknu ti rovnou, když něco nedává smysl, i kdyby to znamenalo míň sezení, ne víc.",
+  "Plán dostaneš písemně, ať se k němu můžeš kdykoliv vrátit, a zůstává ti i po skončení spolupráce.",
 ];
 
 const FROM_YOU = [
-  "Upřímné informace o zdraví a návycích.",
-  "Zrušení aspoň 24 hodin předem.",
-  "Snaha držet plán mezi sezeními.",
+  "Upřímné informace o zdraví, návycích a tom, co doopravdy jíš a jak trénuješ.",
+  "Zrušení aspoň 24 hodin předem, ať ten čas můžu nabídnout někomu jinému.",
+  "Snaha držet plán mezi sezeními — nemusí být dokonalá, jen upřímná.",
 ];
 
 export default function HowItWorksPage() {
@@ -61,7 +61,7 @@ export default function HowItWorksPage() {
             its own flex-col (circle + connector line as a flex-1 filler),
             so the line's length always matches that row's real height
             instead of needing an absolutely-positioned guess. */}
-        <ol className="flex max-w-2xl flex-col">
+        <ol className="flex flex-col">
           {STEPS.map((step, i) => {
             const isLast = i === STEPS.length - 1;
             return (
@@ -84,8 +84,10 @@ export default function HowItWorksPage() {
         </ol>
       </Section>
 
+      <CtaBanner />
+
       <Section eyebrow="Vzájemná dohoda" title="Co čekat ode mě, co čekám od tebe.">
-        <div className="grid gap-8 sm:grid-cols-2">
+        <div className="grid gap-8 sm:grid-cols-2 sm:gap-16">
           <div className="flex flex-col gap-3">
             <h3 className="text-sm font-medium">Ode mě</h3>
             <FeatureList items={FROM_ME} className="text-sm" />
@@ -96,18 +98,6 @@ export default function HowItWorksPage() {
           </div>
         </div>
       </Section>
-
-      <Section eyebrow="Úvodní setkání" title="Nezávazné a zdarma.">
-        <p className="max-w-xl text-muted-foreground text-pretty">
-          Cca 15–20 minut, osobně v Brně nebo online. Nic si nepřipravuješ. Na
-          konci víš, jestli a jak dál — bez tlaku na místě.
-        </p>
-        <SiteButton href="/rezervace" className="mt-6">
-          Vybrat termín
-        </SiteButton>
-      </Section>
-
-      <CtaBanner secondaryLabel="Časté dotazy" secondaryHref="/caste-dotazy" />
     </>
   );
 }

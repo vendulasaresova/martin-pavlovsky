@@ -8,16 +8,16 @@ import {
   MessageCircle,
   Scale,
   Smartphone,
+  Star,
 } from "lucide-react";
 
-import { AvailabilityBadge } from "@/components/site/availability-badge";
 import { NextLecture } from "@/components/site/next-lecture";
 import { CtaBanner, Section } from "@/components/site/page-section";
 import { SiteButton } from "@/components/site/site-button";
 import { Button } from "@/components/ui/button";
 import { Tile } from "@/components/ui/tile";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
-import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
+import { HERO_SOCIAL_PROOF, TRAINER_WHATSAPP_URL } from "@/lib/constants";
 import { getPublishedUpcomingLectures } from "@/lib/db/queries/lectures";
 
 const PROOF = [
@@ -77,38 +77,44 @@ export default async function Home() {
     <>
       {/* Hero */}
       <section className="border-b border-border/60">
-        <div className="mx-auto grid w-full max-w-5xl gap-12 px-6 py-16 sm:py-20 lg:grid-cols-2 lg:items-center lg:gap-16">
-          <div className="flex flex-col items-start gap-6">
-            <AvailabilityBadge accepting />
-            <h1 className="text-4xl leading-[1.1] font-medium tracking-tight text-balance sm:text-5xl">
+        <div className="mx-auto grid w-full max-w-5xl gap-12 px-6 pt-12 pb-16 sm:pb-20 md:pt-16 lg:grid-cols-2 lg:gap-16 lg:pt-20">
+          <div className="flex flex-col items-start">
+            <div className="flex w-fit items-center gap-1.5 rounded-full bg-secondary px-3 py-2">
+              <div className="flex -space-x-1.5">
+                {HERO_SOCIAL_PROOF.avatars.map((src) => (
+                  <span
+                    key={src}
+                    className="relative size-6 overflow-hidden rounded-full ring-2 ring-secondary"
+                  >
+                    <Image src={src} alt="" fill sizes="24px" className="object-cover" />
+                  </span>
+                ))}
+              </div>
+              <span className="text-xs whitespace-nowrap text-muted-foreground">
+                {HERO_SOCIAL_PROOF.clientsLabel}
+              </span>
+              <span className="h-4 w-px shrink-0 bg-border" />
+              <div className="flex items-center gap-0.5">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star key={i} className="size-3 fill-wine text-wine" />
+                ))}
+              </div>
+            </div>
+            <h1 className="mt-6 text-4xl leading-[1.1] font-medium tracking-tight text-balance sm:text-5xl">
               Kompletní péče o tělo, která{" "}
               <span className="text-wine">dává smysl</span>.
             </h1>
-            <p className="text-lg text-muted-foreground text-pretty">
+            <p className="mt-6 text-lg text-muted-foreground text-pretty">
               Ne jen pro sportovce — pro každého, komu na tom záleží. Výživa,
               trénink a masáže, co do sebe zapadají.
             </p>
-            <SiteButton href="/rezervace">Domluvit úvodní setkání</SiteButton>
-            <dl className="mt-2 flex gap-10">
-              <div>
-                <dt className="text-3xl font-medium tracking-tight">6 let</dt>
-                <dd className="text-sm text-muted-foreground">
-                  praxe na volné noze
-                </dd>
-              </div>
-              <div>
-                <dt className="text-3xl font-medium tracking-tight">
-                  Bc. + Mgr.
-                </dt>
-                <dd className="text-sm text-muted-foreground">
-                  napříč výživou, tréninkem i masážemi
-                </dd>
-              </div>
-            </dl>
+            <SiteButton href="/rezervace" className="mt-10">
+              Domluvit úvodní setkání
+            </SiteButton>
           </div>
 
           <div className="relative mx-auto w-full max-w-sm lg:max-w-none">
-            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-4xl ring-1 ring-foreground/10">
+            <div className="relative aspect-[4/5] max-h-[70vh] w-full overflow-hidden rounded-4xl ring-1 ring-foreground/10">
               <Image
                 src="/photo-hero-bench.jpg"
                 alt="Martin Pavlovský v posilovně"
@@ -118,6 +124,7 @@ export default async function Home() {
                 className="object-cover"
               />
             </div>
+
             <div className="absolute inset-x-6 bottom-6 flex items-center justify-between gap-3 rounded-2xl border border-foreground/10 bg-background/70 p-4 backdrop-blur-md">
               <div className="flex items-center gap-3">
                 <div className="relative size-10 shrink-0 overflow-hidden rounded-full ring-1 ring-foreground/10">
