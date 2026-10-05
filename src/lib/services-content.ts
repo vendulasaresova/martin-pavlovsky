@@ -24,9 +24,13 @@ export type ServiceContent = {
   steps: ServiceStep[];
   highlights: string[];
   format: string;
+  // Shorter variant for the /sluzby/[id] booking card, when it differs.
+  detailFormat?: string;
   ctaLabel: string;
   sampleHref?: string;
   image?: string;
+  // Client-zone screenshot shown on the /sluzby/[id] detail page.
+  appScreenshot?: { src: string; alt: string };
 };
 
 export const SERVICES_CONTENT: ServiceContent[] = [
@@ -63,8 +67,13 @@ export const SERVICES_CONTENT: ServiceContent[] = [
       "Plán zůstává tvůj napořád, průběžně ho doladíme, když se změní práce, rodina nebo trénink",
     ],
     format: "Online (Google Meet) · InBody měření v Brně-Modřicích",
+    detailFormat: "Online (Google Meet)",
     ctaLabel: "Chci výživový plán",
     sampleHref: "/ukazky/vyzivovy-plan.pdf",
+    appScreenshot: {
+      src: "/klientska-zona-mereni.png",
+      alt: "Měření v klientské zóně — grafy hmotnosti, tělesného složení a podílu tuku",
+    },
   },
   {
     id: "trenink",

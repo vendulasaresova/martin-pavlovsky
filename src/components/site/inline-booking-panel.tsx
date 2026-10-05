@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { Layers, MapPin } from "lucide-react";
 
 import { SiteButton, type SiteButtonVariant } from "@/components/site/site-button";
@@ -59,13 +58,6 @@ export function ServiceBookingSection({
             <dd>{format}</dd>
           </div>
         </dl>
-
-        <Link
-          href="/cenik"
-          className="-mt-2 w-fit text-sm text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
-        >
-          Zobrazit celý ceník
-        </Link>
 
         <SiteButton href="/rezervace" className="w-full">
           {ctaLabel}

@@ -1,6 +1,10 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { AppShowcase } from "@/components/site/app-screenshot";
 import { Faq } from "@/components/site/faq";
 import { ServiceBookingSection } from "@/components/site/inline-booking-panel";
 import { FeatureList, PageHero, Section } from "@/components/site/page-section";
@@ -44,6 +48,15 @@ export default async function ServiceDetailPage({
   const service = getServiceContent(id);
   if (!service) notFound();
 
+  // The "Stáhnout ukázku" button only shows once the PDF actually exists in
+  // public/ukazky/ — drop the file in and the button appears, no code change.
+  // Checked at build time (generateStaticParams), where public/ is on disk.
+  const sampleHref =
+    service.sampleHref &&
+    existsSync(path.join(process.cwd(), "public", service.sampleHref))
+      ? service.sampleHref
+      : undefined;
+
   const faqItems = FAQ_CONTENT.filter((item) => item.services.includes(service.id));
 
   return (
@@ -59,9 +72,9 @@ export default async function ServiceDetailPage({
           name={service.name}
           price={service.price}
           unit={service.unit}
-          format={service.format}
+          format={service.detailFormat ?? service.format}
           ctaLabel={service.ctaLabel}
-          sampleHref={service.sampleHref}
+          sampleHref={sampleHref}
         />
       </Section>
 
@@ -76,6 +89,21 @@ export default async function ServiceDetailPage({
           </div>
         </div>
       </Section>
+
+      {service.appScreenshot && (
+        <Section>
+          <AppShowcase
+            eyebrow="V aplikaci"
+            title="Pokrok vidíš v grafech."
+            description="Po každém měření se ti výsledky propíšou do klientské zóny — hmotnost, tělesné složení i podíl tuku v čase."
+            tiles={[
+              service.appScreenshot,
+              { ...service.appScreenshot, zoom: 1.8, focus: "0% 75%" },
+              { ...service.appScreenshot, zoom: 1.8, focus: "100% 100%" },
+            ]}
+          />
+        </Section>
+      )}
 
       <Section eyebrow="Časté dotazy" title={FAQ_TITLE[service.id]}>
         <Faq items={faqItems} />

@@ -6,6 +6,7 @@ import {
   Smartphone,
 } from "lucide-react";
 
+import { AppShowcase } from "@/components/site/app-screenshot";
 import { AvailabilityBadge } from "@/components/site/availability-badge";
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { NextLecture } from "@/components/site/next-lecture";
@@ -148,6 +149,35 @@ export default async function Home() {
             ...service,
             icon: <service.icon className="size-5" strokeWidth={1.5} />,
           }))}
+        />
+      </Section>
+
+      {/* Client zone */}
+      <Section>
+        <AppShowcase
+          eyebrow="Klientská zóna"
+          title="Plán i pokrok na jednom místě."
+          description="Termíny, měření, výživa i trénink — všechno máš po ruce v telefonu i na počítači."
+          items={[
+            "Výsledky měření v grafech, ať vidíš, co se mění",
+            "Výživový a tréninkový plán vždycky po ruce",
+            "Rezervace termínů a uvolněná místa na jednom místě",
+          ]}
+          tiles={[
+            { src: "/klientska-zona-prehled.png", alt: "Přehled v klientské zóně" },
+            {
+              src: "/klientska-zona-historie.png",
+              alt: "Historie sezení s poznámkou od Martina v klientské zóně",
+              zoom: 1.5,
+              focus: "0% 0%",
+            },
+            {
+              src: "/klientska-zona-mereni.png",
+              alt: "Pavoukový graf tělesného složení v klientské zóně",
+              zoom: 1.9,
+              focus: "15.5% 0%",
+            },
+          ]}
         />
       </Section>
 
