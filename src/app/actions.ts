@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { getPublicAvailableSlots } from "@/lib/db/queries/availability";
+import { getIntroConsultationService } from "@/lib/db/queries/services";
 import { createClient } from "@/lib/supabase/server";
 
 // Client-callable wrapper so BookingSheet (client zone) can refetch slots
@@ -17,6 +18,15 @@ export async function getAvailableSlotsForService(serviceTypeId: string) {
     startsAt: slot.startsAt.toISOString(),
     endsAt: slot.endsAt.toISOString(),
   }));
+}
+
+// Client-callable lookup so InlineBookingCta (any marketing-page CTA that
+// expands into the booking widget in place, instead of linking out to
+// /rezervace) can fetch the intro service's id itself on expand, without
+// every host page needing to thread it down as a prop.
+export async function getIntroServiceTypeId() {
+  const service = await getIntroConsultationService();
+  return service?.id ?? null;
 }
 
 // Public — no session required. Backed by the create_public_booking()

@@ -10,7 +10,6 @@ export type MarketingNavItem = {
 // Primary nav — the pill header and the footer's "Stránky" list.
 export const MARKETING_NAV: MarketingNavItem[] = [
   { href: "/sluzby", label: "Služby" },
-  { href: "/jak-to-probiha", label: "Jak to probíhá" },
   { href: "/cenik", label: "Ceník" },
   { href: "/o-mne", label: "O mně" },
 ];

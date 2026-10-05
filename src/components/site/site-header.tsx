@@ -45,7 +45,7 @@ export function SiteHeader() {
           : "border-transparent bg-transparent"
       )}
     >
-      <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-6 px-6">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-6 px-6">
         <Link
           href="/"
           className="text-sm font-semibold tracking-[0.12em] whitespace-nowrap uppercase"
@@ -53,36 +53,40 @@ export function SiteHeader() {
           Martin Pavlovský
         </Link>
 
-        <nav className="hidden items-center gap-7 text-sm lg:flex">
-          {MARKETING_NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "transition-colors hover:text-foreground",
-                isActive(item.href) ? "text-foreground" : "text-muted-foreground"
-              )}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-2">
+        {/* Nav + login grouped together on the right, not spread across
+            the whole bar — reads as one cluster of actions instead of
+            three independent anchors. */}
+        <div className="hidden items-center gap-7 lg:flex">
+          <nav className="flex items-center gap-7 text-sm">
+            {MARKETING_NAV.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "transition-colors hover:text-foreground",
+                  isActive(item.href) ? "text-foreground" : "text-muted-foreground"
+                )}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          <span className="h-4 w-px bg-border" aria-hidden="true" />
           <Link
             href="/login"
-            className="hidden px-2 text-sm text-muted-foreground transition-colors hover:text-foreground lg:inline-flex lg:items-center"
+            className="px-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             Přihlásit se
           </Link>
+        </div>
 
+        <div className="flex items-center gap-2 lg:hidden">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
               render={
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="lg:hidden"
                   aria-label="Otevřít menu"
                 />
               }

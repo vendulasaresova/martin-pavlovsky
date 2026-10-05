@@ -19,7 +19,7 @@ import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
 export function SiteFooter() {
   return (
     <footer className="bg-foreground text-background">
-      <div className="mx-auto w-full max-w-5xl px-6 py-16">
+      <div className="mx-auto w-full max-w-6xl px-6 py-16">
         <div className="flex flex-col gap-12 sm:flex-row sm:justify-between">
           <div className="flex max-w-xs flex-col gap-4">
             <span className="text-sm font-semibold tracking-[0.12em] uppercase">

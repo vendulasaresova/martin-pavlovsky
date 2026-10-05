@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
+import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { CtaBanner, FeatureList, PageHero, Section } from "@/components/site/page-section";
-import { SiteButton } from "@/components/site/site-button";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { SERVICE_PRICING } from "@/lib/constants";
+import { getServiceContent } from "@/lib/services-content";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -33,33 +34,42 @@ const PLANS: Plan[] = [
     name: "Trénink",
     ...SERVICE_PRICING.trenink,
     description: "Osobní vedený trénink 1:1.",
-    includes: [
-      "Úvodní konzultace: cíle, výchozí stav, omezení",
-      "Tréninkový plán do posilovny i domů",
-      "Práce na technice a úpravy podle postupu",
-    ],
+    includes: getServiceContent("trenink")?.highlights ?? [],
     highlight: true,
   },
   {
     name: "Výživa",
     ...SERVICE_PRICING.vyziva,
     description: "Plán na míru, který si spolu nastavíme.",
-    includes: [
-      "Konzultace online přes Google Meet, osobně po domluvě",
-      "Plán jako sada pravidel, ne jídelníček na den",
-      "Zůstává ti napořád, průběžné úpravy v konzultacích",
-    ],
+    includes: getServiceContent("vyziva")?.highlights ?? [],
   },
   {
     name: "Masáž",
     ...SERVICE_PRICING.masaz,
     description: "Sportovní a regenerační.",
-    includes: [
-      "Cílená práce podle toho, co tělo potřebuje",
-      "Prostředí je vybavené, nic s sebou",
-      "Nemusíš být klient tréninku",
-    ],
+    includes: getServiceContent("masaz")?.highlights ?? [],
   },
+];
+
+// Complete price list, below the short overview. Masáž is 60 / 90 min, as
+// confirmed — the same durations as SERVICE_PRICING's masaz unit.
+type PriceEntry =
+  | { group: string }
+  | { name: string; price: string; description: string };
+
+const FULL_PRICE_LIST: PriceEntry[] = [
+  { name: "Úvodní setkání", price: "zdarma", description: "15–20 min, online nebo osobně" },
+  { name: "Vstupní konzultace", price: "800 Kč", description: "Anamnéza + InBody + 45 min online analýza" },
+  { name: "Kontrolní konzultace", price: "500 Kč", description: "30 min online + InBody měření" },
+  { name: "Nutriční plán na míru", price: "1 900 Kč", description: "Individuální výživový plán šitý na míru" },
+  { name: "Nutriční plán s omezením", price: "2 400 Kč", description: "Výživový plán pro specifické dietní požadavky" },
+  { name: "Analýza doplňků stravy", price: "500 Kč", description: "Analýza toho, co dává a nedává smysl v tvém případě suplementovat" },
+  { name: "Tréninkový plán", price: "1 950 Kč", description: "Individuální tréninkový plán šitý na míru" },
+  { name: "Osobní trénink", price: "800 Kč", description: "60 minut společně v gymu" },
+  { group: "Měření a regenerace" },
+  { name: "InBody měření", price: "300 Kč", description: "Přesná analýza tělesného složení" },
+  { name: "Masáž 60 minut", price: "900 Kč", description: "Sportovní nebo relaxační masáž" },
+  { name: "Masáž 90 minut", price: "1 250 Kč", description: "Sportovní nebo relaxační masáž" },
 ];
 
 export default function PricingPage() {
@@ -70,7 +80,7 @@ export default function PricingPage() {
         title="Ceny na rovinu."
         lead="Žádné vstupní poplatky, žádné automatické prodlužování. Úvodní seznamovací hovor je vždy zdarma."
       >
-        <SiteButton href="/rezervace">Domluvit úvodní setkání</SiteButton>
+        <InlineBookingCta>Domluvit úvodní setkání</InlineBookingCta>
       </PageHero>
 
       <Section>
@@ -99,13 +109,12 @@ export default function PricingPage() {
                   </span>
                 </div>
                 <FeatureList items={plan.includes} className="text-sm" />
-                <SiteButton
-                  href="/rezervace"
+                <InlineBookingCta
                   variant={plan.highlight ? "primary" : "outline"}
                   className="mt-auto"
                 >
                   Domluvit úvodní setkání
-                </SiteButton>
+                </InlineBookingCta>
               </CardContent>
             </Card>
           ))}
@@ -114,6 +123,36 @@ export default function PricingPage() {
           Ceny jsou orientační. Konkrétní nabídku dostaneš po vstupní
           konzultaci.
         </p>
+      </Section>
+
+      <Section eyebrow="Přehled" title="Všechny ceny na jednom místě.">
+
+        <ul className="divide-y divide-border/60">
+          {FULL_PRICE_LIST.map((entry) =>
+            "group" in entry ? (
+              <li key={entry.group} className="pt-8 pb-2">
+                <span className="text-sm font-medium text-muted-foreground">
+                  {entry.group}
+                </span>
+              </li>
+            ) : (
+              <li
+                key={entry.name}
+                className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-4"
+              >
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-medium">{entry.name}</span>
+                  <span className="text-sm text-muted-foreground text-pretty">
+                    {entry.description}
+                  </span>
+                </div>
+                <span className="text-sm font-medium text-foreground">
+                  {entry.price}
+                </span>
+              </li>
+            )
+          )}
+        </ul>
       </Section>
 
       <CtaBanner secondaryLabel="Časté dotazy" secondaryHref="/caste-dotazy" />

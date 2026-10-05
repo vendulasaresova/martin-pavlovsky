@@ -1,24 +1,24 @@
 import Image from "next/image";
 import {
-  Apple,
-  ChevronRight,
-  Dumbbell,
-  HandHeart,
   LineChart,
   MessageCircle,
   Scale,
   Smartphone,
-  Star,
 } from "lucide-react";
 
+import { AvailabilityBadge } from "@/components/site/availability-badge";
+import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { NextLecture } from "@/components/site/next-lecture";
 import { CtaBanner, Section } from "@/components/site/page-section";
-import { SiteButton } from "@/components/site/site-button";
+import { ServicesList } from "@/components/site/services-list";
 import { Button } from "@/components/ui/button";
-import { Tile } from "@/components/ui/tile";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
-import { HERO_SOCIAL_PROOF, TRAINER_WHATSAPP_URL } from "@/lib/constants";
+import {
+  HERO_AVAILABILITY_LABEL,
+  TRAINER_WHATSAPP_URL,
+} from "@/lib/constants";
 import { getPublishedUpcomingLectures } from "@/lib/db/queries/lectures";
+import { SERVICES_CONTENT } from "@/lib/services-content";
 
 const PROOF = [
   {
@@ -43,30 +43,6 @@ const PROOF = [
   },
 ];
 
-const SERVICES = [
-  {
-    icon: Apple,
-    name: "Výživa",
-    href: "/sluzby#vyziva",
-    description:
-      "Plán jako sada pravidel, ne jídelníček na den. Žádné vážení, žádné odříkání.",
-  },
-  {
-    icon: Dumbbell,
-    name: "Trénink a pohyb",
-    href: "/sluzby#trenink",
-    description:
-      "Strukturovaný plán do posilovny i domů. Volitelně osobní tréninky v Brně.",
-  },
-  {
-    icon: HandHeart,
-    name: "Masáže",
-    href: "/sluzby#masaz",
-    description:
-      "Sportovní a regenerační masáž jako součást systému — ne odbytá hodina na stole.",
-  },
-];
-
 export default async function Home() {
   const lectures = await getPublishedUpcomingLectures().catch((error) => {
     console.error("getPublishedUpcomingLectures failed:", error);
@@ -76,30 +52,10 @@ export default async function Home() {
   return (
     <>
       {/* Hero */}
-      <section className="border-b border-border/60">
-        <div className="mx-auto grid w-full max-w-5xl gap-12 px-6 pt-12 pb-16 sm:pb-20 md:pt-16 lg:grid-cols-2 lg:gap-16 lg:pt-20">
+      <section>
+        <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 pt-12 pb-16 sm:pb-20 md:pt-16 lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-20">
           <div className="flex flex-col items-start">
-            <div className="flex w-fit items-center gap-1.5 rounded-full bg-secondary px-3 py-2">
-              <div className="flex -space-x-1.5">
-                {HERO_SOCIAL_PROOF.avatars.map((src) => (
-                  <span
-                    key={src}
-                    className="relative size-6 overflow-hidden rounded-full ring-2 ring-secondary"
-                  >
-                    <Image src={src} alt="" fill sizes="24px" className="object-cover" />
-                  </span>
-                ))}
-              </div>
-              <span className="text-xs whitespace-nowrap text-muted-foreground">
-                {HERO_SOCIAL_PROOF.clientsLabel}
-              </span>
-              <span className="h-4 w-px shrink-0 bg-border" />
-              <div className="flex items-center gap-0.5">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star key={i} className="size-3 fill-wine text-wine" />
-                ))}
-              </div>
-            </div>
+            <AvailabilityBadge accepting label={HERO_AVAILABILITY_LABEL} />
             <h1 className="mt-6 text-4xl leading-[1.1] font-medium tracking-tight text-balance sm:text-5xl">
               Kompletní péče o tělo, která{" "}
               <span className="text-wine">dává smysl</span>.
@@ -108,13 +64,13 @@ export default async function Home() {
               Ne jen pro sportovce — pro každého, komu na tom záleží. Výživa,
               trénink a masáže, co do sebe zapadají.
             </p>
-            <SiteButton href="/rezervace" className="mt-10">
+            <InlineBookingCta className="mt-10">
               Domluvit úvodní setkání
-            </SiteButton>
+            </InlineBookingCta>
           </div>
 
-          <div className="relative mx-auto w-full max-w-sm lg:max-w-none">
-            <div className="relative aspect-[4/5] max-h-[70vh] w-full overflow-hidden rounded-4xl ring-1 ring-foreground/10">
+          <div className="relative mx-auto w-full max-w-[16rem] lg:max-w-sm">
+            <div className="relative aspect-[4/5] max-h-[60vh] w-full overflow-hidden rounded-4xl ring-1 ring-foreground/10">
               <Image
                 src="/photo-hero-bench.jpg"
                 alt="Martin Pavlovský v posilovně"
@@ -166,7 +122,7 @@ export default async function Home() {
 
       {/* Proof strip */}
       <section className="bg-foreground text-background">
-        <div className="mx-auto grid w-full max-w-5xl gap-x-8 gap-y-8 px-6 py-12 sm:grid-cols-2 sm:py-16 lg:grid-cols-4">
+        <div className="mx-auto grid w-full max-w-6xl gap-x-8 gap-y-8 px-6 py-12 sm:grid-cols-2 sm:py-16 lg:grid-cols-4">
           {PROOF.map(({ icon: Icon, title, description }) => (
             <div key={title} className="flex flex-col gap-2">
               <Icon className="size-5 shrink-0 text-background/70" strokeWidth={1.5} />
@@ -185,28 +141,14 @@ export default async function Home() {
         eyebrow="Služby"
         title="Tři pilíře, jeden plán."
         description="Začni u jednoho, přiber další, když dává smysl — nebo je propoj."
-        action={
-          <SiteButton href="/sluzby" variant="ghost">
-            Všechny služby podrobně
-            <ChevronRight className="size-4" />
-          </SiteButton>
-        }
       >
-        <div className="grid gap-4 sm:grid-cols-3">
-          {SERVICES.map((service) => (
-            <Tile
-              key={service.name}
-              title={service.name}
-              icon={service.icon}
-              href={service.href}
-              size="lg"
-            >
-              <p className="text-sm text-muted-foreground">
-                {service.description}
-              </p>
-            </Tile>
-          ))}
-        </div>
+        <ServicesList
+          defaultOpen={false}
+          services={SERVICES_CONTENT.map((service) => ({
+            ...service,
+            icon: <service.icon className="size-5" strokeWidth={1.5} />,
+          }))}
+        />
       </Section>
 
       <CtaBanner secondaryLabel="Časté dotazy" secondaryHref="/caste-dotazy" />

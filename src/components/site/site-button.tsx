@@ -16,14 +16,17 @@ import { cn } from "@/lib/utils";
 //   ghost          — no fill, tertiary action on a light surface
 //   inverse        — filled light pill, for use on the dark (bg-foreground) bands
 //   inverse-ghost  — ghost, for use on the dark bands
-type SiteButtonVariant =
+export type SiteButtonVariant =
   | "primary"
   | "outline"
   | "ghost"
   | "inverse"
   | "inverse-ghost";
 
-const BASE_VARIANT: Record<
+// Exported so InlineBookingCta (site/inline-booking-panel.tsx) can render a
+// plain <Button> with the exact same look as a SiteButton — it needs a real
+// <button> to toggle local expand state, not a link.
+export const SITE_BUTTON_BASE_VARIANT: Record<
   SiteButtonVariant,
   "default" | "outline" | "ghost"
 > = {
@@ -34,7 +37,7 @@ const BASE_VARIANT: Record<
   "inverse-ghost": "ghost",
 };
 
-const VARIANT_CLASS: Record<SiteButtonVariant, string> = {
+export const SITE_BUTTON_VARIANT_CLASS: Record<SiteButtonVariant, string> = {
   primary: "",
   outline: "",
   ghost: "",
@@ -76,9 +79,13 @@ export function SiteButton({
     <Button
       nativeButton={false}
       render={target}
-      variant={BASE_VARIANT[variant]}
+      variant={SITE_BUTTON_BASE_VARIANT[variant]}
       size="xl"
-      className={cn(VARIANT_CLASS[variant], className)}
+      className={cn(
+        "w-full sm:w-auto",
+        SITE_BUTTON_VARIANT_CLASS[variant],
+        className
+      )}
     >
       {children}
     </Button>

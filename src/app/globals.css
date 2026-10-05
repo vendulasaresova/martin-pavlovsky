@@ -205,3 +205,22 @@
     @apply font-sans;
   }
 }
+
+/* A single soft ring-pulse, then a long quiet pause before it repeats —
+   an affordance nudge (see services-list.tsx's collapsed "+" marker), not
+   a loading indicator, so most of the cycle is still. */
+@keyframes service-nudge {
+  0%,
+  70%,
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.75;
+  }
+  35% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}

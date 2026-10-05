@@ -25,17 +25,10 @@ export const BOOKING_CATEGORY_LABELS: Record<
 // enough.
 export const SERVICE_PRICING = {
   trenink: { price: "800 Kč", unit: "/ trénink 60 min" },
-  vyziva: { price: "1 900 Kč", unit: "jednorázově" },
+  vyziva: { price: "1 900 Kč", unit: "za plán" },
   masaz: { price: "900 Kč", unit: "/ 60 min · 1 250 Kč / 90 min" },
 } as const;
 
 // Homepage hero capacity badge — manual, same as AvailabilityBadge's
 // accepting flag, just a specific headcount instead of a generic status.
 export const HERO_AVAILABILITY_LABEL = "Volná 2 místa na říjen";
-
-// Homepage hero social-proof pill. clientsLabel is a placeholder number —
-// swap for the real figure once there's a review count to report.
-export const HERO_SOCIAL_PROOF = {
-  avatars: ["/avatar-2.jpg", "/avatar-3.jpg", "/avatar-4.jpg", "/avatar-1.jpg"],
-  clientsLabel: "120+ klientů",
-};
