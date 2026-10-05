@@ -4,7 +4,6 @@ import path from "node:path";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { AppShowcase } from "@/components/site/app-screenshot";
 import { Faq } from "@/components/site/faq";
 import { ServiceBookingSection } from "@/components/site/inline-booking-panel";
 import { FeatureList, PageHero, Section } from "@/components/site/page-section";
@@ -89,21 +88,6 @@ export default async function ServiceDetailPage({
           </div>
         </div>
       </Section>
-
-      {service.appScreenshot && (
-        <Section>
-          <AppShowcase
-            eyebrow="V aplikaci"
-            title="Pokrok vidíš v grafech."
-            description="Po každém měření se ti výsledky propíšou do klientské zóny — hmotnost, tělesné složení i podíl tuku v čase."
-            tiles={[
-              service.appScreenshot,
-              { ...service.appScreenshot, zoom: 1.8, focus: "0% 75%" },
-              { ...service.appScreenshot, zoom: 1.8, focus: "100% 100%" },
-            ]}
-          />
-        </Section>
-      )}
 
       <Section eyebrow="Časté dotazy" title={FAQ_TITLE[service.id]}>
         <Faq items={faqItems} />
