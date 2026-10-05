@@ -69,15 +69,15 @@ export default async function Home() {
             </InlineBookingCta>
           </div>
 
-          <div className="relative mx-auto w-full max-w-[16rem] lg:max-w-sm">
-            <div className="relative aspect-[4/5] max-h-[60vh] w-full overflow-hidden rounded-4xl ring-1 ring-foreground/10">
+          <div className="relative mx-auto w-full max-w-xs sm:max-w-sm lg:mr-0 lg:max-w-md">
+            <div className="relative aspect-square w-full overflow-hidden rounded-4xl ring-1 ring-foreground/10">
               <Image
                 src="/photo-hero-bench.jpg"
                 alt="Martin Pavlovský v posilovně"
                 fill
                 priority
                 sizes="(min-width: 1024px) 45vw, 90vw"
-                className="object-cover"
+                className="object-cover object-[center_60%]"
               />
             </div>
 
