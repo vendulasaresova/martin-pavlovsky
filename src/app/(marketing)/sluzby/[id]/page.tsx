@@ -6,10 +6,12 @@ import { notFound } from "next/navigation";
 
 import { Faq } from "@/components/site/faq";
 import { ServiceBookingSection } from "@/components/site/inline-booking-panel";
+import { JsonLd } from "@/components/site/json-ld";
 import { FeatureList, PageHero, Section } from "@/components/site/page-section";
 import { ServiceSteps } from "@/components/site/service-steps";
 import { FAQ_CONTENT } from "@/lib/faq-content";
 import { getServiceContent, SERVICES_CONTENT } from "@/lib/services-content";
+import { serviceJsonLd } from "@/lib/structured-data";
 
 export function generateStaticParams() {
   return SERVICES_CONTENT.map((service) => ({ id: service.id }));
@@ -23,8 +25,9 @@ export async function generateMetadata({
   if (!service) return {};
 
   return {
-    title: service.name,
-    description: service.intro,
+    title: service.seoTitle,
+    description: service.seoDescription,
+    alternates: { canonical: `/sluzby/${service.id}` },
   };
 }
 
@@ -60,6 +63,7 @@ export default async function ServiceDetailPage({
 
   return (
     <>
+      <JsonLd data={serviceJsonLd(service)} />
       <PageHero eyebrow="Služba" title={service.name} lead={service.intro} />
 
       <Section>

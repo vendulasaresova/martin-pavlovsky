@@ -32,6 +32,10 @@ export type ServiceContent = {
   ctaLabel: string;
   sampleHref?: string;
   image?: string;
+  // <title> / meta description for /sluzby/[id] — keyword + city for
+  // Google, while `name` / `intro` stay the short on-page copy.
+  seoTitle: string;
+  seoDescription: string;
 };
 
 export const SERVICES_CONTENT: ServiceContent[] = [
@@ -70,6 +74,9 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     format: "Online (Google Meet) · InBody měření v Brně-Modřicích",
     detailFormat: "Online (Google Meet)",
     ctaLabel: "Chci výživový plán",
+    seoTitle: "Výživový poradce Brno i online",
+    seoDescription:
+      "Výživový plán podle tvých dat a režimu. Konzultace online přes Google Meet, InBody měření v Brně. Žádné počítání kalorií, žádné odříkání.",
     sampleHref: "/ukazky/vyzivovy-plan.pdf",
   },
   {
@@ -101,6 +108,9 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     ],
     format: "Trénink cca 70 min · úroveň od začátečníků po pokročilé · Brno",
     ctaLabel: "Chci tréninkový plán",
+    seoTitle: "Osobní a kondiční trenér Brno",
+    seoDescription:
+      "Tréninkový plán na míru do posilovny i na doma a osobní tréninky v BlackField gym na náměstí SNP. Od začátečníků po pokročilé.",
     sampleHref: "/ukazky/treninkovy-plan.pdf",
     image: "/photo-hero-bench.jpg",
   },
@@ -132,6 +142,9 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     ],
     format: "Cesta integrity, Brno-Jundrov",
     ctaLabel: "Chci přijít na masáž",
+    seoTitle: "Sportovní a regenerační masáže Brno",
+    seoDescription:
+      "Sportovní a regenerační masáž v Brně-Jundrově. Tělo, které se dobře regeneruje, dostane z tréninku víc.",
   },
 ];
 

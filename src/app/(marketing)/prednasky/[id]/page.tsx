@@ -3,6 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { CalendarDays, Mic, MapPin, Ticket } from "lucide-react";
 
+import { JsonLd } from "@/components/site/json-ld";
 import { LectureRegistrationPanel } from "@/components/site/lecture-registration-panel";
 import { FeatureList, PageHero, Section } from "@/components/site/page-section";
 import { getOptionalCurrentClient } from "@/lib/auth/get-current-client";
@@ -12,6 +13,7 @@ import {
   getMyLectureRegistration,
   getPublishedLectureById,
 } from "@/lib/db/queries/lectures";
+import { breadcrumbJsonLd, lectureJsonLd } from "@/lib/structured-data";
 
 const TYPE_LABEL = {
   prednaska: "Přednáška",
@@ -28,7 +30,21 @@ export async function generateMetadata({
   return {
     title: lecture.title,
     description:
-      lecture.description ?? `${TYPE_LABEL[lecture.type]} — ${lecture.location}`,
+      lecture.description ?? `${TYPE_LABEL[lecture.type]}, ${lecture.location}`,
+    alternates: { canonical: `/prednasky/${lecture.id}` },
+    // Replaces the site-wide photo with the lecture's own when it has one.
+    // Repeats locale/siteName: a page-level openGraph object replaces the
+    // root layout's instead of merging with it.
+    ...(lecture.imageUrl
+      ? {
+          openGraph: {
+            type: "website",
+            locale: "cs_CZ",
+            siteName: "Martin Pavlovský",
+            images: [{ url: lecture.imageUrl, alt: lecture.title }],
+          },
+        }
+      : {}),
   };
 }
 
@@ -55,6 +71,14 @@ export default async function LecturePage({
 
   return (
     <>
+      <JsonLd
+        data={[
+          lectureJsonLd(lecture),
+          breadcrumbJsonLd([
+            { name: lecture.title, path: `/prednasky/${lecture.id}` },
+          ]),
+        ]}
+      />
       <PageHero
         eyebrow={TYPE_LABEL[lecture.type]}
         title={lecture.title}

@@ -7,9 +7,10 @@ import { SiteButton } from "@/components/site/site-button";
 import { SERVICES_CONTENT } from "@/lib/services-content";
 
 export const metadata: Metadata = {
-  title: "Služby",
+  title: "Výživa, trénink a masáže v Brně",
   description:
-    "Výživa, trénink a masáže — co každá služba obsahuje, kde probíhá a v jakém formátu.",
+    "Výživové poradenství online i osobně, kondiční trénink v BlackField gym na náměstí SNP a masáže v Jundrově. Co každá služba obsahuje.",
+  alternates: { canonical: "/sluzby" },
 };
 
 const FROM_ME = [

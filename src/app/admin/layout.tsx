@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import { logout } from "@/app/login/actions";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/toast";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
+// Private / internal, never in search results.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 // Left sidebar (desktop icon-collapsible rail, off-canvas Sheet below md) —
 // content capped at max-w-5xl (applied per-page, same convention as

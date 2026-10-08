@@ -8,9 +8,10 @@ import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
 import { FAQ_CONTENT } from "@/lib/faq-content";
 
 export const metadata: Metadata = {
-  title: "Časté dotazy",
+  title: "Časté dotazy k výživě, tréninku a masážím",
   description:
-    "Nejčastější otázky k tréninku, výživě a masážím — úroveň, čas, ceny, rušení termínů.",
+    "Odpovědi na nejčastější otázky: pro koho to je, kolik času to zabere, ceny a rušení termínů.",
+  alternates: { canonical: "/caste-dotazy" },
 };
 
 export default function FaqPage() {

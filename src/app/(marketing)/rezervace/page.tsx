@@ -13,9 +13,10 @@ import { groupSlotsByDay } from "@/lib/booking-slots";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Rezervace",
+  title: "Úvodní setkání zdarma",
   description:
-    "Domluv si nezávazné úvodní setkání — zdarma, cca 15–20 minut. Potvrzení přijde na e-mail.",
+    "Domluv si nezávazné úvodní setkání zdarma, zhruba 15 až 20 minut. Potvrzení ti přijde na e-mail.",
+  alternates: { canonical: "/rezervace" },
 };
 
 // Just one thing to book here: the free intro call (see

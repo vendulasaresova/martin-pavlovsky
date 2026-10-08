@@ -7,9 +7,10 @@ import { CtaBanner, FeatureList, Section } from "@/components/site/page-section"
 import { Eyebrow } from "@/components/ui/eyebrow";
 
 export const metadata: Metadata = {
-  title: "O mně",
+  title: "O mně: výživový poradce a trenér z Brna",
   description:
-    "Jsem Martin Pavlovský — výživový poradce, kondiční trenér a masér. Věda, praxe, bez výmluv.",
+    "Jsem Martin Pavlovský, výživový poradce, kondiční trenér a masér z Brna. Řeknu ti to na rovinu, opírám se o vědu a praxi.",
+  alternates: { canonical: "/o-mne" },
 };
 
 // Stejný icon+title+description vzor jako homepage "Proof strip" — jen 3
@@ -64,7 +65,7 @@ export default function AboutPage() {
             <div className="relative size-44 shrink-0 overflow-hidden rounded-full ring-1 ring-foreground/10 sm:size-64">
               <Image
                 src="/me.jpeg"
-                alt="Martin Pavlovský"
+                alt="Martin Pavlovský, výživový poradce, kondiční trenér a masér z Brna"
                 fill
                 sizes="256px"
                 className="object-cover"

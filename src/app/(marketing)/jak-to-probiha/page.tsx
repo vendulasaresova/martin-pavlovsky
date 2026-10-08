@@ -5,9 +5,10 @@ import { CtaBanner, PageHero, Section } from "@/components/site/page-section";
 import { ServiceSteps } from "@/components/site/service-steps";
 
 export const metadata: Metadata = {
-  title: "Jak to probíhá",
+  title: "Jak probíhá spolupráce",
   description:
-    "Průběh spolupráce v několika krocích: od nezávazného úvodního setkání po pravidelná sezení.",
+    "Spolupráce krok za krokem: od úvodního setkání zdarma přes plán na míru po pravidelné konzultace.",
+  alternates: { canonical: "/jak-to-probiha" },
 };
 
 const STEPS: { title: string; body: string; tag?: string }[] = [

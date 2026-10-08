@@ -15,9 +15,10 @@ import { getServiceContent } from "@/lib/services-content";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Ceník",
+  title: "Ceník výživy, tréninku a masáží",
   description:
-    "Ceny za trénink, výživu a masáž bez skrytých poplatků. Úvodní setkání zdarma.",
+    "Ceny výživového poradenství, kondičního tréninku a masáží v Brně bez skrytých poplatků. Úvodní setkání zdarma.",
+  alternates: { canonical: "/cenik" },
 };
 
 type Plan = {

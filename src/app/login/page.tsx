@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Lock, Mail } from "lucide-react";
 
@@ -5,6 +6,11 @@ import { login } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
+// Private / internal, never in search results.
+export const metadata: Metadata = {
+  title: "Přihlášení",
+  robots: { index: false, follow: false },
+};
 
 export default async function LoginPage({
   searchParams,

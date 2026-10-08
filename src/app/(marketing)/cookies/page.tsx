@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: "Cookies",
   description:
     "Jaké cookies web používá, k čemu je potřebuju a jak svůj souhlas kdykoli změníš.",
+  alternates: { canonical: "/cookies" },
 };
 
 const COOKIES = [

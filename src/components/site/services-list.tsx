@@ -84,7 +84,7 @@ export function ServicesList({
                     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl lg:order-2 lg:aspect-auto lg:h-full">
                       <Image
                         src={service.image}
-                        alt={service.name}
+                        alt={`${service.name}, Martin Pavlovský, Brno`}
                         fill
                         sizes="(min-width: 1024px) 40vw, 90vw"
                         className="object-cover"

@@ -1,3 +1,7 @@
+// Canonical public origin (www; the bare domain 308-redirects here on
+// Vercel). Base for metadataBase, canonical URLs, sitemap and JSON-LD.
+export const SITE_URL = "https://www.martinpavlovsky.cz";
+
 // Single trainer, single hardcoded contact channel — no providers.phone
 // column exists (or is needed) for a one-provider app. Shared by the public
 // marketing page and the client-zone dashboard's "Napsat trenérovi" link so

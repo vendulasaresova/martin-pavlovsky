@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import {
   LineChart,
@@ -9,6 +10,7 @@ import {
 import { AppShowcase } from "@/components/site/app-screenshot";
 import { AvailabilityBadge } from "@/components/site/availability-badge";
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
+import { JsonLd } from "@/components/site/json-ld";
 import { NextLecture } from "@/components/site/next-lecture";
 import { CtaBanner, Section } from "@/components/site/page-section";
 import { ServicesList } from "@/components/site/services-list";
@@ -20,6 +22,13 @@ import {
 } from "@/lib/constants";
 import { getPublishedUpcomingLectures } from "@/lib/db/queries/lectures";
 import { SERVICES_CONTENT } from "@/lib/services-content";
+import { businessJsonLd } from "@/lib/structured-data";
+
+// Title/description come from the root layout's defaults, which are written
+// for this page.
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 const PROOF = [
   {
@@ -52,6 +61,7 @@ export default async function Home() {
 
   return (
     <>
+      <JsonLd data={businessJsonLd()} />
       {/* Hero */}
       <section>
         <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 pt-12 pb-16 sm:pb-20 md:pt-16 lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-20">
@@ -62,8 +72,8 @@ export default async function Home() {
               <span className="text-wine">dává smysl</span>.
             </h1>
             <p className="mt-6 text-lg text-muted-foreground text-pretty">
-              Ne jen pro sportovce — pro každého, komu na tom záleží. Výživa,
-              trénink a masáže, co do sebe zapadají.
+              Výživový poradce, kondiční trenér a masér v Brně i online. Ne
+              jen pro sportovce, pro každého, komu na tom záleží.
             </p>
             <InlineBookingCta className="mt-10">
               Domluvit úvodní setkání
@@ -74,7 +84,7 @@ export default async function Home() {
             <div className="relative aspect-square w-full overflow-hidden rounded-4xl ring-1 ring-foreground/10">
               <Image
                 src="/photo-hero-bench.jpg"
-                alt="Martin Pavlovský v posilovně"
+                alt="Martin Pavlovský, kondiční trenér, v posilovně v Brně"
                 fill
                 priority
                 sizes="(min-width: 1024px) 45vw, 90vw"
@@ -87,7 +97,7 @@ export default async function Home() {
                 <div className="relative size-10 shrink-0 overflow-hidden rounded-full ring-1 ring-foreground/10">
                   <Image
                     src="/photo-portrait.jpg"
-                    alt="Martin Pavlovský"
+                    alt="Martin Pavlovský, výživový poradce a trenér"
                     fill
                     sizes="40px"
                     className="object-cover"

@@ -8,14 +8,22 @@ import { GeistMono as geistMono } from "geist/font/mono";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TopProgressBar } from "@/components/top-progress-bar";
+import { SITE_URL } from "@/lib/constants";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Martin Pavlovský — výživový poradce, kondiční trenér a masér",
-    template: "%s — Martin Pavlovský",
+    default: "Výživový poradce, trenér a masér v Brně | Martin Pavlovský",
+    template: "%s | Martin Pavlovský",
   },
   description:
-    "Výživa, kondiční trénink a masáže s upřímným přístupem založeným na vědě a praxi. Bez polopravd, bez výmluv.",
+    "Výživa, kondiční trénink a masáže v Brně i online. Plán podle tvých dat, bez extrémů a bez výmluv. Úvodní setkání zdarma.",
+  openGraph: {
+    type: "website",
+    locale: "cs_CZ",
+    siteName: "Martin Pavlovský",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

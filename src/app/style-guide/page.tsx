@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Dumbbell } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +14,10 @@ import { Eyebrow } from "@/components/ui/eyebrow";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { Tile } from "@/components/ui/tile";
 import { ThemeToggle } from "@/components/theme-toggle";
+// Private / internal, never in search results.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 function Swatch({
   label,

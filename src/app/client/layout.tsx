@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { CreditCard, LogOut, Ruler, User } from "lucide-react";
@@ -20,6 +21,10 @@ import { getMyNotifications } from "@/lib/db/queries/notifications";
 import { getClientNutritionPlanAssignmentId } from "@/lib/db/queries/nutrition";
 import { getClientTrainingPlanAssignmentId } from "@/lib/db/queries/training";
 import { cn } from "@/lib/utils";
+// Private / internal, never in search results.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 function getInitials(name: string) {
   const parts = name.trim().split(/\s+/);

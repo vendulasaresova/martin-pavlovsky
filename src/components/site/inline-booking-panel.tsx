@@ -32,7 +32,7 @@ export function ServiceBookingSection({
         <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl bg-muted lg:aspect-auto lg:h-full">
           <Image
             src={image}
-            alt={name}
+            alt={`${name}, Martin Pavlovský, Brno`}
             fill
             sizes="(min-width: 1024px) 60vw, 100vw"
             className="object-cover"
