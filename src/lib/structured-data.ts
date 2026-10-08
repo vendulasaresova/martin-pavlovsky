@@ -4,13 +4,16 @@ import type { ServiceContent } from "@/lib/services-content";
 
 // schema.org JSON-LD for Google (rendered via components/site/json-ld.tsx).
 // Addresses are deliberately city-level only for now — exact street
-// addresses / IČO get added once Martin has them and a Google Business
-// Profile (whose URL then goes into SAME_AS).
+// addresses / IČO get added once Martin has them.
 const PERSON_ID = `${SITE_URL}/#martin`;
 const BUSINESS_ID = `${SITE_URL}/#business`;
 
-// Google Business Profile, Instagram, ... — empty until they exist.
-const SAME_AS: string[] = [];
+// Profiles elsewhere that are the same person/business — lets Google tie
+// the site to the Maps listing. Add Instagram etc. here as they come.
+const SAME_AS: string[] = [
+  // Google Business Profile (Firemní profil Google)
+  "https://share.google/hI6iRmTB1syTs76Ui",
+];
 
 const BRNO = {
   "@type": "City",
