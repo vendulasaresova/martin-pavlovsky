@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { track } from "@/lib/analytics";
 
 // The registration + (optional) payment card on the public lecture detail
 // page (/prednasky/[id]) — replaces what used to be a dialog triggered from
@@ -59,9 +60,15 @@ export function LectureRegistrationPanel({
     startTransition(async () => {
       const result = await registerForLecture(lectureId);
       if (!result.ok) {
+        track("lecture_error", {
+          lecture_id: lectureId,
+          logged_in: true,
+          error: result.error,
+        });
         setError(result.error);
         return;
       }
+      track("lecture_register", { lecture_id: lectureId, logged_in: true });
       setRegistered(true);
       router.refresh();
     });
@@ -77,9 +84,15 @@ export function LectureRegistrationPanel({
         phone: String(formData.get("phone") ?? ""),
       });
       if (!result.ok) {
+        track("lecture_error", {
+          lecture_id: lectureId,
+          logged_in: false,
+          error: result.error,
+        });
         setError(result.error);
         return;
       }
+      track("lecture_register", { lecture_id: lectureId, logged_in: false });
       setRegistered(true);
     });
   }
@@ -133,7 +146,11 @@ export function LectureRegistrationPanel({
             {isPending ? "Registruji…" : "Zaregistrovat se"}
           </Button>
         ) : (
-          <form action={handlePublicSubmit} className="flex flex-col gap-3">
+          <form
+            action={handlePublicSubmit}
+            data-clarity-mask="true"
+            className="flex flex-col gap-3"
+          >
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="lecture-reg-name">Jméno</Label>
               <Input id="lecture-reg-name" name="name" required />

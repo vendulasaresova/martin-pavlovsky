@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 // the same one the client zone uses — rather than its own one-off classes,
 // so a roomier CTA looks identical whether it's on the marketing site or in
 // the client zone; only variant/color handling is specific to this site.
+// Every SiteButton carries data-cta, which site/analytics.tsx's delegated
+// click listener reports as a `cta_click` event (no per-button wiring).
 //
 // `variant`:
 //   primary        — filled, default page CTA
@@ -67,12 +69,13 @@ export function SiteButton({
   const target = isExternal ? (
     <a
       href={href}
+      data-cta=""
       {...(opensNewTab
         ? { target: "_blank", rel: "noopener noreferrer" }
         : {})}
     />
   ) : (
-    <Link href={href} />
+    <Link href={href} data-cta="" />
   );
 
   return (

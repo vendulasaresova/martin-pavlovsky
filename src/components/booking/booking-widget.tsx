@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { cs } from "date-fns/locale";
 
 import { createPublicBooking } from "@/app/actions";
@@ -9,6 +9,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { track } from "@/lib/analytics";
 import { dateKeyLocal } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +49,14 @@ export function BookingWidget({
     "idle" | "submitting" | "success" | "error"
   >("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  // booking_start fires once per widget, on the first real interaction —
+  // the funnel step between "saw the booking page" and "picked a slot".
+  const startedRef = useRef(false);
+  function markStarted() {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    track("booking_start", { service_type_id: serviceTypeId });
+  }
 
   const selectedDay = selectedDate
     ? slotsByDateKey.get(dateKeyLocal(selectedDate))
@@ -67,8 +76,13 @@ export function BookingWidget({
     });
 
     if (result.ok) {
+      track("booking_submit", { service_type_id: serviceTypeId });
       setStatus("success");
     } else {
+      track("booking_error", {
+        service_type_id: serviceTypeId,
+        error: result.error,
+      });
       setStatus("error");
       setErrorMessage(result.error);
     }
@@ -105,6 +119,7 @@ export function BookingWidget({
             locale={cs}
             selected={selectedDate}
             onSelect={(date) => {
+              markStarted();
               setSelectedDate(date);
               setSelectedSlot(null);
             }}
@@ -142,7 +157,13 @@ export function BookingWidget({
                 <button
                   key={slot.startsAtISO}
                   type="button"
-                  onClick={() => setSelectedSlot(slot)}
+                  onClick={() => {
+                    markStarted();
+                    track("booking_slot_select", {
+                      service_type_id: serviceTypeId,
+                    });
+                    setSelectedSlot(slot);
+                  }}
                   className={cn(
                     "cursor-pointer rounded-full border px-2 py-1.5 text-center text-sm transition-colors",
                     slot.startsAtISO === selectedSlot?.startsAtISO
@@ -157,7 +178,11 @@ export function BookingWidget({
           </div>
         </div>
 
-        <form action={handleSubmit} className="flex flex-col gap-3 self-stretch">
+        <form
+          action={handleSubmit}
+          data-clarity-mask="true"
+          className="flex flex-col gap-3 self-stretch"
+        >
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="booking-name">Jméno</Label>
             <Input id="booking-name" name="name" required />

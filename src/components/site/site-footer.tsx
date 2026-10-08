@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Mail, Phone } from "lucide-react";
 
+import { CookieSettingsLink } from "@/components/site/cookie-consent";
 import { SiteButton } from "@/components/site/site-button";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
@@ -85,20 +86,32 @@ export function SiteFooter() {
                 </li>
                 <li className="opacity-70">Brno — Modřice · nám. SNP · Jundrov</li>
                 <li>
-                  <Link
+                  {/* Plain <a>, not <Link>: a full reload leaves the
+                      marketing layout's analytics scripts behind (see
+                      site/analytics.tsx). */}
+                  <a
                     href="/login"
                     className="opacity-70 transition-opacity hover:opacity-100"
                   >
                     Klientská zóna
-                  </Link>
+                  </a>
                 </li>
               </ul>
             </div>
           </div>
         </div>
 
-        <div className="mt-14 border-t border-background/10 pt-6 text-xs opacity-50">
-          <p>© 2026 Martin Pavlovský. Všechna práva vyhrazena.</p>
+        <div className="mt-14 flex flex-col gap-3 border-t border-background/10 pt-6 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <p className="opacity-50">© 2026 Martin Pavlovský. Všechna práva vyhrazena.</p>
+          <div className="flex gap-4">
+            <Link
+              href="/cookies"
+              className="opacity-50 transition-opacity hover:opacity-100"
+            >
+              Cookies
+            </Link>
+            <CookieSettingsLink className="cursor-pointer opacity-50 transition-opacity hover:opacity-100" />
+          </div>
         </div>
       </div>
     </footer>

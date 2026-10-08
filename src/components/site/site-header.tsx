@@ -97,12 +97,14 @@ export function SiteHeader() {
             ))}
           </nav>
           <span className="h-4 w-px bg-border" aria-hidden="true" />
-          <Link
+          {/* Plain <a> (full reload) so the marketing-only analytics
+              scripts don't carry over into the client zone. */}
+          <a
             href="/login"
             className="px-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             Přihlásit se
-          </Link>
+          </a>
         </div>
 
         <div className="flex items-center gap-2 lg:hidden">
@@ -164,7 +166,7 @@ export function SiteHeader() {
               <div className="p-4">
                 <SheetClose
                   render={
-                    <Link
+                    <a
                       href="/login"
                       className="flex h-10 w-full items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/80"
                     />
