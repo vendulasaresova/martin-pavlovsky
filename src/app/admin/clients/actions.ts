@@ -4,13 +4,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getProviderContext } from "@/lib/auth/get-current-provider";
-import { isValidDateString, todayDateString } from "@/lib/date";
+import { dateKeyLocal, isValidDateString, todayDateString } from "@/lib/date";
 import {
   insertInbodyMeasurement,
   insertMeasurement,
   parseInbodyMeasurementInput,
   parseMeasurementInput,
 } from "@/lib/db/mutations/measurements";
+import { insertClientNotification } from "@/lib/db/mutations/notifications";
+import { duplicateTrainingPlan } from "@/lib/db/mutations/training";
 import { redirectWithError } from "@/lib/redirect-with-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -21,12 +23,6 @@ function isAssignmentStatus(
   value: string
 ): value is (typeof ASSIGNMENT_STATUSES)[number] {
   return (ASSIGNMENT_STATUSES as readonly string[]).includes(value);
-}
-
-const TIME_OF_DAY = ["rano", "odpoledne", "vecer"] as const;
-
-function isTimeOfDay(value: string): value is (typeof TIME_OF_DAY)[number] {
-  return (TIME_OF_DAY as readonly string[]).includes(value);
 }
 
 // A client belongs directly to the provider who created them (clients.provider_id)
@@ -225,11 +221,20 @@ export async function createAssignment(clientId: string, formData: FormData) {
 
   if (!service) redirect(`/admin/clients/${clientId}`);
 
+  // Optional package size: units = počet konzultací/tréninků, price = cena
+  // za celý balíček (jednotková cena × počet, lze později přepsat).
+  const unitsRaw = String(formData.get("units") ?? "").trim();
+  const units = unitsRaw === "" ? null : Number(unitsRaw);
+  if (units !== null && (!Number.isInteger(units) || units < 1)) {
+    redirectWithError(`/admin/clients/${clientId}`, "Počet v balíčku musí být kladné celé číslo.");
+  }
+
   const { error } = await supabase.from("client_service_assignments").insert({
     client_id: clientId,
     service_type_id: serviceTypeId,
     provider_id: provider.id,
-    price_cents: service.priceCents,
+    units,
+    price_cents: units ? service.priceCents * units : service.priceCents,
     status: "active",
   });
 
@@ -288,6 +293,11 @@ export async function addMeasurement(clientId: string, formData: FormData) {
     );
   }
 
+  await insertClientNotification(supabase, clientId, "measurement_added", {
+    body: `${input.weightKg} kg`,
+    link: "/client/mereni",
+  });
+
   revalidatePath(`/admin/clients/${clientId}`);
 }
 
@@ -330,6 +340,10 @@ export async function addInbodyMeasurement(clientId: string, formData: FormData)
       "InBody měření se nepodařilo uložit."
     );
   }
+
+  await insertClientNotification(supabase, clientId, "inbody_measurement_added", {
+    link: "/client/mereni",
+  });
 
   revalidatePath(`/admin/clients/${clientId}`);
 }
@@ -420,6 +434,10 @@ export async function createNutritionPlan(
     );
   }
 
+  await insertClientNotification(supabase, assignment.clientId, "nutrition_plan_assigned", {
+    link: `/client/plan/${assignmentId}`,
+  });
+
   revalidatePath(`/admin/clients/${assignment.clientId}`);
   redirect(`/admin/clients/${assignment.clientId}/nutrition-plan/${assignmentId}`);
 }
@@ -487,6 +505,10 @@ export async function createNutritionPlanForClient(
     );
   }
 
+  await insertClientNotification(supabase, clientId, "nutrition_plan_assigned", {
+    link: `/client/plan/${assignment.id}`,
+  });
+
   revalidatePath(`/admin/clients/${clientId}`);
   redirect(`/admin/clients/${clientId}/nutrition-plan/${assignment.id}`);
 }
@@ -543,51 +565,116 @@ export async function createTrainingPlan(
     );
   }
 
+  await insertClientNotification(supabase, assignment.clientId, "training_plan_assigned", {
+    body: title,
+    link: `/client/trenink/${assignmentId}/${plan.id}`,
+  });
+
   revalidatePath(`/admin/clients/${assignment.clientId}`);
   redirect(`/admin/clients/${assignment.clientId}/training-plans/${plan.id}`);
 }
 
-// Bulk-writes the weekly schedule — one submit can plan several dates at
-// once (checkboxes in the dialog), not "one day at a time," which is the
-// whole point per the request that prompted this. Deliberately omits
-// `note` from the upserted row when the admin left it blank, so re-planning
-// a day's focus/time never clobbers a note the client already wrote there —
-// see the column-level trust boundary documented on clientTrainingSchedule
-// in schema.ts.
-export async function upsertTrainingScheduleEntries(
+// "day" = every day; "1"–"4" = every N weeks — same values/meaning as
+// addAvailabilityWindow's FREQUENCY_VALUES (src/app/admin/actions.ts), so
+// the two "Opakuje se" pickers behave identically. Unlike availability
+// (which just stores the recurrence rule and expands it on read),
+// scheduling a training has to materialize one real, independently
+// editable plan copy per day (see duplicateTrainingPlan) — so this always
+// needs a bounded range, never "repeats forever."
+const SCHEDULE_FREQUENCY_VALUES = ["day", "1", "2", "3", "4"] as const;
+
+function scheduleFrequencyStepDays(frequency: string) {
+  return frequency === "day" ? 1 : Number(frequency) * 7;
+}
+
+// Every date from startDate to endDate (inclusive) stepping by the
+// frequency's day count — mirrors the on-the-fly recurrence check in
+// week-calendar.tsx's blockAppliesOnDay, just materialized into a concrete
+// list instead of evaluated per-day at read time.
+function datesInRange(startDate: string, endDate: string, frequency: string) {
+  const step = scheduleFrequencyStepDays(frequency);
+  const start = new Date(`${startDate}T00:00:00`);
+  const end = new Date(`${endDate}T00:00:00`);
+  const dates: string[] = [];
+  for (let d = start; d.getTime() <= end.getTime(); d.setDate(d.getDate() + step)) {
+    dates.push(dateKeyLocal(d));
+  }
+  return dates;
+}
+
+// Rutina + volitelné opakování → jeden nezávislý, samostatně upravitelný
+// plán (duplicateTrainingPlan) na každý vygenerovaný den, hned napojený do
+// client_training_schedule. Nahrazuje dřívější "vyber víc dní z týdne +
+// jeden plán" (upsertTrainingScheduleEntries) — plánování na týdny dopředu
+// ručním klikáním po jednotlivých dnech je teď jedno odeslání.
+export async function scheduleTrainingRecurrence(
   clientId: string,
   formData: FormData
 ) {
   const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
-  const dates = formData.getAll("dates").map(String).filter(Boolean);
-  const trainingPlanId = String(formData.get("trainingPlanId") ?? "").trim() || null;
-  const timeOfDayRaw = String(formData.get("timeOfDay") ?? "").trim();
+  const trainingPlanId = String(formData.get("trainingPlanId") ?? "").trim();
+  const startDate = String(formData.get("startDate") ?? "").trim();
+  const repeats = formData.get("repeats") === "on";
+  const frequency = repeats ? String(formData.get("frequency") ?? "1") : "1";
+  const endDateInput = repeats ? String(formData.get("endDate") ?? "").trim() : "";
   const note = String(formData.get("note") ?? "").trim();
 
-  if (dates.length === 0) {
-    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Vyber aspoň jeden den.");
+  if (!trainingPlanId) {
+    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Vyber rutinu.");
   }
-  if (timeOfDayRaw && !isTimeOfDay(timeOfDayRaw)) {
-    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Neplatná denní doba.");
+  if (!isValidDateString(startDate)) {
+    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Vyplňte platné datum.");
   }
-  const timeOfDay = timeOfDayRaw || null;
+  if (!(SCHEDULE_FREQUENCY_VALUES as readonly string[]).includes(frequency)) {
+    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Neplatná četnost opakování.");
+  }
+  if (repeats && !isValidDateString(endDateInput)) {
+    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Vyplňte, do kdy se má opakovat.");
+  }
+  const endDate = repeats ? endDateInput : startDate;
+  if (endDate < startDate) {
+    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Konec musí být po začátku.");
+  }
 
-  const rows = dates.map((date) => ({
-    client_id: clientId,
-    date,
-    training_plan_id: trainingPlanId,
-    time_of_day: timeOfDay,
-    ...(note && { note }),
-  }));
+  // The picked rutina has to actually be one of this client's own plans —
+  // assertOwnsClient above only checked the client itself, not that this
+  // specific plan id belongs to them.
+  const { data: sourcePlan } = await supabase
+    .from("training_plans")
+    .select("id, assignmentId:assignment_id, assignment:client_service_assignments(clientId:client_id)")
+    .eq("id", trainingPlanId)
+    .maybeSingle<{
+      id: string;
+      assignmentId: string;
+      assignment: { clientId: string } | null;
+    }>();
+  if (!sourcePlan || sourcePlan.assignment?.clientId !== clientId) {
+    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Rutina nenalezena.");
+    return;
+  }
 
-  const { error } = await supabase
-    .from("client_training_schedule")
-    .upsert(rows, { onConflict: "client_id,date" });
+  const dates = datesInRange(startDate, endDate, frequency);
 
-  if (error) {
-    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Rozvrh se nepodařilo uložit.");
+  for (const date of dates) {
+    const newPlanId = await duplicateTrainingPlan(
+      supabase,
+      sourcePlan.id,
+      sourcePlan.assignmentId
+    );
+    const { error } = await supabase.from("client_training_schedule").upsert(
+      {
+        client_id: clientId,
+        date,
+        training_plan_id: newPlanId,
+        ...(note && { note }),
+      },
+      { onConflict: "client_id,date" }
+    );
+    if (error) {
+      redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Rozvrh se nepodařilo uložit.");
+    }
   }
 
   revalidatePath(`/admin/clients/${clientId}`);
@@ -610,6 +697,33 @@ export async function clearTrainingScheduleEntry(clientId: string, date: string)
 
   if (error) {
     redirectWithError(`/admin/clients/${clientId}`, "Nepodařilo se upravit rozvrh.");
+  }
+
+  revalidatePath(`/admin/clients/${clientId}`);
+  revalidatePath("/client", "layout");
+}
+
+// The rutina/plán an already-scheduled day uses is fixed once generated
+// (see scheduleTrainingRecurrence) — the only thing left editable for that
+// one day from EditScheduledDayDialog is the poznámka.
+export async function updateScheduledDayNote(
+  clientId: string,
+  date: string,
+  formData: FormData
+) {
+  const { provider, supabase } = await getProviderContext();
+  await assertOwnsClient(supabase, clientId, provider.id);
+
+  const note = String(formData.get("note") ?? "").trim();
+
+  const { error } = await supabase
+    .from("client_training_schedule")
+    .update({ note: note || null })
+    .eq("client_id", clientId)
+    .eq("date", date);
+
+  if (error) {
+    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Nepodařilo se uložit poznámku.");
   }
 
   revalidatePath(`/admin/clients/${clientId}`);

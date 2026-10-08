@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, Pencil, TriangleAlert, Wand2 } from "lucide-react";
+import { Check, ChevronDownIcon, Pencil, TriangleAlert, Wand2 } from "lucide-react";
 
 import {
   addNutritionFoodItem,
@@ -13,6 +13,8 @@ import {
   deleteNutritionPlanMacroHistoryEntry,
   deleteNutritionRecipe,
   saveNutritionMealTargets,
+  setFoodItemScore,
+  startNewNutritionPlan,
   updateNutritionFoodItem,
   updateNutritionMealTarget,
   updateNutritionPlanMacros,
@@ -51,6 +53,7 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -67,6 +70,7 @@ import {
 } from "@/components/ui/input-group";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { toast } from "@/components/ui/toast";
 import { Textarea } from "@/components/ui/textarea";
 import type {
   NutritionFood,
@@ -77,8 +81,22 @@ import type {
 } from "@/lib/db/queries/nutrition";
 import {
   adjustedProteinTargetG,
+  comboTolerance,
+  computeComboVerification,
+  DEFAULT_REQUIRED_SCORE,
+  effectiveBilkovinyTier,
+  effectiveSacharidyTier,
+  formatHouseholdPortionNote,
+  legumeExtraProteinG,
+  LEGUME_NAMES,
   mealMacroTargetGrams,
+  mergedBilkovinyTier,
+  mergedSacharidyTier,
   PROTEIN_PER_CARB_G,
+  suggestComboFix,
+  tukyPointsTargetKcal,
+  type ComboFixSuggestion,
+  type TieredItem,
 } from "@/lib/nutrition-autofill";
 import { MEAL_ORDER, MEAL_TYPE_ICON } from "@/lib/nutrition-meal-slugs";
 
@@ -191,20 +209,40 @@ function NewFoodForm({
 // averaged together, worth keeping visible but clearly secondary to the
 // short category name it's attached to. Falls back to a single plain line
 // for every ordinary (non-parenthetical) food name.
-function FoodNameCell({ name }: { name: string }) {
+function FoodNameCell({
+  name,
+  legumeExtraProteinG,
+}: {
+  name: string;
+  // Only set for luštěniny (Fazole/Čočka/Cizrna) — see LEGUME_NAMES. An
+  // informational note only, never subtracted from any target.
+  legumeExtraProteinG?: number;
+}) {
   const match = name.match(/^(.+?)\s*\((.+)\)$/);
-  if (!match) {
-    return (
-      <span className="truncate text-sm" title={name}>
-        {name}
-      </span>
-    );
-  }
-  const [, short, detail] = match;
+  const nameContent = !match ? (
+    <span className="truncate text-sm" title={name}>
+      {name}
+    </span>
+  ) : (
+    (() => {
+      const [, short, detail] = match;
+      return (
+        <span className="flex min-w-0 flex-col" title={name}>
+          <span className="truncate text-sm font-medium">{short}</span>
+          <span className="truncate text-xs text-muted-foreground italic">({detail})</span>
+        </span>
+      );
+    })()
+  );
+
+  if (!legumeExtraProteinG) return nameContent;
+
   return (
-    <span className="flex min-w-0 flex-col" title={name}>
-      <span className="truncate text-sm font-medium">{short}</span>
-      <span className="truncate text-xs text-muted-foreground italic">({detail})</span>
+    <span className="flex min-w-0 flex-col">
+      {nameContent}
+      <span className="truncate text-xs text-muted-foreground">
+        + {legumeExtraProteinG} g bílkovin navíc
+      </span>
     </span>
   );
 }
@@ -212,12 +250,77 @@ function FoodNameCell({ name }: { name: string }) {
 function FoodItemRow({
   assignmentId,
   item,
+  tier,
+  useScoreSelect,
+  legumeExtraProteinG,
+  energyKcalPer100g,
+  householdUnitLabel,
+  householdUnitGrams,
 }: {
   assignmentId: string;
   item: NutritionPlanFoodItemDetail;
+  // Energy-density skóre tier (see nutrition-autofill.ts's
+  // effectiveSacharidyTier/effectiveBilkovinyTier), including "D" for
+  // doplněk foods — only passed for Sacharidy/Bílkoviny, feeds the Skóre
+  // select's default option until the trainer overrides it.
+  tier?: number | "D";
+  // Sacharidy/Bílkoviny use a 1/2/3/D select (see tier above); Tuky keeps
+  // the plain numeric input, since its score there is the real "which
+  // seznam" value (1 or 2), not a display-only classification.
+  useScoreSelect?: boolean;
+  legumeExtraProteinG?: number;
+  // This food's own catalog density — lets typing into Gramáž or Energie
+  // recompute the other field live, so the two always stay consistent with
+  // each other instead of the trainer having to hand-compute one from the
+  // other. null just disables the sync (still saves whatever's typed).
+  energyKcalPer100g: number | null;
+  // Household-measure reference ("lžíce" = 20g, etc. — see nutrition_foods'
+  // household_unit_*) — lets Gramáž recompute drive "Porce" the same way it
+  // drives Energie. null (the three blended fruit rows) disables it.
+  householdUnitLabel: string | null;
+  householdUnitGrams: number | null;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const gramsRef = useRef<HTMLInputElement>(null);
+  const energyKcalRef = useRef<HTMLInputElement>(null);
+  const portionNoteRef = useRef<HTMLInputElement>(null);
   const isIncomplete = item.grams === 0;
+  // 0 is DOPLNEK's sentinel in the DB (never a valid tier otherwise — see
+  // parseScoreValue in actions.ts) — decode it back to "D" for the select.
+  const scoreValue =
+    item.score != null ? (item.score === 0 ? "D" : String(item.score)) : (tier != null ? String(tier) : "");
+  // "Porce" is a derived field once this food has a household unit (session
+  // decision — always overwritten on recompute, no free-text override) —
+  // computed fresh from the row's current grams rather than trusting
+  // whatever's stored, so it's never stale on first render either. Foods
+  // without a unit (fruit rows) just show "—" — no household measure makes
+  // sense for a row blending several different fruits into one average.
+  const portionNoteValue =
+    formatHouseholdPortionNote(item.grams, householdUnitLabel, householdUnitGrams) ??
+    (householdUnitLabel ? "" : "—");
+
+  // Writes straight to the sibling input's DOM value (not React state) —
+  // these fields are deliberately uncontrolled (see the row's key comment
+  // below), so this mirrors that: no re-render, and whatever's in the DOM
+  // at blur time is exactly what the form submits.
+  function onGramsInput(e: React.ChangeEvent<HTMLInputElement>) {
+    const grams = Number(e.target.value) || 0;
+    if (energyKcalPer100g && energyKcalPer100g > 0 && energyKcalRef.current) {
+      energyKcalRef.current.value = String(Math.round((grams * energyKcalPer100g) / 100));
+    }
+    if (householdUnitLabel && householdUnitGrams != null && portionNoteRef.current) {
+      portionNoteRef.current.value = formatHouseholdPortionNote(grams, householdUnitLabel, householdUnitGrams) ?? "";
+    }
+  }
+  function onEnergyKcalInput(e: React.ChangeEvent<HTMLInputElement>) {
+    if (!energyKcalPer100g || energyKcalPer100g <= 0 || !gramsRef.current) return;
+    const energyKcal = Number(e.target.value) || 0;
+    const grams = Math.round((energyKcal / energyKcalPer100g) * 100);
+    gramsRef.current.value = String(grams);
+    if (householdUnitLabel && householdUnitGrams != null && portionNoteRef.current) {
+      portionNoteRef.current.value = formatHouseholdPortionNote(grams, householdUnitLabel, householdUnitGrams) ?? "";
+    }
+  }
 
   return (
     <form
@@ -230,32 +333,63 @@ function FoodItemRow({
       }}
       className={`${ROW_GRID} items-center px-1 py-1.5 transition-colors hover:bg-muted/30 ${isIncomplete ? "bg-muted/30" : ""}`}
     >
-      <FoodNameCell name={item.foodName} />
-      <Input
-        name="score"
-        type="number"
-        min="0"
-        defaultValue={item.score ?? ""}
-        className="h-8"
-      />
-      <Input
-        name="portionNote"
-        defaultValue={item.portionNote ?? ""}
-        placeholder="1 hrst"
-        className="h-8"
-      />
+      <FoodNameCell name={item.foodName} legumeExtraProteinG={legumeExtraProteinG} />
+      {useScoreSelect ? (
+        <select
+          name="score"
+          defaultValue={scoreValue}
+          className="h-8 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <option value="" />
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="D">D</option>
+        </select>
+      ) : (
+        <Input
+          name="score"
+          type="number"
+          min="0"
+          defaultValue={item.score ?? ""}
+          className="h-8"
+        />
+      )}
+      <div className="flex min-w-0 flex-col justify-center gap-0.5">
+        <Input
+          ref={portionNoteRef}
+          name="portionNote"
+          defaultValue={portionNoteValue}
+          readOnly
+          className="h-8 text-muted-foreground"
+        />
+        {item.clientPortionNote && (
+          <span className="truncate text-xs text-muted-foreground italic" title={`Klient používá: ${item.clientPortionNote}`}>
+            klient: {item.clientPortionNote}
+          </span>
+        )}
+      </div>
       <InputGroup className="h-8">
-        <InputGroupInput name="grams" type="number" min="0" defaultValue={item.grams} />
+        <InputGroupInput
+          ref={gramsRef}
+          name="grams"
+          type="number"
+          min="0"
+          defaultValue={item.grams}
+          onChange={onGramsInput}
+        />
         <InputGroupAddon align="inline-end">
           <InputGroupText>g</InputGroupText>
         </InputGroupAddon>
       </InputGroup>
       <InputGroup className="h-8">
         <InputGroupInput
+          ref={energyKcalRef}
           name="energyKcal"
           type="number"
           min="0"
           defaultValue={item.energyKcal}
+          onChange={onEnergyKcalInput}
         />
         <InputGroupAddon align="inline-end">
           <InputGroupText>kcal</InputGroupText>
@@ -298,9 +432,7 @@ function AutoFillButton({
       size="sm"
       disabled={disabled || pending}
       onClick={() =>
-        startTransition(() =>
-          autoFillMealTargetMacro(assignmentId, mealTargetId, macro)
-        )
+        startTransition(() => autoFillMealTargetMacro(assignmentId, mealTargetId, macro))
       }
     >
       <Wand2 className="size-3.5" />
@@ -309,26 +441,88 @@ function AutoFillButton({
   );
 }
 
-// null = catalog order (sort_order). Cycles null -> desc -> asc -> null.
-type EnergySort = "asc" | "desc" | null;
-
-function EnergySortHeaderButton({
-  sort,
-  onCycle,
+// Shared food grid — used by MacroSection (Sacharidy/Bílkoviny, one table)
+// and TukyMacroSection (Tuky, one table). Always sorted by energy
+// ascending (least- to most-energetic) — not user-toggleable, so a food's
+// position on screen matches its position on the printed page. Foods
+// marked "D" (doplněk — see getTier) always sort after every non-D food,
+// regardless of their own energy — they're not meant to be picked as a
+// standalone option. getTier/getLegumeExtraProteinG are only ever passed
+// for Sacharidy/Bílkoviny; Tuky's rows don't carry either.
+function FoodTable({
+  assignmentId,
+  items,
+  foods,
+  getTier,
+  getLegumeExtraProteinG,
 }: {
-  sort: EnergySort;
-  onCycle: () => void;
+  assignmentId: string;
+  items: NutritionPlanFoodItemDetail[];
+  // Catalog data — just needed for each row's own energyKcalPer100g here
+  // (live Gramáž ↔ Energie sync, see FoodItemRow), separate from the
+  // richer per-100g lookups MacroSection already does for tier/legumes.
+  foods: NutritionFood[];
+  getTier?: (item: NutritionPlanFoodItemDetail) => number | "D" | undefined;
+  getLegumeExtraProteinG?: (item: NutritionPlanFoodItemDetail) => number | undefined;
 }) {
-  const Icon = sort === "asc" ? ArrowUp : sort === "desc" ? ArrowDown : ArrowUpDown;
+  // Only MacroSection (Sacharidy/Bílkoviny) passes getTier — that's also
+  // the signal to render the 1/2/3/D select instead of Tuky's plain input.
+  const useScoreSelect = getTier !== undefined;
+  const energyKcalPer100gById = new Map(foods.map((food) => [food.id, food.energyKcalPer100g]));
+  const householdUnitLabelById = new Map(foods.map((food) => [food.id, food.householdUnitLabel]));
+  const householdUnitGramsById = new Map(foods.map((food) => [food.id, food.householdUnitGrams]));
+  const sortedItems = [...items].sort((a, b) => {
+    const aIsDoplnek = getTier?.(a) === "D";
+    const bIsDoplnek = getTier?.(b) === "D";
+    if (aIsDoplnek !== bIsDoplnek) return aIsDoplnek ? 1 : -1;
+    return a.energyKcal - b.energyKcal;
+  });
+
+  if (items.length === 0) {
+    return (
+      <p className="px-1 py-2 text-sm text-muted-foreground">
+        Žádná potravina této makroživiny v katalogu.
+      </p>
+    );
+  }
+
   return (
-    <button
-      type="button"
-      onClick={onCycle}
-      className={`flex items-center gap-1 ${sort ? "text-foreground" : "hover:text-foreground"}`}
-    >
-      Energie
-      <Icon className="size-3.5" />
-    </button>
+    <div className="overflow-x-auto rounded-lg border border-border">
+      <div className="min-w-[34rem]">
+        <div className={`${ROW_GRID} items-center border-b border-border bg-muted/50 px-1 py-1.5 text-xs text-muted-foreground`}>
+          <span>Potravina</span>
+          <span>Skóre</span>
+          <span>Porce</span>
+          <span>Gramáž</span>
+          <span>Energie</span>
+          <span />
+        </div>
+        <div className="divide-y divide-border">
+          {sortedItems.map((item) => (
+            // Row fields are uncontrolled (defaultValue) so a user's own
+            // typing/blur-save never fights a re-render. But that means an
+            // EXTERNAL update — "Dopočítat gramáž" writing score/grams/kcal
+            // for this same row without going through its own form — never
+            // shows up, since React reuses the existing input node on a
+            // key={item.id}-only remount and defaultValue is only applied
+            // once, at mount. Folding the values into the key forces a
+            // remount (and a fresh defaultValue) exactly when they change
+            // from outside this row.
+            <FoodItemRow
+              key={`${item.id}:${item.score}:${item.grams}:${item.energyKcal}`}
+              assignmentId={assignmentId}
+              item={item}
+              tier={getTier?.(item)}
+              useScoreSelect={useScoreSelect}
+              legumeExtraProteinG={getLegumeExtraProteinG?.(item)}
+              energyKcalPer100g={energyKcalPer100gById.get(item.foodId) ?? null}
+              householdUnitLabel={householdUnitLabelById.get(item.foodId) ?? null}
+              householdUnitGrams={householdUnitGramsById.get(item.foodId) ?? null}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -336,39 +530,62 @@ function MacroSection({
   assignmentId,
   mealTargetId,
   macro,
-  targetGrams,
-  carbTargetGrams,
+  macroTargetGrams,
+  foods,
   items,
 }: {
   assignmentId: string;
   mealTargetId: string;
   macro: string;
-  // This jídlo's own target for this macro (from MealMacroEditor, on the
-  // page) — shown right on the accordion header so it's visible before
-  // even opening the section, not just once you're deep in the food table.
-  targetGrams: number | null;
-  // Only meaningful for macro === "Bílkoviny" — this jídlo's Sacharidy
-  // target, used to net out the protein that already comes along with its
-  // carb foods (see adjustedProteinTargetG). Ignored otherwise.
-  carbTargetGrams: number | null;
+  // This jídlo's own macro split (Bílkoviny/Sacharidy target grams) — the
+  // header shows this section's own target, plus (for Bílkoviny) a short
+  // netting calc against Sacharidy's target.
+  macroTargetGrams: Record<string, number | null>;
+  // Catalog data (incl. per-100g macros) — needed to classify each row
+  // into its energy-density skóre tier and flag luštěniny for the
+  // "+ bílkoviny navíc" note (see nutrition-autofill.ts).
+  foods: NutritionFood[];
   items: NutritionPlanFoodItemDetail[];
 }) {
-  const [energySort, setEnergySort] = useState<EnergySort>(null);
   const filledCount = items.filter((item) => item.grams > 0).length;
   const isComplete = items.length > 0 && filledCount === items.length;
-  const sortedItems =
-    energySort === null
-      ? items
-      : [...items].sort((a, b) =>
-          energySort === "asc"
-            ? a.energyKcal - b.energyKcal
-            : b.energyKcal - a.energyKcal
-        );
 
-  // The number "Dopočítat" actually targets — for Bílkoviny this is the raw
-  // target minus what the meal's Sacharidy foods already deliver for free.
+  const targetGrams = macroTargetGrams[macro] ?? null;
+  const carbTargetGrams = macroTargetGrams["Sacharidy"] ?? null;
+
+  // Bílkoviny's real target nets out the protein its own meal's Sacharidy
+  // foods already deliver for free — see adjustedProteinTargetG.
   const effectiveTargetGrams =
     macro === "Bílkoviny" ? adjustedProteinTargetG(targetGrams, carbTargetGrams) : targetGrams;
+
+  const foodsById = new Map(foods.map((food) => [food.id, food]));
+
+  function tierFor(item: NutritionPlanFoodItemDetail): number | "D" | undefined {
+    const food = foodsById.get(item.foodId);
+    if (!food || food.energyKcalPer100g == null) return undefined;
+    if (macro === "Sacharidy" && food.carbGPer100g != null) {
+      return effectiveSacharidyTier({
+        name: item.foodName,
+        energyKcalPer100g: food.energyKcalPer100g,
+        carbGPer100g: food.carbGPer100g,
+      });
+    }
+    if (macro === "Bílkoviny" && food.proteinGPer100g != null) {
+      return effectiveBilkovinyTier({
+        name: item.foodName,
+        energyKcalPer100g: food.energyKcalPer100g,
+        proteinGPer100g: food.proteinGPer100g,
+      });
+    }
+    return undefined;
+  }
+
+  function legumeExtraProteinGFor(item: NutritionPlanFoodItemDetail): number | undefined {
+    if (macro !== "Sacharidy") return undefined;
+    const shortName = item.foodName.split(" (")[0];
+    if (!LEGUME_NAMES.includes(shortName)) return undefined;
+    return legumeExtraProteinG(targetGrams) || undefined;
+  }
 
   return (
     <AccordionItem value={macro}>
@@ -407,53 +624,424 @@ function MacroSection({
         </span>
       </AccordionTrigger>
       <AccordionPanel>
-        <div className="flex flex-col gap-2">
-          {items.length > 0 ? (
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <div className="min-w-[34rem]">
-                <div className={`${ROW_GRID} items-center border-b border-border bg-muted/50 px-1 py-1.5 text-xs text-muted-foreground`}>
-                  <span>Potravina</span>
-                  <span>Skóre</span>
-                  <span>Porce</span>
-                  <span>Gramáž</span>
-                  <EnergySortHeaderButton
-                    sort={energySort}
-                    onCycle={() =>
-                      setEnergySort((prev) =>
-                        prev === null ? "desc" : prev === "desc" ? "asc" : null
-                      )
-                    }
-                  />
-                  <span />
-                </div>
-                <div className="divide-y divide-border">
-                  {sortedItems.map((item) => (
-                    // Row fields are uncontrolled (defaultValue) so a user's own
-                    // typing/blur-save never fights a re-render. But that means an
-                    // EXTERNAL update — "Dopočítat gramáž" writing score/grams/kcal
-                    // for this same row without going through its own form — never
-                    // shows up, since React reuses the existing input node on a
-                    // key={item.id}-only remount and defaultValue is only applied
-                    // once, at mount. Folding the values into the key forces a
-                    // remount (and a fresh defaultValue) exactly when they change
-                    // from outside this row.
-                    <FoodItemRow
-                      key={`${item.id}:${item.score}:${item.grams}:${item.energyKcal}`}
-                      assignmentId={assignmentId}
-                      item={item}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <p className="px-1 py-2 text-sm text-muted-foreground">
-              Žádná potravina této makroživiny v katalogu.
-            </p>
-          )}
-        </div>
+        <FoodTable
+          assignmentId={assignmentId}
+          items={items}
+          foods={foods}
+          getTier={tierFor}
+          getLegumeExtraProteinG={legumeExtraProteinGFor}
+        />
       </AccordionPanel>
     </AccordionItem>
+  );
+}
+
+// Tuky doesn't have a single gram target to net against — instead every
+// food appears twice, once at its "skóre 1" quantity and once at its
+// "skóre 2" quantity (see autoFillMealTargetMacro's Tuky branch), sized so
+// that combining Sacharidy + Bílkoviny + one of those two rows lands on
+// the meal's total skóre budget (4 hlavní jídlo / 3 svačina — see session
+// discussion). One shared table — the Skóre column already tells the two
+// rows apart, no need for two separate tables.
+function TukyMacroSection({
+  assignmentId,
+  mealTargetId,
+  foods,
+  items,
+  allFoodItems,
+  requiredScore,
+  mealKcal,
+}: {
+  assignmentId: string;
+  mealTargetId: string;
+  foods: NutritionFood[];
+  items: NutritionPlanFoodItemDetail[];
+  // Sacharidy/Bílkoviny items too (not just this section's own Tuky
+  // items) — needed to check staleness, see isTukyStale.
+  allFoodItems: NutritionPlanFoodItemDetail[];
+  requiredScore: number | null;
+  mealKcal: number;
+}) {
+  const filledCount = items.filter((item) => item.grams > 0).length;
+  const isComplete = items.length > 0 && filledCount === items.length;
+  const stale = isTukyStale(foods, allFoodItems, requiredScore, mealKcal);
+
+  return (
+    <AccordionItem value="Tuky">
+      <AccordionTrigger
+        actions={
+          items.length > 0 ? (
+            <AutoFillButton
+              assignmentId={assignmentId}
+              mealTargetId={mealTargetId}
+              macro="Tuky"
+              // Disables once complete, same as Sacharidy/Bílkoviny — unless
+              // stale (a Sacharidy/Bílkoviny Skóre or Cílové skóre changed
+              // after Tuky was last computed, see isTukyStale/the staleness
+              // banner above), in which case re-running it is exactly the
+              // fix, so it has to stay clickable.
+              disabled={isComplete && !stale}
+            />
+          ) : undefined
+        }
+      >
+        <span className="flex-1 text-left">Tuky</span>
+        <span className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
+          {isComplete && <Check className="size-3.5 shrink-0" strokeWidth={2} />}
+          {items.length > 0 ? `${filledCount}/${items.length} vyplněno` : "Žádná potravina"}
+        </span>
+      </AccordionTrigger>
+      <AccordionPanel>
+        <FoodTable assignmentId={assignmentId} items={items} foods={foods} />
+      </AccordionPanel>
+    </AccordionItem>
+  );
+}
+
+// One suggested reclassification (see nutrition-autofill.ts's
+// suggestComboFix) — a single click writes it via setFoodItemScore, no
+// form/blur round-trip since there's exactly one field to change.
+function ComboFixButton({
+  assignmentId,
+  foodItemId,
+  suggestion,
+}: {
+  assignmentId: string;
+  foodItemId: string;
+  suggestion: ComboFixSuggestion;
+}) {
+  const [pending, startTransition] = useTransition();
+  return (
+    <div className="flex items-center justify-between gap-2 text-xs">
+      <span className="text-muted-foreground">
+        <span className="font-medium text-foreground">{suggestion.name}</span>
+        {" — "}
+        {suggestion.fromLabel} → {suggestion.toLabel}
+      </span>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={pending}
+        onClick={() =>
+          startTransition(() => setFoodItemScore(assignmentId, foodItemId, suggestion.toScore))
+        }
+      >
+        {pending ? "Ukládám…" : "Opravit"}
+      </Button>
+    </div>
+  );
+}
+
+// Whether Tuky's currently-stored grams still match what autoFillTuky would
+// compute right now (see the staleness banner below) — shared with
+// TukyMacroSection's AutoFillButton so "Dopočítat" there stays clickable
+// exactly when re-running it would actually change something. Unlike
+// Sacharidy/Bílkoviny (where "all rows filled" alone is enough to disable
+// the button, since nothing external can invalidate an already-correct
+// row), Tuky's numbers depend on Sacharidy/Bílkoviny's Skóre — a "fully
+// filled" Tuky section can still be wrong if one of those changed after.
+function isTukyStale(
+  foods: NutritionFood[],
+  foodItems: NutritionPlanFoodItemDetail[],
+  requiredScore: number | null,
+  mealKcal: number
+): boolean {
+  const sachAll = foodItems.filter((item) => item.macro === "Sacharidy");
+  const bilkAll = foodItems.filter((item) => item.macro === "Bílkoviny");
+  const tukyAll = foodItems.filter((item) => item.macro === "Tuky");
+  const allFilled =
+    sachAll.length > 0 &&
+    sachAll.every((item) => item.grams > 0) &&
+    bilkAll.length > 0 &&
+    bilkAll.every((item) => item.grams > 0) &&
+    tukyAll.length > 0 &&
+    tukyAll.every((item) => item.grams > 0);
+  if (!allFilled || requiredScore == null || mealKcal <= 0) return false;
+
+  const foodsById = new Map(foods.map((food) => [food.id, food]));
+  const sachItems: TieredItem[] = sachAll.map((item) => {
+    const food = foodsById.get(item.foodId);
+    const tier =
+      food?.energyKcalPer100g != null && food.carbGPer100g != null
+        ? mergedSacharidyTier(
+            { name: item.foodName, energyKcalPer100g: food.energyKcalPer100g, carbGPer100g: food.carbGPer100g },
+            item.score
+          )
+        : "D";
+    return { foodId: item.foodId, name: item.foodName, energyKcal: item.energyKcal, tier };
+  });
+  const bilkItems: TieredItem[] = bilkAll.map((item) => {
+    const food = foodsById.get(item.foodId);
+    const tier =
+      food?.energyKcalPer100g != null && food.proteinGPer100g != null
+        ? mergedBilkovinyTier(
+            { name: item.foodName, energyKcalPer100g: food.energyKcalPer100g, proteinGPer100g: food.proteinGPer100g },
+            item.score
+          )
+        : "D";
+    return { foodId: item.foodId, name: item.foodName, energyKcal: item.energyKcal, tier };
+  });
+  const tukyItems: TieredItem[] = tukyAll.map((item) => ({
+    foodId: item.foodId,
+    name: item.foodName,
+    energyKcal: item.energyKcal,
+    tier: item.score ?? 1,
+  }));
+
+  const avgOfTier = (items: TieredItem[], tier: number) => {
+    const kcals = items.filter((item) => item.tier === tier && item.energyKcal > 0).map((item) => item.energyKcal);
+    return kcals.length ? kcals.reduce((sum, kcal) => sum + kcal, 0) / kcals.length : 0;
+  };
+  const sachTierAvg = { 1: avgOfTier(sachItems, 1), 2: avgOfTier(sachItems, 2) };
+  const bilkTierAvg = { 1: avgOfTier(bilkItems, 1), 2: avgOfTier(bilkItems, 2), 3: avgOfTier(bilkItems, 3) };
+  const expectedTuky1 = tukyPointsTargetKcal({ points: 1, requiredScore, mealKcal, sachTierAvg, bilkTierAvg });
+  const expectedTuky2 = tukyPointsTargetKcal({ points: 2, requiredScore, mealKcal, sachTierAvg, bilkTierAvg });
+  const TUKY_STALE_THRESHOLD_KCAL = 10;
+  return (
+    (expectedTuky1 > 0 &&
+      Math.abs(avgOfTier(tukyItems, 1) - expectedTuky1) > TUKY_STALE_THRESHOLD_KCAL) ||
+    (expectedTuky2 > 0 &&
+      Math.abs(avgOfTier(tukyItems, 2) - expectedTuky2) > TUKY_STALE_THRESHOLD_KCAL)
+  );
+}
+
+// The kombinace verification table — for this jídlo's actual Cílové skóre
+// budget, every valid way to combine one Sacharidy tier + one Bílkoviny
+// tier + (if anything's left) one Tuky skóre, checked against this jídlo's
+// own planned energy (see nutrition-autofill.ts's computeComboVerification
+// — session verification found some combos running 150+ kcal over plan
+// before doplňky existed, and a few still run slightly over). Only appears
+// once Sacharidy/Bílkoviny/Tuky are all fully Dopočítáno — nothing to
+// check before that.
+function ComboVerificationSection({
+  assignmentId,
+  foods,
+  foodItems,
+  requiredScore,
+  mealKcal,
+}: {
+  assignmentId: string;
+  foods: NutritionFood[];
+  foodItems: NutritionPlanFoodItemDetail[];
+  requiredScore: number | null;
+  mealKcal: number;
+}) {
+  const sachAll = foodItems.filter((item) => item.macro === "Sacharidy");
+  const bilkAll = foodItems.filter((item) => item.macro === "Bílkoviny");
+  const tukyAll = foodItems.filter((item) => item.macro === "Tuky");
+  const allFilled =
+    sachAll.length > 0 &&
+    sachAll.every((item) => item.grams > 0) &&
+    bilkAll.length > 0 &&
+    bilkAll.every((item) => item.grams > 0) &&
+    tukyAll.length > 0 &&
+    tukyAll.every((item) => item.grams > 0);
+
+  // Stays on screen the whole time a jídlo's being filled in — not just
+  // once it's done — so there's always something here confirming the
+  // check exists and showing how far off it is, rather than this section
+  // silently not existing at all until the last macro's Dopočítáno. Oběd/
+  // Večeře especially can take several visits to fully fill in, and a
+  // section that's just absent the whole time is easy to mistake for
+  // missing/broken (session feedback, 2026-10-02) — the actual kombinace
+  // math below still only runs once allFilled, same as before.
+  if (!allFilled || requiredScore == null || mealKcal <= 0) {
+    const totalItems = sachAll.length + bilkAll.length + tukyAll.length;
+    const filledCount = [...sachAll, ...bilkAll, ...tukyAll].filter(
+      (item) => item.grams > 0
+    ).length;
+    return (
+      <div className="flex flex-col gap-1 rounded-lg border border-dashed border-border p-3">
+        <p className="text-sm font-medium text-muted-foreground">Kontrola kombinací</p>
+        <p className="text-xs text-muted-foreground">
+          {requiredScore == null
+            ? "Nastav Cílové skóre u tohoto jídla, ať se dá kombinace zkontrolovat."
+            : mealKcal <= 0
+              ? "Nastav makra u tohoto jídla, ať se dá kombinace zkontrolovat."
+              : `Zobrazí se, až budou vyplněné všechny suroviny (${filledCount}/${totalItems}).`}
+        </p>
+      </div>
+    );
+  }
+
+  const foodsById = new Map(foods.map((food) => [food.id, food]));
+  const itemByFoodId = new Map(foodItems.map((item) => [item.foodId, item]));
+
+  function toSacharidyTiered(items: NutritionPlanFoodItemDetail[]): TieredItem[] {
+    return items.map((item) => {
+      const food = foodsById.get(item.foodId);
+      const tier =
+        food?.energyKcalPer100g != null && food.carbGPer100g != null
+          ? mergedSacharidyTier(
+              { name: item.foodName, energyKcalPer100g: food.energyKcalPer100g, carbGPer100g: food.carbGPer100g },
+              item.score
+            )
+          : "D";
+      return { foodId: item.foodId, name: item.foodName, energyKcal: item.energyKcal, tier };
+    });
+  }
+  function toBilkovinyTiered(items: NutritionPlanFoodItemDetail[]): TieredItem[] {
+    return items.map((item) => {
+      const food = foodsById.get(item.foodId);
+      const tier =
+        food?.energyKcalPer100g != null && food.proteinGPer100g != null
+          ? mergedBilkovinyTier(
+              {
+                name: item.foodName,
+                energyKcalPer100g: food.energyKcalPer100g,
+                proteinGPer100g: food.proteinGPer100g,
+              },
+              item.score
+            )
+          : "D";
+      return { foodId: item.foodId, name: item.foodName, energyKcal: item.energyKcal, tier };
+    });
+  }
+
+  const sachItems = toSacharidyTiered(sachAll);
+  const bilkItems = toBilkovinyTiered(bilkAll);
+  const tukyItems: TieredItem[] = tukyAll.map((item) => ({
+    foodId: item.foodId,
+    name: item.foodName,
+    energyKcal: item.energyKcal,
+    tier: item.score ?? 1,
+  }));
+
+  const rows = computeComboVerification({
+    sachItems,
+    bilkItems,
+    tukyItems,
+    requiredScore,
+    mealKcal,
+  });
+  if (rows.length === 0) return null;
+
+  const tolerance = comboTolerance(mealKcal);
+
+  // Tuky's own grams get computed once (Dopočítat) and then just sit there
+  // — nothing re-runs them automatically if the trainer later changes
+  // Cílové skóre, or overrides a Sacharidy/Bílkoviny Skóre after the fact
+  // (both change which tiers/combos Tuky's energy target should net
+  // against). isTukyStale compares what Tuky's formula would target RIGHT
+  // NOW against what's actually stored, catching either case without
+  // needing to track "computed against what" anywhere in the DB — same
+  // check TukyMacroSection's AutoFillButton uses to decide whether it can
+  // safely disable itself.
+  const tukyStale = isTukyStale(foods, foodItems, requiredScore, mealKcal);
+
+  // Only suggest a fix for tiers actually implicated in an over-budget
+  // combo — nets out to at most a handful of suggestions, not one per row.
+  const implicatedTiers = new Set<string>();
+  for (const row of rows) {
+    if (row.overBy > 0) {
+      implicatedTiers.add(`Sacharidy:${row.sachTier}`);
+      implicatedTiers.add(`Bílkoviny:${row.bilkTier}`);
+    }
+  }
+  const suggestions: ComboFixSuggestion[] = [];
+  for (const key of implicatedTiers) {
+    const [macroLabel, tierStr] = key.split(":") as ["Sacharidy" | "Bílkoviny", string];
+    const tier = Number(tierStr);
+    const items = macroLabel === "Sacharidy" ? sachItems : bilkItems;
+    const maxTier = macroLabel === "Sacharidy" ? 2 : 3;
+    const nextTierItems = tier < maxTier ? items.filter((item) => item.tier === tier + 1) : null;
+    const suggestion = suggestComboFix(items, tier, macroLabel, nextTierItems);
+    if (suggestion) suggestions.push(suggestion);
+  }
+
+  const hasIssue = tukyStale || rows.some((row) => row.overBy > 0);
+
+  return (
+    // Sticky within MealFoodsDrawer's own scrolling DialogContent, so this
+    // stays visible while scrolling through the (often long) macro/food
+    // tables below it — that's the whole point of a "check", it shouldn't
+    // require scrolling back up to see. defaultOpen (not controlled state)
+    // mirrors FoodItemsSection's defaultOpenMacros just below: expanded by
+    // itself only when something actually needs attention.
+    <Collapsible
+      defaultOpen={hasIssue}
+      className="sticky top-0 z-10 flex flex-col rounded-lg border border-border bg-popover p-3"
+    >
+      <CollapsibleTrigger className="group flex w-full items-center gap-2 text-left">
+        <p className="flex-1 text-sm font-medium">Kontrola kombinací (skóre {requiredScore})</p>
+        {hasIssue && (
+          <TriangleAlert
+            className="size-4 shrink-0 text-destructive"
+            aria-label="Něco nesedí"
+          />
+        )}
+        <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[panel-open]:rotate-180" />
+      </CollapsibleTrigger>
+      <CollapsiblePanel>
+        <div className="flex flex-col gap-3 pt-3">
+          {tukyStale && (
+            <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+              <TriangleAlert className="size-3.5 shrink-0" />
+              Tuky neodpovídají aktuálnímu nastavení (změnilo se Cílové skóre nebo
+              skóre u sacharidů/bílkovin) — klikni znovu na &bdquo;Dopočítat&ldquo;
+              u Tuků, ať čísla níže sedí.
+            </div>
+          )}
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[28rem] text-sm">
+              <thead>
+                <tr className="border-b border-border text-xs text-muted-foreground">
+                  <th className="py-1 text-left font-normal">Kombinace</th>
+                  <th className="py-1 text-right font-normal">Ø</th>
+                  <th className="py-1 text-right font-normal">odchylka</th>
+                  <th className="py-1 text-right font-normal">min</th>
+                  <th className="py-1 text-right font-normal">max</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const deviationPct = ((row.avg - mealKcal) / mealKcal) * 100;
+                  return (
+                    <tr key={row.label} className="border-b border-border last:border-0">
+                      <td className="py-1 tabular-nums">{row.label}</td>
+                      <td className="py-1 text-right tabular-nums">{formatNum(row.avg, 0)} kcal</td>
+                      <td className="py-1 text-right tabular-nums">
+                        {deviationPct > 0 ? "+" : ""}
+                        {formatNum(deviationPct, 1)} %
+                      </td>
+                      <td className="py-1 text-right tabular-nums">{formatNum(row.min, 0)}</td>
+                      <td className="py-1 text-right tabular-nums">
+                        <span className={row.overBy > 0 ? "inline-flex items-center gap-1 text-destructive" : undefined}>
+                          {row.overBy > 0 && <TriangleAlert className="size-3.5 shrink-0" />}
+                          {formatNum(row.max, 0)}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {rows.some((row) => row.overBy > 0) && (
+            <p className="text-xs text-muted-foreground">
+              Tolerance: ±{formatNum(tolerance, 0)} kcal (10 % z {formatNum(mealKcal, 0)} kcal, max 60 kcal).
+            </p>
+          )}
+          {suggestions.length > 0 && (
+            <div className="flex flex-col gap-1.5 border-t border-border pt-2">
+              {suggestions.map((suggestion) => {
+                const item = itemByFoodId.get(suggestion.foodId);
+                if (!item) return null;
+                return (
+                  <ComboFixButton
+                    key={suggestion.foodId}
+                    assignmentId={assignmentId}
+                    foodItemId={item.id}
+                    suggestion={suggestion}
+                  />
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </CollapsiblePanel>
+    </Collapsible>
   );
 }
 
@@ -461,6 +1049,8 @@ function FoodItemsSection({
   assignmentId,
   mealTargetId,
   macroTargetGrams,
+  requiredScore,
+  mealKcal,
   foods,
   foodItems,
 }: {
@@ -470,6 +1060,10 @@ function FoodItemsSection({
   // same macro names used throughout this file) — shown on each accordion
   // header, see MacroSection.
   macroTargetGrams: Record<string, number | null>;
+  // See ComboVerificationSection — this jídlo's own "Cílové skóre" and
+  // planned energy (Atwater, same basis autoFillTuky targets).
+  requiredScore: number | null;
+  mealKcal: number;
   foods: NutritionFood[];
   foodItems: NutritionPlanFoodItemDetail[];
 }) {
@@ -494,18 +1088,38 @@ function FoodItemsSection({
 
   return (
     <div className="flex flex-col gap-4">
+      <ComboVerificationSection
+        assignmentId={assignmentId}
+        foods={foods}
+        foodItems={foodItems}
+        requiredScore={requiredScore}
+        mealKcal={mealKcal}
+      />
       <Accordion multiple defaultValue={defaultOpenMacros} className="flex flex-col gap-3">
-        {MACRO_ORDER.map((macro) => (
-          <MacroSection
-            key={macro}
-            assignmentId={assignmentId}
-            mealTargetId={mealTargetId}
-            macro={macro}
-            targetGrams={macroTargetGrams[macro] ?? null}
-            carbTargetGrams={macroTargetGrams["Sacharidy"] ?? null}
-            items={byMacro.get(macro) ?? []}
-          />
-        ))}
+        {MACRO_ORDER.map((macro) =>
+          macro === "Tuky" ? (
+            <TukyMacroSection
+              key={macro}
+              assignmentId={assignmentId}
+              mealTargetId={mealTargetId}
+              foods={foods}
+              items={byMacro.get(macro) ?? []}
+              allFoodItems={foodItems}
+              requiredScore={requiredScore}
+              mealKcal={mealKcal}
+            />
+          ) : (
+            <MacroSection
+              key={macro}
+              assignmentId={assignmentId}
+              mealTargetId={mealTargetId}
+              macro={macro}
+              macroTargetGrams={macroTargetGrams}
+              foods={foods}
+              items={byMacro.get(macro) ?? []}
+            />
+          )
+        )}
       </Accordion>
 
       {missingFoods.length > 0 && (
@@ -714,7 +1328,7 @@ function MealMacroEditor({
   const [carbG, setCarbG] = useState(target.carbG ?? 0);
   const [fatG, setFatG] = useState(target.fatG ?? 0);
   const [requiredScore, setRequiredScore] = useState(
-    target.requiredScore !== null ? String(target.requiredScore) : ""
+    target.requiredScore !== null ? String(target.requiredScore) : String(DEFAULT_REQUIRED_SCORE)
   );
   const [pending, startTransition] = useTransition();
 
@@ -753,7 +1367,9 @@ function MealMacroEditor({
     setProteinG(target.proteinG ?? 0);
     setCarbG(target.carbG ?? 0);
     setFatG(target.fatG ?? 0);
-    setRequiredScore(target.requiredScore !== null ? String(target.requiredScore) : "");
+    setRequiredScore(
+      target.requiredScore !== null ? String(target.requiredScore) : String(DEFAULT_REQUIRED_SCORE)
+    );
     setExpanded(false);
   }
 
@@ -833,16 +1449,25 @@ function MealMacroEditor({
 function MealFoodsDrawer({
   assignmentId,
   target,
+  dailyKcal,
   foods,
   recipes,
 }: {
   assignmentId: string;
   target: NutritionPlanDetail["mealTargets"][number];
+  dailyKcal: number;
   foods: NutritionFood[];
   recipes: NutritionRecipe[];
 }) {
   const [open, setOpen] = useState(false);
   const Icon = MEAL_TYPE_ICON[target.mealType];
+  const mealKcal = (dailyKcal * target.pctOfDaily) / 100;
+  // Atwater, from this jídlo's own saved macros — same basis autoFillTuky
+  // actually targets (see its mealKcal), used for ComboVerificationSection
+  // instead of the % CEP-derived mealKcal above so the "plán" in that
+  // table always matches what Dopočítat is really aiming for.
+  const comboMealKcal =
+    (target.proteinG ?? 0) * 4 + (target.carbG ?? 0) * 4 + (target.fatG ?? 0) * 9;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -856,7 +1481,9 @@ function MealFoodsDrawer({
           <div className="flex items-center gap-2 pr-8">
             {Icon && <Icon className="size-4.5 shrink-0 text-muted-foreground" strokeWidth={1.75} />}
             <DialogTitle className="flex-1">{target.mealType}</DialogTitle>
-            <Badge variant="outline">{target.pctOfDaily}% CEP</Badge>
+            <Badge variant="outline">
+              {target.pctOfDaily}% CEP · {Math.round(mealKcal)} kcal
+            </Badge>
             {target.requiredScore !== null && (
               <Badge variant="wine">skóre {target.requiredScore}</Badge>
             )}
@@ -870,6 +1497,8 @@ function MealFoodsDrawer({
             Sacharidy: target.carbG,
             Tuky: target.fatG,
           }}
+          requiredScore={target.requiredScore}
+          mealKcal={comboMealKcal}
           foods={foods}
           foodItems={target.foodItems}
         />
@@ -923,7 +1552,13 @@ function MealTargetRow({
               {target.pctOfDaily}% CEP · {Math.round(mealKcal)} kcal
             </Badge>
           </div>
-          <MealFoodsDrawer assignmentId={assignmentId} target={target} foods={foods} recipes={recipes} />
+          <MealFoodsDrawer
+            assignmentId={assignmentId}
+            target={target}
+            dailyKcal={dailyKcal}
+            foods={foods}
+            recipes={recipes}
+          />
           <DeleteIconButton
             label="Smazat jídlo"
             confirmMessage="Smazat toto jídlo i všechny jeho potraviny?"
@@ -1103,6 +1738,43 @@ function MealMacroFieldRow({
         onBlur={onBlur}
       />
     </>
+  );
+}
+
+// "Nový plán" — a full reset for when something changes enough (nové
+// InBody, nový cíl) that the trainer wants to recompute everything, not
+// just edit in place. Archives every current jídlo (meal targets + food
+// items, incl. the client's own clientPortionNote) into the Denní cíle
+// card's Historie (see DailyTargetsCard) and clears them — then
+// onArchived forces EditDailyTargetsDrawer open (see its openSignal prop)
+// so the trainer flows straight into recalculating CEP/makra instead of
+// landing on a page that still shows the just-archived numbers with
+// nothing prompting a change. The live CEP/makra themselves aren't reset
+// to anything here (they're NOT NULL columns, and 0 would just be a worse
+// transient state than the old numbers) — submitting that drawer's form is
+// what actually overwrites them, snapshotting its own before/after
+// independently of this archive.
+function StartNewPlanButton({
+  assignmentId,
+  onArchived,
+}: {
+  assignmentId: string;
+  onArchived: () => void;
+}) {
+  return (
+    <ConfirmDialog
+      trigger={<Button type="button" variant="outline" size="sm" />}
+      title="Založit nový plán?"
+      description="Celý aktuální plán — denní cíle i všechna jídla a suroviny (včetně klientových poznámek) — se uloží do historie. Jídla se smažou z aktivního plánu a hned poté zadáš nové denní cíle."
+      confirmLabel="Založit nový plán"
+      onConfirm={async () => {
+        await startNewNutritionPlan(assignmentId);
+        toast.success("Starý plán je v historii — zadej nové denní cíle.");
+        onArchived();
+      }}
+    >
+      Nový plán
+    </ConfirmDialog>
   );
 }
 
@@ -1403,6 +2075,7 @@ function EditDailyTargetsDrawer({
   weightKg,
   ffmKg,
   macroPrefill,
+  openSignal,
 }: {
   assignmentId: string;
   plan: NutritionPlanDetail;
@@ -1414,10 +2087,24 @@ function EditDailyTargetsDrawer({
   // Feeds the CEP calculator's weight/height/age/sex/FFM inputs; null just
   // starts it blank (same fallback as the create-flow dialog).
   macroPrefill: MacroCalculatorPrefill | null;
+  // Bumped by StartNewPlanButton right after it archives the old plan —
+  // forces this drawer open instead of waiting for a manual "Upravit"
+  // click. Undefined/unchanged does nothing (see the effect below).
+  openSignal?: number;
 }) {
   const [open, setOpen] = useState(false);
   const [cepExpanded, setCepExpanded] = useState(false);
   const [macrosExpanded, setMacrosExpanded] = useState(false);
+
+  // "Adjusting state during rendering" (not an effect — React docs'
+  // recommended way to sync a changing prop into state) — forces the
+  // drawer open exactly when openSignal changes to a truthy value, without
+  // fighting a user who's already closed it since.
+  const [lastOpenSignal, setLastOpenSignal] = useState(openSignal);
+  if (openSignal !== lastOpenSignal) {
+    setLastOpenSignal(openSignal);
+    if (openSignal) setOpen(true);
+  }
 
   const [dailyKcal, setDailyKcal] = useState(String(plan.dailyKcal));
   const [proteinG, setProteinG] = useState(plan.proteinG);
@@ -1611,6 +2298,101 @@ function EditDailyTargetsDrawer({
   );
 }
 
+// One Historie row — the summary line always shown, plus (only when
+// startNewNutritionPlan actually archived meals into this row — a plain
+// "Upravit" save no longer writes history at all, see
+// updateNutritionPlanMacros) a toggle to drill into exactly what was
+// archived: every meal's foods, grams/kcal, and portion note — the
+// client's own clientPortionNote if they'd set one, same "this one, not
+// both" precedence as the live editor (see FoodItemRow). Only rows with
+// grams > 0 show — the untouched rest of the exchange list isn't
+// interesting here.
+function HistoryRow({
+  row,
+  assignmentId,
+}: {
+  row: NutritionPlanMacroHistoryRow;
+  assignmentId: string;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const meals = row.mealSnapshot ?? [];
+
+  return (
+    <div className="flex flex-col gap-1.5 rounded-lg bg-muted/50 py-2 pr-1 pl-3 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+        <span className="text-foreground">
+          {new Date(row.createdAt).toLocaleDateString("cs-CZ")}
+        </span>
+        <span>·</span>
+        <span>{row.dailyKcal} kcal</span>
+        <span>·</span>
+        <span>B {row.proteinG} g</span>
+        <span>·</span>
+        <span>S {row.carbG} g</span>
+        <span>·</span>
+        <span>T {row.fatG} g</span>
+        {meals.length > 0 && (
+          <>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => setExpanded((e) => !e)}
+              className="text-foreground underline decoration-dotted underline-offset-2 hover:no-underline"
+            >
+              {expanded ? "skrýt detail" : `detail (${meals.length} jídel)`}
+            </button>
+          </>
+        )}
+        <div className="ml-auto">
+          <DeleteIconButton
+            label="Smazat záznam z historie"
+            confirmMessage="Smazat tento záznam z historie denních cílů?"
+            onDelete={() => deleteNutritionPlanMacroHistoryEntry(assignmentId, row.id)}
+          />
+        </div>
+      </div>
+      {expanded && meals.length > 0 && (
+        <div className="flex flex-col gap-2.5 rounded-lg bg-background p-2.5">
+          {meals.map((meal, mealIndex) => {
+            const filledItems = meal.foodItems.filter((item) => item.grams > 0);
+            return (
+              <div key={mealIndex} className="flex flex-col gap-1">
+                <p className="font-medium text-foreground">
+                  {meal.mealType}
+                  <span className="ml-1 font-normal text-muted-foreground">
+                    · {meal.pctOfDaily} % CEP
+                    {meal.requiredScore != null && ` · skóre ${meal.requiredScore}`}
+                  </span>
+                </p>
+                {filledItems.length > 0 ? (
+                  <div className="flex flex-col divide-y divide-border rounded-md border border-border">
+                    {filledItems.map((item, itemIndex) => (
+                      <div
+                        key={itemIndex}
+                        className="flex items-center justify-between gap-2 px-2 py-1"
+                      >
+                        <span className="truncate text-foreground">{item.foodName}</span>
+                        <span className="shrink-0 tabular-nums">
+                          {item.clientPortionNote || item.portionNote
+                            ? `${item.clientPortionNote || item.portionNote} · `
+                            : ""}
+                          {item.grams} g · {item.energyKcal} kcal
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="italic">Žádné vyplněné suroviny.</p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function DailyTargetsCard({
   assignmentId,
   plan,
@@ -1626,6 +2408,11 @@ function DailyTargetsCard({
   ffmKg: number | null;
   macroPrefill: MacroCalculatorPrefill | null;
 }) {
+  // Bumped by StartNewPlanButton right after it archives the whole plan —
+  // forces EditDailyTargetsDrawer open (see its openSignal prop) so
+  // archiving flows straight into recalculating CEP/makra.
+  const [resetSignal, setResetSignal] = useState(0);
+
   // Same card treatment as the client zone's chart cards (ChartCard /
   // InbodyScoreCard, src/components/chart-card.tsx) — rounded-2xl, a plain
   // <h3> label instead of CardHeader/CardTitle, no border/shadow (this is a
@@ -1642,13 +2429,20 @@ function DailyTargetsCard({
               <p className="text-xs text-muted-foreground">{plan.subtitle}</p>
             )}
           </div>
-          <EditDailyTargetsDrawer
-            assignmentId={assignmentId}
-            plan={plan}
-            weightKg={weightKg}
-            ffmKg={ffmKg}
-            macroPrefill={macroPrefill}
-          />
+          <div className="flex items-center gap-2">
+            <StartNewPlanButton
+              assignmentId={assignmentId}
+              onArchived={() => setResetSignal((s) => s + 1)}
+            />
+            <EditDailyTargetsDrawer
+              assignmentId={assignmentId}
+              plan={plan}
+              weightKg={weightKg}
+              ffmKg={ffmKg}
+              macroPrefill={macroPrefill}
+              openSignal={resetSignal}
+            />
+          </div>
         </div>
         <div className="flex justify-center">
           <MacroSplitRing
@@ -1671,31 +2465,7 @@ function DailyTargetsCard({
             <CollapsiblePanel>
               <div className="flex flex-col gap-1.5 pt-2">
                 {history.map((row) => (
-                  <div
-                    key={row.id}
-                    className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg bg-muted/50 py-2 pr-1 pl-3 text-xs text-muted-foreground"
-                  >
-                    <span className="text-foreground">
-                      {new Date(row.createdAt).toLocaleDateString("cs-CZ")}
-                    </span>
-                    <span>·</span>
-                    <span>{row.dailyKcal} kcal</span>
-                    <span>·</span>
-                    <span>B {row.proteinG} g</span>
-                    <span>·</span>
-                    <span>S {row.carbG} g</span>
-                    <span>·</span>
-                    <span>T {row.fatG} g</span>
-                    <div className="ml-auto">
-                      <DeleteIconButton
-                        label="Smazat záznam z historie"
-                        confirmMessage="Smazat tento záznam z historie denních cílů?"
-                        onDelete={() =>
-                          deleteNutritionPlanMacroHistoryEntry(assignmentId, row.id)
-                        }
-                      />
-                    </div>
-                  </div>
+                  <HistoryRow key={row.id} row={row} assignmentId={assignmentId} />
                 ))}
               </div>
             </CollapsiblePanel>

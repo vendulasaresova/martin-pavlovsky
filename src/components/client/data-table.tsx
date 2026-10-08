@@ -5,25 +5,32 @@
 export function Table({
   columns,
   rows,
+  showHeader = true,
 }: {
   columns: string[];
   rows: { key: string; cells: React.ReactNode[]; muted?: boolean }[];
+  // False for a second Table stacked right under a first one (see
+  // mereni/page.tsx's "show the rest" collapsible) — same columns, so
+  // repeating the header row would just be noise.
+  showHeader?: boolean;
 }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b text-left text-muted-foreground">
-            {columns.map((col, i) => (
-              <th
-                key={col}
-                className={`py-2 font-medium ${i > 0 ? "text-right" : ""}`}
-              >
-                {col}
-              </th>
-            ))}
-          </tr>
-        </thead>
+        {showHeader && (
+          <thead>
+            <tr className="border-b text-left text-muted-foreground">
+              {columns.map((col, i) => (
+                <th
+                  key={col}
+                  className={`py-2 font-medium ${i > 0 ? "text-right" : ""}`}
+                >
+                  {col}
+                </th>
+              ))}
+            </tr>
+          </thead>
+        )}
         <tbody>
           {rows.map((row) => (
             <tr

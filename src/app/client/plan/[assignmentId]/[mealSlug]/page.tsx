@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
-import { MealComposer } from "@/components/client/meal-composer";
+import { MealFoodsAccordion } from "@/components/client/meal-foods-table";
+import { NutritionPlanHelp } from "@/components/client/nutrition-plan-help";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -11,11 +12,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
+import { backfillMissingMealFoodItems } from "@/lib/db/mutations/nutrition";
 import {
+  getNutritionFoods,
   getNutritionPlan,
   getNutritionRecipes,
 } from "@/lib/db/queries/nutrition";
 import { MEAL_TYPE_ICON, mealTypeFromSlug } from "@/lib/nutrition-meal-slugs";
+import { DEFAULT_REQUIRED_SCORE, mealMacroTargetGrams } from "@/lib/nutrition-autofill";
 
 export default async function ClientMealPage({
   params,
@@ -32,10 +36,27 @@ export default async function ClientMealPage({
   const target = data.mealTargets.find((t) => t.mealType === mealType);
   if (!target) notFound();
 
-  const items = data.foodItems.filter(
+  // Keeps this meal's reference table complete even if the shared catalog
+  // grew after it was first seeded (see backfillMissingMealFoodItems) —
+  // cheap no-op once it's already caught up, so safe to run on every visit.
+  await backfillMissingMealFoodItems({
+    mealTargetId: target.id,
+    assignmentId,
+    carbG: target.carbG ?? mealMacroTargetGrams("Sacharidy", data.plan, target.pctOfDaily),
+    proteinG: target.proteinG ?? mealMacroTargetGrams("Bílkoviny", data.plan, target.pctOfDaily),
+    fatG: target.fatG ?? mealMacroTargetGrams("Tuky", data.plan, target.pctOfDaily),
+    requiredScore: target.requiredScore ?? DEFAULT_REQUIRED_SCORE,
+    mealType,
+  });
+
+  const [freshData, foods, recipes] = await Promise.all([
+    getNutritionPlan(assignmentId).then((d) => d ?? data),
+    getNutritionFoods(),
+    getNutritionRecipes([mealType]),
+  ]);
+  const items = freshData.foodItems.filter(
     (item) => item.mealTargetId === target.id
   );
-  const recipes = await getNutritionRecipes([mealType]);
   const Icon = MEAL_TYPE_ICON[mealType];
 
   return (
@@ -48,24 +69,20 @@ export default async function ClientMealPage({
         Výživový plán
       </Link>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {Icon && <Icon className="size-6 shrink-0 text-muted-foreground" strokeWidth={1.75} />}
         <h1 className="text-3xl font-medium tracking-tight">{mealType}</h1>
         {target.requiredScore !== null && (
-          <Badge variant="wine">skóre {target.requiredScore}</Badge>
+          <Badge variant="outline">skóre {target.requiredScore}</Badge>
         )}
+        <NutritionPlanHelp className="ml-auto" />
       </div>
       <p className="-mt-4 text-sm text-muted-foreground">
-        Vyber si po jedné surovině z každé kategorie, dokud nedosáhneš
-        požadovaného skóre.
+        Suroviny, ze kterých si můžeš toto jídlo poskládat.
       </p>
 
       {items.length > 0 ? (
-        <Card elevated>
-          <CardContent>
-            <MealComposer items={items} requiredScore={target.requiredScore} />
-          </CardContent>
-        </Card>
+        <MealFoodsAccordion assignmentId={assignmentId} items={items} foods={foods} />
       ) : (
         <Card elevated>
           <CardContent className="py-8 text-center text-sm text-muted-foreground">

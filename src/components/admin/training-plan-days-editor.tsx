@@ -43,6 +43,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import type { ExerciseLibraryItem } from "@/lib/db/queries/exercises";
 import type {
+  LastExercisePerformance,
   RepsMode,
   RestMode,
   RpeMode,
@@ -547,6 +548,8 @@ function ExerciseBlock({
     sets: TrainingPlanSet[];
   };
   exerciseLibrary: ExerciseLibraryItem[];
+  isInstance: boolean;
+  lastPerformance?: LastExercisePerformance;
 }) {
   const [pending, startTransition] = useTransition();
 
@@ -628,10 +631,16 @@ export function TrainingPlanDaysEditor({
   planId,
   days,
   exerciseLibrary,
+  isInstance,
+  lastPerformanceByExerciseName,
 }: {
   planId: string;
   days: TrainingPlanDay[];
   exerciseLibrary: ExerciseLibraryItem[];
+  // Mini-log fields only render on an instance (a rutina template was
+  // never actually performed) — see schema.ts's trainingPlans.sourcePlanId.
+  isInstance: boolean;
+  lastPerformanceByExerciseName: Map<string, LastExercisePerformance>;
 }) {
   const day = days[0];
   if (!day) return null;
@@ -644,6 +653,8 @@ export function TrainingPlanDaysEditor({
           planId={planId}
           exercise={exercise}
           exerciseLibrary={exerciseLibrary}
+          isInstance={isInstance}
+          lastPerformance={lastPerformanceByExerciseName.get(exercise.name)}
         />
       ))}
 

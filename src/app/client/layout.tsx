@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
+import { getMyNotifications } from "@/lib/db/queries/notifications";
 import { getClientNutritionPlanAssignmentId } from "@/lib/db/queries/nutrition";
 import { getClientTrainingPlanAssignmentId } from "@/lib/db/queries/training";
 import { cn } from "@/lib/utils";
@@ -122,11 +123,12 @@ function AvatarMenu({
 
 export default async function ClientLayout({ children }: LayoutProps<"/client">) {
   const client = await getCurrentClient();
-  const [nutritionPlanAssignmentId, trainingPlanAssignmentId, myAnamnesis] =
+  const [nutritionPlanAssignmentId, trainingPlanAssignmentId, myAnamnesis, notifications] =
     await Promise.all([
       getClientNutritionPlanAssignmentId(),
       getClientTrainingPlanAssignmentId(),
       getMyAnamnesis(client.id),
+      getMyNotifications(),
     ]);
 
   return (
@@ -149,6 +151,7 @@ export default async function ClientLayout({ children }: LayoutProps<"/client">)
             <NotificationCenter
               needsIntake={!myAnamnesis?.submittedByClientAt}
               existing={myAnamnesis}
+              notifications={notifications}
             />
           </div>
         </div>

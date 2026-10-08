@@ -6,11 +6,14 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import {
   clearTrainingScheduleEntry,
-  upsertTrainingScheduleEntries,
+  scheduleTrainingRecurrence,
+  updateScheduledDayNote,
 } from "@/app/admin/clients/actions";
+import { DatePickerField } from "@/components/date-picker-field";
 import { FormSelect } from "@/components/admin/form-select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -25,17 +28,22 @@ import { formatCzechWeekdayShort, shiftDateString } from "@/lib/date";
 import type { TrainingPlanSummary, TrainingScheduleEntry } from "@/lib/db/queries/training";
 import { cn } from "@/lib/utils";
 
-const TIME_OF_DAY_OPTIONS = [
-  { value: "rano", label: "Ráno" },
-  { value: "odpoledne", label: "Odpoledne" },
-  { value: "vecer", label: "Večer" },
-];
-
 export const TIME_OF_DAY_LABEL: Record<string, string> = {
   rano: "Ráno",
   odpoledne: "Odpoledne",
   vecer: "Večer",
 };
+
+// "day" = every day; "1"–"4" = every N weeks — same values as
+// addAvailabilityWindow's own FREQUENCY_OPTIONS (add-event-dialog.tsx), so
+// "Opakuje se" behaves identically wherever it shows up.
+const FREQUENCY_OPTIONS = [
+  { value: "1", label: "Každý týden" },
+  { value: "2", label: "Každé 2 týdny" },
+  { value: "3", label: "Každé 3 týdny" },
+  { value: "4", label: "Každé 4 týdny" },
+  { value: "day", label: "Denně" },
+];
 
 function ClearDayButton({
   clientId,
@@ -65,35 +73,34 @@ function ClearDayButton({
   );
 }
 
-// One dialog covers both "plan this single day" (day-cell click, that day's
-// checkbox pre-checked) and "plan several days at once" (the "Naplánovat
-// týden" button, nothing pre-checked) — same form, same action, the only
-// difference is which date checkboxes start ticked. Solves the "not one at
-// a time" requirement without a separate bulk-only UI.
-// Exported so ClientTrainingScheduleSections can reuse the exact same
-// single-day edit dialog for a date outside the current week (pass
-// days={[date]} — it doesn't have to be the whole week's array).
-export function ScheduleDialog({
+// The create flow: pick a rutina, a first date, and optionally how often
+// (a bounded range — this always materializes one independent plan copy
+// per day, see scheduleTrainingRecurrence, so unlike Dostupnost it can't
+// repeat forever). Used for both the header "Naplánovat trénink" button
+// and clicking an empty day cell (defaultDate = that day).
+export function ScheduleTrainingDialog({
   clientId,
-  days,
   plans,
-  entries,
-  preselected,
+  defaultDate,
   trigger,
 }: {
   clientId: string;
-  days: string[];
   plans: TrainingPlanSummary[];
-  entries: Map<string, TrainingScheduleEntry>;
-  preselected: string[];
+  defaultDate: string;
   trigger: React.ReactElement;
 }) {
   const [open, setOpen] = useState(false);
-  const action = upsertTrainingScheduleEntries.bind(null, clientId);
-  const single = preselected.length === 1 ? entries.get(preselected[0]) : undefined;
+  const [repeats, setRepeats] = useState(false);
+  const action = scheduleTrainingRecurrence.bind(null, clientId);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setRepeats(false);
+      }}
+    >
       <DialogTrigger render={trigger} />
       <DialogContent>
         <DialogHeader>
@@ -107,33 +114,11 @@ export function ScheduleDialog({
           className="flex flex-col gap-4"
         >
           <div className="flex flex-col gap-1.5">
-            <Label>Dny</Label>
-            <div className="flex flex-wrap gap-1.5">
-              {days.map((date) => (
-                <label
-                  key={date}
-                  className="flex cursor-pointer items-center gap-1 rounded-full border border-input px-3 py-1.5 text-sm transition-colors has-[:checked]:border-foreground has-[:checked]:bg-foreground has-[:checked]:text-background"
-                >
-                  <input
-                    type="checkbox"
-                    name="dates"
-                    value={date}
-                    defaultChecked={preselected.includes(date)}
-                    className="sr-only"
-                  />
-                  {formatCzechWeekdayShort(date)} {date.slice(-2)}
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label>Plán</Label>
+            <Label>Rutina</Label>
             <FormSelect
               name="trainingPlanId"
-              placeholder="Bez konkrétního plánu"
+              placeholder="Vyber rutinu"
               className="w-full"
-              defaultValue={single?.trainingPlanId ?? undefined}
               options={plans.map((plan) => ({
                 value: plan.id,
                 label: plan.focus ? `${plan.title} — ${plan.focus}` : plan.title,
@@ -142,29 +127,117 @@ export function ScheduleDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label>Denní doba</Label>
-            <FormSelect
-              name="timeOfDay"
-              placeholder="Nevybráno"
-              className="w-full"
-              defaultValue={single?.timeOfDay ?? undefined}
-              options={TIME_OF_DAY_OPTIONS}
-            />
+            <Label>Datum prvního tréninku</Label>
+            <DatePickerField name="startDate" defaultValue={defaultDate} />
           </div>
+
+          <label className="flex items-center gap-1.5 text-xs">
+            <Checkbox
+              name="repeats"
+              checked={repeats}
+              onCheckedChange={setRepeats}
+            />
+            Opakuje se
+          </label>
+          {repeats && (
+            <div className="flex flex-col gap-2 border-l-2 border-border pl-3">
+              <div className="flex flex-col gap-1">
+                <Label className="text-xs">Jak často</Label>
+                <FormSelect
+                  name="frequency"
+                  placeholder="Vyberte četnost"
+                  className="w-full"
+                  defaultValue="1"
+                  options={FREQUENCY_OPTIONS}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label className="text-xs">Do kdy</Label>
+                <DatePickerField name="endDate" />
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <Label>Poznámka pro klienta (nepovinné)</Label>
             <Textarea name="note" rows={2} placeholder="Necháš prázdné = poznámka klienta zůstane beze změny" />
           </div>
 
+          <DialogFooter>
+            <Button type="submit" size="sm">Uložit</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// A day that already has a naplánovaný trénink — the rutina it came from
+// stays read-only here (it's baked into that day's own plan copy the
+// moment it was generated); "Otevřít trénink" is where cvik-by-cvik
+// overrides for just this one day happen (the existing training-plan
+// editor, unchanged), same as every other trénink.
+export function EditScheduledDayDialog({
+  clientId,
+  entry,
+  trigger,
+}: {
+  clientId: string;
+  entry: TrainingScheduleEntry;
+  trigger: React.ReactElement;
+}) {
+  const [open, setOpen] = useState(false);
+  const action = updateScheduledDayNote.bind(null, clientId, entry.date);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={trigger} />
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{formatCzechWeekdayShort(entry.date)} {entry.date.slice(-2)}</DialogTitle>
+        </DialogHeader>
+        <form
+          action={async (formData) => {
+            await action(formData);
+            setOpen(false);
+          }}
+          className="flex flex-col gap-4"
+        >
+          <div className="flex flex-col gap-1.5">
+            <Label>Vychází z</Label>
+            <p className="text-sm text-foreground">
+              {entry.planFocus ? `${entry.planTitle} — ${entry.planFocus}` : entry.planTitle}
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label>Poznámka pro klienta</Label>
+            <Textarea name="note" rows={2} defaultValue={entry.note ?? ""} />
+          </div>
+
+          {entry.trainingPlanId && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="w-fit"
+              nativeButton={false}
+              render={
+                <Link
+                  href={`/admin/clients/${clientId}/training-plans/${entry.trainingPlanId}`}
+                />
+              }
+            >
+              Otevřít trénink
+            </Button>
+          )}
+
           <DialogFooter className="sm:justify-between">
-            {single?.trainingPlanId && (
-              <ClearDayButton
-                clientId={clientId}
-                date={preselected[0]}
-                onCleared={() => setOpen(false)}
-              />
-            )}
+            <ClearDayButton
+              clientId={clientId}
+              date={entry.date}
+              onCleared={() => setOpen(false)}
+            />
             <Button type="submit" size="sm" className="ml-auto">
               Uložit
             </Button>
@@ -221,15 +294,13 @@ export function WeeklyScheduleEditor({
             <ChevronRight />
           </Button>
         </div>
-        <ScheduleDialog
+        <ScheduleTrainingDialog
           clientId={clientId}
-          days={days}
           plans={plans}
-          entries={entries}
-          preselected={[]}
+          defaultDate={monday}
           trigger={
             <Button size="sm" variant="outline">
-              Naplánovat týden
+              Naplánovat trénink
             </Button>
           }
         />
@@ -238,42 +309,49 @@ export function WeeklyScheduleEditor({
       <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
         {days.map((date) => {
           const entry = entries.get(date);
-          return (
-            <ScheduleDialog
+          const cell = (
+            <button
+              type="button"
+              className={cn(
+                "flex flex-col items-center gap-1 rounded-xl bg-card p-2 text-center ring-1 ring-foreground/10 transition-colors hover:ring-foreground/20 sm:p-3"
+              )}
+            >
+              <span className="text-[10px] text-muted-foreground uppercase">
+                {formatCzechWeekdayShort(date)}
+              </span>
+              <span className="text-sm font-medium">{date.slice(-2)}</span>
+              {entry?.trainingPlanId ? (
+                <Badge variant="outline" className="w-full justify-center truncate px-1">
+                  {entry.planFocus ?? entry.planTitle}
+                </Badge>
+              ) : (
+                <span className="text-[10px] text-muted-foreground/60">—</span>
+              )}
+              {entry?.timeOfDay && (
+                <span className="text-[10px] text-muted-foreground">
+                  {TIME_OF_DAY_LABEL[entry.timeOfDay]}
+                </span>
+              )}
+              {entry?.note && (
+                <span className="size-1.5 rounded-full bg-wine" title="Klient napsal poznámku" />
+              )}
+            </button>
+          );
+
+          return entry?.trainingPlanId ? (
+            <EditScheduledDayDialog
               key={date}
               clientId={clientId}
-              days={days}
+              entry={entry}
+              trigger={cell}
+            />
+          ) : (
+            <ScheduleTrainingDialog
+              key={date}
+              clientId={clientId}
               plans={plans}
-              entries={entries}
-              preselected={[date]}
-              trigger={
-                <button
-                  type="button"
-                  className={cn(
-                    "flex flex-col items-center gap-1 rounded-xl bg-card p-2 text-center ring-1 ring-foreground/10 transition-colors hover:ring-foreground/20 sm:p-3"
-                  )}
-                >
-                  <span className="text-[10px] text-muted-foreground uppercase">
-                    {formatCzechWeekdayShort(date)}
-                  </span>
-                  <span className="text-sm font-medium">{date.slice(-2)}</span>
-                  {entry?.trainingPlanId ? (
-                    <Badge variant="outline" className="w-full justify-center truncate px-1">
-                      {entry.planFocus ?? entry.planTitle}
-                    </Badge>
-                  ) : (
-                    <span className="text-[10px] text-muted-foreground/60">—</span>
-                  )}
-                  {entry?.timeOfDay && (
-                    <span className="text-[10px] text-muted-foreground">
-                      {TIME_OF_DAY_LABEL[entry.timeOfDay]}
-                    </span>
-                  )}
-                  {entry?.note && (
-                    <span className="size-1.5 rounded-full bg-wine" title="Klient napsal poznámku" />
-                  )}
-                </button>
-              }
+              defaultDate={date}
+              trigger={cell}
             />
           );
         })}

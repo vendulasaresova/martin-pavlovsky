@@ -35,8 +35,8 @@ const PLANS: Plan[] = [
     description: "Osobní vedený trénink 1:1.",
     includes: [
       "Úvodní konzultace: cíle, výchozí stav, omezení",
-      "Tréninkový plán do posilovny i domů",
-      "Práce na technice a úpravy podle postupu",
+      "Tréninky na sebe navazují, ať je vidět posun.",
+      "Pohlídám techniku a upravím cviky, když něco nesedí.",
     ],
     highlight: true,
   },
@@ -46,7 +46,7 @@ const PLANS: Plan[] = [
     description: "Plán na míru, který si spolu nastavíme.",
     includes: [
       "Konzultace online přes Google Meet, osobně po domluvě",
-      "Plán jako sada pravidel, ne jídelníček na den",
+      "Jídlo si skládáš podle chuti. Žádné počítání kalorií, žádné odříkání.",
       "Zůstává ti napořád, průběžné úpravy v konzultacích",
     ],
   },
@@ -55,8 +55,8 @@ const PLANS: Plan[] = [
     ...SERVICE_PRICING.masaz,
     description: "Sportovní a regenerační.",
     includes: [
-      "Cílená práce podle toho, co tělo potřebuje",
-      "Prostředí je vybavené, nic s sebou",
+      "Zaměřím se na to, co tělo zrovna potřebuje.",
+      "Plně vybavené centrum Cesta integrity. Nic si nemusíš brát s sebou.",
       "Nemusíš být klient tréninku",
     ],
   },

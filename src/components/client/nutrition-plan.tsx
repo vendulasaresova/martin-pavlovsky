@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ChevronRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import {
   Accordion,
@@ -14,9 +14,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { NutritionPlanHelp } from "@/components/client/nutrition-plan-help";
 import { MacroSplitRing } from "@/components/nutrition-macro-ring";
 import { MEAL_ORDER, MEAL_TYPE_ICON, MEAL_TYPE_TO_SLUG } from "@/lib/nutrition-meal-slugs";
+import { mealMacroTargetGrams } from "@/lib/nutrition-autofill";
 import type { NutritionPlanMealTarget } from "@/lib/db/queries/nutrition";
 
 export type FoodItem = {
@@ -50,12 +51,11 @@ export function NutritionPlanView({
   plan,
   mealTargets,
   foodItems,
+  recipes,
   substitutions,
 }: {
   assignmentId: string;
   plan: {
-    title: string;
-    subtitle: string | null;
     dailyKcal: number;
     proteinG: number;
     carbG: number;
@@ -63,6 +63,7 @@ export function NutritionPlanView({
   };
   mealTargets: NutritionPlanMealTarget[];
   foodItems: FoodItem[];
+  recipes: Recipe[];
   substitutions: Substitution[];
 }) {
   const sortedTargets = [...mealTargets].sort(
@@ -76,13 +77,18 @@ export function NutritionPlanView({
     );
   }
 
+  const recipesByMealType = new Map<string, Recipe[]>();
+  for (const recipe of recipes) {
+    const list = recipesByMealType.get(recipe.mealType) ?? [];
+    list.push(recipe);
+    recipesByMealType.set(recipe.mealType, list);
+  }
+
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-3xl font-semibold tracking-tight text-foreground">{plan.title}</h2>
-        {plan.subtitle && (
-          <p className="text-muted-foreground">{plan.subtitle}</p>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-3xl font-semibold tracking-tight text-foreground">Výživový plán</h2>
+        <NutritionPlanHelp />
       </div>
 
       <Card elevated>
@@ -111,36 +117,40 @@ export function NutritionPlanView({
             const hasItems = (itemCountByTarget.get(target.id) ?? 0) > 0;
             const mealKcal = Math.round((plan.dailyKcal * target.pctOfDaily) / 100);
             const Icon = MEAL_TYPE_ICON[target.mealType];
+            const proteinG = target.proteinG ?? mealMacroTargetGrams("Bílkoviny", plan, target.pctOfDaily);
+            const carbG = target.carbG ?? mealMacroTargetGrams("Sacharidy", plan, target.pctOfDaily);
+            const fatG = target.fatG ?? mealMacroTargetGrams("Tuky", plan, target.pctOfDaily);
             return (
               <Link
                 key={target.id}
                 href={`/client/plan/${assignmentId}/${MEAL_TYPE_TO_SLUG[target.mealType]}`}
               >
                 <Card elevated interactive>
-                  <CardContent className="flex items-center gap-3">
-                    {Icon && (
-                      <Icon className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.75} />
-                    )}
-                    <div className="flex flex-1 flex-col gap-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium text-foreground">{target.mealType}</span>
-                        <span className="text-sm font-medium tabular-nums text-foreground">
-                          {mealKcal} kcal
-                        </span>
+                  <CardContent className="flex flex-col gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+                        {Icon && <Icon className="size-4.5" strokeWidth={1.75} />}
                       </div>
-                      <Progress value={target.pctOfDaily} className="h-1.5" />
-                      {!hasItems && (
-                        <span className="text-xs text-muted-foreground">
-                          obsah se připravuje
-                        </span>
-                      )}
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="font-medium text-foreground">{target.mealType}</span>
+                        {!hasItems && (
+                          <span className="text-xs text-muted-foreground">
+                            obsah se připravuje
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Badge variant="outline">
+                          {target.pctOfDaily}% CEP · {mealKcal} kcal
+                        </Badge>
+                        {target.requiredScore !== null && (
+                          <Badge variant="outline">skóre {target.requiredScore}</Badge>
+                        )}
+                      </div>
                     </div>
-                    {target.requiredScore !== null && (
-                      <Badge variant="wine">
-                        skóre {target.requiredScore}
-                      </Badge>
-                    )}
-                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                    <div className="border-t border-border pt-3 text-xs font-medium tabular-nums text-muted-foreground">
+                      B: {Math.round(proteinG)} g · S: {Math.round(carbG)} g · T: {Math.round(fatG)} g
+                    </div>
                   </CardContent>
                 </Card>
               </Link>
@@ -148,6 +158,37 @@ export function NutritionPlanView({
           })}
         </div>
       </div>
+
+      {recipes.length > 0 && (
+        <div className="flex flex-col gap-3">
+          <h3 className="text-lg font-semibold tracking-tight text-foreground">
+            Vzorové recepty
+          </h3>
+          <div className="flex flex-col gap-4">
+            {sortedTargets
+              .filter((target) => (recipesByMealType.get(target.mealType) ?? []).length > 0)
+              .map((target) => (
+                <div key={target.id} className="flex flex-col gap-2">
+                  <h4 className="text-sm font-medium text-muted-foreground">
+                    {target.mealType}
+                  </h4>
+                  <div className="flex flex-col gap-2">
+                    {recipesByMealType.get(target.mealType)!.map((recipe) => (
+                      <Card key={recipe.id} elevated>
+                        <CardHeader>
+                          <CardTitle className="text-base">{recipe.name}</CardTitle>
+                        </CardHeader>
+                        <CardContent className="text-sm text-muted-foreground">
+                          {recipe.description}
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
 
       {substitutions.length > 0 && (
         <Accordion>

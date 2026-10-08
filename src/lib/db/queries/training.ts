@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { todayDateString } from "@/lib/date";
 
 export async function getAssignmentIdsWithTrainingPlan(
   assignmentIds: string[]
@@ -51,6 +52,11 @@ export async function getTrainingPlansForAssignment(assignmentId: string) {
     .from("training_plans")
     .select("id, title, notes, focus")
     .eq("assignment_id", assignmentId)
+    // Rutiny only — an instance generated for one scheduled day (see
+    // scheduleTrainingRecurrence) is a full copy of a rutina's own plan
+    // row, so without this it would show up here as if it were another
+    // pickable plan of its own.
+    .is("source_plan_id", null)
     .order("sort_order", { ascending: true })
     .returns<TrainingPlanSummary[]>();
 
@@ -68,6 +74,7 @@ export async function getTrainingPlansForAssignments(assignmentIds: string[]) {
     .from("training_plans")
     .select("id, title, notes, focus, assignmentId:assignment_id")
     .in("assignment_id", assignmentIds)
+    .is("source_plan_id", null)
     .order("sort_order", { ascending: true })
     .returns<(TrainingPlanSummary & { assignmentId: string })[]>();
 
@@ -105,6 +112,7 @@ export async function getTrainingPlansForClient(clientId: string) {
     .from("training_plans")
     .select("id, title, notes, focus")
     .in("assignment_id", assignmentIds)
+    .is("source_plan_id", null)
     .order("sort_order", { ascending: true })
     .returns<TrainingPlanSummary[]>();
 
@@ -137,6 +145,12 @@ export type TrainingPlanSet = {
   // runs in half-points, e.g. "7.5").
   rpeFrom: string | null;
   rpeTo: string | null;
+  // Mini-log — what was actually lifted on this one série, this one day
+  // (see schema.ts). Only ever shown/editable on an instance
+  // (TrainingPlanDetail.sourcePlanId set), never on a rutina.
+  actualWeightKg: number | null;
+  actualReps: number | null;
+  actualNote: string | null;
 };
 
 export type TrainingPlanExercise = {
@@ -163,6 +177,10 @@ export type TrainingPlanDetail = {
   title: string;
   notes: string | null;
   focus: string | null;
+  // Null = rutina (reusable template). Non-null = a one-off instance
+  // generated for a single scheduled day (see scheduleTrainingRecurrence),
+  // pointing back at the rutina it was copied from.
+  sourcePlanId: string | null;
   days: TrainingPlanDay[];
 };
 
@@ -176,7 +194,7 @@ export async function getTrainingPlanDetail(
 
   const { data: plan, error: planError } = await supabase
     .from("training_plans")
-    .select("id, assignmentId:assignment_id, title, notes, focus")
+    .select("id, assignmentId:assignment_id, title, notes, focus, sourcePlanId:source_plan_id")
     .eq("id", planId)
     .maybeSingle()
     .returns<{
@@ -185,6 +203,7 @@ export async function getTrainingPlanDetail(
       title: string;
       notes: string | null;
       focus: string | null;
+      sourcePlanId: string | null;
     } | null>();
 
   if (planError) throw planError;
@@ -238,7 +257,10 @@ export async function getTrainingPlanDetail(
     ? await supabase
         .from("training_plan_sets")
         .select(
-          "id, exerciseId:exercise_id, isWarmup:is_warmup, repsFrom:reps_from, repsTo:reps_to, restFromSeconds:rest_from_seconds, restToSeconds:rest_to_seconds, restIntervalOverridden:rest_interval_overridden, rpeFrom:rpe_from, rpeTo:rpe_to"
+          `id, exerciseId:exercise_id, isWarmup:is_warmup, repsFrom:reps_from, repsTo:reps_to,
+           restFromSeconds:rest_from_seconds, restToSeconds:rest_to_seconds, restIntervalOverridden:rest_interval_overridden,
+           rpeFrom:rpe_from, rpeTo:rpe_to,
+           actualWeightKg:actual_weight_kg, actualReps:actual_reps, actualNote:actual_note`
         )
         .in("exercise_id", exerciseIds)
         .order("sort_order", { ascending: true })
@@ -254,6 +276,9 @@ export async function getTrainingPlanDetail(
             restIntervalOverridden: boolean;
             rpeFrom: string | null;
             rpeTo: string | null;
+            actualWeightKg: number | null;
+            actualReps: number | null;
+            actualNote: string | null;
           }[]
         >()
     : { data: [], error: null };
@@ -273,6 +298,9 @@ export async function getTrainingPlanDetail(
       restIntervalOverridden: set.restIntervalOverridden,
       rpeFrom: set.rpeFrom,
       rpeTo: set.rpeTo,
+      actualWeightKg: set.actualWeightKg,
+      actualReps: set.actualReps,
+      actualNote: set.actualNote,
     });
     setsByExercise.set(set.exerciseId, list);
   }
@@ -304,6 +332,7 @@ export async function getTrainingPlanDetail(
     title: plan.title,
     notes: plan.notes,
     focus: plan.focus,
+    sourcePlanId: plan.sourcePlanId,
     days,
   };
 }
@@ -401,4 +430,113 @@ export async function getClientTrainingScheduleEntries(
     timeOfDay: row.timeOfDay,
     note: row.note,
   }));
+}
+
+export type LastExercisePerformance = {
+  date: string;
+  weightKg: number;
+  reps: number | null;
+  note: string | null;
+};
+
+// "Co jsme na tomhle cviku dělali naposledy" — looked up by name (cviky
+// aren't FK'd to exercise_library, just copy its name, see
+// ExercisePicker in training-plan-days-editor.tsx), across every past
+// instance this client has ever had, not just the current one. Batched
+// for a whole plan's worth of cviky at once (one call per opened instance,
+// not one per cvik) — same "sequential queries joined in JS" shape as
+// getTrainingPlanDetail, just one hop further (schedule → plan → day →
+// exercise).
+export async function getLastLoggedExercisePerformance(
+  clientId: string,
+  exerciseNames: string[]
+): Promise<Map<string, LastExercisePerformance>> {
+  if (exerciseNames.length === 0) return new Map();
+  const supabase = await createClient();
+
+  const { data: scheduleRows, error: scheduleError } = await supabase
+    .from("client_training_schedule")
+    .select("date, trainingPlanId:training_plan_id")
+    .eq("client_id", clientId)
+    .not("training_plan_id", "is", null)
+    .lte("date", todayDateString())
+    .returns<{ date: string; trainingPlanId: string }[]>();
+
+  if (scheduleError) throw scheduleError;
+  if (!scheduleRows || scheduleRows.length === 0) return new Map();
+
+  // A plan is generated fresh per scheduled day (scheduleTrainingRecurrence),
+  // so this is 1:1 in practice — dateByPlanId just needs *a* date per plan,
+  // not a most-recent-of-several.
+  const dateByPlanId = new Map(scheduleRows.map((row) => [row.trainingPlanId, row.date]));
+  const planIds = [...dateByPlanId.keys()];
+
+  const { data: dayRows, error: daysError } = await supabase
+    .from("training_plan_days")
+    .select("id, planId:plan_id")
+    .in("plan_id", planIds)
+    .returns<{ id: string; planId: string }[]>();
+
+  if (daysError) throw daysError;
+  if (!dayRows || dayRows.length === 0) return new Map();
+
+  const planIdByDayId = new Map(dayRows.map((day) => [day.id, day.planId]));
+  const dayIds = [...planIdByDayId.keys()];
+
+  const { data: exerciseRows, error: exercisesError } = await supabase
+    .from("training_plan_exercises")
+    .select("id, dayId:day_id, name")
+    .in("day_id", dayIds)
+    .in("name", exerciseNames)
+    .returns<{ id: string; dayId: string; name: string }[]>();
+
+  if (exercisesError) throw exercisesError;
+  if (!exerciseRows || exerciseRows.length === 0) return new Map();
+
+  const exerciseById = new Map(exerciseRows.map((exercise) => [exercise.id, exercise]));
+
+  // The mini-log (actualWeightKg/actualReps/actualNote) lives on each
+  // série, not the cvik itself (see trainingPlanSets in schema.ts) — a
+  // cvik instance can have several logged sets, but "naposledy" just needs
+  // one representative number per instance, so this takes whichever sorts
+  // first (sort_order) and lets the date-based dedup below keep only the
+  // most recent instance per exercise name.
+  const { data: setRows, error: setsError } = await supabase
+    .from("training_plan_sets")
+    .select(
+      "exerciseId:exercise_id, actualWeightKg:actual_weight_kg, actualReps:actual_reps, actualNote:actual_note"
+    )
+    .in("exercise_id", [...exerciseById.keys()])
+    .not("actual_weight_kg", "is", null)
+    .order("sort_order", { ascending: true })
+    .returns<
+      {
+        exerciseId: string;
+        actualWeightKg: number;
+        actualReps: number | null;
+        actualNote: string | null;
+      }[]
+    >();
+
+  if (setsError) throw setsError;
+
+  const lastByName = new Map<string, LastExercisePerformance>();
+  for (const set of setRows ?? []) {
+    const exercise = exerciseById.get(set.exerciseId);
+    if (!exercise) continue;
+    const planId = planIdByDayId.get(exercise.dayId);
+    const date = planId ? dateByPlanId.get(planId) : undefined;
+    if (!date) continue;
+
+    const existing = lastByName.get(exercise.name);
+    if (existing && existing.date >= date) continue;
+
+    lastByName.set(exercise.name, {
+      date,
+      weightKg: set.actualWeightKg,
+      reps: set.actualReps,
+      note: set.actualNote,
+    });
+  }
+  return lastByName;
 }

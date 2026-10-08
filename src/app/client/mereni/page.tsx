@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import { cs } from "date-fns/locale";
-import { Lock } from "lucide-react";
+import { ChevronDownIcon, Lock } from "lucide-react";
 
 import { AddInbodyMeasurementDialog } from "@/components/client/add-inbody-measurement-dialog";
 import { AddMeasurementDialog } from "@/components/client/add-measurement-dialog";
@@ -13,6 +13,7 @@ import { WeightProgressChart } from "@/components/measurement-chart";
 import { SingleMetricTrendChart } from "@/components/single-metric-trend-chart";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
 import { getClientInbodyMeasurements, type ClientInbodyMeasurement } from "@/lib/db/queries/inbody";
@@ -29,6 +30,25 @@ function formatDate(dateString: string) {
 type HistoryEntry =
   | { kind: "weight"; measurement: ClientMeasurement }
   | { kind: "inbody"; measurement: ClientInbodyMeasurement };
+
+// Same "show a few, rest behind a collapsible" pattern as the admin client
+// page's Budoucí/Absolvované tréninky sections — a client with months of
+// měření shouldn't load a long table up front.
+const VISIBLE_HISTORY_LIMIT = 3;
+
+function historyRow(entry: HistoryEntry) {
+  return {
+    key: `${entry.kind}-${entry.measurement.id}`,
+    cells: [
+      formatDate(entry.measurement.measuredAt),
+      <Badge key="type" variant={entry.kind === "inbody" ? "slate" : "outline"}>
+        {entry.kind === "inbody" ? "InBody" : "Hmotnost"}
+      </Badge>,
+      `${formatWeight(entry.measurement.weightKg)} kg`,
+      entry.measurement.note ?? "—",
+    ],
+  };
+}
 
 export default async function ClientMereniPage({
   searchParams,
@@ -153,21 +173,27 @@ export default async function ClientMereniPage({
             <CardContent>
               <Table
                 columns={["Datum", "Typ", "Hmotnost", "Poznámka"]}
-                rows={historyRows.map((entry) => ({
-                  key: `${entry.kind}-${entry.measurement.id}`,
-                  cells: [
-                    formatDate(entry.measurement.measuredAt),
-                    <Badge
-                      key="type"
-                      variant={entry.kind === "inbody" ? "wine" : "outline"}
-                    >
-                      {entry.kind === "inbody" ? "InBody" : "Hmotnost"}
-                    </Badge>,
-                    `${formatWeight(entry.measurement.weightKg)} kg`,
-                    entry.measurement.note ?? "—",
-                  ],
-                }))}
+                rows={historyRows.slice(0, VISIBLE_HISTORY_LIMIT).map(historyRow)}
               />
+              {historyRows.length > VISIBLE_HISTORY_LIMIT && (
+                // Panel before Trigger — see the note in
+                // training-schedule-sections.tsx — keeps the older rows
+                // flowing right under the visible ones instead of the
+                // toggle splitting the table in two.
+                <Collapsible className="mt-2 flex flex-col gap-2">
+                  <CollapsiblePanel>
+                    <Table
+                      columns={["Datum", "Typ", "Hmotnost", "Poznámka"]}
+                      rows={historyRows.slice(VISIBLE_HISTORY_LIMIT).map(historyRow)}
+                      showHeader={false}
+                    />
+                  </CollapsiblePanel>
+                  <CollapsibleTrigger className="group flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground outline-none hover:text-foreground">
+                    Zobrazit starší měření ({historyRows.length - VISIBLE_HISTORY_LIMIT})
+                    <ChevronDownIcon className="size-4 shrink-0 transition-transform duration-200 group-data-[panel-open]:rotate-180" />
+                  </CollapsibleTrigger>
+                </Collapsible>
+              )}
             </CardContent>
           </Card>
         )}

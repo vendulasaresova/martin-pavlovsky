@@ -15,7 +15,10 @@ import {
 } from "@/components/admin/training-plan-days-editor";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getExerciseLibrary } from "@/lib/db/queries/exercises";
-import { getTrainingPlanDetail } from "@/lib/db/queries/training";
+import {
+  getLastLoggedExercisePerformance,
+  getTrainingPlanDetail,
+} from "@/lib/db/queries/training";
 
 // The trainer's own classic-split vocabulary — covers whole-body, upper/
 // lower, push/pull/legs, and a full bro-split, so almost any variant a
@@ -45,6 +48,15 @@ export default async function TrainingPlanEditorPage({
     getExerciseLibrary(),
   ]);
   if (!plan) notFound();
+
+  // Mini-log ("naposledy") only makes sense on an instance (a rutina
+  // template was never actually performed) — see schema.ts's
+  // trainingPlans.sourcePlanId.
+  const isInstance = plan.sourcePlanId !== null;
+  const exerciseNames = plan.days.flatMap((day) => day.exercises.map((e) => e.name));
+  const lastPerformanceByExerciseName = isInstance
+    ? await getLastLoggedExercisePerformance(id, exerciseNames)
+    : new Map();
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
@@ -88,6 +100,8 @@ export default async function TrainingPlanEditorPage({
         planId={planId}
         days={plan.days}
         exerciseLibrary={exerciseLibrary}
+        isInstance={isInstance}
+        lastPerformanceByExerciseName={lastPerformanceByExerciseName}
       />
     </div>
   );

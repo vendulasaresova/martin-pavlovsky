@@ -6,9 +6,16 @@ import { redirect } from "next/navigation";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import {
   adjustedProteinTargetG,
+  computeMealSeedFoodItemRows,
+  DEFAULT_REQUIRED_SCORE,
+  effectiveBilkovinyTier,
+  effectiveSacharidyTier,
+  formatHouseholdPortionNote,
   isMacroCategory,
   mealMacroTargetGrams,
   suggestFoodPortion,
+  suggestFoodPortionForEnergy,
+  tukyPointsTargetKcal,
 } from "@/lib/nutrition-autofill";
 import { createClient } from "@/lib/supabase/server";
 
@@ -48,6 +55,16 @@ async function getContext(
 
 function revalidatePlan(clientId: string, assignmentId: string) {
   revalidatePath(`/admin/clients/${clientId}/nutrition-plan/${assignmentId}`);
+  // These client-facing pages are already fully dynamic (getCurrentClient
+  // reads cookies(), which opts the whole route out of the Full Route Cache
+  // and the client-side Router Cache's dynamic staleTime defaults to 0 —
+  // see staleTimes.md) — so on their own they already re-read the DB on
+  // every visit and this call is a no-op in practice today. Kept anyway as
+  // the explicit, self-documenting link between "this admin edit" and "the
+  // client pages it feeds", the same way updateNutritionPlanMacros already
+  // revalidates its own second consumer page — and it's the one line that
+  // stops being a no-op the moment any caching option changes here.
+  revalidatePath(`/client/plan/${assignmentId}`, "layout");
 }
 
 function parsePositiveInt(raw: FormDataEntryValue | null) {
@@ -68,6 +85,18 @@ function parseOptionalInt(raw: FormDataEntryValue | null) {
 function parseNonNegativeInt(raw: FormDataEntryValue | null) {
   const value = Number(raw);
   return Number.isFinite(value) && value >= 0 ? Math.round(value) : 0;
+}
+
+// The Skóre select (Sacharidy/Bílkoviny rows) offers "D" (doplněk — see
+// nutrition-autofill.ts's DOPLNEK_NAMES) alongside numeric tiers — stored
+// as 0, never a valid tier otherwise, so the column stays a plain integer
+// and FoodItemRow can decode it straight back to "D".
+function parseScoreValue(raw: FormDataEntryValue | null) {
+  const value = String(raw ?? "").trim();
+  if (!value) return null;
+  if (value === "D") return 0;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.round(parsed) : null;
 }
 
 export async function updateNutritionPlanMacros(
@@ -97,27 +126,13 @@ export async function updateNutritionPlanMacros(
     );
   }
 
-  // Snapshot what's about to be overwritten (see nutritionPlanMacroHistory,
-  // schema.ts) — nutrition_plans.assignment_id is unique, so without this
-  // an edit here silently loses whatever the previous target used to be.
-  // Every save on this drawer is an intentional macro change (unlike the
-  // anamnesis form, which bundles ~50 unrelated fields per save), so this
-  // doesn't diff old vs new first.
-  const { data: previous } = await supabase
-    .from("nutrition_plans")
-    .select(
-      "title, subtitle, dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g"
-    )
-    .eq("id", ctx.planId)
-    .maybeSingle<{
-      title: string;
-      subtitle: string | null;
-      dailyKcal: number;
-      proteinG: number;
-      carbG: number;
-      fatG: number;
-    }>();
-
+  // A plain live edit — no history snapshot here (see
+  // nutritionPlanMacroHistory, schema.ts). Only startNewNutritionPlan
+  // ("Nový plán") writes history now: every CEP/makra tweak through this
+  // drawer used to also snapshot the old numbers, which meant two
+  // near-identical history rows right after "Nový plán" (its own archive,
+  // then this drawer's save moments later) — a plain "Upravit" is just
+  // adjusting the current numbers, not a moment worth archiving.
   await supabase
     .from("nutrition_plans")
     .update({
@@ -132,24 +147,157 @@ export async function updateNutritionPlanMacros(
     })
     .eq("id", ctx.planId);
 
-  if (previous) {
-    await supabase.from("nutrition_plan_macro_history").insert({
-      plan_id: ctx.planId,
-      assignment_id: assignmentId,
-      title: previous.title,
-      subtitle: previous.subtitle,
-      daily_kcal: previous.dailyKcal,
-      protein_g: previous.proteinG,
-      carb_g: previous.carbG,
-      fat_g: previous.fatG,
-    });
-  }
-
   revalidatePlan(ctx.clientId, assignmentId);
   // The client detail page's Výživový plán card shows this same title (see
   // ClientDetailPage's vyziva section) — without this it'd keep showing the
   // stale one until some unrelated navigation happened to revalidate it.
   revalidatePath(`/admin/clients/${ctx.clientId}`);
+}
+
+type MealSnapshotFoodItem = {
+  foodName: string;
+  macro: string;
+  score: number | null;
+  portionNote: string | null;
+  clientPortionNote: string | null;
+  grams: number;
+  energyKcal: number;
+};
+
+export type MealSnapshotEntry = {
+  mealType: string;
+  pctOfDaily: number;
+  proteinG: number | null;
+  carbG: number | null;
+  fatG: number | null;
+  requiredScore: number | null;
+  foodItems: MealSnapshotFoodItem[];
+};
+
+// "+ Nový plán" — for when something changes enough (nové InBody, nový
+// cíl) that the trainer wants to recompute jídla from scratch rather than
+// edit the existing ones in place. Archives the CURRENT meal targets + food
+// items (incl. the client's own clientPortionNote — see schema.ts) into one
+// nutrition_plan_macro_history row alongside the plan's current macros
+// (same row shape updateNutritionPlanMacros already writes on every macro
+// edit, just also carrying a meal_snapshot here), then clears the active
+// meal targets (cascades to their food items). Plan-level macros are left
+// untouched — the trainer sets new ones via the existing "Upravit" drawer
+// afterward, which snapshots its own before/after independently; leaving
+// this action single-purpose (archive + clear jídla only) keeps it simple
+// and composes fine with that existing flow.
+export async function startNewNutritionPlan(assignmentId: string) {
+  const provider = await getCurrentProvider();
+  const supabase = await createClient();
+
+  const ctx = await getContext(supabase, assignmentId, provider.id);
+  if (!ctx) redirect("/admin/clients");
+
+  const [{ data: plan }, { data: targets }] = await Promise.all([
+    supabase
+      .from("nutrition_plans")
+      .select(
+        "title, subtitle, dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g"
+      )
+      .eq("id", ctx.planId)
+      .maybeSingle<{
+        title: string;
+        subtitle: string | null;
+        dailyKcal: number;
+        proteinG: number;
+        carbG: number;
+        fatG: number;
+      }>(),
+    supabase
+      .from("nutrition_plan_meal_targets")
+      .select(
+        "id, mealType:meal_type, pctOfDaily:pct_of_daily, proteinG:protein_g, carbG:carb_g, fatG:fat_g, requiredScore:required_score"
+      )
+      .eq("plan_id", ctx.planId)
+      .returns<
+        {
+          id: string;
+          mealType: string;
+          pctOfDaily: number;
+          proteinG: number | null;
+          carbG: number | null;
+          fatG: number | null;
+          requiredScore: number | null;
+        }[]
+      >(),
+  ]);
+
+  if (!plan || !targets || targets.length === 0) {
+    revalidatePlan(ctx.clientId, assignmentId);
+    return;
+  }
+
+  const targetIds = targets.map((t) => t.id);
+  const { data: items } = await supabase
+    .from("nutrition_plan_food_items")
+    .select(
+      `mealTargetId:meal_target_id, score,
+       portionNote:portion_note, clientPortionNote:client_portion_note,
+       grams, energyKcal:energy_kcal,
+       food:nutrition_foods ( macro, name )`
+    )
+    .in("meal_target_id", targetIds)
+    .returns<
+      {
+        mealTargetId: string;
+        score: number | null;
+        portionNote: string | null;
+        clientPortionNote: string | null;
+        grams: number;
+        energyKcal: number;
+        food: { macro: string; name: string } | null;
+      }[]
+    >();
+
+  const itemsByTarget = new Map<string, MealSnapshotFoodItem[]>();
+  for (const item of items ?? []) {
+    const list = itemsByTarget.get(item.mealTargetId) ?? [];
+    list.push({
+      foodName: item.food?.name ?? "",
+      macro: item.food?.macro ?? "",
+      score: item.score,
+      portionNote: item.portionNote,
+      clientPortionNote: item.clientPortionNote,
+      grams: item.grams,
+      energyKcal: item.energyKcal,
+    });
+    itemsByTarget.set(item.mealTargetId, list);
+  }
+
+  const mealSnapshot: MealSnapshotEntry[] = targets.map((target) => ({
+    mealType: target.mealType,
+    pctOfDaily: target.pctOfDaily,
+    proteinG: target.proteinG,
+    carbG: target.carbG,
+    fatG: target.fatG,
+    requiredScore: target.requiredScore,
+    foodItems: itemsByTarget.get(target.id) ?? [],
+  }));
+
+  await supabase.from("nutrition_plan_macro_history").insert({
+    plan_id: ctx.planId,
+    assignment_id: assignmentId,
+    title: plan.title,
+    subtitle: plan.subtitle,
+    daily_kcal: plan.dailyKcal,
+    protein_g: plan.proteinG,
+    carb_g: plan.carbG,
+    fat_g: plan.fatG,
+    meal_snapshot: mealSnapshot,
+  });
+
+  // Cascades to nutrition_plan_food_items (onDelete: cascade, schema.ts).
+  await supabase
+    .from("nutrition_plan_meal_targets")
+    .delete()
+    .in("id", targetIds);
+
+  revalidatePlan(ctx.clientId, assignmentId);
 }
 
 export async function deleteNutritionPlan(assignmentId: string) {
@@ -247,11 +395,13 @@ export async function saveNutritionMealTargets(
   const { data: foods } = await supabase
     .from("nutrition_foods")
     .select(
-      `id, macro,
+      `id, macro, name,
        energyKcalPer100g:energy_kcal_per_100g,
        proteinG:protein_g_per_100g,
        carbG:carb_g_per_100g,
-       fatG:fat_g_per_100g`
+       fatG:fat_g_per_100g,
+       householdUnitLabel:household_unit_label,
+       householdUnitGrams:household_unit_grams`
     )
     .order("macro", { ascending: true })
     .order("sort_order", { ascending: true })
@@ -260,10 +410,13 @@ export async function saveNutritionMealTargets(
       {
         id: string;
         macro: string;
+        name: string;
         energyKcalPer100g: number | null;
         proteinG: number | null;
         carbG: number | null;
         fatG: number | null;
+        householdUnitLabel: string | null;
+        householdUnitGrams: number | null;
       }[]
     >();
 
@@ -293,60 +446,31 @@ export async function saveNutritionMealTargets(
     // pre-seeded with the whole catalog instead of making the provider
     // search and add each food one at a time. When a cílové skóre was given
     // up front, portions are computed immediately too (same math as
-    // autoFillMealTargetMacro's "Dopočítat gramáž", run once for all three
-    // macros here) — a coach setting up a meal shouldn't have to open each
-    // macro section and click a button just to see the same numbers that
-    // could already be derived from what they just typed in.
+    // autoFillMealTargetMacro) — a coach setting up a meal shouldn't have
+    // to open each macro section and click a button just to see the same
+    // numbers that could already be derived from what they just typed in.
     if (!foods || foods.length === 0) continue;
 
-    // Same protein-from-carbs netting as autoFillMealTargetMacro — a meal
-    // set up with a cílové skóre up front shouldn't get double-counted
-    // protein (once via its Sacharidy foods, again via its Bílkoviny foods).
-    const mealMacroTargetByMacro = {
-      Bílkoviny: adjustedProteinTargetG(draft.proteinG, draft.carbG) ?? draft.proteinG,
-      Sacharidy: draft.carbG,
-      Tuky: draft.fatG,
-    };
+    const seedRows = computeMealSeedFoodItemRows({
+      carbG: draft.carbG,
+      proteinG: draft.proteinG,
+      fatG: draft.fatG,
+      requiredScore: draft.requiredScore,
+      foods,
+      mealType: draft.mealType,
+    });
 
     await supabase.from("nutrition_plan_food_items").insert(
-      foods.map((food, foodIndex) => {
-        const density = isMacroCategory(food.macro)
-          ? MACRO_DENSITY[food.macro](food)
-          : null;
-
-        let score: number | null = null;
-        let grams = 0;
-        let energyKcal = 0;
-        if (
-          draft.requiredScore != null &&
-          isMacroCategory(food.macro) &&
-          food.energyKcalPer100g != null &&
-          density != null &&
-          density > 0
-        ) {
-          score = 1;
-          const result = suggestFoodPortion({
-            macroDensityPer100g: density,
-            energyKcalPer100g: food.energyKcalPer100g,
-            mealMacroTargetG: mealMacroTargetByMacro[food.macro],
-            requiredScore: draft.requiredScore,
-            score,
-          });
-          grams = result.grams;
-          energyKcal = result.energyKcal;
-        }
-
-        return {
-          meal_target_id: target.id,
-          assignment_id: assignmentId,
-          food_id: food.id,
-          score,
-          portion_note: null,
-          grams,
-          energy_kcal: energyKcal,
-          sort_order: foodIndex,
-        };
-      })
+      seedRows.map((row) => ({
+        meal_target_id: target.id,
+        assignment_id: assignmentId,
+        food_id: row.foodId,
+        score: row.score,
+        portion_note: row.portionNote,
+        grams: row.grams,
+        energy_kcal: row.energyKcal,
+        sort_order: row.sortOrder,
+      }))
     );
   }
 
@@ -480,7 +604,7 @@ export async function updateNutritionFoodItem(
   const ctx = await getContext(supabase, assignmentId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
-  const score = parseOptionalInt(formData.get("score"));
+  const score = parseScoreValue(formData.get("score"));
   const portionNote = String(formData.get("portionNote") ?? "").trim() || null;
   const grams = parseNonNegativeInt(formData.get("grams"));
   const energyKcal = parseNonNegativeInt(formData.get("energyKcal"));
@@ -498,34 +622,167 @@ export async function updateNutritionFoodItem(
   revalidatePlan(ctx.clientId, assignmentId);
 }
 
+// One-click "Opravit" from the kombinace verification table (see
+// ComboVerificationSection) — only ever touches score, unlike
+// updateNutritionFoodItem's full-row form save, so it can't accidentally
+// zero out an already-Dopočítáno row's grams/energy_kcal.
+export async function setFoodItemScore(
+  assignmentId: string,
+  foodItemId: string,
+  score: number
+) {
+  const provider = await getCurrentProvider();
+  const supabase = await createClient();
+
+  const ctx = await getContext(supabase, assignmentId, provider.id);
+  if (!ctx) redirect("/admin/clients");
+
+  await supabase
+    .from("nutrition_plan_food_items")
+    .update({ score })
+    .eq("id", foodItemId);
+
+  revalidatePlan(ctx.clientId, assignmentId);
+}
+
 const MACRO_DENSITY_COLUMN: Record<string, string> = {
   Bílkoviny: "protein_g_per_100g",
   Sacharidy: "carb_g_per_100g",
   Tuky: "fat_g_per_100g",
 };
 
-// Same mapping as MACRO_DENSITY_COLUMN, but as a field accessor — used where
-// a food's three density columns were already fetched together (camelCased)
-// instead of picked dynamically via a single column name.
-const MACRO_DENSITY: Record<
-  string,
-  (food: {
-    proteinG: number | null;
-    carbG: number | null;
-    fatG: number | null;
-  }) => number | null
-> = {
-  Bílkoviny: (food) => food.proteinG,
-  Sacharidy: (food) => food.carbG,
-  Tuky: (food) => food.fatG,
+
+function averageKcal(rows: { energyKcal: number }[]): number {
+  const withKcal = rows.filter((row) => row.energyKcal > 0);
+  if (withKcal.length === 0) return 0;
+  return withKcal.reduce((sum, row) => sum + row.energyKcal, 0) / withKcal.length;
+}
+
+type TukyClassifiableItem = {
+  id: string;
+  score: number | null;
+  grams: number;
+  energyKcal: number;
+  food: {
+    macro: string;
+    name: string;
+    energyKcalPer100g: number | null;
+    carbGPer100g: number | null;
+    proteinGPer100g: number | null;
+    householdUnitLabel: string | null;
+    householdUnitGrams: number | null;
+  } | null;
 };
 
+// Tuky has no single gram target to net (session decision — a flat-ratio
+// gram netting like Bílkoviny's doesn't fit how these meals actually get
+// composed). Instead its two "skóre" lists are sized off leftover ENERGY:
+// this meal's total kcal (Atwater factors, same convention as
+// macro-calculator.tsx's "součet energie ≠ 100 %" check) minus the AVERAGE
+// kcal this meal's already-Dopočítáno Sacharidy/Bílkoviny tiers deliver —
+// mirrors the trainer's own paper method (CEP − energie zvolených skupin =
+// zbylá energie pro tuky). Which tiers actually get averaged depends on
+// requiredScore (see tukyPointsTargetKcal) — a flat "Sach1+Bilk2" pairing
+// only holds for skóre 4; a svačina at skóre 3 needs Sach1+Bilk1 instead,
+// and using the skóre-4 pairing there undershot every svačina by ~16 %.
+async function autoFillTuky(
+  supabase: SupabaseServerClient,
+  mealTargetId: string,
+  targets: {
+    carbTargetG: number;
+    proteinTargetG: number;
+    fatTargetG: number;
+    requiredScore: number;
+  }
+) {
+  const { data: items } = await supabase
+    .from("nutrition_plan_food_items")
+    .select(
+      `id, score, grams, energyKcal:energy_kcal,
+       food:nutrition_foods ( macro, name, energyKcalPer100g:energy_kcal_per_100g, carbGPer100g:carb_g_per_100g, proteinGPer100g:protein_g_per_100g, householdUnitLabel:household_unit_label, householdUnitGrams:household_unit_grams )`
+    )
+    .eq("meal_target_id", mealTargetId)
+    .returns<TukyClassifiableItem[]>();
+
+  if (!items) return;
+
+  // A trainer's manual Skóre override (see FoodItemRow — includes "D" for
+  // doplněk, stored as 0) wins over the auto-computed tier; 0 correctly
+  // falls through to "not 1 and not 2" below since 0 ?? x still evaluates
+  // to 0. This is the one place that override actually does something,
+  // not just changes the displayed number.
+  const sachTier = (item: TukyClassifiableItem) =>
+    item.food?.energyKcalPer100g != null && item.food.carbGPer100g != null
+      ? (item.score ??
+          effectiveSacharidyTier({
+            name: item.food.name,
+            energyKcalPer100g: item.food.energyKcalPer100g,
+            carbGPer100g: item.food.carbGPer100g,
+          }))
+      : null;
+  const bilkTier = (item: TukyClassifiableItem) =>
+    item.food?.energyKcalPer100g != null && item.food.proteinGPer100g != null
+      ? (item.score ??
+          effectiveBilkovinyTier({
+            name: item.food.name,
+            energyKcalPer100g: item.food.energyKcalPer100g,
+            proteinGPer100g: item.food.proteinGPer100g,
+          }))
+      : null;
+
+  const sacharidyTierKcal: Record<1 | 2, number> = {
+    1: averageKcal(items.filter((i) => i.food?.macro === "Sacharidy" && i.grams > 0 && sachTier(i) === 1)),
+    2: averageKcal(items.filter((i) => i.food?.macro === "Sacharidy" && i.grams > 0 && sachTier(i) === 2)),
+  };
+  const bilkovinyTierKcal: Record<1 | 2 | 3, number> = {
+    1: averageKcal(items.filter((i) => i.food?.macro === "Bílkoviny" && i.grams > 0 && bilkTier(i) === 1)),
+    2: averageKcal(items.filter((i) => i.food?.macro === "Bílkoviny" && i.grams > 0 && bilkTier(i) === 2)),
+    3: averageKcal(items.filter((i) => i.food?.macro === "Bílkoviny" && i.grams > 0 && bilkTier(i) === 3)),
+  };
+
+  const mealKcal = targets.proteinTargetG * 4 + targets.carbTargetG * 4 + targets.fatTargetG * 9;
+  const tukySkore1Kcal = tukyPointsTargetKcal({
+    points: 1,
+    requiredScore: targets.requiredScore,
+    mealKcal,
+    sachTierAvg: sacharidyTierKcal,
+    bilkTierAvg: bilkovinyTierKcal,
+  });
+  const tukySkore2Kcal = tukyPointsTargetKcal({
+    points: 2,
+    requiredScore: targets.requiredScore,
+    mealKcal,
+    sachTierAvg: sacharidyTierKcal,
+    bilkTierAvg: bilkovinyTierKcal,
+  });
+
+  await Promise.all(
+    items.map((item) => {
+      if (!item.food || item.food.macro !== "Tuky" || item.food.energyKcalPer100g == null) {
+        return null;
+      }
+      const targetKcal = item.score === 2 ? tukySkore2Kcal : tukySkore1Kcal;
+      const { grams, energyKcal } = suggestFoodPortionForEnergy(
+        targetKcal,
+        item.food.energyKcalPer100g
+      );
+      const portionNote = formatHouseholdPortionNote(
+        grams,
+        item.food.householdUnitLabel,
+        item.food.householdUnitGrams
+      );
+      return supabase
+        .from("nutrition_plan_food_items")
+        .update({ grams, energy_kcal: energyKcal, portion_note: portionNote })
+        .eq("id", item.id);
+    })
+  );
+}
+
 // Bulk-computes grams + kcal for every food in one macro section of one
-// meal, scaled off the plan's daily macro target and each food's own
-// per-100g density (see nutrition-autofill.ts for the math). A row that
-// doesn't have a score yet defaults to 1 (one "exchange unit") and gets
-// that score persisted; a row without nutrition-facts data for this macro
-// (still-unfilled catalog entries) is left untouched rather than zeroed.
+// meal. Sacharidy/Bílkoviny: scaled off the plan's daily macro target and
+// each food's own per-100g density (see nutrition-autofill.ts). Tuky: a
+// different, energy-based calc entirely — see autoFillTuky.
 export async function autoFillMealTargetMacro(
   assignmentId: string,
   mealTargetId: string,
@@ -537,8 +794,7 @@ export async function autoFillMealTargetMacro(
   const ctx = await getContext(supabase, assignmentId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
-  const densityColumn = MACRO_DENSITY_COLUMN[macro];
-  if (!isMacroCategory(macro) || !densityColumn) {
+  if (!isMacroCategory(macro)) {
     redirect(`/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`);
   }
 
@@ -567,47 +823,56 @@ export async function autoFillMealTargetMacro(
     redirect(`/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`);
   }
 
-  // "Cílové skóre" is an optional field (MealMacroEditor) — most jídla
-  // never set one. Defaulting to 1 here (matching each food item's own
-  // score ?? 1 below) means "Dopočítat" works immediately: every food is
-  // sized to deliver the meal's full macro target on its own, i.e. an
-  // exchange list of interchangeable single-food options.
-  const requiredScore = target.requiredScore ?? 1;
+  const carbTargetG = target.carbG ?? mealMacroTargetGrams("Sacharidy", plan, target.pctOfDaily);
+  const proteinTargetG =
+    target.proteinG ?? mealMacroTargetGrams("Bílkoviny", plan, target.pctOfDaily);
+  const fatTargetG = target.fatG ?? mealMacroTargetGrams("Tuky", plan, target.pctOfDaily);
+  const requiredScore = target.requiredScore ?? DEFAULT_REQUIRED_SCORE;
 
-  const explicitMealMacroG =
-    macro === "Bílkoviny"
-      ? target.proteinG
-      : macro === "Sacharidy"
-        ? target.carbG
-        : target.fatG;
-  const rawMealMacroTargetG =
-    explicitMealMacroG ?? mealMacroTargetGrams(macro, plan, target.pctOfDaily);
-  // Bílkoviny's real target nets out the protein its own meal's Sacharidy
-  // foods already deliver for free — see adjustedProteinTargetG. Mirrors
-  // the same subtraction shown on the accordion header in MacroSection.
+  if (macro === "Tuky") {
+    await autoFillTuky(supabase, mealTargetId, {
+      carbTargetG,
+      proteinTargetG,
+      fatTargetG,
+      requiredScore,
+    });
+    revalidatePlan(ctx.clientId, assignmentId);
+    return;
+  }
+
+  // "Cílové skóre" (target.requiredScore) is purely the trainer's own
+  // informational note (see MealMacroEditor) — how many points their
+  // manual combo of foods should add up to, 4 hlavní jídlo / 3 svačina.
+  // It plays no part in this math: every food is always sized to deliver
+  // the meal's full macro target on its own (requiredScore hardcoded to 1
+  // below), i.e. an exchange list of interchangeable single-food options.
+  const densityColumn = MACRO_DENSITY_COLUMN[macro];
+
+  const rawMealMacroTargetG = macro === "Bílkoviny" ? proteinTargetG : carbTargetG;
+  // Bílkoviny's real target nets out what this same meal's Sacharidy foods
+  // already deliver for free — see adjustedProteinTargetG. Mirrors the
+  // same subtraction shown on the accordion header in MacroSection.
   const mealMacroTargetG =
     macro === "Bílkoviny"
-      ? (adjustedProteinTargetG(
-          rawMealMacroTargetG,
-          target.carbG ?? mealMacroTargetGrams("Sacharidy", plan, target.pctOfDaily)
-        ) ?? 0)
+      ? (adjustedProteinTargetG(rawMealMacroTargetG, carbTargetG) ?? 0)
       : rawMealMacroTargetG;
 
   const { data: items } = await supabase
     .from("nutrition_plan_food_items")
     .select(
-      `id, score,
-       food:nutrition_foods ( macro, energyKcalPer100g:energy_kcal_per_100g, density:${densityColumn} )`
+      `id,
+       food:nutrition_foods ( macro, energyKcalPer100g:energy_kcal_per_100g, density:${densityColumn}, householdUnitLabel:household_unit_label, householdUnitGrams:household_unit_grams )`
     )
     .eq("meal_target_id", mealTargetId)
     .returns<
       {
         id: string;
-        score: number | null;
         food: {
           macro: string;
           energyKcalPer100g: number | null;
           density: number | null;
+          householdUnitLabel: string | null;
+          householdUnitGrams: number | null;
         } | null;
       }[]
     >();
@@ -620,23 +885,26 @@ export async function autoFillMealTargetMacro(
       // density column, e.g. brambory "filled" from its tiny protein
       // density instead of being skipped.
       if (!item.food || item.food.macro !== macro) return null;
-      const { energyKcalPer100g, density } = item.food;
+      const { energyKcalPer100g, density, householdUnitLabel, householdUnitGrams } = item.food;
       if (energyKcalPer100g == null || density == null || density <= 0) {
         return null;
       }
 
-      const score = item.score ?? 1;
+      // Always "1 food = 100 % of target" (the exchange-list model) — this
+      // 1 is never persisted, so the Skóre column stays free for the
+      // trainer's own energy-density tier (see FoodItemRow/autoFillTuky).
       const { grams, energyKcal } = suggestFoodPortion({
         macroDensityPer100g: density,
         energyKcalPer100g,
         mealMacroTargetG,
-        requiredScore,
-        score,
+        requiredScore: 1,
+        score: 1,
       });
+      const portionNote = formatHouseholdPortionNote(grams, householdUnitLabel, householdUnitGrams);
 
       return supabase
         .from("nutrition_plan_food_items")
-        .update({ grams, energy_kcal: energyKcal, score })
+        .update({ grams, energy_kcal: energyKcal, portion_note: portionNote })
         .eq("id", item.id);
     })
   );

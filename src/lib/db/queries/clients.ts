@@ -72,6 +72,7 @@ export async function getClientWithAssignments(
        serviceTypeId:service_type_id,
        modeOverride:mode_override,
        priceCents:price_cents,
+       units,
        currency, status,
        careNotes:care_notes,
        paidAt:paid_at,
@@ -85,6 +86,7 @@ export async function getClientWithAssignments(
         serviceTypeId: string;
         modeOverride: string | null;
         priceCents: number | null;
+        units: number | null;
         currency: string;
         status: string;
         careNotes: string | null;
@@ -104,6 +106,7 @@ export async function getClientWithAssignments(
       defaultMode: assignment.serviceType?.defaultMode ?? "cyclic",
       modeOverride: assignment.modeOverride,
       priceCents: assignment.priceCents,
+      units: assignment.units,
       currency: assignment.currency,
       status: assignment.status,
       careNotes: assignment.careNotes,

@@ -1,5 +1,86 @@
-<h2>Pozvánka do klientské zóny</h2>
+<!DOCTYPE html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Pozvánka do klientské zóny</title>
+  </head>
+  <body style="margin:0; padding:0; background-color:#f3f4f7; -webkit-font-smoothing:antialiased;">
+    <!-- Preheader: náhled textu v seznamu e-mailů -->
+    <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent;">
+      Váš osobní přístup k plánům, tréninkům a měřením je připravený.
+    </div>
 
-<p>Byl(a) jste pozván(a) do klientské zóny. Kliknutím na odkaz níže si nastavíte přístup:</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f3f4f7;">
+      <tr>
+        <td align="center" style="padding:40px 16px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
 
-<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite">Přijmout pozvánku</a></p>
+            <!-- Značka -->
+            <tr>
+              <td align="center" style="padding:0 0 24px 0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:15px; font-weight:600; letter-spacing:-0.01em; color:#16181d;">
+                Martin Pavlovský
+              </td>
+            </tr>
+
+            <!-- Karta -->
+            <tr>
+              <td style="background-color:#ffffff; border:1px solid #dcdee4; border-radius:12px; padding:40px 36px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+
+                <p style="margin:0 0 12px 0; font-size:12px; font-weight:500; letter-spacing:0.08em; text-transform:uppercase; color:#636a78;">
+                  Klientská zóna
+                </p>
+
+                <h1 style="margin:0 0 16px 0; font-size:26px; line-height:1.25; font-weight:600; letter-spacing:-0.02em; color:#16181d;">
+                  Vítejte na palubě
+                </h1>
+
+                <p style="margin:0 0 28px 0; font-size:15px; line-height:1.6; color:#3d424d;">
+                  Připravil jsem vám přístup do klientské zóny. Najdete v ní svůj výživový plán, tréninky, měření i termíny — všechno na jednom místě a vždy po ruce v telefonu.
+                </p>
+
+                <!-- Tlačítko -->
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="center" bgcolor="#16181d" style="border-radius:999px;">
+                      <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite"
+                         style="display:inline-block; padding:14px 28px; font-size:15px; font-weight:600; color:#ffffff; text-decoration:none; border-radius:999px;">
+                        Přijmout pozvánku&nbsp;&rarr;
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+
+                <p style="margin:28px 0 0 0; font-size:13px; line-height:1.6; color:#636a78;">
+                  Po kliknutí si nastavíte heslo, kterým se budete dál přihlašovat. Odkaz má omezenou platnost — pokud vyprší, napište mi a pošlu nový.
+                </p>
+
+                <!-- Oddělovač -->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 20px 0;">
+                  <tr><td style="border-top:1px solid #e6e8ec; font-size:0; line-height:0;">&nbsp;</td></tr>
+                </table>
+
+                <p style="margin:0; font-size:12px; line-height:1.6; color:#8a909c;">
+                  Tlačítko nefunguje? Zkopírujte tento odkaz do prohlížeče:<br />
+                  <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite" style="color:#636a78; word-break:break-all;">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=invite</a>
+                </p>
+              </td>
+            </tr>
+
+            <!-- Patička -->
+            <tr>
+              <td align="center" style="padding:24px 16px 0 16px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:1.6; color:#8a909c;">
+                Výživa · Kondiční trénink · Masáže<br />
+                Brno — Modřice · nám. SNP · Jundrov<br /><br />
+                Tento e-mail jste dostali, protože vás Martin Pavlovský pozval do klientské zóny.<br />
+                Pokud pozvánku nečekáte, můžete ho klidně ignorovat.
+              </td>
+            </tr>
+
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
 
 import { SiteButton } from "@/components/site/site-button";
 import { Eyebrow } from "@/components/ui/eyebrow";
@@ -56,11 +56,20 @@ export function SiteFooter() {
               <ul className="flex flex-col gap-2 text-sm">
                 <li>
                   <a
-                    href="mailto:ahoj@martinpavlovsky.cz"
+                    href="mailto:martinpavlovsky@email.cz"
                     className="inline-flex items-center gap-2 opacity-70 transition-opacity hover:opacity-100"
                   >
                     <Mail className="size-4" />
-                    ahoj@martinpavlovsky.cz
+                    martinpavlovsky@email.cz
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="tel:+420777433587"
+                    className="inline-flex items-center gap-2 opacity-70 transition-opacity hover:opacity-100"
+                  >
+                    <Phone className="size-4" />
+                    777 433 587
                   </a>
                 </li>
                 <li>

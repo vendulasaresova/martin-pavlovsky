@@ -92,7 +92,10 @@ export async function deleteTrainingPlan(planId: string) {
   await supabase.from("training_plans").delete().eq("id", planId);
 
   revalidatePath(`/admin/clients/${plan.clientId}`);
-  redirect(`/admin/clients/${plan.clientId}`);
+  // Explicit ?tab=prehled — the plan itself is gone, so landing back on
+  // "Tréninkový plán" (empty or showing whatever plan's left) is less useful
+  // than the client overview.
+  redirect(`/admin/clients/${plan.clientId}?tab=prehled`);
 }
 
 // Shared by addTrainingExercise and createLibraryExercise: inserts one
@@ -122,11 +125,26 @@ async function insertExerciseWithDefaultSets(
     .single();
 
   if (!error && exercise) {
+    // Real starting numbers, not just the fields' own placeholder hints —
+    // an empty <input type="number"> ignores its placeholder when you use
+    // the native step arrows (a click from "" jumps to the browser's own
+    // default, not the number shown in gray), so a genuinely blank série
+    // couldn't be nudged up/down from what looked like its starting value.
+    // Matches repsMode/restMode's own defaults ("single" 8 opakování,
+    // "range" 1:30–2:30 odpočinku) — reps_to is seeded too even though
+    // repsMode starts "single" (so it's not shown yet), for the same
+    // reason: switching to "range" later shouldn't hand back an empty
+    // horní hodnota with nothing but a placeholder to step from. rpe stays
+    // blank, no obvious default.
     await supabase.from("training_plan_sets").insert(
       [0, 1, 2].map((sortOrder) => ({
         exercise_id: exercise.id,
         assignment_id: assignmentId,
         sort_order: sortOrder,
+        reps_from: 8,
+        reps_to: 8,
+        rest_from_seconds: 90,
+        rest_to_seconds: 150,
       }))
     );
   }
@@ -247,6 +265,44 @@ export async function updateTrainingExercise(
   revalidatePlan(plan.clientId, planId);
 }
 
+function parseOptionalFloat(raw: FormDataEntryValue | null) {
+  const value = String(raw ?? "").trim().replace(",", ".");
+  if (!value) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+// Mini-log: what was actually lifted this one day (see schema.ts) — only
+// meaningful on an instance, never a rutina, but nothing here enforces
+// that; TrainingPlanDaysEditor just doesn't render the fields for a rutina
+// (see isInstance in the page).
+export async function updateExerciseLog(
+  planId: string,
+  exerciseId: string,
+  formData: FormData
+) {
+  const provider = await getCurrentProvider();
+  const supabase = await createClient();
+
+  const plan = await getPlan(supabase, planId, provider.id);
+  if (!plan) redirect("/admin/clients");
+
+  const weightKg = parseOptionalFloat(formData.get("weightKg"));
+  const reps = parseOptionalInt(formData.get("reps"));
+  const note = String(formData.get("note") ?? "").trim() || null;
+
+  await supabase
+    .from("training_plan_exercises")
+    .update({
+      actual_weight_kg: weightKg,
+      actual_reps: reps,
+      actual_note: note,
+    })
+    .eq("id", exerciseId);
+
+  revalidatePlan(plan.clientId, planId);
+}
+
 // Called directly (useTransition) the moment the "Opakování" mode select
 // changes — every série of this exercise reads/renders reps according to
 // this one setting (see SetRow), so nothing on the séries themselves needs
@@ -311,9 +367,11 @@ export async function updateExerciseRpeMode(
   revalidatePlan(plan.clientId, planId);
 }
 
-// No fields to fill in up front — a new série starts empty (sort_order
-// puts it last) and every field is edited in place afterward, same as
-// the three séries addTrainingExercise creates by default.
+// A new série starts as an exact copy of the last one (reps, rest, RPE) —
+// one less field to fill in for the common case of several identical
+// séries in a row; it's still just a starting point, not pinned (reps/rest/
+// rpe_overridden all stay false, so an earlier série's edit still cascades
+// into it same as any other non-overridden série).
 export async function addTrainingSet(planId: string, exerciseId: string) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
@@ -323,24 +381,37 @@ export async function addTrainingSet(planId: string, exerciseId: string) {
 
   const { data: existingSets } = await supabase
     .from("training_plan_sets")
-    .select("restFromSeconds:rest_from_seconds, restToSeconds:rest_to_seconds")
+    .select(
+      `repsFrom:reps_from, repsTo:reps_to,
+       restFromSeconds:rest_from_seconds, restToSeconds:rest_to_seconds,
+       rpeFrom:rpe_from, rpeTo:rpe_to`
+    )
     .eq("exercise_id", exerciseId)
     .order("sort_order", { ascending: true })
-    .returns<{ restFromSeconds: number | null; restToSeconds: number | null }[]>();
+    .returns<
+      {
+        repsFrom: number | null;
+        repsTo: number | null;
+        restFromSeconds: number | null;
+        restToSeconds: number | null;
+        rpeFrom: string | null;
+        rpeTo: string | null;
+      }[]
+    >();
 
   const count = existingSets?.length ?? 0;
-  // New série starts with the same rest range as the last one — one less
-  // field to fill in for the common case of several identical séries in a
-  // row; it's still just a starting point, not pinned (rest_interval_overridden
-  // stays false, so an earlier série's edit will still cascade into it).
   const lastSet = existingSets?.at(-1);
 
   await supabase.from("training_plan_sets").insert({
     exercise_id: exerciseId,
     assignment_id: plan.assignmentId,
     sort_order: count,
+    reps_from: lastSet?.repsFrom ?? null,
+    reps_to: lastSet?.repsTo ?? null,
     rest_from_seconds: lastSet?.restFromSeconds ?? null,
     rest_to_seconds: lastSet?.restToSeconds ?? null,
+    rpe_from: lastSet?.rpeFrom ?? null,
+    rpe_to: lastSet?.rpeTo ?? null,
   });
 
   revalidatePlan(plan.clientId, planId);

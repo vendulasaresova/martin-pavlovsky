@@ -49,7 +49,7 @@ const SERVICES = [
     name: "Výživa",
     href: "/sluzby#vyziva",
     description:
-      "Plán jako sada pravidel, ne jídelníček na den. Žádné vážení, žádné odříkání.",
+      "Jídlo si skládáš podle chuti. Žádné počítání kalorií, žádné odříkání.",
   },
   {
     icon: Dumbbell,
@@ -63,7 +63,7 @@ const SERVICES = [
     name: "Masáže",
     href: "/sluzby#masaz",
     description:
-      "Sportovní a regenerační masáž jako součást systému — ne odbytá hodina na stole.",
+      "Regenerace je stejně důležitá jako trénink a masáží ji posuneš o krok dál.",
   },
 ];
 
@@ -184,7 +184,7 @@ export default async function Home() {
         id="sluzby"
         eyebrow="Služby"
         title="Tři pilíře, jeden plán."
-        description="Začni u jednoho, přiber další, když dává smysl — nebo je propoj."
+        description="Vyber si jeden. Nebo je spoj do jednoho plánu."
         action={
           <SiteButton href="/sluzby" variant="ghost">
             Všechny služby podrobně

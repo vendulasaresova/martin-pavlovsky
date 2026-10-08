@@ -6,18 +6,18 @@ import { ArrowDownToLine, Clock, Link2 } from "lucide-react";
 import {
   inviteClient,
   toggleAssignmentPaid,
-  updateAssignmentCareNotes,
   updateAssignmentStatus,
-  updateClientNotes,
 } from "@/app/admin/clients/actions";
 import { AddAssignmentDialog } from "@/components/admin/add-assignment-dialog";
+import { AssignmentRow } from "@/components/admin/assignment-row";
 import { AddInbodyMeasurementDialog } from "@/components/admin/add-inbody-measurement-dialog";
 import { AddMeasurementDialog } from "@/components/admin/add-measurement-dialog";
 import { AddNutritionPlanDialog } from "@/components/admin/add-nutrition-plan-dialog";
-import { AddTrainingPlanButton } from "@/components/admin/add-training-plan-button";
+import { TrainingPlansSection } from "@/components/admin/training-plans-section";
 import { CancelPaymentDialog } from "@/components/admin/cancel-payment-dialog";
 import { ClientMeetingsPanel } from "@/components/admin/client-meetings-panel";
 import { ClientDetailTabs } from "@/components/admin/client-detail-tabs";
+import { ClientNotesCard } from "@/components/admin/client-notes-card";
 import { ClientTrainingScheduleSections } from "@/components/admin/client-training-schedule-sections";
 import { DeleteClientDialog } from "@/components/admin/delete-client-dialog";
 import { EditClientDialog } from "@/components/admin/edit-client-dialog";
@@ -28,7 +28,6 @@ import { IntakeSummaryCard } from "@/components/admin/intake-summary-card";
 import type { MacroCalculatorPrefill } from "@/components/admin/macro-calculator";
 import { MeasurementsTable } from "@/components/admin/measurements-table";
 import { RecordPaymentDialog } from "@/components/admin/record-payment-dialog";
-import { SaveButton } from "@/components/admin/save-button";
 import { WeeklyScheduleEditor } from "@/components/admin/weekly-schedule-editor";
 import { ChartCard } from "@/components/chart-card";
 import { InbodyBodyMap } from "@/components/inbody-body-map";
@@ -46,7 +45,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getClientAnamnesis } from "@/lib/db/queries/anamnesis";
 import {
@@ -54,7 +52,10 @@ import {
   getUpcomingEventsForClient,
 } from "@/lib/db/queries/client-dashboard";
 import { getClientWithAssignments } from "@/lib/db/queries/clients";
-import { getClientMeetingEvents } from "@/lib/db/queries/meetings";
+import {
+  type ClientMeetingEvent,
+  getClientMeetingEvents,
+} from "@/lib/db/queries/meetings";
 import { getClientInbodyMeasurements } from "@/lib/db/queries/inbody";
 import { getClientMeasurements } from "@/lib/db/queries/measurements";
 import { getNutritionPlanSummariesByAssignment } from "@/lib/db/queries/nutrition";
@@ -72,6 +73,29 @@ import {
 import { formatCzechDayMonth, formatCzechTime, getWeekRange } from "@/lib/date";
 import { formatGoalProgress } from "@/lib/goal";
 import { createClient } from "@/lib/supabase/server";
+
+// Odehraná setkání = nezrušená, jejichž čas už proběhl. Budoucí se nepočítají.
+function AssignmentCount({
+  assignmentId,
+  units,
+  meetings,
+}: {
+  assignmentId: string;
+  units: number | null;
+  meetings: ClientMeetingEvent[];
+}) {
+  const now = new Date();
+  const done = meetings.filter(
+    (m) => m.assignmentId === assignmentId && m.status !== "cancelled" && m.endsAt < now
+  ).length;
+  if (units) {
+    return <span className="text-sm text-muted-foreground">{done} / {units} absolvováno</span>;
+  }
+  if (done > 0) {
+    return <span className="text-sm text-muted-foreground">{done} absolvováno</span>;
+  }
+  return null;
+}
 
 const STATUS_OPTIONS = [
   { value: "active", label: "aktivní" },
@@ -237,6 +261,8 @@ export default async function ClientDetailPage({
         </CardContent>
       </Card>
 
+      <ClientNotesCard clientId={client.id} notes={client.notes} />
+
       <IntakeSummaryCard clientId={client.id} anamnesis={anamnesis} />
 
       {inbodyMeasurements.length > 0 && (
@@ -263,27 +289,6 @@ export default async function ClientDetailPage({
         </div>
       )}
 
-      <Card elevated>
-        <CardHeader>
-          <CardTitle>Poznámky</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form
-            action={updateClientNotes.bind(null, client.id)}
-            className="flex flex-col gap-3"
-          >
-            <Textarea
-              name="notes"
-              defaultValue={client.notes ?? ""}
-              placeholder="Soukromé poznámky o klientovi…"
-            />
-            <div>
-              <SaveButton />
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-medium tracking-tight">Služby</h2>
@@ -296,87 +301,78 @@ export default async function ClientDetailPage({
           <p className="text-muted-foreground">Zatím žádná služba.</p>
         )}
 
-        {assignments.map((assignment) => {
-          const resolvedMode = assignment.modeOverride ?? assignment.defaultMode;
-          const careNotesLabel =
-            resolvedMode === "reactive"
-              ? "Kontraindikace / citlivá místa / co funguje"
-              : "Poznámky ke službě";
-          const price = formatPrice(assignment.priceCents, assignment.currency);
-          const latestPayment = latestPayments.get(assignment.id);
+        {assignments.length > 0 && (
+          <Card elevated>
+            <CardContent className="flex flex-col divide-y">
+              {assignments.map((assignment) => {
+                const price = formatPrice(assignment.priceCents, assignment.currency);
+                const latestPayment = latestPayments.get(assignment.id);
 
-          return (
-            <Card key={assignment.id} elevated>
-              <CardHeader>
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2">
-                    <CardTitle>{assignment.serviceName}</CardTitle>
-                    <Badge variant="outline">
-                      {resolvedMode === "reactive" ? "reaktivní" : "cyklická"}
-                    </Badge>
-                  </div>
-                  <form action={updateAssignmentStatus.bind(null, assignment.id)}>
-                    <FormSelect
-                      name="status"
-                      defaultValue={assignment.status}
-                      placeholder="Stav"
-                      options={STATUS_OPTIONS}
-                      autoSubmit
-                    />
-                  </form>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  {price ? (
-                    <p className="text-sm text-muted-foreground">{price}</p>
-                  ) : (
-                    <span />
-                  )}
-                  {assignment.paidAt ? (
-                    <form
-                      action={toggleAssignmentPaid.bind(null, assignment.id, false)}
-                    >
-                      <Button type="submit" size="sm" variant="secondary">
-                        Zaplaceno
-                      </Button>
-                    </form>
-                  ) : (
-                    <RecordPaymentDialog
-                      assignmentId={assignment.id}
-                      defaultAmountKc={
-                        assignment.priceCents !== null
-                          ? assignment.priceCents / 100
-                          : null
-                      }
-                    />
-                  )}
-                </div>
-                {latestPayment && (
-                  <p className="text-xs text-muted-foreground">
-                    {paymentSourceLabel(latestPayment)} ·{" "}
-                    {formatPrice(latestPayment.amountCents, latestPayment.currency)} ·{" "}
-                    {formatCzechDayMonth(new Date(latestPayment.createdAt))} ·{" "}
-                    {PAYMENT_STATUS_LABEL[latestPayment.status]}
-                  </p>
-                )}
-              </CardHeader>
-              <CardContent>
-                <form
-                  action={updateAssignmentCareNotes.bind(null, assignment.id)}
-                  className="flex flex-col gap-3"
-                >
-                  <label className="text-sm font-medium">{careNotesLabel}</label>
-                  <Textarea
-                    name="careNotes"
-                    defaultValue={assignment.careNotes ?? ""}
+                return (
+                  <AssignmentRow
+                    key={assignment.id}
+                    title={
+                      <>
+                        <span className="font-medium">{assignment.serviceName}</span>
+                        <AssignmentCount
+                          assignmentId={assignment.id}
+                          units={assignment.units}
+                          meetings={meetings}
+                        />
+                      </>
+                    }
+                    status={
+                      <form action={updateAssignmentStatus.bind(null, assignment.id)}>
+                        <FormSelect
+                          name="status"
+                          defaultValue={assignment.status}
+                          placeholder="Stav"
+                          options={STATUS_OPTIONS}
+                          autoSubmit
+                        />
+                      </form>
+                    }
+                    details={
+                      <>
+                        <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                          {assignment.paidAt ? (
+                            <span className="text-foreground">
+                              Zaplaceno {formatCzechDayMonth(new Date(assignment.paidAt))}
+                            </span>
+                          ) : (
+                            <span>Nezaplaceno</span>
+                          )}
+                          {price && <span>· {price}</span>}
+                          {latestPayment && latestPayment.status !== "succeeded" && (
+                            <span>· {PAYMENT_STATUS_LABEL[latestPayment.status]}</span>
+                          )}
+                        </div>
+                        {assignment.paidAt ? (
+                          <form
+                            action={toggleAssignmentPaid.bind(null, assignment.id, false)}
+                          >
+                            <Button type="submit" size="sm" variant="secondary">
+                              Zrušit zaplacení
+                            </Button>
+                          </form>
+                        ) : (
+                          <RecordPaymentDialog
+                            assignmentId={assignment.id}
+                            defaultAmountKc={
+                              assignment.priceCents !== null
+                                ? assignment.priceCents / 100
+                                : null
+                            }
+                          />
+                        )}
+                      </>
+                    }
                   />
-                  <div>
-                    <SaveButton />
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
-          );
-        })}
+                );
+              })}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </>
   );
@@ -564,41 +560,14 @@ export default async function ClientDetailPage({
           plans={trainingPlansForClient}
         />
       )}
-      {treninkAssignments.map((assignment) => {
-        const trainingPlans = trainingPlansByAssignment.get(assignment.id) ?? [];
-        return (
-          <Card key={assignment.id} elevated>
-            <CardHeader>
-              <CardTitle>Tréninkové plány</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2">
-              {trainingPlans.map((plan) => (
-                <Button
-                  key={plan.id}
-                  size="sm"
-                  variant="outline"
-                  className="w-fit"
-                  nativeButton={false}
-                  render={
-                    <Link
-                      href={`/admin/clients/${client.id}/training-plans/${plan.id}`}
-                    />
-                  }
-                >
-                  {plan.title}
-                  {plan.focus && ` – ${plan.focus}`}
-                </Button>
-              ))}
-              <div>
-                <AddTrainingPlanButton
-                  assignmentId={assignment.id}
-                  nextIndex={trainingPlans.length + 1}
-                />
-              </div>
-            </CardContent>
-          </Card>
-        );
-      })}
+      {treninkAssignments.map((assignment) => (
+        <TrainingPlansSection
+          key={assignment.id}
+          clientId={client.id}
+          assignmentId={assignment.id}
+          plans={trainingPlansByAssignment.get(assignment.id) ?? []}
+        />
+      ))}
     </>
   );
 

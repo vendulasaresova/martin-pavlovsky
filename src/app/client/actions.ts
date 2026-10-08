@@ -11,6 +11,7 @@ import {
   parseInbodyMeasurementInput,
   parseMeasurementInput,
 } from "@/lib/db/mutations/measurements";
+import { insertClientNotification } from "@/lib/db/mutations/notifications";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -164,6 +165,13 @@ export async function submitMyAnamnesis(answers: IntakeAnswers) {
     }
   }
 
+  // A historical "vyplnil(a) jsi dotazník" entry — only on the very first
+  // submission (existing === null here), not on every later edit of the
+  // same anamnesis.
+  if (!existing) {
+    await insertClientNotification(supabase, client.id, "intake_completed");
+  }
+
   // No redirect here — this runs from the notification-center drawer, which
   // can be opened from any /client/* page, not just the overview. The
   // caller (IntakeWizard) closes the drawer itself and calls router.refresh()
@@ -171,6 +179,22 @@ export async function submitMyAnamnesis(answers: IntakeAnswers) {
   revalidatePath("/client");
   revalidatePath(`/admin/clients/${client.id}`);
   revalidatePath(`/admin/clients/${client.id}/anamneza`);
+}
+
+// Called the moment the notification sheet opens (see NotificationCenter) —
+// clears the unread dot, same as opening Instagram's notification tab.
+// Never deletes rows, just stamps read_at, so the history stays intact.
+export async function markNotificationsRead() {
+  const client = await getCurrentClient();
+  const supabase = await createClient();
+
+  await supabase
+    .from("client_notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("client_id", client.id)
+    .is("read_at", null);
+
+  revalidatePath("/client", "layout");
 }
 
 // Client-zone self-booking — same availability as the public site's widget
@@ -271,6 +295,38 @@ export async function updateMyTrainingScheduleNote(
 
   revalidatePath("/client", "layout");
   revalidatePath(`/admin/clients/${client.id}`);
+}
+
+// The client's own "u mě je to jinak" note on one food item (see
+// nutritionPlanFoodItems.clientPortionNote in schema.ts) — e.g. the
+// trainer's plan says "3 plátky šunky" assuming a 20g slice, but the
+// client's own brand runs thinner, so 5 of theirs match the same target.
+// Writes only client_portion_note, never grams/energyKcal/portionNote —
+// same column-scoped trust boundary as updateMyTrainingScheduleNote (RLS's
+// nutrition_plan_food_items_update_client grants row-level UPDATE, this is
+// the app-level half that keeps it to the one column). Empty string clears
+// it back to the trainer's own computed portionNote (see
+// MealFoodsAccordion, which shows this OR that, never both).
+export async function updateMyClientPortionNote(
+  assignmentId: string,
+  foodItemId: string,
+  note: string
+) {
+  const client = await getCurrentClient();
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("nutrition_plan_food_items")
+    .update({ client_portion_note: note.trim() || null })
+    .eq("id", foodItemId);
+
+  if (error) {
+    return { ok: false as const, error: "Poznámku se nepodařilo uložit." };
+  }
+
+  revalidatePath("/client", "layout");
+  revalidatePath(`/admin/clients/${client.id}/nutrition-plan/${assignmentId}`);
+  return { ok: true as const };
 }
 
 export async function addMyInbodyMeasurement(formData: FormData) {

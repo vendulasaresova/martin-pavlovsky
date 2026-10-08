@@ -9,6 +9,7 @@ export type ClientMeetingEvent = {
   clientMessage: string | null;
   serviceName: string | null;
   serviceCategory: string | null;
+  assignmentId: string | null;
 };
 
 // Every calendar_event for this client, regardless of service category —
@@ -27,7 +28,7 @@ export async function getClientMeetingEvents(
     .from("calendar_events")
     .select(
       `id, startsAt:starts_at, endsAt:ends_at, status, notes, clientMessage:client_message,
-       serviceType:service_types ( name, category )`
+       assignmentId:assignment_id, serviceType:service_types ( name, category )`
     )
     .eq("client_id", clientId)
     .order("starts_at", { ascending: true })
@@ -39,6 +40,7 @@ export async function getClientMeetingEvents(
         status: string;
         notes: string | null;
         clientMessage: string | null;
+        assignmentId: string | null;
         serviceType: { name: string; category: string } | null;
       }[]
     >();
@@ -54,5 +56,6 @@ export async function getClientMeetingEvents(
     clientMessage: event.clientMessage,
     serviceName: event.serviceType?.name ?? null,
     serviceCategory: event.serviceType?.category ?? null,
+    assignmentId: event.assignmentId,
   }));
 }

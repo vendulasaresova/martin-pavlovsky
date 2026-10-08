@@ -66,7 +66,7 @@ export default async function BookingPage() {
         <p className="text-sm opacity-70">
           Nevyhovuje žádný termín?{" "}
           <a
-            href="mailto:ahoj@martinpavlovsky.cz"
+            href="mailto:martinpavlovsky@email.cz"
             className="underline underline-offset-4 hover:no-underline"
           >
             Napiš na e-mail

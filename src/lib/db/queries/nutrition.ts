@@ -15,10 +15,15 @@ export type NutritionPlanMealTarget = {
 export type NutritionPlanFoodItem = {
   id: string;
   mealTargetId: string;
+  foodId: string;
   macro: string;
   name: string;
   score: number | null;
   portionNote: string | null;
+  // The client's own override note — see nutritionPlanFoodItems.
+  // clientPortionNote in schema.ts. Shown INSTEAD of portionNote when set
+  // (never both), see MealFoodsAccordion.
+  clientPortionNote: string | null;
   grams: number;
   energyKcal: number;
 };
@@ -61,8 +66,9 @@ export async function getNutritionPlan(assignmentId: string) {
   const { data: items, error: itemsError } = await supabase
     .from("nutrition_plan_food_items")
     .select(
-      `id, mealTargetId:meal_target_id, score,
-       portionNote:portion_note, grams, energyKcal:energy_kcal,
+      `id, mealTargetId:meal_target_id, foodId:food_id, score,
+       portionNote:portion_note, clientPortionNote:client_portion_note,
+       grams, energyKcal:energy_kcal,
        sortOrder:sort_order,
        food:nutrition_foods ( macro, name )`
     )
@@ -72,8 +78,10 @@ export async function getNutritionPlan(assignmentId: string) {
       {
         id: string;
         mealTargetId: string;
+        foodId: string;
         score: number | null;
         portionNote: string | null;
+        clientPortionNote: string | null;
         grams: number;
         energyKcal: number;
         sortOrder: number;
@@ -86,10 +94,12 @@ export async function getNutritionPlan(assignmentId: string) {
   const foodItems: NutritionPlanFoodItem[] = (items ?? []).map((item) => ({
     id: item.id,
     mealTargetId: item.mealTargetId,
+    foodId: item.foodId,
     macro: item.food?.macro ?? "",
     name: item.food?.name ?? "",
     score: item.score,
     portionNote: item.portionNote,
+    clientPortionNote: item.clientPortionNote,
     grams: item.grams,
     energyKcal: item.energyKcal,
   }));
@@ -208,14 +218,36 @@ export async function getNutritionSubstitutions() {
   return data ?? [];
 }
 
-export type NutritionFood = { id: string; macro: string; name: string };
+export type NutritionFood = {
+  id: string;
+  macro: string;
+  name: string;
+  // Per-100g values needed to classify a food into its energy-density
+  // score tier client-side (see nutrition-autofill.ts's
+  // sacharidyScoreTier/bilkovinyScoreTier) without a round-trip.
+  energyKcalPer100g: number | null;
+  carbGPer100g: number | null;
+  proteinGPer100g: number | null;
+  // "≈ 1½ lžíce" reference next to the editor's computed gramáž — see
+  // nutrition_foods.household_unit_* (migration 0065). Null for the three
+  // blended fruit-category rows.
+  householdUnitLabel: string | null;
+  householdUnitGrams: number | null;
+};
 
 export async function getNutritionFoods() {
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("nutrition_foods")
-    .select("id, macro, name")
+    .select(
+      `id, macro, name,
+       energyKcalPer100g:energy_kcal_per_100g,
+       carbGPer100g:carb_g_per_100g,
+       proteinGPer100g:protein_g_per_100g,
+       householdUnitLabel:household_unit_label,
+       householdUnitGrams:household_unit_grams`
+    )
     .order("macro", { ascending: true })
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true })
@@ -232,6 +264,10 @@ export type NutritionPlanFoodItemDetail = {
   macro: string;
   score: number | null;
   portionNote: string | null;
+  // The client's own override note — read-only here, see
+  // nutritionPlanFoodItems.clientPortionNote in schema.ts. Only the client's
+  // own updateMyClientPortionNote action ever writes it.
+  clientPortionNote: string | null;
   grams: number;
   energyKcal: number;
 };
@@ -310,7 +346,8 @@ export async function getNutritionPlanDetail(
         .from("nutrition_plan_food_items")
         .select(
           `id, mealTargetId:meal_target_id, foodId:food_id, score,
-           portionNote:portion_note, grams, energyKcal:energy_kcal,
+           portionNote:portion_note, clientPortionNote:client_portion_note,
+           grams, energyKcal:energy_kcal,
            sortOrder:sort_order,
            food:nutrition_foods ( macro, name )`
         )
@@ -323,6 +360,7 @@ export async function getNutritionPlanDetail(
             foodId: string;
             score: number | null;
             portionNote: string | null;
+            clientPortionNote: string | null;
             grams: number;
             energyKcal: number;
             sortOrder: number;
@@ -343,6 +381,7 @@ export async function getNutritionPlanDetail(
       macro: item.food?.macro ?? "",
       score: item.score,
       portionNote: item.portionNote,
+      clientPortionNote: item.clientPortionNote,
       grams: item.grams,
       energyKcal: item.energyKcal,
     });
@@ -371,6 +410,26 @@ export async function getNutritionPlanDetail(
   };
 }
 
+export type NutritionPlanMacroHistorySnapshotFoodItem = {
+  foodName: string;
+  macro: string;
+  score: number | null;
+  portionNote: string | null;
+  clientPortionNote: string | null;
+  grams: number;
+  energyKcal: number;
+};
+
+export type NutritionPlanMacroHistorySnapshotMeal = {
+  mealType: string;
+  pctOfDaily: number;
+  proteinG: number | null;
+  carbG: number | null;
+  fatG: number | null;
+  requiredScore: number | null;
+  foodItems: NutritionPlanMacroHistorySnapshotFoodItem[];
+};
+
 export type NutritionPlanMacroHistoryRow = {
   id: string;
   title: string;
@@ -379,6 +438,10 @@ export type NutritionPlanMacroHistoryRow = {
   proteinG: number;
   carbG: number;
   fatG: number;
+  // Only set by "+ Nový plán" (startNewNutritionPlan) — a plain macro edit
+  // (updateNutritionPlanMacros) leaves this null. See schema.ts's comment
+  // on nutritionPlanMacroHistory.mealSnapshot.
+  mealSnapshot: NutritionPlanMacroHistorySnapshotMeal[] | null;
   createdAt: string;
 };
 
@@ -397,7 +460,7 @@ export async function getNutritionPlanMacroHistory(
     .select(
       `id, title, subtitle,
        dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g,
-       createdAt:created_at`
+       mealSnapshot:meal_snapshot, createdAt:created_at`
     )
     .eq("assignment_id", assignmentId)
     .order("created_at", { ascending: false })

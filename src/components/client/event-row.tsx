@@ -54,20 +54,14 @@ export function EventRow({ event }: { event: ClientEvent }) {
         </div>
 
         {event.clientMessage && (
-          <div className="relative rounded-xl bg-chip py-2 pl-8 pr-3 pb-7 text-sm italic text-foreground [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5">
-            <span
-              aria-hidden
-              className="pointer-events-none absolute left-2 top-1 font-serif text-3xl not-italic leading-none text-muted-foreground/40"
-            >
-              „
-            </span>
+          <div className="rounded-xl bg-chip px-3 py-2 text-sm italic text-foreground [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:inline [&_ul]:list-disc [&_ul]:pl-5">
+            {'"'}
             {/* Authored by the provider via the same RichTextEditor used for
                 their own private notes — trusted content, not client input. */}
-            <div dangerouslySetInnerHTML={{ __html: event.clientMessage }} />
+            <span dangerouslySetInnerHTML={{ __html: event.clientMessage }} />
+            {'"'}
             {/* Hardcoded until multiple trainers exist. */}
-            <span className="absolute bottom-2 right-3 text-xs not-italic text-muted-foreground">
-              — Martin
-            </span>
+            <span className="ml-3 not-italic text-muted-foreground">— Martin</span>
           </div>
         )}
       </CardContent>

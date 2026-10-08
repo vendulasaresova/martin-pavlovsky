@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   date,
   doublePrecision,
@@ -167,6 +168,10 @@ export const serviceTypes = pgTable(
     // (nutrition/training plans) that aren't a single time-boxed session
     // at all — those aren't bookable as a calendar slot.
     durationMinutes: integer("duration_minutes"),
+    // Short note shown next to the price, e.g. "po domluvě" when the final
+    // price depends on the client's situation (a dietary restriction).
+    // Null for a normal fixed price.
+    priceNote: text("price_note"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -225,6 +230,9 @@ export const clientServiceAssignments = pgTable(
       .references(() => providers.id, { onDelete: "restrict" }),
     modeOverride: serviceModeEnum("mode_override"),
     priceCents: integer("price_cents"),
+    // Balíček: počet konzultací, které lze z tohoto záznamu čerpat (cena
+    // priceCents je za celý balíček). Null = bez omezení (cyklické služby).
+    units: integer("units"),
     currency: text("currency").notNull().default("CZK"),
     status: assignmentStatusEnum("status").notNull().default("active"),
     // Persistent per-assignment info — contraindications, sensitive spots,
@@ -374,6 +382,10 @@ export const calendarEvents = pgTable(
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
     status: eventStatusEnum("status").notNull().default("booked"),
+    // Admin-ticked: this consultation has been paid for (individually, so a
+    // package can be settled one session at a time). Independent of the
+    // assignment-level paid_at.
+    paidAt: timestamp("paid_at", { withTimezone: true }),
     // Provider-private note, not shown to the client.
     notes: text("notes"),
     // The opposite of `notes` — optional and shown TO the client (e.g. a
@@ -569,6 +581,15 @@ export const nutritionFoods = pgTable(
     saturatedFatGPer100g: doublePrecision("saturated_fat_g_per_100g"),
     fiberGPer100g: doublePrecision("fiber_g_per_100g"),
     saltGPer100g: doublePrecision("salt_g_per_100g"),
+    // Household-measure reference for the admin editor's gramáž display
+    // ("≈ 1½ lžíce") — one natural real-world unit per food (lžíce, dlaň,
+    // hrst, kus, kelímek...), with how many grams that unit represents.
+    // Null for the three blended fruit-category rows (Bobule/citrusy/
+    // peckovice, Klasické a tropické ovoce, Sladké a exotické ovoce) — a
+    // single "kus"/"hrst" doesn't mean anything for a row that averages
+    // meloun through citron.
+    householdUnitLabel: text("household_unit_label"),
+    householdUnitGrams: doublePrecision("household_unit_grams"),
   },
   () => [
     // Shared reference data, managed via seed for now — same pattern as
@@ -749,6 +770,17 @@ export const nutritionPlanMacroHistory = pgTable(
     proteinG: integer("protein_g").notNull(),
     carbG: integer("carb_g").notNull(),
     fatG: integer("fat_g").notNull(),
+    // Populated only by "+ Nový plán" (startNewNutritionPlan) — a full
+    // archive of every meal target and food item (including the client's
+    // own clientPortionNote) at the moment the trainer reset the plan,
+    // since meal targets/food items themselves have no history table of
+    // their own (unlike the macro columns above, which this row already
+    // snapshots on every macro-only edit too). Null for a row created by a
+    // plain macro edit (updateNutritionPlanMacros) — nothing to show in
+    // that case. Shape: MealSnapshotEntry[] (see nutrition-autofill.ts or
+    // actions.ts for the type) — write-once, read-only, never queried by
+    // column, so jsonb over a normalized table is the simpler fit here.
+    mealSnapshot: jsonb("meal_snapshot"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -803,11 +835,33 @@ export const nutritionPlanFoodItems = pgTable(
     // Null score = "na doplnění" tier (no fixed score, listed as extra options).
     score: integer("score"),
     portionNote: text("portion_note"),
+    // The client's own "u mě je to jinak" note (e.g. their brand of šunka
+    // has thinner plátky than portionNote assumes) — never touches
+    // grams/energyKcal/portionNote, purely a personal aside the client sees
+    // instead of (not alongside) the trainer's computed portionNote, with
+    // the trainer seeing it too as a read-only aside on their own row (see
+    // updateMyClientPortionNote in client/actions.ts). Column-scoped trust
+    // boundary, same shape as clientTrainingSchedule's note — RLS below
+    // grants the client row-level UPDATE, the server action is what keeps
+    // it from ever writing any other column.
+    clientPortionNote: text("client_portion_note"),
     grams: integer("grams").notNull(),
     energyKcal: integer("energy_kcal").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
   },
-  () => assignmentScopedChildPolicies("nutrition_plan_food_items")
+  () => [
+    ...assignmentScopedChildPolicies("nutrition_plan_food_items"),
+    pgPolicy("nutrition_plan_food_items_update_client", {
+      for: "update",
+      to: "authenticated",
+      using: sql`assignment_id in (
+        select id from client_service_assignments where client_id = current_client_id()
+      )`,
+      withCheck: sql`assignment_id in (
+        select id from client_service_assignments where client_id = current_client_id()
+      )`,
+    }),
+  ]
 ).enableRLS();
 
 // --- Client measurements (progress tracking) ---
@@ -940,6 +994,63 @@ export const clientInbodyMeasurements = pgTable(
   ]
 ).enableRLS();
 
+// Persisted, Instagram-style notification feed for the client zone —
+// unlike the single derived "1 thing to do" bell this replaces, rows stay
+// here once created; opening the notification sheet only clears the unread
+// dot (readAt), it never deletes anything. `type` is a free-text
+// discriminator (see NOTIFICATION_COPY in notification-center.tsx) — a new
+// trigger point just needs a new type string, no schema change. `body`/
+// `link` are optional per-notification extras (e.g. the plan's own title,
+// or where tapping the notification should navigate).
+export const clientNotifications = pgTable(
+  "client_notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    body: text("body"),
+    link: text("link"),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    pgPolicy("client_notifications_select_client", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+    }),
+    // Providers don't have their own notification inbox UI yet, but they're
+    // the ones triggering most of these (new plan, new měření) — this is
+    // the insert side of that, not a read grant.
+    pgPolicy("client_notifications_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    // The client's own actions (submitting the intake dotazník) also create
+    // a notification about themselves.
+    pgPolicy("client_notifications_insert_client", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`client_id = current_client_id()`,
+    }),
+    // Marking notifications as read (readAt) — the only update a client
+    // ever makes here.
+    pgPolicy("client_notifications_update_client", {
+      for: "update",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+      withCheck: sql`client_id = current_client_id()`,
+    }),
+  ]
+).enableRLS();
+
 // --- Training plans ---
 //
 // A client can have several training plans to choose between (e.g. "Plán pro
@@ -969,6 +1080,17 @@ export const trainingPlans = pgTable(
     // Short label ("Nohy", "Horní tělo") — what clientTrainingSchedule shows
     // on a scheduled day when this plan is the one assigned to it.
     focus: text("focus"),
+    // Null = this is a rutina (reusable template, shown in the normal plans
+    // list). Non-null = this is a one-off instance generated for a single
+    // scheduled day (see scheduleTrainingRecurrence/duplicateTrainingPlan)
+    // — a full independent copy of the rutina's days/exercises/sets at the
+    // moment it was generated, editable on its own without touching the
+    // rutina or any other day's instance. Instances are excluded from
+    // getTrainingPlansForClient/getTrainingPlansForAssignment so they never
+    // show up as a pickable "rutina" or clutter the plán list.
+    sourcePlanId: uuid("source_plan_id").references((): AnyPgColumn => trainingPlans.id, {
+      onDelete: "set null",
+    }),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -1140,6 +1262,18 @@ export const trainingPlanSets = pgTable(
     rpeTo: text("rpe_to"),
     rpeOverridden: boolean("rpe_overridden").notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
+    // Mini-log: what was actually lifted on this one série, this one day —
+    // only meaningful on an instance (see trainingPlans.sourcePlanId),
+    // never on a rutina template, which was never actually performed.
+    // Per-série (not per-cvik): a trainer adjusts weight/reps set by set,
+    // not once for the whole exercise. Looked up across a client's past
+    // instances by matching the *exercise's* name (cviky aren't FK'd to
+    // exercise_library, just copy its name — see ExercisePicker) plus this
+    // série's position within it, so "co jsme dělali naposledy" still
+    // works even months later in a completely different rutina.
+    actualWeightKg: doublePrecision("actual_weight_kg"),
+    actualReps: integer("actual_reps"),
+    actualNote: text("actual_note"),
   },
   () => assignmentScopedChildPolicies("training_plan_sets")
 ).enableRLS();

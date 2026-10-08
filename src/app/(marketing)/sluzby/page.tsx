@@ -36,12 +36,12 @@ const SERVICES: Service[] = [
     tagline: "Online program",
     ...SERVICE_PRICING.vyziva,
     intro:
-      "Výživový plán funguje jako systém, ne seznam receptů. Pochopíš principy a jídlo si pak skládáš podle vlastní chuti — žádné vážení, žádné odříkání.",
+      "Výživový plán funguje jako systém, ne seznam receptů. Pochopíš principy a jídlo si pak skládáš podle vlastní chuti — žádné počítání kalorií, žádné odříkání.",
     includes: [
-      "Podrobný dotazník předem — konzultace pak jde rovnou k věci",
+      "Podrobná anamnéza předem. Konzultace pak jde rovnou k věci.",
       "Konzultace online přes Google Meet, osobně po domluvě",
       "Měření složení těla na přístroji InBody",
-      "Plán jako sada jasných pravidel, ne jídelníček na den",
+      "Jídlo si skládáš podle chuti. Žádné počítání kalorií, žádné odříkání.",
       "Volitelně: analýza doplňků stravy — co dává smysl a co jsou vyhozené peníze",
     ],
     format: "Online (Google Meet) · InBody měření v Brně-Modřicích",
@@ -64,7 +64,7 @@ const SERVICES: Service[] = [
       "Volitelně osobní tréninky v BlackField gym na náměstí SNP",
       "Plán i osobní tréninky dohromady, když chceš obojí",
     ],
-    format: "Trénink 60 min · úroveň od začátečníků po pokročilé · Brno",
+    format: "Trénink cca 70 min · úroveň od začátečníků po pokročilé · Brno",
     ctaLabel: "Chci tréninkový plán",
     sampleHref: "/ukazky/treninkovy-plan.pdf",
     image: "/photo-hero-bench.jpg",
@@ -76,12 +76,12 @@ const SERVICES: Service[] = [
     tagline: "Jednotlivá sezení",
     ...SERVICE_PRICING.masaz,
     intro:
-      "Sportovní a regenerační masáž jako součást systému — tělo, které se dobře regeneruje, líp trénuje a líp funguje.",
+      "Sportovní a regenerační masáž. Tělo, které se dobře regeneruje, dostane z tréninku víc.",
     includes: [
-      "Plně vybavené prostředí centra Cesta integrity, nic s sebou",
+      "Plně vybavené centrum Cesta integrity. Nic si nemusíš brát s sebou.",
       "Termín i zaměření domluvíme telefonicky po objednávce",
       "Na začátku probereme zdravotní stav a preference",
-      "Cílená práce podle toho, co tělo právě potřebuje",
+      "Zaměřím se na to, co tělo zrovna potřebuje.",
     ],
     format: "60 nebo 90 min · Cesta integrity, Brno-Jundrov",
     ctaLabel: "Chci přijít na masáž",
@@ -164,7 +164,7 @@ export default function ServicesPage() {
       <PageHero
         eyebrow="Služby"
         title="Výživa, trénink, masáže."
-        lead="Tři služby, jeden přístup: nejdřív pochopit, co potřebuješ, pak podle toho postavit plán. Můžeš využít jednu, nebo je propojit."
+        lead="Tři pilíře, jeden plán — začít můžeš jedním, nebo je spojit do jednoho celku."
       >
         <SiteButton href="/rezervace">Domluvit úvodní setkání</SiteButton>
         <SiteButton href="/cenik" variant="ghost">

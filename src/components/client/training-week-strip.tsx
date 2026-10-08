@@ -15,13 +15,17 @@ import { formatCzechDate, formatCzechWeekdayShort, shiftDateString } from "@/lib
 import type { TrainingScheduleEntry } from "@/lib/db/queries/training";
 import { cn } from "@/lib/utils";
 
-const TIME_OF_DAY_LABEL: Record<string, string> = {
+export const TIME_OF_DAY_LABEL: Record<string, string> = {
   rano: "Ráno",
   odpoledne: "Odpoledne",
   vecer: "Večer",
 };
 
-function DayDetailSheet({
+// Exported so the client's "Naplánované"/"Absolvované tréninky" list
+// sections (see training-schedule-sections.tsx) can open the exact same
+// day-detail/note sheet a row's own date is clicked, instead of only ever
+// being reachable from the calendar grid below.
+export function DayDetailSheet({
   date,
   entry,
   onOpenChange,

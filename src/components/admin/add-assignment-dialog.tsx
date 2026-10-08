@@ -3,6 +3,7 @@
 import { createAssignment } from "@/app/admin/clients/actions";
 import { FormDialog } from "@/components/admin/form-dialog";
 import { FormSelect } from "@/components/admin/form-select";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 function formatPrice(priceCents: number) {
@@ -33,6 +34,17 @@ export function AddAssignmentDialog({
             value: service.id,
             label: `${service.name} — ${formatPrice(service.priceCents)}`,
           }))}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="assignment-units">Počet v balíčku (nepovinné)</Label>
+        <Input
+          id="assignment-units"
+          name="units"
+          type="number"
+          min={1}
+          step={1}
+          placeholder="bez omezení"
         />
       </div>
     </FormDialog>

@@ -19,11 +19,11 @@ const FAQ = [
   },
   {
     q: "Kolik času týdně to zabere?",
-    a: "Trénink trvá 60 minut. U výživy jde spíš o rozhodnutí než o čas navíc — nevaříš víc, vaříš jinak.",
+    a: "Trénink trvá cca 70 minut. U výživy jde spíš o rozhodnutí než o čas navíc — nevaříš víc, vaříš jinak.",
   },
   {
     q: "Musím počítat kalorie nebo držet dietu?",
-    a: "Nemusíš nic vážit. Výživový plán funguje jako sada pravidel — jídlo si podle nich skládáš sám podle chuti. Žádné odříkání.",
+    a: "Nemusíš nic počítat. Výživový plán je jen rámec — jídlo si skládáš sám podle chuti. Žádné odříkání.",
   },
   {
     q: "Kde to celé probíhá? Jde to online?",
@@ -66,7 +66,7 @@ export default function FaqPage() {
             <WhatsAppIcon className="size-4" />
             Napsat na WhatsApp
           </SiteButton>
-          <SiteButton href="mailto:ahoj@martinpavlovsky.cz" variant="outline">
+          <SiteButton href="mailto:martinpavlovsky@email.cz" variant="outline">
             Napsat e-mail
           </SiteButton>
         </div>
