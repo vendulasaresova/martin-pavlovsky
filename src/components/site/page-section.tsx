@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 
+import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { SiteButton } from "@/components/site/site-button";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { cn } from "@/lib/utils";
@@ -11,7 +12,7 @@ import { cn } from "@/lib/utils";
 // eyebrow-over-title rhythm stay identical across the site.
 // ─────────────────────────────────────────────────────────────────────────
 
-const CONTAINER = "mx-auto w-full max-w-5xl px-6";
+const CONTAINER = "mx-auto w-full max-w-6xl px-6";
 
 // Top-of-page block: eyebrow → h1 → lead → optional actions. One per page.
 export function PageHero({
@@ -46,10 +47,12 @@ export function PageHero({
 }
 
 // Standard content section: optional eyebrow/title/description header, then
-// arbitrary children. Thin top border gives the page a scannable rhythm.
+// arbitrary children. Thin bottom border gives the page a scannable rhythm
+// — pass `bordered={false}` for the rare section that shouldn't have one
+// (e.g. one that already separates itself with its own background colour).
 // `action` sits top-right of the header, next to the title — a ghost
-// link/button for "see all" or "show more" affordances (e.g. the homepage's
-// services and lectures sections), not a second header row.
+// link/button for "see all" or "show more" affordances (e.g. the
+// homepage's services and lectures sections), not a second header row.
 export function Section({
   id,
   eyebrow,
@@ -58,6 +61,7 @@ export function Section({
   action,
   children,
   className,
+  bordered = true,
 }: {
   id?: string;
   eyebrow?: string;
@@ -66,11 +70,15 @@ export function Section({
   action?: ReactNode;
   children?: ReactNode;
   className?: string;
+  bordered?: boolean;
 }) {
   const hasHeader = eyebrow || title || description || action;
 
   return (
-    <section id={id} className={cn("border-b border-border/60", className)}>
+    <section
+      id={id}
+      className={cn(bordered && "border-b border-border/60", className)}
+    >
       <div className={cn(CONTAINER, "py-16 sm:py-20")}>
         {hasHeader && (
           <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
@@ -144,10 +152,14 @@ export function CtaBanner({
           {title}
         </h2>
         <p className="max-w-md opacity-70 text-pretty">{description}</p>
-        <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-          <SiteButton href={primaryHref} variant="inverse">
-            {primaryLabel}
-          </SiteButton>
+        <div className="mt-2 flex w-full flex-wrap items-center justify-center gap-3">
+          {primaryHref === "/rezervace" ? (
+            <InlineBookingCta variant="inverse">{primaryLabel}</InlineBookingCta>
+          ) : (
+            <SiteButton href={primaryHref} variant="inverse">
+              {primaryLabel}
+            </SiteButton>
+          )}
           {secondaryLabel && secondaryHref && (
             <SiteButton href={secondaryHref} variant="inverse-ghost">
               {secondaryLabel}

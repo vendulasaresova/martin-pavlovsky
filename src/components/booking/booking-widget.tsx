@@ -95,8 +95,8 @@ export function BookingWidget({
   }
 
   return (
-    <div className="flex flex-col gap-5 rounded-3xl bg-background p-6 text-left text-foreground sm:p-8">
-      <div className="grid gap-6 sm:grid-cols-[auto_auto_1fr] sm:items-start">
+    <div className="@container flex flex-col gap-5 rounded-3xl bg-background p-6 text-left text-foreground @2xl:p-8">
+      <div className="grid gap-6 @2xl:grid-cols-[auto_auto_1fr] @2xl:items-start">
         <div className="flex flex-col gap-1.5">
           <Label>Datum</Label>
           <Calendar
@@ -115,12 +115,14 @@ export function BookingWidget({
           />
         </div>
 
-        <div className="flex flex-col gap-1.5 sm:w-28">
+        <div className="flex flex-col gap-1.5 @2xl:w-28">
           <Label>Čas</Label>
           {/* Always maxSlots cells (padded with invisible-but-same-height
               ones) so switching between a busy day and a quiet one doesn't
-              resize the widget. Stacked in one column beside the calendar
-              instead of a grid below it. */}
+              resize the widget — but only once the @2xl layout actually
+              puts this column beside the calendar; hidden (not just
+              invisible) below that, or the padding leaves a tall dead gap
+              above the form in the stacked single-column fallback. */}
           <div className="flex flex-col gap-2">
             {Array.from({ length: maxSlots }, (_, i) => {
               const slot = selectedDay?.slots[i];
@@ -129,7 +131,7 @@ export function BookingWidget({
                   <div
                     key={i}
                     aria-hidden="true"
-                    className="invisible rounded-full border px-2 py-1.5 text-center text-sm"
+                    className="hidden rounded-full border px-2 py-1.5 text-center text-sm @2xl:invisible @2xl:block"
                   >
                     00:00
                   </div>
@@ -142,7 +144,7 @@ export function BookingWidget({
                   type="button"
                   onClick={() => setSelectedSlot(slot)}
                   className={cn(
-                    "rounded-full border px-2 py-1.5 text-center text-sm transition-colors",
+                    "cursor-pointer rounded-full border px-2 py-1.5 text-center text-sm transition-colors",
                     slot.startsAtISO === selectedSlot?.startsAtISO
                       ? "border-transparent bg-primary text-primary-foreground"
                       : "border-border hover:bg-muted"

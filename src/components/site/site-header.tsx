@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu } from "lucide-react";
+import { ChevronDown, Menu } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -45,7 +45,7 @@ export function SiteHeader() {
           : "border-transparent bg-transparent"
       )}
     >
-      <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-6 px-6">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-6 px-6">
         <Link
           href="/"
           className="text-sm font-semibold tracking-[0.12em] whitespace-nowrap uppercase"
@@ -53,74 +53,126 @@ export function SiteHeader() {
           Martin Pavlovský
         </Link>
 
-        <nav className="hidden items-center gap-7 text-sm lg:flex">
-          {MARKETING_NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "transition-colors hover:text-foreground",
-                isActive(item.href) ? "text-foreground" : "text-muted-foreground"
-              )}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-2">
+        {/* Nav + login grouped together on the right, not spread across
+            the whole bar — reads as one cluster of actions instead of
+            three independent anchors. */}
+        <div className="hidden items-center gap-7 lg:flex">
+          <nav className="flex items-center gap-7 text-sm">
+            {MARKETING_NAV.map((item) => (
+              <div key={item.href} className="group relative">
+                <Link
+                  href={item.href}
+                  className={cn(
+                    "inline-flex items-center gap-1 transition-colors hover:text-foreground",
+                    isActive(item.href) ? "text-foreground" : "text-muted-foreground"
+                  )}
+                >
+                  {item.label}
+                  {item.children && (
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="size-3.5 transition-transform duration-200 group-hover:rotate-180 group-focus-within:rotate-180"
+                    />
+                  )}
+                </Link>
+                {item.children && (
+                  <div className="invisible absolute -left-3 top-full z-50 cursor-pointer pt-2 group-hover:visible group-focus-within:visible">
+                    <div className="flex w-40 flex-col rounded-lg border border-border bg-background py-1 shadow-sm">
+                      {item.children.map((child) => (
+                        <Link
+                          key={child.href}
+                          href={child.href}
+                          className={cn(
+                            "px-3 py-1.5 text-sm transition-colors hover:text-foreground",
+                            isActive(child.href) ? "text-foreground" : "text-muted-foreground"
+                          )}
+                        >
+                          {child.label}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </nav>
+          <span className="h-4 w-px bg-border" aria-hidden="true" />
           <Link
             href="/login"
-            className="hidden px-2 text-sm text-muted-foreground transition-colors hover:text-foreground lg:inline-flex lg:items-center"
+            className="px-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             Přihlásit se
           </Link>
+        </div>
 
+        <div className="flex items-center gap-2 lg:hidden">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
               render={
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="lg:hidden"
                   aria-label="Otevřít menu"
                 />
               }
             >
               <Menu />
             </SheetTrigger>
-            <SheetContent side="right" className="w-72">
+            <SheetContent side="right" className="flex w-72 flex-col">
               <SheetTitle className="p-4 text-sm font-semibold tracking-[0.12em] uppercase">
                 Martin Pavlovský
               </SheetTitle>
-              <nav className="flex flex-col gap-1 px-2">
+              <nav className="flex flex-1 flex-col gap-1 px-2">
                 {MARKETING_NAV.map((item) => (
-                  <SheetClose
-                    key={item.href}
-                    render={
-                      <Link
-                        href={item.href}
-                        className={cn(
-                          "rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted",
-                          isActive(item.href) && "bg-muted"
-                        )}
-                      />
-                    }
-                  >
-                    {item.label}
-                  </SheetClose>
+                  <div key={item.href} className="flex flex-col">
+                    <SheetClose
+                      render={
+                        <Link
+                          href={item.href}
+                          className={cn(
+                            "rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted",
+                            isActive(item.href) && "bg-muted"
+                          )}
+                        />
+                      }
+                    >
+                      {item.label}
+                    </SheetClose>
+                    {item.children && (
+                      <div className="ml-5 flex flex-col border-l border-border/60 pl-2">
+                        {item.children.map((child) => (
+                          <SheetClose
+                            key={child.href}
+                            render={
+                              <Link
+                                href={child.href}
+                                className={cn(
+                                  "rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted",
+                                  isActive(child.href) ? "bg-muted text-foreground" : "text-muted-foreground"
+                                )}
+                              />
+                            }
+                          >
+                            {child.label}
+                          </SheetClose>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 ))}
+              </nav>
+              <div className="p-4">
                 <SheetClose
                   render={
                     <Link
                       href="/login"
-                      className="mt-1 rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted"
+                      className="flex h-10 w-full items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/80"
                     />
                   }
                 >
                   Přihlásit se
                 </SheetClose>
-              </nav>
+              </div>
             </SheetContent>
           </Sheet>
         </div>

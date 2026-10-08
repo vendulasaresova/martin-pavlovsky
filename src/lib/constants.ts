@@ -32,10 +32,3 @@ export const SERVICE_PRICING = {
 // Homepage hero capacity badge — manual, same as AvailabilityBadge's
 // accepting flag, just a specific headcount instead of a generic status.
 export const HERO_AVAILABILITY_LABEL = "Volná 2 místa na říjen";
-
-// Homepage hero social-proof pill. clientsLabel is a placeholder number —
-// swap for the real figure once there's a review count to report.
-export const HERO_SOCIAL_PROOF = {
-  avatars: ["/avatar-2.jpg", "/avatar-3.jpg", "/avatar-4.jpg", "/avatar-1.jpg"],
-  clientsLabel: "120+ klientů",
-};
