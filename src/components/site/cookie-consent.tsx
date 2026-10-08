@@ -46,13 +46,12 @@ export function CookieConsent() {
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1.5">
-          <p className="font-medium">Můžu měřit, jak web používáš?</p>
+          <p className="font-medium">Tento web používá cookies</p>
           <p className="text-sm text-muted-foreground">
-            Chci vědět, co ti na webu pomáhá a kde se zasekneš. Používám k
-            tomu Google Analytics a Microsoft Clarity a zapnu je jen s tvým
-            souhlasem. Rozmyslet si to můžeš kdykoli v patičce.{" "}
+            Analytické cookies mi pomáhají zjistit, jak web používáš, a
+            vylepšovat ho. Uložím je jen s tvým souhlasem.{" "}
             <Link href="/cookies" className="underline underline-offset-2">
-              Víc o cookies
+              Více informací
             </Link>
           </p>
         </div>
