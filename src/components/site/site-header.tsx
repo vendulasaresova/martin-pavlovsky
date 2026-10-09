@@ -25,6 +25,19 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  // Desktop dropdowns open on hover/focus-within (pure CSS). Navigation is
+  // client-side, so after a click the header stays mounted with the cursor
+  // still over it and the clicked link still focused — the dropdown would
+  // stay open on the new page. Clicking a link inside a dropdown dismisses
+  // it until the pointer leaves that menu item.
+  const [dismissed, setDismissed] = useState<string | null>(null);
+
+  const dismissDropdown = (href: string) => {
+    setDismissed(href);
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -59,9 +72,14 @@ export function SiteHeader() {
         <div className="hidden items-center gap-7 lg:flex">
           <nav className="flex items-center gap-7 text-sm">
             {MARKETING_NAV.map((item) => (
-              <div key={item.href} className="group relative">
+              <div
+                key={item.href}
+                className="group relative"
+                onMouseLeave={() => setDismissed(null)}
+              >
                 <Link
                   href={item.href}
+                  onClick={item.children ? () => dismissDropdown(item.href) : undefined}
                   className={cn(
                     "inline-flex items-center gap-1 transition-colors hover:text-foreground",
                     isActive(item.href) ? "text-foreground" : "text-muted-foreground"
@@ -71,17 +89,28 @@ export function SiteHeader() {
                   {item.children && (
                     <ChevronDown
                       aria-hidden="true"
-                      className="size-3.5 transition-transform duration-200 group-hover:rotate-180 group-focus-within:rotate-180"
+                      className={cn(
+                        "size-3.5 transition-transform duration-200",
+                        dismissed !== item.href &&
+                          "group-hover:rotate-180 group-focus-within:rotate-180"
+                      )}
                     />
                   )}
                 </Link>
                 {item.children && (
-                  <div className="invisible absolute -left-3 top-full z-50 cursor-pointer pt-2 group-hover:visible group-focus-within:visible">
+                  <div
+                    className={cn(
+                      "invisible absolute -left-3 top-full z-50 cursor-pointer pt-2",
+                      dismissed !== item.href &&
+                        "group-hover:visible group-focus-within:visible"
+                    )}
+                  >
                     <div className="flex w-40 flex-col rounded-lg border border-border bg-background py-1 shadow-sm">
                       {item.children.map((child) => (
                         <Link
                           key={child.href}
                           href={child.href}
+                          onClick={() => dismissDropdown(item.href)}
                           className={cn(
                             "px-3 py-1.5 text-sm transition-colors hover:text-foreground",
                             isActive(child.href) ? "text-foreground" : "text-muted-foreground"
