@@ -30,7 +30,6 @@ export const MARKETING_NAV: MarketingNavItem[] = [
 // kept out of the primary header nav so it stays short.
 export const SECONDARY_NAV: MarketingNavItem[] = [
   { href: "/rezervace", label: "Rezervace" },
-  { href: "/poukazky", label: "Dárkové poukazy" },
   { href: "/caste-dotazy", label: "Časté dotazy" },
 ];
 

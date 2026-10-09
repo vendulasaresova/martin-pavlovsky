@@ -505,13 +505,6 @@
       "when": 1791298614724,
       "tag": "0072_service_types_price_note",
       "breakpoints": true
-    },
-    {
-      "idx": 73,
-      "version": "7",
-      "when": 1791574859593,
-      "tag": "0073_gift_voucher_requests",
-      "breakpoints": true
     }
   ]
 }

@@ -4,7 +4,6 @@ import { usePathname } from "next/navigation";
 import {
   CalendarDays,
   CreditCard,
-  Gift,
   GraduationCap,
   LayoutDashboard,
   Tags,
@@ -61,12 +60,6 @@ export function useAdminNavTabs(): AdminNavTab[] {
       label: "Přednášky",
       icon: GraduationCap,
       active: pathname.startsWith("/admin/lectures"),
-    },
-    {
-      href: "/admin/poukazky",
-      label: "Poukázky",
-      icon: Gift,
-      active: pathname.startsWith("/admin/poukazky"),
     },
   ];
 }

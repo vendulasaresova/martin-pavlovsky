@@ -21,8 +21,6 @@ export type AnalyticsEvent =
   | "booking_error"
   | "lecture_register"
   | "lecture_error"
-  | "voucher_request_submit"
-  | "voucher_request_error"
   | "contact_click"
   | "cta_click";
 

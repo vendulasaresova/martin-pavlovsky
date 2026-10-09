@@ -57,12 +57,6 @@ export const paymentStatusEnum = pgEnum("payment_status", [
 ]);
 export const lectureTypeEnum = pgEnum("lecture_type", ["prednaska", "workshop"]);
 export const timeOfDayEnum = pgEnum("time_of_day", ["rano", "odpoledne", "vecer"]);
-export const voucherOptionTypeEnum = pgEnum("voucher_option_type", ["service", "amount"]);
-export const voucherRequestStatusEnum = pgEnum("voucher_request_status", [
-  "new",
-  "fulfilled",
-  "canceled",
-]);
 
 export const providers = pgTable(
   "providers",
@@ -1727,63 +1721,6 @@ export const lectureRegistrations = pgTable(
         select id from lectures
         where provider_id in (select id from providers where auth_user_id = auth.uid())
       )`,
-    }),
-  ]
-).enableRLS();
-
-// A visitor's request to buy a dárkový poukaz (gift voucher) — a lead, not
-// an automated purchase: Stripe isn't wired up yet (see payments.isMock),
-// so Martin arranges payment by hand (bank transfer) and hands over the
-// voucher himself, then marks the row fulfilled here. serviceId is one of
-// SERVICES_CONTENT's ids (src/lib/services-content.ts: "vyziva" | "trenink"
-// | "masaz") rather than service_types.id — the public picker offers the 3
-// marketing services, not the granular DB catalog, so this stays a plain
-// checked text column instead of an FK that would need reconciling two
-// different "service" namespaces (service_types.category spells the massage
-// one "regenerace").
-// No insert/delete policy for anon or authenticated — inserts only through
-// create_gift_voucher_request() (SECURITY DEFINER, see the accompanying
-// custom migration), same "client can request, only the trusted function
-// executes" split as create_public_booking() above.
-export const giftVoucherRequests = pgTable(
-  "gift_voucher_requests",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    providerId: uuid("provider_id")
-      .notNull()
-      .references(() => providers.id, { onDelete: "cascade" }),
-    buyerName: text("buyer_name").notNull(),
-    buyerEmail: text("buyer_email").notNull(),
-    buyerPhone: text("buyer_phone"),
-    // Who the voucher is for — optional, shown to the admin as a nice-to-have
-    // when arranging it, never required (some buyers keep it for themselves).
-    recipientName: text("recipient_name"),
-    optionType: voucherOptionTypeEnum("option_type").notNull(),
-    serviceId: text("service_id"),
-    amountCents: integer("amount_cents"),
-    note: text("note"),
-    status: voucherRequestStatusEnum("status").notNull().default("new"),
-    // Filled in by hand once Martin actually issues the voucher (his own
-    // numbering/invoicing, not generated here) — purely a record of what he
-    // sent, not something the app validates against.
-    voucherCode: text("voucher_code"),
-    adminNote: text("admin_note"),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    fulfilledAt: timestamp("fulfilled_at", { withTimezone: true }),
-  },
-  () => [
-    pgPolicy("gift_voucher_requests_select_provider", {
-      for: "select",
-      to: "authenticated",
-      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
-    }),
-    pgPolicy("gift_voucher_requests_update_provider", {
-      for: "update",
-      to: "authenticated",
-      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
-      withCheck: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
     }),
   ]
 ).enableRLS();
