@@ -42,6 +42,8 @@
   --color-wine: var(--wine);
   --color-wine-foreground: var(--wine-foreground);
   --color-chip: var(--chip);
+  --color-inverse: var(--inverse);
+  --color-inverse-foreground: var(--inverse-foreground);
   --color-chip-foreground: var(--chip-foreground);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -112,6 +114,11 @@
   --wine-foreground: oklch(1 0 0);
   --chip: oklch(0 0 0 / 6%);
   --chip-foreground: oklch(0.145 0.008 256);
+  /* Contrast bands (proof strip, CTA banner, footer…): near-black in light
+     mode. Kept separate from foreground/background so dark mode can make
+     them a quiet raised surface instead of flipping them to a bright slab. */
+  --inverse: oklch(0.145 0.008 256);
+  --inverse-foreground: oklch(0.965 0.006 256);
 }
 
 .dark {
@@ -150,6 +157,8 @@
   --wine-foreground: oklch(0.145 0 0);
   --chip: oklch(1 0 0 / 10%);
   --chip-foreground: oklch(0.97 0.004 256);
+  --inverse: oklch(0.19 0.01 256);
+  --inverse-foreground: oklch(0.97 0.004 256);
 }
 
 /* Client zone only — scoped to the root wrapper in app/client/layout.tsx,

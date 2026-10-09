@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 // Stejný icon+title+description vzor jako homepage "Proof strip" — jen 3
-// sloupce místo 4, jinak identická tmavá lišta (bg-foreground) pro
+// sloupce místo 4, jinak identická tmavá lišta (bg-inverse) pro
 // vizuální konzistenci napříč webem.
 const APPROACH = [
   {
@@ -77,13 +77,13 @@ export default function AboutPage() {
 
       {/* Tmavý pruh, stejný vzor jako homepage "Proof strip" — přístup
           zaslouží víc váhy než jen další fajfky, tohle ho odliší. */}
-      <section className="bg-foreground text-background">
+      <section className="bg-inverse text-inverse-foreground">
         <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 py-12 sm:grid-cols-3 sm:py-16">
           {APPROACH.map(({ icon: Icon, title, description }) => (
             <div key={title} className="flex flex-col gap-2">
-              <Icon className="size-5 shrink-0 text-background/70" strokeWidth={1.5} />
-              <h3 className="font-medium text-background">{title}</h3>
-              <p className="text-sm text-background/70 text-pretty">
+              <Icon className="size-5 shrink-0 text-inverse-foreground/70" strokeWidth={1.5} />
+              <h3 className="font-medium text-inverse-foreground">{title}</h3>
+              <p className="text-sm text-inverse-foreground/70 text-pretty">
                 {description}
               </p>
             </div>

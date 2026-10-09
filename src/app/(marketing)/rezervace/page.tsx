@@ -43,9 +43,9 @@ export default async function BookingPage() {
   }
 
   return (
-    <section className="flex flex-1 flex-col bg-foreground text-background">
+    <section className="flex flex-1 flex-col bg-inverse text-inverse-foreground">
       <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-6 px-6 py-16 text-center sm:py-20">
-        <Eyebrow className="text-background/50">Rezervace</Eyebrow>
+        <Eyebrow className="text-inverse-foreground/50">Rezervace</Eyebrow>
         <h1 className="text-3xl font-medium tracking-tight text-balance sm:text-4xl">
           Domluvme si úvodní setkání.
         </h1>

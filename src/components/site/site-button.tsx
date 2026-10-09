@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 //   primary        — filled, default page CTA
 //   outline        — bordered, secondary action on a light surface
 //   ghost          — no fill, tertiary action on a light surface
-//   inverse        — filled light pill, for use on the dark (bg-foreground) bands
+//   inverse        — filled light pill, for use on the dark (bg-inverse) bands
 //   inverse-ghost  — ghost, for use on the dark bands
 export type SiteButtonVariant =
   | "primary"
@@ -43,9 +43,9 @@ export const SITE_BUTTON_VARIANT_CLASS: Record<SiteButtonVariant, string> = {
   primary: "",
   outline: "",
   ghost: "",
-  inverse: "bg-background text-foreground hover:bg-background/90",
+  inverse: "bg-inverse-foreground text-inverse hover:bg-inverse-foreground/90",
   "inverse-ghost":
-    "text-background hover:bg-background/10 hover:text-background",
+    "text-inverse-foreground hover:bg-inverse-foreground/10 hover:text-inverse-foreground",
 };
 
 export function SiteButton({

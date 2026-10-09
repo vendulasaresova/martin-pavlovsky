@@ -141,7 +141,7 @@ export function CtaBanner({
   secondaryHref?: string;
 }) {
   return (
-    <section className="bg-foreground text-background">
+    <section className="bg-inverse text-inverse-foreground">
       <div
         className={cn(
           CONTAINER,

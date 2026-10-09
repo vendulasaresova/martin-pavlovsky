@@ -132,13 +132,13 @@ export default async function Home() {
       </section>
 
       {/* Proof strip */}
-      <section className="bg-foreground text-background">
+      <section className="bg-inverse text-inverse-foreground">
         <div className="mx-auto grid w-full max-w-6xl gap-x-8 gap-y-8 px-6 py-12 sm:grid-cols-2 sm:py-16 lg:grid-cols-4">
           {PROOF.map(({ icon: Icon, title, description }) => (
             <div key={title} className="flex flex-col gap-2">
-              <Icon className="size-5 shrink-0 text-background/70" strokeWidth={1.5} />
-              <h3 className="font-medium text-background">{title}</h3>
-              <p className="text-sm text-background/70 text-pretty">
+              <Icon className="size-5 shrink-0 text-inverse-foreground/70" strokeWidth={1.5} />
+              <h3 className="font-medium text-inverse-foreground">{title}</h3>
+              <p className="text-sm text-inverse-foreground/70 text-pretty">
                 {description}
               </p>
             </div>

@@ -9,7 +9,7 @@ import { FOOTER_NAV } from "@/components/site/nav";
 import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
 
 // Shared closing block for every marketing page. Inverted surface
-// (bg-foreground/text-background), same as CtaBanner right above it on
+// (bg-inverse/text-inverse-foreground), same as CtaBanner right above it on
 // every page that has one — deliberately no border between them, so the
 // two don't read as two stacked black boxes with a seam, just one
 // continuous closing band. (On the two pages with no CtaBanner —
@@ -19,7 +19,7 @@ import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
 // one place availability is actually read.
 export function SiteFooter() {
   return (
-    <footer className="bg-foreground text-background">
+    <footer className="bg-inverse text-inverse-foreground">
       <div className="mx-auto w-full max-w-6xl px-6 py-16">
         <div className="flex flex-col gap-12 sm:flex-row sm:justify-between">
           <div className="flex max-w-xs flex-col gap-4">
@@ -35,9 +35,9 @@ export function SiteFooter() {
             </SiteButton>
           </div>
 
-          <div className="grid grid-cols-2 gap-10 sm:gap-16">
+          <div className="grid grid-cols-1 gap-10 min-[420px]:grid-cols-2 sm:gap-16">
             <div className="flex flex-col gap-3">
-              <Eyebrow className="text-background/50">Stránky</Eyebrow>
+              <Eyebrow className="text-inverse-foreground/50">Stránky</Eyebrow>
               <ul className="flex flex-col gap-2 text-sm">
                 {FOOTER_NAV.map((item) => (
                   <li key={item.href}>
@@ -53,15 +53,17 @@ export function SiteFooter() {
             </div>
 
             <div className="flex flex-col gap-3">
-              <Eyebrow className="text-background/50">Kontakt</Eyebrow>
+              <Eyebrow className="text-inverse-foreground/50">Kontakt</Eyebrow>
               <ul className="flex flex-col gap-2 text-sm">
                 <li>
                   <a
                     href="mailto:martinpavlovsky@email.cz"
-                    className="inline-flex items-center gap-2 opacity-70 transition-opacity hover:opacity-100"
+                    className="inline-flex max-w-full items-center gap-2 opacity-70 transition-opacity hover:opacity-100"
                   >
-                    <Mail className="size-4" />
-                    martinpavlovsky@email.cz
+                    <Mail className="size-4 shrink-0" />
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      martinpavlovsky@email.cz
+                    </span>
                   </a>
                 </li>
                 <li>
@@ -101,7 +103,7 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col gap-3 border-t border-background/10 pt-6 text-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-14 flex flex-col gap-3 border-t border-inverse-foreground/10 pt-6 text-xs sm:flex-row sm:items-center sm:justify-between">
           <p className="opacity-50">© 2026 Martin Pavlovský. Všechna práva vyhrazena.</p>
           <div className="flex gap-4">
             <Link
