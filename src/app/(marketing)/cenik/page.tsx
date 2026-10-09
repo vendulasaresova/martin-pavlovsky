@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { CtaBanner, FeatureList, PageHero, Section } from "@/components/site/page-section";
+import { SiteButton } from "@/components/site/site-button";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -155,6 +156,21 @@ export default function PricingPage() {
             )
           )}
         </ul>
+      </Section>
+
+      <Section bordered={false} className="bg-muted/40">
+        <div className="flex flex-wrap items-center justify-between gap-6">
+          <div className="flex max-w-md flex-col gap-2">
+            <h2 className="text-xl font-medium tracking-tight">
+              Hledáš dárek?
+            </h2>
+            <p className="text-sm text-muted-foreground text-pretty">
+              Dárkový poukaz na trénink, nutriční plán nebo masáž. Vyber
+              částku nebo konkrétní službu.
+            </p>
+          </div>
+          <SiteButton href="/poukazky">Dárkový poukaz</SiteButton>
+        </div>
       </Section>
 
       <CtaBanner secondaryLabel="Časté dotazy" secondaryHref="/caste-dotazy" />

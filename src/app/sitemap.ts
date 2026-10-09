@@ -30,6 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...SERVICES_CONTENT.map((service) => page(`/sluzby/${service.id}`, 0.9)),
     page("/cenik", 0.8),
     page("/rezervace", 0.8),
+    page("/poukazky", 0.7),
     page("/o-mne", 0.7),
     page("/jak-to-probiha", 0.6),
     page("/caste-dotazy", 0.6),

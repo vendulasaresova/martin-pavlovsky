@@ -102,3 +102,51 @@ export async function registerForLecturePublic(input: {
   revalidatePath(`/prednasky/${input.lectureId}`);
   return { ok: true as const };
 }
+
+// Public — no session required. Backed by create_gift_voucher_request()
+// (0073 migration): a lead, not an automated purchase — no Stripe account
+// exists yet, so Martin arranges payment and the voucher itself by hand
+// after seeing the request in /admin/poukazky.
+export async function createGiftVoucherRequest(
+  input:
+    | {
+        buyerName: string;
+        buyerEmail: string;
+        buyerPhone: string;
+        recipientName: string;
+        note: string;
+        optionType: "service";
+        serviceId: string;
+      }
+    | {
+        buyerName: string;
+        buyerEmail: string;
+        buyerPhone: string;
+        recipientName: string;
+        note: string;
+        optionType: "amount";
+        amountKc: number;
+      }
+) {
+  const supabase = await createClient();
+
+  const { error } = await supabase.rpc("create_gift_voucher_request", {
+    p_buyer_name: input.buyerName,
+    p_buyer_email: input.buyerEmail,
+    p_buyer_phone: input.buyerPhone || null,
+    p_recipient_name: input.recipientName || null,
+    p_option_type: input.optionType,
+    p_service_id: input.optionType === "service" ? input.serviceId : null,
+    p_amount_cents: input.optionType === "amount" ? Math.round(input.amountKc * 100) : null,
+    p_note: input.note || null,
+  });
+
+  if (error) {
+    return {
+      ok: false as const,
+      error: "Žádost se nepodařilo odeslat. Zkus to prosím znovu.",
+    };
+  }
+
+  return { ok: true as const };
+}

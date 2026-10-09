@@ -237,6 +237,12 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     seoTitle: "Sportovní a regenerační masáže Brno",
     seoDescription:
       "Sportovní a regenerační masáž v Brně-Jundrově. Tělo, které se dobře regeneruje, dostane z tréninku víc.",
+    includes: [
+      "Vstupní rozbor zdravotního stavu a tvých preferencí",
+      "Masáž zaměřená na to, co tělo zrovna potřebuje",
+      "Plně vybavené centrum Cesta integrity, nic si nemusíš brát s sebou",
+      "Délka podle potřeby: 30, 60 nebo 90 minut",
+    ],
   },
 ];
 
