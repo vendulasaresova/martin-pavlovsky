@@ -1,6 +1,16 @@
-// Day boundaries computed with plain Date math, relying on the server
-// running in Europe/Prague (pin TZ=Europe/Prague in deployment config) —
-// fine for a single-timezone solo practice. Revisit if that changes.
+// Day boundaries computed with plain Date math, relying on the process
+// running in Europe/Prague — src/instrumentation.ts pins TZ on the server
+// (Vercel runs in UTC otherwise). Fine for a single-timezone solo
+// practice. Revisit if that changes.
+
+// Formatters that render an actual instant (an event's start, a slot) are
+// pinned to Prague explicitly as well, so a time never depends on where the
+// code runs (server, or a visitor's browser in another time zone). Not
+// dateKeyLocal or the "YYYY-MM-DD"-string helpers: those pair with local
+// midnights built via new Date("…T00:00:00") — including the booking
+// calendar's own day cells in the browser — and must stay in the same
+// (process-local) zone as them.
+const TIME_ZONE = "Europe/Prague";
 
 // Local-TZ calendar date as "YYYY-MM-DD". Deliberately not toISOString()
 // (always UTC) — that silently returns the wrong date whenever local time
@@ -88,11 +98,19 @@ export function formatCzechDate(dateString: string) {
 }
 
 export function formatCzechTime(date: Date) {
-  return date.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleTimeString("cs-CZ", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: TIME_ZONE,
+  });
 }
 
 export function formatCzechDayMonth(date: Date) {
-  return date.toLocaleDateString("cs-CZ", { day: "numeric", month: "long" });
+  return date.toLocaleDateString("cs-CZ", {
+    day: "numeric",
+    month: "long",
+    timeZone: TIME_ZONE,
+  });
 }
 
 export function formatCzechShortDate(date: Date) {
@@ -100,6 +118,7 @@ export function formatCzechShortDate(date: Date) {
     weekday: "short",
     day: "numeric",
     month: "numeric",
+    timeZone: TIME_ZONE,
   });
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
