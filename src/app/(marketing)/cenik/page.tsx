@@ -66,7 +66,7 @@ const FULL_PRICE_LIST: PriceEntry[] = [
   { name: "Nutriční plán s výživovým omezením", price: "3 490 Kč", description: "Plán pro specifická omezení, například alergie nebo intolerance. Cena po domluvě." },
   { name: "Analýza doplňků stravy", price: "500 Kč", description: "Analýza toho, co dává a nedává smysl v tvém případě suplementovat" },
   { name: "Tréninkový plán", price: "1 990 Kč", description: "Plán na doma nebo do posilovny se specifickým cílem a zaměřením. Úvodní konzultace v ceně." },
-  { name: "Osobní trénink", price: "700 Kč", description: "70 minut společně v gymu" },
+  { name: "Osobní trénink", price: "800 Kč", description: "70 minut společně v gymu" },
   { group: "Měření a regenerace" },
   { name: "InBody měření", price: "300 Kč", description: "Přesná analýza tělesného složení" },
   { name: "Masáž 30 minut", price: "500 Kč", description: "Sportovní nebo relaxační masáž" },
