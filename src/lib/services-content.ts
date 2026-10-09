@@ -201,7 +201,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
       },
       {
         src: "/sluzby/trenink/trener-tmavsi.jpg",
-        alt: "Trenér ukazuje klientce správnou techniku dřepu s kettlebellem",
+        alt: "Trenér jistí klientku při dřepu s osou v posilovně",
         wide: true,
       },
     ],
