@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { FeatureList, PageHero, Section } from "@/components/site/page-section";
-import { ServicesList } from "@/components/site/services-list";
+import { ServicesAccordion } from "@/components/site/services-accordion";
 import { SiteButton } from "@/components/site/site-button";
-import { SERVICES_CONTENT } from "@/lib/services-content";
 
 export const metadata: Metadata = {
   title: "Výživa, trénink a masáže v Brně",
@@ -40,12 +39,7 @@ export default function ServicesPage() {
       </PageHero>
 
       <Section>
-        <ServicesList
-          services={SERVICES_CONTENT.map((service) => ({
-            ...service,
-            icon: <service.icon className="size-5" strokeWidth={1.5} />,
-          }))}
-        />
+        <ServicesAccordion context="sluzby" />
       </Section>
 
       <Section eyebrow="Vzájemná dohoda" title="Co čekat ode mě, co čekám od tebe.">

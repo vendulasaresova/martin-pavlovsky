@@ -6,7 +6,6 @@ import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
 import { ChevronRight, Layers, MapPin, Plus } from "lucide-react";
 
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
-import { ServiceSteps } from "@/components/site/service-steps";
 import { SiteButton } from "@/components/site/site-button";
 import type { ServiceContent } from "@/lib/services-content";
 
@@ -14,7 +13,13 @@ import type { ServiceContent } from "@/lib/services-content";
 // reference ServiceContent normally carries — a function reference isn't
 // serializable across the server→client boundary this component sits on,
 // see the page for where it's rendered.
-export type ServiceListItem = Omit<ServiceContent, "icon"> & { icon: ReactNode };
+export type ServiceListItem = Omit<ServiceContent, "icon"> & {
+  icon: ReactNode;
+  // Optional overrides for the expanded panel's photo (see
+  // services-accordion.tsx, which feeds the service's first collage photo).
+  imageAlt?: string;
+  imagePosition?: string;
+};
 
 // Neither a card grid (needs a click per service to see anything) nor
 // alternating photo rows (too close to what the old tabbed panels already
@@ -65,7 +70,7 @@ export function ServicesList({
                       animation's clock running untouched either way, so
                       every collapsed ring stays in phase no matter what you
                       click. */}
-                  <span className="absolute inset-0 visible animate-[service-nudge_2.8s_ease-out_infinite] rounded-full ring-[1.5px] ring-ring group-data-[panel-open]/service:invisible" />
+                  <span className="absolute inset-0 visible animate-[service-nudge_2s_ease-out_infinite] rounded-full ring-[1.5px] ring-ring group-data-[panel-open]/service:invisible" />
                   <Plus className="size-4" strokeWidth={2} />
                 </span>
               </AccordionPrimitive.Trigger>
@@ -84,10 +89,11 @@ export function ServicesList({
                     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl lg:order-2 lg:aspect-auto lg:h-full">
                       <Image
                         src={service.image}
-                        alt={`${service.name}, Martin Pavlovský, Brno`}
+                        alt={service.imageAlt ?? `${service.name}, Martin Pavlovský, Brno`}
                         fill
-                        sizes="(min-width: 1024px) 40vw, 90vw"
+                        sizes="(min-width: 1024px) 28rem, 90vw"
                         className="object-cover"
+                        style={service.imagePosition ? { objectPosition: service.imagePosition } : undefined}
                       />
                     </div>
                   )}
@@ -107,11 +113,9 @@ export function ServicesList({
                       </div>
                     </dl>
 
-                    <p className="max-w-xl text-sm text-muted-foreground text-pretty">
+                    <p className="text-sm text-muted-foreground text-pretty">
                       {service.intro}
                     </p>
-
-                    <ServiceSteps steps={service.steps} />
 
                     <div className="flex flex-wrap gap-3">
                       <InlineBookingCta>{service.ctaLabel}</InlineBookingCta>

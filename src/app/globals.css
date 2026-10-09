@@ -225,10 +225,12 @@
     transform: scale(1);
     opacity: 0;
   }
-  10% {
+  14% {
     opacity: 0.75;
   }
-  35% {
+  /* The visible wave is 0–50% of the cycle: 1s at the 2s duration set on
+     the "+" button in components/site/services-list.tsx. */
+  50% {
     transform: scale(1.65);
     opacity: 0;
   }

@@ -10,7 +10,21 @@ import { SERVICE_PRICING } from "@/lib/constants";
 // tag is optional — a short badge next to the title (e.g. "Volitelné a
 // zdarma" on /jak-to-probiha's intro call), only used where a step needs
 // to stand out as not-quite-like-the-others.
+// `wide`: in the 4-photo collage, the photo that spans both small columns —
+// its place in the array decides whether that row is on top or at the bottom.
+export type CollagePhoto = { src: string; alt: string; position?: string; wide?: boolean };
+
 export type ServiceStep = { title: string; body: string; tag?: string };
+
+// Where the services accordion (components/site/services-accordion.tsx) is
+// rendered — the homepage teaser or the full /sluzby overview. Same
+// component and same content on both; per-page differences live in each
+// service's `contextOverrides`, not in a second copy of the list.
+export type ServicesListContext = "home" | "sluzby";
+
+type ServiceContextOverride = Partial<
+  Pick<ServiceContent, "intro" | "format" | "ctaLabel">
+>;
 
 export type ServiceContent = {
   id: string;
@@ -26,16 +40,33 @@ export type ServiceContent = {
   // same for every trainer's site.
   steps: ServiceStep[];
   highlights: string[];
+  // Short "Co dostaneš" list in the /sluzby/[id] price card — what the price
+  // actually buys, one line each.
+  includes?: string[];
   format: string;
   // Shorter variant for the /sluzby/[id] booking card, when it differs.
   detailFormat?: string;
   ctaLabel: string;
   sampleHref?: string;
   image?: string;
+  // Photo collage on the /sluzby/[id] booking section (takes the place of
+  // `image` there) — 3 or 4 photos, the first is always the big tile; with 4,
+  // mark one of the others `wide`.
+  // `position` is the crop focus (CSS object-position) for tiles whose shape
+  // differs a lot from the photo's.
+  gallery?: CollagePhoto[];
+  // Photo for the services accordion (homepage, /sluzby). Defaults to the
+  // first gallery photo; set it when that photo's shape doesn't crop well to
+  // the accordion's landscape tile.
+  listPhoto?: CollagePhoto;
   // <title> / meta description for /sluzby/[id] — keyword + city for
   // Google, while `name` / `intro` stay the short on-page copy.
   seoTitle: string;
   seoDescription: string;
+  // Content that differs between the homepage and /sluzby accordion, e.g.
+  // { home: { intro: "kratší verze…" } } — anything not set falls back to
+  // the shared fields above.
+  contextOverrides?: Partial<Record<ServicesListContext, ServiceContextOverride>>;
 };
 
 export const SERVICES_CONTENT: ServiceContent[] = [
@@ -45,7 +76,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     name: "Výživa",
     ...SERVICE_PRICING.vyziva,
     intro:
-      "Jídlo si skládáš podle chuti. Žádné počítání kalorií, žádné odříkání.",
+      "Výživový plán funguje jako sada pravidel, ne jako jídelníček na každý den. Pochopíš principy a jídlo si pak skládáš podle vlastní chuti, doma, v restauraci i na cestách. Výchozí stav změříme na InBody, takže plán stojí na datech, ne na odhadu. Žádné počítání kalorií, žádné odříkání.",
     steps: [
       {
         title: "Vyplníš anamnézu",
@@ -78,6 +109,33 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     seoDescription:
       "Výživový plán podle tvých dat a režimu. Konzultace online přes Google Meet, InBody měření v Brně. Žádné počítání kalorií, žádné odříkání.",
     sampleHref: "/ukazky/vyzivovy-plan.pdf",
+    includes: [
+      "Plán na míru podle tvého cíle a běžného dne",
+      "Denní příjem a poměr bílkovin, sacharidů a tuků",
+      "Jídla dne s porcemi a vzorovými recepty",
+      "Všechno v klientské zóně, v telefonu i na počítači",
+      "Plán zůstává tvůj, doladíme ho, když se změní režim",
+    ],
+    gallery: [
+      {
+        src: "/sluzby/vyziva/aplikace.jpg",
+        alt: "Výživový plán v klientské zóně v telefonu, vedle misky s jídlem",
+      },
+      {
+        src: "/sluzby/vyziva/priprava.jpg",
+        alt: "Skládání jídla podle vlastní chuti z připravených surovin",
+        wide: true,
+      },
+      {
+        src: "/sluzby/vyziva/avokado.jpg",
+        alt: "Krájení avokáda na prkénku, vedle granátové jablko a špenát",
+      },
+      {
+        src: "/sluzby/vyziva/miska.jpg",
+        alt: "Vyvážená miska s kuřecím masem, quinoou, batáty, vejcem a avokádem",
+        position: "55% 50%",
+      },
+    ],
   },
   {
     id: "trenink",
@@ -85,7 +143,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     name: "Trénink a pohyb",
     ...SERVICE_PRICING.trenink,
     intro:
-      "Konkrétní a strukturovaný tréninkový plán šitý na míru, do posilovny i na doma. Vždycky víš nejen co dělat, ale i proč.",
+      "Konkrétní a strukturovaný tréninkový plán šitý na míru, do posilovny i na doma. Vždycky víš nejen co dělat, ale i proč. Plán funguje samostatně, a když chceš kontrolu přímo u sebe, přidáme osobní tréninky v BlackField gym na náměstí SNP.",
     steps: [
       {
         title: "Probereme tvoje cíle",
@@ -107,12 +165,46 @@ export const SERVICES_CONTENT: ServiceContent[] = [
       "Naučím tě techniku, abys cvičil samostatně bez pochybností, že děláš něco špatně",
     ],
     format: "Trénink cca 70 min · úroveň od začátečníků po pokročilé · Brno",
+    detailFormat: "Úroveň od začátečníků po pokročilé · Brno",
     ctaLabel: "Chci tréninkový plán",
     seoTitle: "Osobní a kondiční trenér Brno",
     seoDescription:
       "Tréninkový plán na míru do posilovny i na doma a osobní tréninky v BlackField gym na náměstí SNP. Od začátečníků po pokročilé.",
     sampleHref: "/ukazky/treninkovy-plan.pdf",
     image: "/photo-hero-bench.jpg",
+    includes: [
+      "Plán na míru do posilovny nebo na doma",
+      "Vysvětlení principů, abys věděl, proč zrovna tohle",
+      "Plán v klientské zóně, v telefonu i na počítači",
+      "Volitelně osobní tréninky v BlackField gym na náměstí SNP",
+    ],
+    listPhoto: {
+      src: "/sluzby/trenink/telefon-plan-sirka.jpg",
+      alt: "Tréninkový plán v klientské zóně v telefonu, v posilovně nad podložkou s kettlebellem",
+      // keeps the whole phone in frame even if the tile ends up wider than 4:3
+      position: "50% 18%",
+    },
+    gallery: [
+      {
+        src: "/sluzby/trenink/telefon-plan.jpg",
+        alt: "Tréninkový plán v klientské zóně v telefonu, v posilovně nad podložkou s kettlebellem",
+        position: "50% 20%",
+      },
+      {
+        src: "/photo-hero-bench.jpg",
+        alt: "Martin Pavlovský při tlaku s jednoručkami na lavici",
+        position: "50% 40%",
+      },
+      {
+        src: "/sluzby/trenink/cinky.jpg",
+        alt: "Martin Pavlovský u stojanu s jednoručkami v BlackField gym",
+      },
+      {
+        src: "/sluzby/trenink/trener-tmavsi.jpg",
+        alt: "Trenér ukazuje klientce správnou techniku dřepu s kettlebellem",
+        wide: true,
+      },
+    ],
   },
   {
     id: "masaz",
@@ -120,7 +212,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     name: "Masáže",
     ...SERVICE_PRICING.masaz,
     intro:
-      "Sportovní a regenerační masáž. Tělo, které se dobře regeneruje, dostane z tréninku víc.",
+      "Sportovní a regenerační masáž. Tělo, které se dobře regeneruje, dostane z tréninku víc. Na začátku probereme zdravotní stav a tvoje preference, ať se zaměřím na to, co tělo zrovna potřebuje. Nemusíš být klient tréninku ani výživy.",
     steps: [
       {
         title: "Domluvíme se telefonicky",
@@ -147,6 +239,14 @@ export const SERVICES_CONTENT: ServiceContent[] = [
       "Sportovní a regenerační masáž v Brně-Jundrově. Tělo, které se dobře regeneruje, dostane z tréninku víc.",
   },
 ];
+
+// Shared fields with the given page's overrides applied on top.
+export function resolveServiceContent(
+  service: ServiceContent,
+  context: ServicesListContext
+): ServiceContent {
+  return { ...service, ...service.contextOverrides?.[context] };
+}
 
 export function getServiceContent(id: string): ServiceContent | null {
   return SERVICES_CONTENT.find((service) => service.id === id) ?? null;

@@ -69,6 +69,7 @@ export default async function ServiceDetailPage({
       <Section>
         <ServiceBookingSection
           image={service.image}
+          gallery={service.gallery}
           placeholderIcon={
             <service.icon className="size-10 text-muted-foreground/30" strokeWidth={1.25} />
           }
@@ -78,6 +79,7 @@ export default async function ServiceDetailPage({
           format={service.detailFormat ?? service.format}
           ctaLabel={service.ctaLabel}
           sampleHref={sampleHref}
+          includes={service.includes}
         />
       </Section>
 

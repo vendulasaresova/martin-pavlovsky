@@ -13,7 +13,7 @@ import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { JsonLd } from "@/components/site/json-ld";
 import { NextLecture } from "@/components/site/next-lecture";
 import { CtaBanner, Section } from "@/components/site/page-section";
-import { ServicesList } from "@/components/site/services-list";
+import { ServicesAccordion } from "@/components/site/services-accordion";
 import { Button } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import {
@@ -21,7 +21,6 @@ import {
   TRAINER_WHATSAPP_URL,
 } from "@/lib/constants";
 import { getPublishedUpcomingLectures } from "@/lib/db/queries/lectures";
-import { SERVICES_CONTENT } from "@/lib/services-content";
 import { businessJsonLd } from "@/lib/structured-data";
 
 // Title/description come from the root layout's defaults, which are written
@@ -153,13 +152,7 @@ export default async function Home() {
         title="Tři pilíře, jeden plán."
         description="Vyber si jeden. Nebo je spoj do jednoho plánu."
       >
-        <ServicesList
-          defaultOpen={false}
-          services={SERVICES_CONTENT.map((service) => ({
-            ...service,
-            icon: <service.icon className="size-5" strokeWidth={1.5} />,
-          }))}
-        />
+        <ServicesAccordion context="home" />
       </Section>
 
       {/* Client zone */}
