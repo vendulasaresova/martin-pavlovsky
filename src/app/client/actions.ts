@@ -12,6 +12,7 @@ import {
   parseMeasurementInput,
 } from "@/lib/db/mutations/measurements";
 import { insertClientNotification } from "@/lib/db/mutations/notifications";
+import { mergedBilkovinyTier, mergedSacharidyTier } from "@/lib/nutrition-autofill";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -326,6 +327,236 @@ export async function updateMyClientPortionNote(
 
   revalidatePath("/client", "layout");
   revalidatePath(`/admin/clients/${client.id}/nutrition-plan/${assignmentId}`);
+  return { ok: true as const };
+}
+
+// The client's own "I'm using this today" pick on a meal food row — see
+// nutritionPlanFoodItems.selectedByClient in schema.ts. Same trust-boundary
+// shape as updateMyClientPortionNote just above (RLS grants row-level
+// UPDATE via nutrition_plan_food_items_update_client, this action is what
+// keeps the write to this one column).
+export async function toggleMealFoodItemSelection(
+  assignmentId: string,
+  foodItemId: string,
+  selected: boolean
+) {
+  const client = await getCurrentClient();
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("nutrition_plan_food_items")
+    .update({ selected_by_client: selected })
+    .eq("id", foodItemId);
+
+  if (error) {
+    return { ok: false as const, error: "Výběr se nepodařilo uložit." };
+  }
+
+  revalidatePath("/client", "layout");
+  revalidatePath(`/admin/clients/${client.id}/nutrition-plan/${assignmentId}`);
+  return { ok: true as const };
+}
+
+// Same tier derivation as MealFoodsAccordion's own tierFor
+// (meal-foods-table.tsx) — duplicated rather than imported since that one
+// works off the already-loaded `foods` catalog, while this runs server-side
+// against a fresh per-100g lookup. Snapshotted into the favorite so its
+// badge stays correct later even if the catalog's per-100g values change.
+function tierForSnapshot(item: {
+  score: number | null;
+  food: {
+    macro: string;
+    name: string;
+    energyKcalPer100g: number | null;
+    carbGPer100g: number | null;
+    proteinGPer100g: number | null;
+  } | null;
+}): number | "D" | null {
+  if (item.score != null) return item.score === 0 ? "D" : item.score;
+  const food = item.food;
+  if (!food || food.macro === "Tuky" || food.energyKcalPer100g == null) return null;
+  if (food.macro === "Sacharidy" && food.carbGPer100g != null) {
+    return mergedSacharidyTier(
+      {
+        name: food.name,
+        energyKcalPer100g: food.energyKcalPer100g,
+        carbGPer100g: food.carbGPer100g,
+      },
+      null
+    );
+  }
+  if (food.macro === "Bílkoviny" && food.proteinGPer100g != null) {
+    return mergedBilkovinyTier(
+      {
+        name: food.name,
+        energyKcalPer100g: food.energyKcalPer100g,
+        proteinGPer100g: food.proteinGPer100g,
+      },
+      null
+    );
+  }
+  return null;
+}
+
+// Snapshots the client's currently selectedByClient rows for one meal into
+// a reusable "oblíbená kombinace" — see clientNutritionFavorites in
+// schema.ts for why this is a jsonb snapshot, not live FKs. Scoped by
+// assignmentId/mealType (not mealTargetId) so it survives a "+ Nový plán"
+// reset.
+export async function saveFavoriteCombo(
+  assignmentId: string,
+  mealTargetId: string,
+  mealType: string,
+  name: string
+) {
+  await getCurrentClient();
+  const supabase = await createClient();
+
+  const trimmedName = name.trim();
+  if (!trimmedName) {
+    return { ok: false as const, error: "Zadej prosím název." };
+  }
+
+  const { data: items, error: itemsError } = await supabase
+    .from("nutrition_plan_food_items")
+    .select(
+      `foodId:food_id, grams, energyKcal:energy_kcal, score,
+       food:nutrition_foods ( macro, name, energyKcalPer100g:energy_kcal_per_100g,
+         carbGPer100g:carb_g_per_100g, proteinGPer100g:protein_g_per_100g )`
+    )
+    .eq("meal_target_id", mealTargetId)
+    .eq("selected_by_client", true)
+    .returns<
+      {
+        foodId: string;
+        grams: number;
+        energyKcal: number;
+        score: number | null;
+        food: {
+          macro: string;
+          name: string;
+          energyKcalPer100g: number | null;
+          carbGPer100g: number | null;
+          proteinGPer100g: number | null;
+        } | null;
+      }[]
+    >();
+
+  if (itemsError) {
+    return { ok: false as const, error: "Kombinaci se nepodařilo uložit." };
+  }
+  if (!items || items.length === 0) {
+    return { ok: false as const, error: "Nejdřív vyber aspoň jednu surovinu." };
+  }
+
+  const snapshot = items.map((item) => ({
+    foodId: item.foodId,
+    name: item.food?.name ?? "",
+    macro: item.food?.macro ?? "",
+    grams: item.grams,
+    energyKcal: item.energyKcal,
+    tier: tierForSnapshot(item),
+  }));
+
+  const { error: insertError } = await supabase.from("client_nutrition_favorites").insert({
+    assignment_id: assignmentId,
+    meal_type: mealType,
+    name: trimmedName,
+    items: snapshot,
+  });
+
+  if (insertError) {
+    return { ok: false as const, error: "Kombinaci se nepodařilo uložit." };
+  }
+
+  revalidatePath("/client", "layout");
+  return { ok: true as const };
+}
+
+// Re-selects the exact rows a saved favorite combo references (matched by
+// foodId against the meal's CURRENT food items, since the favorite is a
+// point-in-time snapshot — see saveFavoriteCombo) and clears everything
+// else in that meal. Snapshot entries whose foodId no longer has a
+// matching row (catalog/plan changed since saving) are silently skipped —
+// missingCount tells the caller how many so it can say so.
+export async function applyFavoriteCombo(
+  assignmentId: string,
+  mealTargetId: string,
+  favoriteId: string
+) {
+  await getCurrentClient();
+  const supabase = await createClient();
+
+  const { data: favorite, error: favoriteError } = await supabase
+    .from("client_nutrition_favorites")
+    .select("items")
+    .eq("id", favoriteId)
+    .maybeSingle<{ items: { foodId: string }[] }>();
+
+  if (favoriteError || !favorite) {
+    return { ok: false as const, error: "Kombinaci se nepodařilo najít." };
+  }
+
+  const wantedFoodIds = new Set(favorite.items.map((item) => item.foodId));
+
+  const { data: currentItems, error: currentError } = await supabase
+    .from("nutrition_plan_food_items")
+    .select("id, foodId:food_id")
+    .eq("meal_target_id", mealTargetId)
+    .returns<{ id: string; foodId: string }[]>();
+
+  if (currentError || !currentItems) {
+    return { ok: false as const, error: "Kombinaci se nepodařilo použít." };
+  }
+
+  const idsToSelect = currentItems
+    .filter((item) => wantedFoodIds.has(item.foodId))
+    .map((item) => item.id);
+  const idsToDeselect = currentItems
+    .filter((item) => !wantedFoodIds.has(item.foodId))
+    .map((item) => item.id);
+
+  const [selectResult, deselectResult] = await Promise.all([
+    idsToSelect.length
+      ? supabase
+          .from("nutrition_plan_food_items")
+          .update({ selected_by_client: true })
+          .in("id", idsToSelect)
+      : Promise.resolve({ error: null }),
+    idsToDeselect.length
+      ? supabase
+          .from("nutrition_plan_food_items")
+          .update({ selected_by_client: false })
+          .in("id", idsToDeselect)
+      : Promise.resolve({ error: null }),
+  ]);
+
+  if (selectResult.error || deselectResult.error) {
+    return { ok: false as const, error: "Kombinaci se nepodařilo použít." };
+  }
+
+  revalidatePath("/client", "layout");
+  return {
+    ok: true as const,
+    appliedCount: idsToSelect.length,
+    missingCount: wantedFoodIds.size - idsToSelect.length,
+  };
+}
+
+export async function deleteFavoriteCombo(favoriteId: string) {
+  await getCurrentClient();
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("client_nutrition_favorites")
+    .delete()
+    .eq("id", favoriteId);
+
+  if (error) {
+    return { ok: false as const, error: "Kombinaci se nepodařilo smazat." };
+  }
+
+  revalidatePath("/client", "layout");
   return { ok: true as const };
 }
 

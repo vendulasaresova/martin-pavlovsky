@@ -848,6 +848,13 @@ export const nutritionPlanFoodItems = pgTable(
     grams: integer("grams").notNull(),
     energyKcal: integer("energy_kcal").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
+    // Client's own "I'm using this today" pick — toggled from the client
+    // zone's meal table (see toggleMealFoodItemSelection, client/actions.ts)
+    // to drive the live score tally against the meal's requiredScore.
+    // Same column-scoped trust boundary as clientPortionNote: RLS below
+    // grants the client row-level UPDATE, the server action is what keeps
+    // it from touching any other column.
+    selectedByClient: boolean("selected_by_client").notNull().default(false),
   },
   () => [
     ...assignmentScopedChildPolicies("nutrition_plan_food_items"),
@@ -858,6 +865,71 @@ export const nutritionPlanFoodItems = pgTable(
         select id from client_service_assignments where client_id = current_client_id()
       )`,
       withCheck: sql`assignment_id in (
+        select id from client_service_assignments where client_id = current_client_id()
+      )`,
+    }),
+  ]
+).enableRLS();
+
+// A client's own saved "this combination works for me" pick for one meal
+// type — see NutritionPlanHelp's step 1-2 (pick protein → carb → fat until
+// the selected items' scores sum to the meal's requiredScore): once a
+// client has worked that out, they can save the exact selection instead of
+// re-deriving it every time. Scoped by assignmentId (not mealTargetId) so
+// it survives a "+ Nový plán" reset, which replaces meal targets wholesale
+// (see nutritionPlanMacroHistory above) — mealType is the stable identifier
+// instead, same convention as nutritionPlanMealTargets.mealType.
+// `items` is a point-in-time snapshot (shape mirrors
+// nutritionPlanMacroHistory.mealSnapshot's own reasoning: a live FK to
+// nutrition_plan_food_items would break the moment the catalog or plan
+// changes), not a set of FKs — applyFavoriteCombo (client/actions.ts)
+// re-matches snapshot foodIds against whatever food items exist for the
+// meal right now, and simply skips ones that no longer match.
+export const clientNutritionFavorites = pgTable(
+  "client_nutrition_favorites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
+    mealType: text("meal_type").notNull(),
+    name: text("name").notNull(),
+    // Array of { foodId, name, macro, grams, energyKcal, tier }.
+    items: jsonb("items").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    pgPolicy("client_nutrition_favorites_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`assignment_id in (
+        select id from client_service_assignments
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("client_nutrition_favorites_select_client", {
+      for: "select",
+      to: "authenticated",
+      using: sql`assignment_id in (
+        select id from client_service_assignments where client_id = current_client_id()
+      )`,
+    }),
+    pgPolicy("client_nutrition_favorites_insert_client", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`assignment_id in (
+        select id from client_service_assignments where client_id = current_client_id()
+      )`,
+    }),
+    // Unlike clientMeasurements (provider-only delete, a history log), a
+    // favorite combo is the client's own saved preference — they're the
+    // one who should be able to remove it.
+    pgPolicy("client_nutrition_favorites_delete_client", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`assignment_id in (
         select id from client_service_assignments where client_id = current_client_id()
       )`,
     }),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Check, Pencil } from "lucide-react";
+import { Check, Pencil, TriangleAlert } from "lucide-react";
 
 import { updateMyClientPortionNote } from "@/app/client/actions";
 import {
@@ -11,14 +11,16 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { NutritionFood } from "@/lib/db/queries/nutrition";
 import {
   effectiveBilkovinyTier,
   effectiveSacharidyTier,
   formatHouseholdPortionNote,
 } from "@/lib/nutrition-autofill";
+import { cn } from "@/lib/utils";
 
-type FoodItem = {
+export type FoodItem = {
   id: string;
   foodId: string;
   macro: string;
@@ -31,7 +33,42 @@ type FoodItem = {
   clientPortionNote: string | null;
   grams: number;
   energyKcal: number;
+  // The client's own "I'm using this today" pick — see
+  // nutritionPlanFoodItems.selectedByClient in schema.ts. Kept here as the
+  // row's last-saved state; the live checked state while the page is open
+  // lives in the parent (MealSelectionPanel), not here.
+  selectedByClient: boolean;
 };
+
+// Mirrors MacroSection/FoodTable's own tierFor in the admin editor — a
+// manual Skóre override (persisted on the row) always wins, otherwise it's
+// derived live from the food's own per-100g density. "D" (doplněk) is
+// stored as 0. Exported (not a closure) so MealSelectionPanel can reuse it
+// for the live score tally without duplicating the macro branching.
+export function getFoodItemTier(
+  item: Pick<FoodItem, "macro" | "name" | "score" | "foodId">,
+  foodsById: Map<string, NutritionFood>
+): number | "D" | null {
+  if (item.score != null) return item.score === 0 ? "D" : item.score;
+  if (item.macro === "Tuky") return null;
+  const food = foodsById.get(item.foodId);
+  if (!food || food.energyKcalPer100g == null) return null;
+  if (item.macro === "Sacharidy" && food.carbGPer100g != null) {
+    return effectiveSacharidyTier({
+      name: item.name,
+      energyKcalPer100g: food.energyKcalPer100g,
+      carbGPer100g: food.carbGPer100g,
+    });
+  }
+  if (item.macro === "Bílkoviny" && food.proteinGPer100g != null) {
+    return effectiveBilkovinyTier({
+      name: item.name,
+      energyKcalPer100g: food.energyKcalPer100g,
+      proteinGPer100g: food.proteinGPer100g,
+    });
+  }
+  return null;
+}
 
 // The Porce cell, editable by the client — tap the pencil to type in your
 // own count ("u mě je to 5 plátků, ne 3") when your product doesn't match
@@ -105,10 +142,11 @@ function PortionCell({
 }
 
 // Same order/columns as the admin editor's own FoodTable (Potravina/Skóre/
-// Porce/Gramáž/Energie) — this is a read-only mirror of it, just without
-// the edit inputs, the "Dopočítat" buttons and the delete column.
+// Porce/Gramáž/Energie), plus a leading checkbox column the admin table
+// doesn't have — this is where the client actually picks what they're
+// eating, not just a read-only mirror of it anymore.
 const MACRO_ORDER = ["Sacharidy", "Bílkoviny", "Tuky"];
-const ROW_GRID = "grid grid-cols-[1fr_4.5rem_9rem_5.5rem_6.5rem] gap-2";
+const ROW_GRID = "grid grid-cols-[1.5rem_1fr_4.5rem_9rem_5.5rem_6.5rem] gap-2";
 
 // Same parenthetical-category split as the admin editor's FoodNameCell — a
 // handful of catalog rows average several foods together (e.g. "Bobule,
@@ -136,37 +174,22 @@ export function MealFoodsAccordion({
   assignmentId,
   items,
   foods,
+  selected,
+  onToggle,
 }: {
   assignmentId: string;
   items: FoodItem[];
   foods: NutritionFood[];
+  // Which foodItem ids are currently checked — owned by the parent
+  // (MealSelectionPanel), not this component, so the live score summary and
+  // the table always agree on the same state.
+  selected: Record<string, boolean>;
+  onToggle: (itemId: string, next: boolean) => void;
 }) {
   const foodsById = new Map(foods.map((food) => [food.id, food]));
 
-  // Mirrors MacroSection/FoodTable's own tierFor in the admin editor — a
-  // manual Skóre override (persisted on the row) always wins, otherwise
-  // it's derived live from the food's own per-100g density. "D" (doplněk)
-  // is stored as 0.
-  function tierFor(item: FoodItem): number | "D" | null {
-    if (item.score != null) return item.score === 0 ? "D" : item.score;
-    if (item.macro === "Tuky") return null;
-    const food = foodsById.get(item.foodId);
-    if (!food || food.energyKcalPer100g == null) return null;
-    if (item.macro === "Sacharidy" && food.carbGPer100g != null) {
-      return effectiveSacharidyTier({
-        name: item.name,
-        energyKcalPer100g: food.energyKcalPer100g,
-        carbGPer100g: food.carbGPer100g,
-      });
-    }
-    if (item.macro === "Bílkoviny" && food.proteinGPer100g != null) {
-      return effectiveBilkovinyTier({
-        name: item.name,
-        energyKcalPer100g: food.energyKcalPer100g,
-        proteinGPer100g: food.proteinGPer100g,
-      });
-    }
-    return null;
+  function tierFor(item: FoodItem) {
+    return getFoodItemTier(item, foodsById);
   }
 
   // Same as the admin editor's own FoodItemRow: Porce is a derived field
@@ -212,10 +235,14 @@ export function MealFoodsAccordion({
             </AccordionTrigger>
             <AccordionPanel>
               <div className="overflow-x-auto rounded-lg border border-border">
-                <div className="min-w-[32rem]">
+                <div className="min-w-[34rem]">
                   <div
-                    className={`${ROW_GRID} items-center border-b border-border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground`}
+                    className={cn(
+                      ROW_GRID,
+                      "items-center border-b border-border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground"
+                    )}
                   >
+                    <span aria-hidden="true" />
                     <span>Potravina</span>
                     <span>Skóre</span>
                     <span>Porce</span>
@@ -225,22 +252,47 @@ export function MealFoodsAccordion({
                   <div className="divide-y divide-border">
                     {macroItems.map((item) => {
                       const tier = tierFor(item);
+                      const isChecked = selected[item.id] ?? false;
                       return (
-                        <div key={item.id} className={`${ROW_GRID} items-center px-3 py-2`}>
-                          <FoodNameCell name={item.name} />
-                          <Badge variant="outline" className="w-fit">
-                            {tier ?? "—"}
-                          </Badge>
-                          <PortionCell
-                            assignmentId={assignmentId}
-                            foodItemId={item.id}
-                            computedNote={portionFor(item)}
-                            clientNote={item.clientPortionNote}
-                          />
-                          <span className="text-sm tabular-nums">{item.grams} g</span>
-                          <span className="text-sm tabular-nums text-muted-foreground">
-                            {item.energyKcal} kcal
-                          </span>
+                        <div key={item.id} className="flex flex-col">
+                          <div
+                            className={cn(
+                              ROW_GRID,
+                              "items-center px-3 py-2 transition-colors",
+                              isChecked && "bg-wine/5"
+                            )}
+                          >
+                            <Checkbox
+                              checked={isChecked}
+                              onCheckedChange={(checked) =>
+                                onToggle(item.id, checked === true)
+                              }
+                              aria-label={`Vybrat ${item.name}`}
+                            />
+                            <FoodNameCell name={item.name} />
+                            <Badge variant="outline" className="w-fit">
+                              {tier ?? "—"}
+                            </Badge>
+                            <PortionCell
+                              assignmentId={assignmentId}
+                              foodItemId={item.id}
+                              computedNote={portionFor(item)}
+                              clientNote={item.clientPortionNote}
+                            />
+                            <span className="text-sm tabular-nums">{item.grams} g</span>
+                            <span className="text-sm tabular-nums text-muted-foreground">
+                              {item.energyKcal} kcal
+                            </span>
+                          </div>
+                          {isChecked && tier === "D" && (
+                            <div className="flex items-start gap-1.5 bg-wine/5 px-3 pb-2 pl-9 text-xs text-amber-700 dark:text-amber-500">
+                              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+                              <span>
+                                Tohle celé je dost — vezmi jen část a zbytek
+                                dorovnej jinou surovinou ze stejné tabulky.
+                              </span>
+                            </div>
+                          )}
                         </div>
                       );
                     })}

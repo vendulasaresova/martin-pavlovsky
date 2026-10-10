@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
-import { MealFoodsAccordion } from "@/components/client/meal-foods-table";
+import { MealSelectionPanel } from "@/components/client/meal-selection-panel";
 import { NutritionPlanHelp } from "@/components/client/nutrition-plan-help";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -14,6 +14,7 @@ import {
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { backfillMissingMealFoodItems } from "@/lib/db/mutations/nutrition";
 import {
+  getFavoriteCombosForMeal,
   getNutritionFoods,
   getNutritionPlan,
   getNutritionRecipes,
@@ -49,10 +50,11 @@ export default async function ClientMealPage({
     mealType,
   });
 
-  const [freshData, foods, recipes] = await Promise.all([
+  const [freshData, foods, recipes, favorites] = await Promise.all([
     getNutritionPlan(assignmentId).then((d) => d ?? data),
     getNutritionFoods(),
     getNutritionRecipes([mealType]),
+    getFavoriteCombosForMeal(assignmentId, mealType),
   ]);
   const items = freshData.foodItems.filter(
     (item) => item.mealTargetId === target.id
@@ -82,7 +84,15 @@ export default async function ClientMealPage({
       </p>
 
       {items.length > 0 ? (
-        <MealFoodsAccordion assignmentId={assignmentId} items={items} foods={foods} />
+        <MealSelectionPanel
+          assignmentId={assignmentId}
+          mealTargetId={target.id}
+          mealType={mealType}
+          requiredScore={target.requiredScore ?? DEFAULT_REQUIRED_SCORE}
+          items={items}
+          foods={foods}
+          favorites={favorites}
+        />
       ) : (
         <Card elevated>
           <CardContent className="py-8 text-center text-sm text-muted-foreground">

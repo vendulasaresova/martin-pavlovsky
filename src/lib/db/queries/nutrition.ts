@@ -26,6 +26,10 @@ export type NutritionPlanFoodItem = {
   clientPortionNote: string | null;
   grams: number;
   energyKcal: number;
+  // The client's own "I'm using this today" pick — see
+  // toggleMealFoodItemSelection (client/actions.ts) and
+  // nutritionPlanFoodItems.selectedByClient in schema.ts.
+  selectedByClient: boolean;
 };
 
 export async function getNutritionPlan(assignmentId: string) {
@@ -69,7 +73,7 @@ export async function getNutritionPlan(assignmentId: string) {
       `id, mealTargetId:meal_target_id, foodId:food_id, score,
        portionNote:portion_note, clientPortionNote:client_portion_note,
        grams, energyKcal:energy_kcal,
-       sortOrder:sort_order,
+       sortOrder:sort_order, selectedByClient:selected_by_client,
        food:nutrition_foods ( macro, name )`
     )
     .eq("assignment_id", assignmentId)
@@ -85,6 +89,7 @@ export async function getNutritionPlan(assignmentId: string) {
         grams: number;
         energyKcal: number;
         sortOrder: number;
+        selectedByClient: boolean;
         food: { macro: string; name: string } | null;
       }[]
     >();
@@ -102,6 +107,7 @@ export async function getNutritionPlan(assignmentId: string) {
     clientPortionNote: item.clientPortionNote,
     grams: item.grams,
     energyKcal: item.energyKcal,
+    selectedByClient: item.selectedByClient,
   }));
 
   return { plan, mealTargets: mealTargets ?? [], foodItems };
@@ -465,6 +471,44 @@ export async function getNutritionPlanMacroHistory(
     .eq("assignment_id", assignmentId)
     .order("created_at", { ascending: false })
     .returns<NutritionPlanMacroHistoryRow[]>();
+
+  if (error) throw error;
+  return data ?? [];
+}
+
+// A snapshot of the exact foods a client once had selectedByClient for one
+// meal — see schema.ts's comment on clientNutritionFavorites for why this
+// is a jsonb snapshot and not live FKs.
+export type FavoriteComboItem = {
+  foodId: string;
+  name: string;
+  macro: string;
+  grams: number;
+  energyKcal: number;
+  tier: number | "D" | null;
+};
+
+export type FavoriteCombo = {
+  id: string;
+  mealType: string;
+  name: string;
+  items: FavoriteComboItem[];
+  createdAt: string;
+};
+
+export async function getFavoriteCombosForMeal(
+  assignmentId: string,
+  mealType: string
+): Promise<FavoriteCombo[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("client_nutrition_favorites")
+    .select("id, mealType:meal_type, name, items, createdAt:created_at")
+    .eq("assignment_id", assignmentId)
+    .eq("meal_type", mealType)
+    .order("created_at", { ascending: false })
+    .returns<FavoriteCombo[]>();
 
   if (error) throw error;
   return data ?? [];

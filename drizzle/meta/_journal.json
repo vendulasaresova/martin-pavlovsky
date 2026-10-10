@@ -505,6 +505,13 @@
       "when": 1791298614724,
       "tag": "0072_service_types_price_note",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1791635373706,
+      "tag": "0073_nutrition_food_items_client_selection",
+      "breakpoints": true
     }
   ]
 }
