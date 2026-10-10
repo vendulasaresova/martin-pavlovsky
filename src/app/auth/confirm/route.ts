@@ -33,6 +33,14 @@ export async function GET(request: NextRequest) {
         }
         return NextResponse.redirect(`${origin}/client/set-password`);
       }
+      // Password recovery lands here the same way an invite does — a fresh
+      // session, no password set to log back in with yet — so it reuses
+      // the exact same "set a password" page rather than dropping the
+      // client on the homepage already signed in with nowhere obvious to
+      // actually change it.
+      if (type === "recovery") {
+        return NextResponse.redirect(`${origin}/client/set-password`);
+      }
       return NextResponse.redirect(`${origin}/`);
     }
   }
