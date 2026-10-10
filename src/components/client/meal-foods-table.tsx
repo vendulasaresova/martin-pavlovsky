@@ -232,8 +232,12 @@ function FoodRow({
           {tier ?? "—"}
         </Badge>
       </div>
+      {/* Grid, not inline flex-wrap text — Porce varies wildly in length
+          ("—" vs "6¾ lžíce (syrové)"), which used to push Gramáž/Energie
+          sideways by a different amount on every row. Fixed-width columns
+          keep those two aligned down the whole list. */}
       <div
-        className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 border-t border-border/60 pt-2 pl-7 text-xs text-muted-foreground"
+        className="grid grid-cols-[minmax(0,1fr)_4.5rem_5.5rem] items-center gap-x-3 gap-y-0.5 border-t border-border/60 pt-2 pl-7 text-xs text-muted-foreground"
         onClick={(e) => e.stopPropagation()}
       >
         <PortionCell
@@ -242,12 +246,10 @@ function FoodRow({
           computedNote={portionFor(item)}
           clientNote={item.clientPortionNote}
         />
-        <span aria-hidden="true">·</span>
         <span className="flex items-center gap-1">
           <Scale className="size-3 shrink-0" />
           <span className="tabular-nums">{item.grams} g</span>
         </span>
-        <span aria-hidden="true">·</span>
         <span className="flex items-center gap-1">
           <Flame className="size-3 shrink-0" />
           <span className="tabular-nums">{item.energyKcal} kcal</span>
@@ -357,10 +359,18 @@ export function MealFoodsAccordion({
           <AccordionPrimitive.Item key={macro} value={macro}>
             <AccordionPrimitive.Header>
               <AccordionPrimitive.Trigger className="group/macro flex w-full cursor-pointer items-center gap-4 rounded-lg py-5 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground transition-colors group-data-[panel-open]/macro:bg-wine group-data-[panel-open]/macro:text-wine-foreground">
-                  <MacroIcon className="size-5" strokeWidth={1.5} />
+                {/* bg-foreground/text-background here, not bg-wine — on
+                    the public site "wine" is still the grayscale
+                    placeholder (≈ foreground black), but the client zone's
+                    .client-theme gives it a real red (#AD222B) as its
+                    actual accent. Using bg-wine here would make this icon
+                    red in the app and barely-changed on the web, two
+                    different looks from the same class — bg-foreground
+                    renders the same neutral black/white everywhere. */}
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground transition-colors group-data-[panel-open]/macro:bg-foreground group-data-[panel-open]/macro:text-background">
+                  <MacroIcon className="size-4" strokeWidth={1.5} />
                 </span>
-                <span className="flex-1 text-lg font-medium tracking-tight transition-colors group-hover/macro:text-wine group-data-[panel-open]/macro:text-wine">
+                <span className="flex-1 text-lg font-medium tracking-tight">
                   {macro}
                 </span>
                 {selectedCount > 0 && (
