@@ -79,9 +79,6 @@ export default async function ClientMealPage({
         )}
         <NutritionPlanHelp className="ml-auto" />
       </div>
-      <p className="-mt-4 text-sm text-muted-foreground">
-        Suroviny, ze kterých si můžeš toto jídlo poskládat.
-      </p>
 
       {items.length > 0 ? (
         <MealSelectionPanel

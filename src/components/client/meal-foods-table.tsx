@@ -2,7 +2,19 @@
 
 import { useRef, useState, useTransition } from "react";
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
-import { Beef, Check, ChevronDownIcon, Droplet, Pencil, Plus, TriangleAlert, Wheat } from "lucide-react";
+import {
+  Beef,
+  Check,
+  ChevronDownIcon,
+  Droplet,
+  Flame,
+  Pencil,
+  Plus,
+  Scale,
+  TriangleAlert,
+  Utensils,
+  Wheat,
+} from "lucide-react";
 
 import { updateMyClientPortionNote } from "@/app/client/actions";
 import { Badge } from "@/components/ui/badge";
@@ -137,6 +149,7 @@ function PortionCell({
       }}
       className="group flex min-w-0 items-center gap-1"
     >
+      <Utensils className="size-3 shrink-0" />
       <span className="truncate">{clientNote || computedNote}</span>
       <Pencil className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
     </button>
@@ -230,9 +243,15 @@ function FoodRow({
           clientNote={item.clientPortionNote}
         />
         <span aria-hidden="true">·</span>
-        <span className="tabular-nums">{item.grams} g</span>
+        <span className="flex items-center gap-1">
+          <Scale className="size-3 shrink-0" />
+          <span className="tabular-nums">{item.grams} g</span>
+        </span>
         <span aria-hidden="true">·</span>
-        <span className="tabular-nums">{item.energyKcal} kcal</span>
+        <span className="flex items-center gap-1">
+          <Flame className="size-3 shrink-0" />
+          <span className="tabular-nums">{item.energyKcal} kcal</span>
+        </span>
       </div>
       {isChecked && tier === "D" && (
         // Same bg-destructive/10 + text-destructive recipe already used
