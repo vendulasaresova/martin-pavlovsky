@@ -16,10 +16,11 @@ export const metadata: Metadata = {
 // Decorative collage for the photo panel — a mix across výživa and trénink
 // (masáže has no photos yet, see services-content.ts). All alt="": purely
 // decorative behind the gradient + tagline, same as the single hero photo
-// it replaced. First tile spans both rows on the left, the rest fill a
-// plain 2-col grid — same "big tile + small ones" idea as PhotoCollage
-// (inline-booking-panel.tsx), just denser and without rounded tiles, since
-// this one bleeds to the panel's edges instead of sitting inside a card.
+// it replaced. Same rounded-tile + gap look as PhotoCollage
+// (inline-booking-panel.tsx), just a taller 2-col/4-row grid instead of
+// PhotoCollage's fixed landscape aspect ratio — this one fills a full-height
+// sidebar, not a block inside the page. First tile spans both rows on the
+// left as the "big tile", same idea as PhotoCollage's own index-0 tile.
 const LOGIN_COLLAGE = [
   { src: "/sluzby/trenink/trener-tmavsi.jpg", className: "row-span-2" },
   { src: "/photo-hero-bench.jpg", className: "" },
@@ -40,9 +41,12 @@ export default async function LoginPage({
     <main className="grid flex-1 lg:grid-cols-2">
       {/* Photo panel — lg+ only. */}
       <div className="relative hidden bg-inverse lg:block">
-        <div className="absolute inset-0 grid grid-cols-2 grid-rows-4 gap-1">
+        <div className="absolute inset-0 grid grid-cols-2 grid-rows-4 gap-2 p-3 sm:gap-3 sm:p-4">
           {LOGIN_COLLAGE.map((photo, index) => (
-            <div key={photo.src} className={`relative overflow-hidden ${photo.className}`}>
+            <div
+              key={photo.src}
+              className={`relative overflow-hidden rounded-xl bg-muted ${photo.className}`}
+            >
               <Image
                 src={photo.src}
                 alt=""
