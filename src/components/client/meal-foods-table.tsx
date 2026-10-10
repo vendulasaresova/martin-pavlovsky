@@ -1,17 +1,11 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Check, ChevronDownIcon, Pencil, TriangleAlert } from "lucide-react";
+import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
+import { Beef, Check, ChevronDownIcon, Droplet, Pencil, Plus, TriangleAlert, Wheat } from "lucide-react";
 
 import { updateMyClientPortionNote } from "@/app/client/actions";
-import {
-  Accordion,
-  AccordionItem,
-  AccordionPanel,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { NutritionFood } from "@/lib/db/queries/nutrition";
@@ -180,14 +174,13 @@ function FoodNameCell({ name }: { name: string }) {
   );
 }
 
-// Same card shape as the plan overview's "Jídla dne" rows
-// (nutrition-plan.tsx: Card elevated interactive, title + badge on one
-// line, a border-t separated caption line below) — not a bespoke row of
-// its own. Card's `interactive` prop is purely visual (shadow + hover-lift
-// + press), so it works fine wired to a plain onClick toggle instead of a
-// Link. "Selected" swaps bg-card for bg-muted (an existing neutral fill
-// token, same idea as the admin nav's active pill) rather than inventing a
-// new accent — Checkbox's own fill already carries the wine accent.
+// A plain row, not its own card — the macro panel around it (see
+// MealFoodsAccordion below) is already one rounded-2xl bg-card island,
+// matching ServicesList's own panel shape (services-list.tsx: the open
+// service's photo/details live in one card, not a stack of smaller ones).
+// "Selected" fills bg-muted (an existing neutral surface token, same idea
+// as the admin nav's active pill) rather than inventing a new accent —
+// Checkbox's own fill already carries the wine accent.
 function FoodRow({
   assignmentId,
   item,
@@ -204,61 +197,66 @@ function FoodRow({
   portionFor: (item: FoodItem) => string;
 }) {
   return (
-    <Card
-      elevated
-      interactive
+    <div
       onClick={() => onToggle(item.id, !isChecked)}
-      className={cn("cursor-pointer", isChecked && "bg-muted")}
+      className={cn(
+        "flex cursor-pointer flex-col gap-2 rounded-xl p-3 transition-colors hover:bg-muted/60",
+        isChecked && "bg-muted"
+      )}
     >
-      <CardContent className="flex flex-col gap-2">
-        <div className="flex items-start gap-3">
-          <Checkbox
-            checked={isChecked}
-            onCheckedChange={(checked) => onToggle(item.id, checked === true)}
-            onClick={(e) => e.stopPropagation()}
-            aria-label={`Vybrat ${item.name}`}
-            className="mt-0.5 shrink-0"
-          />
-          <div className="min-w-0 flex-1">
-            <FoodNameCell name={item.name} />
-          </div>
-          <Badge variant="outline" className="shrink-0">
-            {tier ?? "—"}
-          </Badge>
+      <div className="flex items-start gap-3">
+        <Checkbox
+          checked={isChecked}
+          onCheckedChange={(checked) => onToggle(item.id, checked === true)}
+          onClick={(e) => e.stopPropagation()}
+          aria-label={`Vybrat ${item.name}`}
+          className="mt-0.5 shrink-0"
+        />
+        <div className="min-w-0 flex-1">
+          <FoodNameCell name={item.name} />
         </div>
+        <Badge variant="outline" className="shrink-0">
+          {tier ?? "—"}
+        </Badge>
+      </div>
+      <div
+        className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 border-t border-border/60 pt-2 pl-7 text-xs text-muted-foreground"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <PortionCell
+          assignmentId={assignmentId}
+          foodItemId={item.id}
+          computedNote={portionFor(item)}
+          clientNote={item.clientPortionNote}
+        />
+        <span aria-hidden="true">·</span>
+        <span className="tabular-nums">{item.grams} g</span>
+        <span aria-hidden="true">·</span>
+        <span className="tabular-nums">{item.energyKcal} kcal</span>
+      </div>
+      {isChecked && tier === "D" && (
+        // Same bg-destructive/10 + text-destructive recipe already used
+        // for error banners elsewhere (e.g. login page) — not a new color.
         <div
-          className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 border-t border-border pt-2 pl-7 text-xs text-muted-foreground"
+          className="flex items-start gap-1.5 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive"
           onClick={(e) => e.stopPropagation()}
         >
-          <PortionCell
-            assignmentId={assignmentId}
-            foodItemId={item.id}
-            computedNote={portionFor(item)}
-            clientNote={item.clientPortionNote}
-          />
-          <span aria-hidden="true">·</span>
-          <span className="tabular-nums">{item.grams} g</span>
-          <span aria-hidden="true">·</span>
-          <span className="tabular-nums">{item.energyKcal} kcal</span>
+          <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+          <span>
+            Tohle celé je dost — vezmi jen část a zbytek dorovnej jinou
+            surovinou ze stejné tabulky.
+          </span>
         </div>
-        {isChecked && tier === "D" && (
-          // Same bg-destructive/10 + text-destructive recipe already used
-          // for error banners elsewhere (e.g. login page) — not a new color.
-          <div
-            className="flex items-start gap-1.5 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
-            <span>
-              Tohle celé je dost — vezmi jen část a zbytek dorovnej jinou
-              surovinou ze stejné tabulky.
-            </span>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      )}
+    </div>
   );
 }
+
+const MACRO_ICON: Record<string, typeof Wheat> = {
+  Sacharidy: Wheat,
+  Bílkoviny: Beef,
+  Tuky: Droplet,
+};
 
 export function MealFoodsAccordion({
   assignmentId,
@@ -304,7 +302,16 @@ export function MealFoodsAccordion({
   const nonEmptyMacros = MACRO_ORDER.filter((macro) => (byMacro.get(macro) ?? []).length > 0);
 
   return (
-    <Accordion multiple defaultValue={nonEmptyMacros} className="flex flex-col gap-3">
+    // Same shell as the public site's ServicesList (services-list.tsx): a
+    // flush, hairline-divided trigger list — no per-item box — with an
+    // icon-chip that turns wine on open/hover and a "+" → "×" marker,
+    // instead of ui/accordion.tsx's generic per-item card. The open panel's
+    // content lives in one rounded-2xl bg-card island, same as there.
+    <AccordionPrimitive.Root
+      multiple
+      defaultValue={nonEmptyMacros}
+      className="divide-y divide-border/60"
+    >
       {nonEmptyMacros.map((macro) => {
         // Same sort as FoodTable — doplněk (D) rows sink to the bottom,
         // otherwise cheapest-energy first.
@@ -325,64 +332,80 @@ export function MealFoodsAccordion({
         const pinnedFromTail = tailItems.filter((item) => selected[item.id]);
         const visibleItems = [...headItems, ...pinnedFromTail];
         const restItems = tailItems.filter((item) => !selected[item.id]);
+        const MacroIcon = MACRO_ICON[macro];
 
         return (
-          <AccordionItem key={macro} value={macro}>
-            <AccordionTrigger>
-              <span className="flex-1 text-left">{macro}</span>
-              {selectedCount > 0 && (
-                <Badge variant="wine" className="mr-1">
-                  {selectedCount}
-                </Badge>
-              )}
-              <span className="text-xs font-normal text-muted-foreground">
-                {macroItems.length} surovin
-              </span>
-            </AccordionTrigger>
-            <AccordionPanel>
-              <div className="flex flex-col gap-2">
-                {visibleItems.map((item) => (
-                  <FoodRow
-                    key={item.id}
-                    assignmentId={assignmentId}
-                    item={item}
-                    tier={tierFor(item)}
-                    isChecked={selected[item.id] ?? false}
-                    onToggle={onToggle}
-                    portionFor={portionFor}
-                  />
-                ))}
+          <AccordionPrimitive.Item key={macro} value={macro}>
+            <AccordionPrimitive.Header>
+              <AccordionPrimitive.Trigger className="group/macro flex w-full cursor-pointer items-center gap-4 rounded-lg py-5 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground transition-colors group-data-[panel-open]/macro:bg-wine group-data-[panel-open]/macro:text-wine-foreground">
+                  <MacroIcon className="size-5" strokeWidth={1.5} />
+                </span>
+                <span className="flex-1 text-lg font-medium tracking-tight transition-colors group-hover/macro:text-wine group-data-[panel-open]/macro:text-wine">
+                  {macro}
+                </span>
+                {selectedCount > 0 && (
+                  <Badge variant="wine">{selectedCount}</Badge>
+                )}
+                <span className="hidden text-sm text-muted-foreground sm:inline">
+                  {macroItems.length} surovin
+                </span>
+                <span
+                  aria-hidden
+                  className="relative flex size-8 shrink-0 items-center justify-center rounded-full border border-transparent bg-foreground text-background transition-[transform,background-color,border-color,color] duration-300 ease-out group-data-[panel-open]/macro:rotate-45 group-data-[panel-open]/macro:border-border group-data-[panel-open]/macro:bg-background group-data-[panel-open]/macro:text-foreground"
+                >
+                  <Plus className="size-4" strokeWidth={2} />
+                </span>
+              </AccordionPrimitive.Trigger>
+            </AccordionPrimitive.Header>
+
+            <AccordionPrimitive.Panel className="h-[var(--accordion-panel-height)] overflow-hidden transition-[height,opacity] duration-300 ease-out data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0">
+              <div className="pb-6">
+                <div className="flex flex-col gap-1 rounded-2xl bg-card p-3 ring-1 ring-foreground/10 sm:p-4">
+                  {visibleItems.map((item) => (
+                    <FoodRow
+                      key={item.id}
+                      assignmentId={assignmentId}
+                      item={item}
+                      tier={tierFor(item)}
+                      isChecked={selected[item.id] ?? false}
+                      onToggle={onToggle}
+                      portionFor={portionFor}
+                    />
+                  ))}
+                  {restItems.length > 0 && (
+                    // Panel before Trigger — same reasoning as mereni's own
+                    // history Collapsible: keeps the rest flowing right
+                    // under the visible rows instead of the toggle
+                    // splitting them.
+                    <Collapsible className="flex flex-col">
+                      <CollapsiblePanel>
+                        <div className="flex flex-col gap-1">
+                          {restItems.map((item) => (
+                            <FoodRow
+                              key={item.id}
+                              assignmentId={assignmentId}
+                              item={item}
+                              tier={tierFor(item)}
+                              isChecked={false}
+                              onToggle={onToggle}
+                              portionFor={portionFor}
+                            />
+                          ))}
+                        </div>
+                      </CollapsiblePanel>
+                      <CollapsibleTrigger className="group mt-1 flex w-fit items-center gap-1.5 px-3 py-2 text-sm font-medium text-muted-foreground outline-none hover:text-foreground">
+                        Zobrazit další suroviny ({restItems.length})
+                        <ChevronDownIcon className="size-4 shrink-0 transition-transform duration-200 group-data-[panel-open]:rotate-180" />
+                      </CollapsibleTrigger>
+                    </Collapsible>
+                  )}
+                </div>
               </div>
-              {restItems.length > 0 && (
-                // Panel before Trigger — same reasoning as mereni's own
-                // history Collapsible: keeps the rest flowing right under
-                // the visible rows instead of the toggle splitting them.
-                <Collapsible className="flex flex-col">
-                  <CollapsiblePanel>
-                    <div className="flex flex-col gap-2 pt-2">
-                      {restItems.map((item) => (
-                        <FoodRow
-                          key={item.id}
-                          assignmentId={assignmentId}
-                          item={item}
-                          tier={tierFor(item)}
-                          isChecked={false}
-                          onToggle={onToggle}
-                          portionFor={portionFor}
-                        />
-                      ))}
-                    </div>
-                  </CollapsiblePanel>
-                  <CollapsibleTrigger className="group mt-2 flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground outline-none hover:text-foreground">
-                    Zobrazit další suroviny ({restItems.length})
-                    <ChevronDownIcon className="size-4 shrink-0 transition-transform duration-200 group-data-[panel-open]:rotate-180" />
-                  </CollapsibleTrigger>
-                </Collapsible>
-              )}
-            </AccordionPanel>
-          </AccordionItem>
+            </AccordionPrimitive.Panel>
+          </AccordionPrimitive.Item>
         );
       })}
-    </Accordion>
+    </AccordionPrimitive.Root>
   );
 }
