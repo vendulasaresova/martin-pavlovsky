@@ -167,21 +167,23 @@ const VISIBLE_ITEMS_LIMIT = 5;
 
 // Same parenthetical-category split as the admin editor's FoodNameCell — a
 // handful of catalog rows average several foods together (e.g. "Bobule,
-// citrusy a peckovice (Meloun vodní, Jahody, ...)") and that detail is
-// worth keeping visible but secondary to the short name.
+// citrusy a peckovice (Meloun vodní, Jahody, ...)"). One line now (the row
+// itself is single-line, see FoodRow), so short+detail sit side by side and
+// truncate together instead of wrapping to a second line — full name is
+// still there on hover via title.
 function FoodNameCell({ name }: { name: string }) {
   const match = name.match(/^(.+?)\s*\((.+)\)$/);
   if (!match) {
     return (
-      <span className="text-sm font-medium" title={name}>
+      <span className="block truncate text-sm font-medium" title={name}>
         {name}
       </span>
     );
   }
   const [, short, detail] = match;
   return (
-    <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5" title={name}>
-      <span className="text-sm font-medium">{short}</span>
+    <span className="flex min-w-0 items-baseline gap-1.5 truncate" title={name}>
+      <span className="shrink-0 text-sm font-medium">{short}</span>
       <span className="truncate text-xs text-muted-foreground italic">({detail})</span>
     </span>
   );
@@ -213,47 +215,49 @@ function FoodRow({
     <div
       onClick={() => onToggle(item.id, !isChecked)}
       className={cn(
-        "flex cursor-pointer flex-col gap-2 rounded-xl p-3 transition-colors hover:bg-muted/60",
+        "flex cursor-pointer flex-col gap-1.5 rounded-xl p-3 transition-colors hover:bg-muted/60",
         isChecked && "bg-muted"
       )}
     >
-      <div className="flex items-start gap-3">
+      {/* One line, everything in it — same pieces as before (icons,
+          checkbox, badge), just side by side instead of stacked, so more
+          suroviny fit on screen at once. Porce/Gramáž/Energie keep fixed
+          widths (same reasoning as before: Porce varies wildly in length,
+          "—" vs "6¾ lžíce (syrové)") so they stay aligned down the list
+          instead of each shifting the next column sideways. */}
+      <div className="flex items-center gap-3">
         <Checkbox
           checked={isChecked}
           onCheckedChange={(checked) => onToggle(item.id, checked === true)}
           onClick={(e) => e.stopPropagation()}
           aria-label={`Vybrat ${item.name}`}
-          className="mt-0.5 shrink-0"
+          className="shrink-0"
         />
         <div className="min-w-0 flex-1">
           <FoodNameCell name={item.name} />
         </div>
-        <Badge variant="outline" className="shrink-0">
-          {tier ?? "—"}
-        </Badge>
-      </div>
-      {/* Grid, not inline flex-wrap text — Porce varies wildly in length
-          ("—" vs "6¾ lžíce (syrové)"), which used to push Gramáž/Energie
-          sideways by a different amount on every row. Fixed-width columns
-          keep those two aligned down the whole list. */}
-      <div
-        className="grid grid-cols-[minmax(0,1fr)_4.5rem_5.5rem] items-center gap-x-3 gap-y-0.5 border-t border-border/60 pt-2 pl-7 text-xs text-muted-foreground"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <PortionCell
-          assignmentId={assignmentId}
-          foodItemId={item.id}
-          computedNote={portionFor(item)}
-          clientNote={item.clientPortionNote}
-        />
-        <span className="flex items-center gap-1">
+        <div
+          className="hidden w-28 shrink-0 items-center gap-1 text-xs text-muted-foreground sm:flex"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <PortionCell
+            assignmentId={assignmentId}
+            foodItemId={item.id}
+            computedNote={portionFor(item)}
+            clientNote={item.clientPortionNote}
+          />
+        </div>
+        <span className="flex w-16 shrink-0 items-center gap-1 text-xs text-muted-foreground">
           <Scale className="size-3 shrink-0" />
           <span className="tabular-nums">{item.grams} g</span>
         </span>
-        <span className="flex items-center gap-1">
+        <span className="flex w-20 shrink-0 items-center gap-1 text-xs text-muted-foreground">
           <Flame className="size-3 shrink-0" />
           <span className="tabular-nums">{item.energyKcal} kcal</span>
         </span>
+        <Badge variant="outline" className="shrink-0">
+          {tier ?? "—"}
+        </Badge>
       </div>
       {isChecked && tier === "D" && (
         // Same bg-destructive/10 + text-destructive recipe already used
