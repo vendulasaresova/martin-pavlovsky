@@ -14,6 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { MACRO_ICON } from "@/lib/nutrition-macro-icons";
 import { NutritionPlanHelp } from "@/components/client/nutrition-plan-help";
 import { MacroSplitRing } from "@/components/nutrition-macro-ring";
 import { MEAL_ORDER, MEAL_TYPE_ICON, MEAL_TYPE_TO_SLUG } from "@/lib/nutrition-meal-slugs";
@@ -120,6 +121,9 @@ export function NutritionPlanView({
             const proteinG = target.proteinG ?? mealMacroTargetGrams("Bílkoviny", plan, target.pctOfDaily);
             const carbG = target.carbG ?? mealMacroTargetGrams("Sacharidy", plan, target.pctOfDaily);
             const fatG = target.fatG ?? mealMacroTargetGrams("Tuky", plan, target.pctOfDaily);
+            const BilkovinyIcon = MACRO_ICON["Bílkoviny"];
+            const SacharidyIcon = MACRO_ICON["Sacharidy"];
+            const TukyIcon = MACRO_ICON["Tuky"];
             return (
               <Link
                 key={target.id}
@@ -148,8 +152,19 @@ export function NutritionPlanView({
                         )}
                       </div>
                     </div>
-                    <div className="border-t border-border pt-3 text-xs font-medium tabular-nums text-muted-foreground">
-                      B: {Math.round(proteinG)} g · S: {Math.round(carbG)} g · T: {Math.round(fatG)} g
+                    <div className="flex items-center gap-3 border-t border-border pt-3 text-xs font-medium text-muted-foreground">
+                      <span className="flex items-center gap-1" title="Bílkoviny">
+                        <BilkovinyIcon className="size-3.5 shrink-0" strokeWidth={1.5} />
+                        <span className="tabular-nums">{Math.round(proteinG)} g</span>
+                      </span>
+                      <span className="flex items-center gap-1" title="Sacharidy">
+                        <SacharidyIcon className="size-3.5 shrink-0" strokeWidth={1.5} />
+                        <span className="tabular-nums">{Math.round(carbG)} g</span>
+                      </span>
+                      <span className="flex items-center gap-1" title="Tuky">
+                        <TukyIcon className="size-3.5 shrink-0" strokeWidth={1.5} />
+                        <span className="tabular-nums">{Math.round(fatG)} g</span>
+                      </span>
                     </div>
                   </CardContent>
                 </Card>

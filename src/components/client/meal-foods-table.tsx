@@ -3,17 +3,14 @@
 import { useRef, useState, useTransition } from "react";
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
 import {
-  Beef,
   Check,
   ChevronDownIcon,
-  Droplet,
   Flame,
   Pencil,
   Plus,
   Scale,
   TriangleAlert,
   Utensils,
-  Wheat,
 } from "lucide-react";
 
 import { updateMyClientPortionNote } from "@/app/client/actions";
@@ -21,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { NutritionFood } from "@/lib/db/queries/nutrition";
+import { MACRO_ICON } from "@/lib/nutrition-macro-icons";
 import {
   effectiveBilkovinyTier,
   effectiveSacharidyTier,
@@ -276,12 +274,6 @@ function FoodRow({
     </div>
   );
 }
-
-const MACRO_ICON: Record<string, typeof Wheat> = {
-  Sacharidy: Wheat,
-  Bílkoviny: Beef,
-  Tuky: Droplet,
-};
 
 export function MealFoodsAccordion({
   assignmentId,

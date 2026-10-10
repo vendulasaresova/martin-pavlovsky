@@ -4,8 +4,10 @@ import { useState, type ReactNode } from "react";
 import { CheckCircle2, TriangleAlert } from "lucide-react";
 
 import { saveFavoriteCombo } from "@/app/client/actions";
+import { MACRO_ICON } from "@/lib/nutrition-macro-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
@@ -25,6 +27,8 @@ function formatPoints(points: number): string {
   const label = rounded === 1 ? "bod" : rounded >= 2 && rounded <= 4 ? "body" : "bodů";
   return `${rounded.toLocaleString("cs-CZ")} ${label}`;
 }
+
+const MACRO_ORDER = ["Bílkoviny", "Sacharidy", "Tuky"];
 
 // Sits above MealFoodsAccordion on the meal detail page — the live "how am
 // I doing" readout for NutritionPlanHelp's step 1-2 (vybírej v pořadí
@@ -93,91 +97,108 @@ export function MealScoreSummary({
   }
 
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl bg-card p-5 text-center ring-1 ring-foreground/10">
-      <span className="text-3xl font-semibold tabular-nums tracking-tight">
-        {currentScore}
-        <span className="text-base font-normal text-muted-foreground"> / {requiredScore}</span>
-      </span>
-      {status}
+    // elevated, no explicit ring — same "separation via bg-card contrast
+    // only, no border" shape every other Card in the client zone uses.
+    <Card elevated>
+      <CardContent className="grid gap-6 sm:grid-cols-2 sm:items-center">
+        {/* Left: the live number — score, status, progress. */}
+        <div className="flex flex-col items-center gap-2 text-center sm:items-start sm:text-left">
+          <span className="text-3xl font-semibold tabular-nums tracking-tight">
+            {currentScore}
+            <span className="text-base font-normal text-muted-foreground">
+              {" "}
+              / {requiredScore}
+            </span>
+          </span>
+          {status}
+          {/* Fills as the score climbs (Progress's own width transition) —
+              turns the same wine accent as the "Skóre splněno" badge once
+              met, the one place here wine means "confirmed," same as
+              everywhere else it's used. */}
+          <Progress
+            value={currentScore}
+            max={requiredScore}
+            className="w-full"
+            indicatorClassName={met ? "bg-wine" : undefined}
+          />
+        </div>
 
-      {/* Fills as the score climbs (Progress's own width transition) —
-          turns the same wine accent as the "Skóre splněno" badge once met,
-          the one place in this component wine means "confirmed," same as
-          everywhere else it's used. */}
-      <Progress
-        value={currentScore}
-        max={requiredScore}
-        className="w-full max-w-xs"
-        indicatorClassName={met ? "bg-wine" : undefined}
-      />
-
-      {selectedCount > 0 && (
-        <p className="text-xs text-muted-foreground">
-          Bílkoviny {scoreByMacro["Bílkoviny"] ?? 0} · Sacharidy{" "}
-          {scoreByMacro["Sacharidy"] ?? 0} · Tuky {scoreByMacro["Tuky"] ?? 0}
-        </p>
-      )}
-
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger
-          render={
-            <Button variant="outline" size="xl" disabled={selectedCount === 0} className="mt-1" />
-          }
-        >
-          Uložit jako oblíbenou
-        </SheetTrigger>
-        <SheetContent side={isDesktop ? "right" : "bottom"}>
-          <SheetHeader>
-            <SheetTitle>Uložit jako oblíbenou kombinaci</SheetTitle>
-          </SheetHeader>
-          <form
-            action={async (formData) => {
-              const name = String(formData.get("name") ?? "");
-              const note = String(formData.get("note") ?? "");
-              const result = await saveFavoriteCombo(
-                assignmentId,
-                mealTargetId,
-                mealType,
-                name,
-                note
-              );
-              if (result.ok) {
-                setOpen(false);
-                setError("");
-              } else {
-                setError(result.error);
-              }
-            }}
-            className="flex flex-1 flex-col gap-4 overflow-y-auto p-4"
-          >
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="favorite-name">Název</Label>
-              <Input
-                id="favorite-name"
-                name="name"
-                placeholder="Např. Moje ranní mísa"
-                required
-                autoFocus
-              />
+        {/* Right: per-macro breakdown + the save action. */}
+        <div className="flex flex-col items-center gap-3 sm:items-end">
+          {selectedCount > 0 && (
+            <div className="flex items-center gap-3 text-sm text-muted-foreground">
+              {MACRO_ORDER.map((macro) => {
+                const Icon = MACRO_ICON[macro];
+                return (
+                  <span key={macro} className="flex items-center gap-1" title={macro}>
+                    <Icon className="size-3.5 shrink-0" strokeWidth={1.5} />
+                    <span className="tabular-nums">{scoreByMacro[macro] ?? 0}</span>
+                  </span>
+                );
+              })}
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="favorite-note">Poznámka / recept (nepovinné)</Label>
-              <Textarea
-                id="favorite-note"
-                name="note"
-                placeholder="Jak si to připravuješ, na co nezapomenout…"
-                className="min-h-24 resize-none"
-              />
-            </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <SheetFooter className="mt-auto p-0">
-              <Button type="submit" size="xl">
-                Uložit
-              </Button>
-            </SheetFooter>
-          </form>
-        </SheetContent>
-      </Sheet>
-    </div>
+          )}
+
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger
+              render={<Button variant="outline" size="xl" disabled={selectedCount === 0} />}
+            >
+              Uložit jako oblíbenou
+            </SheetTrigger>
+            <SheetContent side={isDesktop ? "right" : "bottom"}>
+              <SheetHeader>
+                <SheetTitle>Uložit jako oblíbenou kombinaci</SheetTitle>
+              </SheetHeader>
+              <form
+                action={async (formData) => {
+                  const name = String(formData.get("name") ?? "");
+                  const note = String(formData.get("note") ?? "");
+                  const result = await saveFavoriteCombo(
+                    assignmentId,
+                    mealTargetId,
+                    mealType,
+                    name,
+                    note
+                  );
+                  if (result.ok) {
+                    setOpen(false);
+                    setError("");
+                  } else {
+                    setError(result.error);
+                  }
+                }}
+                className="flex flex-1 flex-col gap-4 overflow-y-auto p-4"
+              >
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="favorite-name">Název</Label>
+                  <Input
+                    id="favorite-name"
+                    name="name"
+                    placeholder="Např. Moje ranní mísa"
+                    required
+                    autoFocus
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="favorite-note">Poznámka / recept (nepovinné)</Label>
+                  <Textarea
+                    id="favorite-note"
+                    name="note"
+                    placeholder="Jak si to připravuješ, na co nezapomenout…"
+                    className="min-h-24 resize-none"
+                  />
+                </div>
+                {error && <p className="text-sm text-destructive">{error}</p>}
+                <SheetFooter className="mt-auto p-0">
+                  <Button type="submit" size="xl">
+                    Uložit
+                  </Button>
+                </SheetFooter>
+              </form>
+            </SheetContent>
+          </Sheet>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
