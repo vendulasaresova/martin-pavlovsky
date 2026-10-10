@@ -39,8 +39,10 @@ export default async function LoginPage({
 
   return (
     <main className="grid flex-1 lg:grid-cols-2">
-      {/* Photo panel — lg+ only. */}
-      <div className="relative hidden bg-inverse lg:block">
+      {/* Photo panel — lg+ only. bg-background (not bg-inverse) so the
+          gutters between tiles match the form panel's background instead
+          of reading as a separate black column. */}
+      <div className="relative hidden bg-background lg:block">
         <div className="absolute inset-0 grid grid-cols-2 grid-rows-4 gap-2 p-3 sm:gap-3 sm:p-4">
           {LOGIN_COLLAGE.map((photo, index) => (
             <div
@@ -58,8 +60,10 @@ export default async function LoginPage({
             </div>
           ))}
         </div>
-        <div className="absolute inset-0 bg-black/15" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-black/30" />
+        {/* Only the bottom band, not the whole panel — it needs to darken
+            the photos behind the tagline, not the gutters/gaps, which
+            should stay the plain panel background set above. */}
+        <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/85 to-transparent" />
         <div className="relative flex h-full flex-col justify-between p-10 text-white">
           <Link
             href="/"
