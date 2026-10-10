@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Check, Pencil, TriangleAlert } from "lucide-react";
+import { Check, ChevronDownIcon, Pencil, TriangleAlert } from "lucide-react";
 
 import { updateMyClientPortionNote } from "@/app/client/actions";
 import {
@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { NutritionFood } from "@/lib/db/queries/nutrition";
 import {
   effectiveBilkovinyTier,
@@ -76,7 +77,9 @@ export function getFoodItemTier(
 // grams/energyKcal, and once set, replaces the trainer's computed value in
 // this view rather than sitting next to it (two numbers for the same food
 // would just be confusing) — the trainer still sees their own number in the
-// admin editor, plus this note as a read-only aside there.
+// admin editor, plus this note as a read-only aside there. Every handler
+// stops propagation — this cell sits inside a row that toggles selection on
+// click anywhere else in it, and editing porce shouldn't also flip that.
 function PortionCell({
   assignmentId,
   foodItemId,
@@ -102,7 +105,10 @@ function PortionCell({
 
   if (editing) {
     return (
-      <div className="flex min-w-0 items-center gap-1">
+      <div
+        className="flex min-w-0 items-center gap-1"
+        onClick={(e) => e.stopPropagation()}
+      >
         <input
           ref={inputRef}
           defaultValue={clientNote ?? ""}
@@ -113,7 +119,7 @@ function PortionCell({
             if (e.key === "Enter") save();
             if (e.key === "Escape") setEditing(false);
           }}
-          className="h-7 w-full min-w-0 rounded-md border border-input bg-transparent px-1.5 text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-6 w-28 min-w-0 rounded-md border border-input bg-transparent px-1.5 text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         />
         <button
           type="button"
@@ -130,23 +136,26 @@ function PortionCell({
   return (
     <button
       type="button"
-      onClick={() => setEditing(true)}
-      className="group flex min-w-0 items-center gap-1 text-left"
+      onClick={(e) => {
+        e.stopPropagation();
+        setEditing(true);
+      }}
+      className="group flex min-w-0 items-center gap-1"
     >
-      <span className="truncate text-sm text-muted-foreground">
-        {clientNote || computedNote}
-      </span>
-      <Pencil className="size-3 shrink-0 text-muted-foreground/50 opacity-0 transition-opacity group-hover:opacity-100" />
+      <span className="truncate">{clientNote || computedNote}</span>
+      <Pencil className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
     </button>
   );
 }
 
-// Same order/columns as the admin editor's own FoodTable (Potravina/Skóre/
-// Porce/Gramáž/Energie), plus a leading checkbox column the admin table
-// doesn't have — this is where the client actually picks what they're
-// eating, not just a read-only mirror of it anymore.
 const MACRO_ORDER = ["Sacharidy", "Bílkoviny", "Tuky"];
-const ROW_GRID = "grid grid-cols-[1.5rem_1fr_4.5rem_9rem_5.5rem_6.5rem] gap-2";
+
+// Each macro table can run 20-30 rows — showing all of them at once per
+// macro (×3) is an endless scroll with no practical use (nobody scans 70
+// rows to pick one food). Same fix as mereni/page.tsx's own history list:
+// a short visible slice plus a Collapsible "show the rest" toggle, not a
+// new disclosure pattern of our own.
+const VISIBLE_ITEMS_LIMIT = 5;
 
 // Same parenthetical-category split as the admin editor's FoodNameCell — a
 // handful of catalog rows average several foods together (e.g. "Bobule,
@@ -156,17 +165,82 @@ function FoodNameCell({ name }: { name: string }) {
   const match = name.match(/^(.+?)\s*\((.+)\)$/);
   if (!match) {
     return (
-      <span className="truncate text-sm" title={name}>
+      <span className="text-sm font-medium" title={name}>
         {name}
       </span>
     );
   }
   const [, short, detail] = match;
   return (
-    <span className="flex min-w-0 flex-col" title={name}>
-      <span className="truncate text-sm font-medium">{short}</span>
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5" title={name}>
+      <span className="text-sm font-medium">{short}</span>
       <span className="truncate text-xs text-muted-foreground italic">({detail})</span>
     </span>
+  );
+}
+
+function FoodRow({
+  assignmentId,
+  item,
+  tier,
+  isChecked,
+  onToggle,
+  portionFor,
+}: {
+  assignmentId: string;
+  item: FoodItem;
+  tier: number | "D" | null;
+  isChecked: boolean;
+  onToggle: (itemId: string, next: boolean) => void;
+  portionFor: (item: FoodItem) => string;
+}) {
+  return (
+    <div className="flex flex-col">
+      <div
+        onClick={() => onToggle(item.id, !isChecked)}
+        className={cn(
+          "flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors hover:bg-muted/40",
+          isChecked && "bg-wine/5 hover:bg-wine/10"
+        )}
+      >
+        <Checkbox
+          checked={isChecked}
+          onCheckedChange={(checked) => onToggle(item.id, checked === true)}
+          onClick={(e) => e.stopPropagation()}
+          aria-label={`Vybrat ${item.name}`}
+          className="mt-0.5 shrink-0"
+        />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <FoodNameCell name={item.name} />
+            <Badge variant="outline">{tier ?? "—"}</Badge>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+            <PortionCell
+              assignmentId={assignmentId}
+              foodItemId={item.id}
+              computedNote={portionFor(item)}
+              clientNote={item.clientPortionNote}
+            />
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums">{item.grams} g</span>
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums">{item.energyKcal} kcal</span>
+          </div>
+        </div>
+      </div>
+      {isChecked && tier === "D" && (
+        // Same bg-destructive/10 + text-destructive recipe already used
+        // for error banners elsewhere (e.g. login page) — not a new color.
+        <div className="flex items-start gap-1.5 rounded-lg bg-destructive/10 mx-4 mb-3 px-3 py-2 text-xs text-destructive">
+          <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+          <span>
+            Tohle celé je dost — vezmi jen část a zbytek dorovnej jinou
+            surovinou ze stejné tabulky.
+          </span>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -224,81 +298,71 @@ export function MealFoodsAccordion({
           if (aIsDoplnek !== bIsDoplnek) return aIsDoplnek ? 1 : -1;
           return a.energyKcal - b.energyKcal;
         });
+        const selectedCount = macroItems.filter((item) => selected[item.id]).length;
+
+        // Short visible slice + the rest behind Collapsible (see
+        // VISIBLE_ITEMS_LIMIT above) — but anything already selected stays
+        // visible even past the cutoff, so applying a favorite that picked
+        // a 2nd/3rd-tier food never hides the thing it just checked.
+        const headItems = macroItems.slice(0, VISIBLE_ITEMS_LIMIT);
+        const tailItems = macroItems.slice(VISIBLE_ITEMS_LIMIT);
+        const pinnedFromTail = tailItems.filter((item) => selected[item.id]);
+        const visibleItems = [...headItems, ...pinnedFromTail];
+        const restItems = tailItems.filter((item) => !selected[item.id]);
 
         return (
           <AccordionItem key={macro} value={macro}>
             <AccordionTrigger>
               <span className="flex-1 text-left">{macro}</span>
+              {selectedCount > 0 && (
+                <Badge variant="wine" className="mr-1">
+                  {selectedCount}
+                </Badge>
+              )}
               <span className="text-xs font-normal text-muted-foreground">
                 {macroItems.length} surovin
               </span>
             </AccordionTrigger>
             <AccordionPanel>
-              <div className="overflow-x-auto rounded-lg border border-border">
-                <div className="min-w-[34rem]">
-                  <div
-                    className={cn(
-                      ROW_GRID,
-                      "items-center border-b border-border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground"
-                    )}
-                  >
-                    <span aria-hidden="true" />
-                    <span>Potravina</span>
-                    <span>Skóre</span>
-                    <span>Porce</span>
-                    <span>Gramáž</span>
-                    <span>Energie</span>
-                  </div>
-                  <div className="divide-y divide-border">
-                    {macroItems.map((item) => {
-                      const tier = tierFor(item);
-                      const isChecked = selected[item.id] ?? false;
-                      return (
-                        <div key={item.id} className="flex flex-col">
-                          <div
-                            className={cn(
-                              ROW_GRID,
-                              "items-center px-3 py-2 transition-colors",
-                              isChecked && "bg-wine/5"
-                            )}
-                          >
-                            <Checkbox
-                              checked={isChecked}
-                              onCheckedChange={(checked) =>
-                                onToggle(item.id, checked === true)
-                              }
-                              aria-label={`Vybrat ${item.name}`}
-                            />
-                            <FoodNameCell name={item.name} />
-                            <Badge variant="outline" className="w-fit">
-                              {tier ?? "—"}
-                            </Badge>
-                            <PortionCell
-                              assignmentId={assignmentId}
-                              foodItemId={item.id}
-                              computedNote={portionFor(item)}
-                              clientNote={item.clientPortionNote}
-                            />
-                            <span className="text-sm tabular-nums">{item.grams} g</span>
-                            <span className="text-sm tabular-nums text-muted-foreground">
-                              {item.energyKcal} kcal
-                            </span>
-                          </div>
-                          {isChecked && tier === "D" && (
-                            <div className="flex items-start gap-1.5 bg-wine/5 px-3 pb-2 pl-9 text-xs text-amber-700 dark:text-amber-500">
-                              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
-                              <span>
-                                Tohle celé je dost — vezmi jen část a zbytek
-                                dorovnej jinou surovinou ze stejné tabulky.
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+              <div className="-mx-4 flex flex-col divide-y divide-border/60 border-t border-border/60">
+                {visibleItems.map((item) => (
+                  <FoodRow
+                    key={item.id}
+                    assignmentId={assignmentId}
+                    item={item}
+                    tier={tierFor(item)}
+                    isChecked={selected[item.id] ?? false}
+                    onToggle={onToggle}
+                    portionFor={portionFor}
+                  />
+                ))}
               </div>
+              {restItems.length > 0 && (
+                // Panel before Trigger — same reasoning as mereni's own
+                // history Collapsible: keeps the rest flowing right under
+                // the visible rows instead of the toggle splitting them.
+                <Collapsible className="-mx-4 flex flex-col">
+                  <CollapsiblePanel>
+                    <div className="flex flex-col divide-y divide-border/60 border-t border-border/60">
+                      {restItems.map((item) => (
+                        <FoodRow
+                          key={item.id}
+                          assignmentId={assignmentId}
+                          item={item}
+                          tier={tierFor(item)}
+                          isChecked={false}
+                          onToggle={onToggle}
+                          portionFor={portionFor}
+                        />
+                      ))}
+                    </div>
+                  </CollapsiblePanel>
+                  <CollapsibleTrigger className="group flex w-fit items-center gap-1.5 px-4 py-2.5 text-sm font-medium text-muted-foreground outline-none hover:text-foreground">
+                    Zobrazit další suroviny ({restItems.length})
+                    <ChevronDownIcon className="size-4 shrink-0 transition-transform duration-200 group-data-[panel-open]:rotate-180" />
+                  </CollapsibleTrigger>
+                </Collapsible>
+              )}
             </AccordionPanel>
           </AccordionItem>
         );

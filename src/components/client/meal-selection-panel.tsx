@@ -53,13 +53,18 @@ export function MealSelectionPanel({
 
   const foodsById = useMemo(() => new Map(foods.map((food) => [food.id, food])), [foods]);
 
-  const currentScore = useMemo(() => {
-    let total = 0;
+  // Per macro, not just one flat total — NutritionPlanHelp's own order
+  // (bílkoviny → sacharidy → tuky) means a "complete" selection is supposed
+  // to draw from more than one table, not stack four tier-1 Sacharidy rows
+  // and call it done. MealScoreSummary uses this both for the total and to
+  // flag "numerically enough but only from one category."
+  const scoreByMacro = useMemo(() => {
+    const totals: Record<string, number> = { Sacharidy: 0, Bílkoviny: 0, Tuky: 0 };
     for (const item of items) {
       if (!selected[item.id]) continue;
-      total += tierPoints(getFoodItemTier(item, foodsById));
+      totals[item.macro] = (totals[item.macro] ?? 0) + tierPoints(getFoodItemTier(item, foodsById));
     }
-    return total;
+    return totals;
   }, [items, selected, foodsById]);
 
   const selectedCount = useMemo(
@@ -98,7 +103,7 @@ export function MealSelectionPanel({
         mealTargetId={mealTargetId}
         mealType={mealType}
         requiredScore={requiredScore}
-        currentScore={currentScore}
+        scoreByMacro={scoreByMacro}
         selectedCount={selectedCount}
       />
       <MealFoodsAccordion

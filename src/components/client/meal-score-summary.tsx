@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { CheckCircle2, TriangleAlert } from "lucide-react";
 
 import { saveFavoriteCombo } from "@/app/client/actions";
 import { Badge } from "@/components/ui/badge";
@@ -24,102 +24,139 @@ function formatPoints(points: number): string {
 }
 
 // Sits above MealFoodsAccordion on the meal detail page — the live "how am
-// I doing" readout for NutritionPlanHelp's step 2 (sum the selected
-// surovinys' skóre against the meal's cílové skóre), plus the entry point
-// to save the current selection as an oblíbená kombinace.
+// I doing" readout for NutritionPlanHelp's step 1-2 (vybírej v pořadí
+// bílkoviny → sacharidy → tuky, sum the selected surovinys' skóre against
+// the meal's cílové skóre), plus the entry point to save the current
+// selection as an oblíbená kombinace.
+//
+// "Splněno" requires both the point total AND at least 2 of the 3 macro
+// tables to be represented — four tier-1 Sacharidy picks numerically sum to
+// the target too, but that's not what a balanced meal from this plan looks
+// like, so it gets its own in-between state (same destructive/10 + destructive
+// recipe FoodRow's D-tier warning uses, not a new color) instead of silently
+// passing.
 export function MealScoreSummary({
   assignmentId,
   mealTargetId,
   mealType,
   requiredScore,
-  currentScore,
+  scoreByMacro,
   selectedCount,
 }: {
   assignmentId: string;
   mealTargetId: string;
   mealType: string;
   requiredScore: number;
-  currentScore: number;
+  scoreByMacro: Record<string, number>;
   selectedCount: number;
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
-  const met = currentScore >= requiredScore;
+
+  const currentScore = Object.values(scoreByMacro).reduce((sum, v) => sum + v, 0);
+  const macrosRepresented = Object.values(scoreByMacro).filter((v) => v > 0).length;
+  const numericallyMet = currentScore >= requiredScore;
+  const met = numericallyMet && macrosRepresented >= 2;
   const remaining = Math.max(0, requiredScore - currentScore);
 
+  let status: ReactNode;
+  if (met) {
+    status = (
+      <Badge variant="wine" className="gap-1">
+        <CheckCircle2 className="size-3.5" />
+        Skóre splněno
+      </Badge>
+    );
+  } else if (numericallyMet) {
+    status = (
+      <span className="flex items-center gap-1.5 text-sm text-destructive">
+        <TriangleAlert className="size-3.5 shrink-0" />
+        Zatím jen z jedné kategorie — přidej i další
+      </span>
+    );
+  } else if (selectedCount > 0) {
+    status = (
+      <span className="text-sm text-muted-foreground">
+        Ještě {formatPoints(remaining)} do cíle
+      </span>
+    );
+  } else {
+    status = (
+      <span className="text-sm text-muted-foreground">
+        Vyber suroviny, ze kterých si jídlo poskládáš
+      </span>
+    );
+  }
+
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-2xl font-semibold tabular-nums tracking-tight">
-          {currentScore}
-          <span className="text-base font-normal text-muted-foreground">
-            {" "}
-            / {requiredScore}
+    <div className="flex flex-col gap-3 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-2xl font-semibold tabular-nums tracking-tight">
+            {currentScore}
+            <span className="text-base font-normal text-muted-foreground">
+              {" "}
+              / {requiredScore}
+            </span>
           </span>
-        </span>
-        {met ? (
-          <Badge variant="wine" className="gap-1">
-            <CheckCircle2 className="size-3.5" />
-            Skóre splněno
-          </Badge>
-        ) : selectedCount > 0 ? (
-          <span className="text-sm text-muted-foreground">
-            Ještě {formatPoints(remaining)} do cíle
-          </span>
-        ) : (
-          <span className="text-sm text-muted-foreground">
-            Vyber suroviny, ze kterých si jídlo poskládáš
-          </span>
-        )}
+          {status}
+        </div>
+
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger
+            render={<Button variant="outline" size="xl" disabled={selectedCount === 0} />}
+          >
+            Uložit jako oblíbenou
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Uložit jako oblíbenou kombinaci</DialogTitle>
+            </DialogHeader>
+            <form
+              action={async (formData) => {
+                const name = String(formData.get("name") ?? "");
+                const result = await saveFavoriteCombo(
+                  assignmentId,
+                  mealTargetId,
+                  mealType,
+                  name
+                );
+                if (result.ok) {
+                  setOpen(false);
+                  setError("");
+                } else {
+                  setError(result.error);
+                }
+              }}
+              className="flex flex-col gap-4"
+            >
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="favorite-name">Název</Label>
+                <Input
+                  id="favorite-name"
+                  name="name"
+                  placeholder="Např. Moje ranní mísa"
+                  required
+                  autoFocus
+                />
+              </div>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+              <DialogFooter>
+                <Button type="submit" size="xl">
+                  Uložit
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger
-          render={<Button variant="outline" size="xl" disabled={selectedCount === 0} />}
-        >
-          Uložit jako oblíbenou
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Uložit jako oblíbenou kombinaci</DialogTitle>
-          </DialogHeader>
-          <form
-            action={async (formData) => {
-              const name = String(formData.get("name") ?? "");
-              const result = await saveFavoriteCombo(
-                assignmentId,
-                mealTargetId,
-                mealType,
-                name
-              );
-              if (result.ok) {
-                setOpen(false);
-                setError("");
-              } else {
-                setError(result.error);
-              }
-            }}
-            className="flex flex-col gap-4"
-          >
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="favorite-name">Název</Label>
-              <Input
-                id="favorite-name"
-                name="name"
-                placeholder="Např. Moje ranní mísa"
-                required
-                autoFocus
-              />
-            </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <DialogFooter>
-              <Button type="submit" size="xl">
-                Uložit
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {selectedCount > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Bílkoviny {scoreByMacro["Bílkoviny"] ?? 0} · Sacharidy{" "}
+          {scoreByMacro["Sacharidy"] ?? 0} · Tuky {scoreByMacro["Tuky"] ?? 0}
+        </p>
+      )}
     </div>
   );
 }
