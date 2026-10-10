@@ -492,6 +492,9 @@ export type FavoriteCombo = {
   id: string;
   mealType: string;
   name: string;
+  // Optional "jak si to připravuju" aside — see schema.ts's comment on
+  // clientNutritionFavorites.note.
+  note: string | null;
   items: FavoriteComboItem[];
   createdAt: string;
 };
@@ -504,7 +507,7 @@ export async function getFavoriteCombosForMeal(
 
   const { data, error } = await supabase
     .from("client_nutrition_favorites")
-    .select("id, mealType:meal_type, name, items, createdAt:created_at")
+    .select("id, mealType:meal_type, name, note, items, createdAt:created_at")
     .eq("assignment_id", assignmentId)
     .eq("meal_type", mealType)
     .order("created_at", { ascending: false })

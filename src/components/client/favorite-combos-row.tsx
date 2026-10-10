@@ -35,6 +35,7 @@ export function FavoriteCombosRow({
               type="button"
               onClick={() => onApply(favorite)}
               disabled={applyingId === favorite.id}
+              title={favorite.note ?? undefined}
               className="flex items-center gap-1.5 disabled:opacity-60"
             >
               <Star className="size-3.5 shrink-0 text-wine" strokeWidth={1.75} />

@@ -894,6 +894,10 @@ export const clientNutritionFavorites = pgTable(
       .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
     mealType: text("meal_type").notNull(),
     name: text("name").notNull(),
+    // Optional free-text aside — "jak si to připravuju", a quick recipe
+    // note, whatever the client wants attached to the combo. Purely a
+    // label, never parsed.
+    note: text("note"),
     // Array of { foodId, name, macro, grams, energyKcal, tier }.
     items: jsonb("items").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })

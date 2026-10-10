@@ -407,7 +407,8 @@ export async function saveFavoriteCombo(
   assignmentId: string,
   mealTargetId: string,
   mealType: string,
-  name: string
+  name: string,
+  note: string
 ) {
   await getCurrentClient();
   const supabase = await createClient();
@@ -462,6 +463,7 @@ export async function saveFavoriteCombo(
     assignment_id: assignmentId,
     meal_type: mealType,
     name: trimmedName,
+    note: note.trim() || null,
     items: snapshot,
   });
 

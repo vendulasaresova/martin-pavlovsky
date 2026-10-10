@@ -512,6 +512,20 @@
       "when": 1791635373706,
       "tag": "0073_nutrition_food_items_client_selection",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1791649418017,
+      "tag": "0074_clients_self_update_and_avatars",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1791650333547,
+      "tag": "0075_client_nutrition_favorites_note",
+      "breakpoints": true
     }
   ]
 }
