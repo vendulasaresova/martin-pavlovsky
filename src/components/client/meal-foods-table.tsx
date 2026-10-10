@@ -11,6 +11,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { NutritionFood } from "@/lib/db/queries/nutrition";
@@ -179,6 +180,14 @@ function FoodNameCell({ name }: { name: string }) {
   );
 }
 
+// Same card shape as the plan overview's "Jídla dne" rows
+// (nutrition-plan.tsx: Card elevated interactive, title + badge on one
+// line, a border-t separated caption line below) — not a bespoke row of
+// its own. Card's `interactive` prop is purely visual (shadow + hover-lift
+// + press), so it works fine wired to a plain onClick toggle instead of a
+// Link. "Selected" swaps bg-card for bg-muted (an existing neutral fill
+// token, same idea as the admin nav's active pill) rather than inventing a
+// new accent — Checkbox's own fill already carries the wine accent.
 function FoodRow({
   assignmentId,
   item,
@@ -195,52 +204,59 @@ function FoodRow({
   portionFor: (item: FoodItem) => string;
 }) {
   return (
-    <div className="flex flex-col">
-      <div
-        onClick={() => onToggle(item.id, !isChecked)}
-        className={cn(
-          "flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors hover:bg-muted/40",
-          isChecked && "bg-wine/5 hover:bg-wine/10"
-        )}
-      >
-        <Checkbox
-          checked={isChecked}
-          onCheckedChange={(checked) => onToggle(item.id, checked === true)}
-          onClick={(e) => e.stopPropagation()}
-          aria-label={`Vybrat ${item.name}`}
-          className="mt-0.5 shrink-0"
-        />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
+    <Card
+      elevated
+      interactive
+      onClick={() => onToggle(item.id, !isChecked)}
+      className={cn("cursor-pointer", isChecked && "bg-muted")}
+    >
+      <CardContent className="flex flex-col gap-2">
+        <div className="flex items-start gap-3">
+          <Checkbox
+            checked={isChecked}
+            onCheckedChange={(checked) => onToggle(item.id, checked === true)}
+            onClick={(e) => e.stopPropagation()}
+            aria-label={`Vybrat ${item.name}`}
+            className="mt-0.5 shrink-0"
+          />
+          <div className="min-w-0 flex-1">
             <FoodNameCell name={item.name} />
-            <Badge variant="outline">{tier ?? "—"}</Badge>
           </div>
-          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
-            <PortionCell
-              assignmentId={assignmentId}
-              foodItemId={item.id}
-              computedNote={portionFor(item)}
-              clientNote={item.clientPortionNote}
-            />
-            <span aria-hidden="true">·</span>
-            <span className="tabular-nums">{item.grams} g</span>
-            <span aria-hidden="true">·</span>
-            <span className="tabular-nums">{item.energyKcal} kcal</span>
+          <Badge variant="outline" className="shrink-0">
+            {tier ?? "—"}
+          </Badge>
+        </div>
+        <div
+          className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 border-t border-border pt-2 pl-7 text-xs text-muted-foreground"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <PortionCell
+            assignmentId={assignmentId}
+            foodItemId={item.id}
+            computedNote={portionFor(item)}
+            clientNote={item.clientPortionNote}
+          />
+          <span aria-hidden="true">·</span>
+          <span className="tabular-nums">{item.grams} g</span>
+          <span aria-hidden="true">·</span>
+          <span className="tabular-nums">{item.energyKcal} kcal</span>
+        </div>
+        {isChecked && tier === "D" && (
+          // Same bg-destructive/10 + text-destructive recipe already used
+          // for error banners elsewhere (e.g. login page) — not a new color.
+          <div
+            className="flex items-start gap-1.5 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+            <span>
+              Tohle celé je dost — vezmi jen část a zbytek dorovnej jinou
+              surovinou ze stejné tabulky.
+            </span>
           </div>
-        </div>
-      </div>
-      {isChecked && tier === "D" && (
-        // Same bg-destructive/10 + text-destructive recipe already used
-        // for error banners elsewhere (e.g. login page) — not a new color.
-        <div className="flex items-start gap-1.5 rounded-lg bg-destructive/10 mx-4 mb-3 px-3 py-2 text-xs text-destructive">
-          <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
-          <span>
-            Tohle celé je dost — vezmi jen část a zbytek dorovnej jinou
-            surovinou ze stejné tabulky.
-          </span>
-        </div>
-      )}
-    </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -324,7 +340,7 @@ export function MealFoodsAccordion({
               </span>
             </AccordionTrigger>
             <AccordionPanel>
-              <div className="-mx-4 flex flex-col divide-y divide-border/60 border-t border-border/60">
+              <div className="flex flex-col gap-2">
                 {visibleItems.map((item) => (
                   <FoodRow
                     key={item.id}
@@ -341,9 +357,9 @@ export function MealFoodsAccordion({
                 // Panel before Trigger — same reasoning as mereni's own
                 // history Collapsible: keeps the rest flowing right under
                 // the visible rows instead of the toggle splitting them.
-                <Collapsible className="-mx-4 flex flex-col">
+                <Collapsible className="flex flex-col">
                   <CollapsiblePanel>
-                    <div className="flex flex-col divide-y divide-border/60 border-t border-border/60">
+                    <div className="flex flex-col gap-2 pt-2">
                       {restItems.map((item) => (
                         <FoodRow
                           key={item.id}
@@ -357,7 +373,7 @@ export function MealFoodsAccordion({
                       ))}
                     </div>
                   </CollapsiblePanel>
-                  <CollapsibleTrigger className="group flex w-fit items-center gap-1.5 px-4 py-2.5 text-sm font-medium text-muted-foreground outline-none hover:text-foreground">
+                  <CollapsibleTrigger className="group mt-2 flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground outline-none hover:text-foreground">
                     Zobrazit další suroviny ({restItems.length})
                     <ChevronDownIcon className="size-4 shrink-0 transition-transform duration-200 group-data-[panel-open]:rotate-180" />
                   </CollapsibleTrigger>
