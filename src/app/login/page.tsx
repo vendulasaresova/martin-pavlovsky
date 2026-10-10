@@ -13,6 +13,23 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+// Decorative collage for the photo panel — a mix across výživa and trénink
+// (masáže has no photos yet, see services-content.ts). All alt="": purely
+// decorative behind the gradient + tagline, same as the single hero photo
+// it replaced. First tile spans both rows on the left, the rest fill a
+// plain 2-col grid — same "big tile + small ones" idea as PhotoCollage
+// (inline-booking-panel.tsx), just denser and without rounded tiles, since
+// this one bleeds to the panel's edges instead of sitting inside a card.
+const LOGIN_COLLAGE = [
+  { src: "/sluzby/trenink/trener-tmavsi.jpg", className: "row-span-2" },
+  { src: "/photo-hero-bench.jpg", className: "" },
+  { src: "/sluzby/vyziva/miska.jpg", className: "" },
+  { src: "/sluzby/trenink/cinky.jpg", className: "" },
+  { src: "/sluzby/vyziva/priprava.jpg", className: "" },
+  { src: "/sluzby/vyziva/avokado.jpg", className: "" },
+  { src: "/sluzby/vyziva/aplikace.jpg", className: "" },
+];
+
 export default async function LoginPage({
   searchParams,
 }: PageProps<"/login">) {
@@ -21,19 +38,24 @@ export default async function LoginPage({
 
   return (
     <main className="grid flex-1 lg:grid-cols-2">
-      {/* Photo panel — lg+ only. Same shared hero photo as the homepage/
-          trénink gallery (public/photo-hero-bench.jpg), so a redeploy that
-          updates it updates this too, no second file to keep in sync. */}
+      {/* Photo panel — lg+ only. */}
       <div className="relative hidden bg-inverse lg:block">
-        <Image
-          src="/photo-hero-bench.jpg"
-          alt=""
-          fill
-          sizes="50vw"
-          className="object-cover"
-          priority
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/10" />
+        <div className="absolute inset-0 grid grid-cols-2 grid-rows-4 gap-1">
+          {LOGIN_COLLAGE.map((photo, index) => (
+            <div key={photo.src} className={`relative overflow-hidden ${photo.className}`}>
+              <Image
+                src={photo.src}
+                alt=""
+                fill
+                sizes="25vw"
+                className="object-cover"
+                priority={index === 0}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="absolute inset-0 bg-black/15" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-black/30" />
         <div className="relative flex h-full flex-col justify-between p-10 text-white">
           <Link
             href="/"
