@@ -17,18 +17,40 @@ export const metadata: Metadata = {
 // (masáže has no photos yet, see services-content.ts). All alt="": purely
 // decorative behind the gradient + tagline, same as the single hero photo
 // it replaced. Same rounded-tile + gap look as PhotoCollage
-// (inline-booking-panel.tsx), just a taller 2-col/4-row grid instead of
-// PhotoCollage's fixed landscape aspect ratio — this one fills a full-height
-// sidebar, not a block inside the page. First tile spans both rows on the
-// left as the "big tile", same idea as PhotoCollage's own index-0 tile.
+// (inline-booking-panel.tsx), but a real mosaic instead of one big tile plus
+// uniform small ones: two columns on a 12-row grid, each tile explicitly
+// placed (col-start/row-start/row-span) so the two columns' tiles vary in
+// size and don't line up row-for-row — a masonry look without an actual
+// masonry layout (which wouldn't work with next/image's `fill`).
 const LOGIN_COLLAGE = [
-  { src: "/sluzby/trenink/trener-tmavsi.jpg", className: "row-span-2" },
-  { src: "/photo-hero-bench.jpg", className: "" },
-  { src: "/sluzby/vyziva/miska.jpg", className: "" },
-  { src: "/sluzby/trenink/cinky.jpg", className: "" },
-  { src: "/sluzby/vyziva/priprava.jpg", className: "" },
-  { src: "/sluzby/vyziva/avokado.jpg", className: "" },
-  { src: "/sluzby/vyziva/aplikace.jpg", className: "" },
+  {
+    src: "/sluzby/trenink/trener-tmavsi.jpg",
+    className: "col-start-1 row-start-1 row-span-6",
+  },
+  {
+    src: "/sluzby/vyziva/avokado.jpg",
+    className: "col-start-1 row-start-7 row-span-3",
+  },
+  {
+    src: "/sluzby/vyziva/priprava.jpg",
+    className: "col-start-1 row-start-10 row-span-3",
+  },
+  {
+    src: "/photo-hero-bench.jpg",
+    className: "col-start-2 row-start-1 row-span-4",
+  },
+  {
+    src: "/sluzby/vyziva/miska.jpg",
+    className: "col-start-2 row-start-5 row-span-4",
+  },
+  {
+    src: "/sluzby/trenink/cinky.jpg",
+    className: "col-start-2 row-start-9 row-span-2",
+  },
+  {
+    src: "/sluzby/vyziva/aplikace.jpg",
+    className: "col-start-2 row-start-11 row-span-2",
+  },
 ];
 
 export default async function LoginPage({
@@ -43,7 +65,7 @@ export default async function LoginPage({
           gutters between tiles match the form panel's background instead
           of reading as a separate black column. */}
       <div className="relative hidden bg-background lg:block">
-        <div className="absolute inset-0 grid grid-cols-2 grid-rows-4 gap-2 p-3 sm:gap-3 sm:p-4">
+        <div className="absolute inset-0 grid grid-cols-2 grid-rows-12 gap-2 p-3 sm:gap-3 sm:p-4">
           {LOGIN_COLLAGE.map((photo, index) => (
             <div
               key={photo.src}
@@ -60,10 +82,14 @@ export default async function LoginPage({
             </div>
           ))}
         </div>
-        {/* Only the bottom band, not the whole panel — it needs to darken
-            the photos behind the tagline, not the gutters/gaps, which
-            should stay the plain panel background set above. */}
-        <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/85 to-transparent" />
+        {/* Left band, full height and full width of the panel — covers the
+            MP badge (top) and the tagline (bottom), both pinned to the left
+            edge, while still fading out before it would spill past this
+            panel. Fading left-to-right instead of bottom-to-top so it reads
+            as one soft vignette instead of a hard seam partway down the
+            panel. Starts softer than a plain dark wash (/55, not /80) —
+            just enough for the text to stay readable, not a heavy tint. */}
+        <div className="absolute inset-y-0 left-0 w-full bg-gradient-to-r from-black/55 to-transparent" />
         <div className="relative flex h-full flex-col justify-between p-10 text-white">
           <Link
             href="/"
