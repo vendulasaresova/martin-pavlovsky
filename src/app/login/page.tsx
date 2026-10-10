@@ -37,20 +37,19 @@ const LOGIN_COLLAGE = [
   },
   {
     src: "/photo-hero-bench.jpg",
-    className: "col-start-2 row-start-1 row-span-4",
+    className: "col-start-2 row-start-1 row-span-5",
   },
   {
     src: "/sluzby/vyziva/miska.jpg",
-    className: "col-start-2 row-start-5 row-span-4",
-  },
-  {
-    src: "/sluzby/trenink/cinky.jpg",
-    className: "col-start-2 row-start-9 row-span-2",
+    className: "col-start-2 row-start-6 row-span-4",
   },
   {
     src: "/sluzby/vyziva/aplikace.jpg",
-    className: "col-start-2 row-start-11 row-span-2",
+    className: "col-start-2 row-start-10 row-span-3",
   },
+  // cinky.jpg dropped — at this grid's narrow tile shapes it only ever
+  // showed a cropped torso, neither the face nor the dumbbells that made
+  // the photo worth including.
 ];
 
 export default async function LoginPage({
