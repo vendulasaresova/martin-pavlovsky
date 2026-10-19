@@ -206,8 +206,8 @@ export function LectureRegistrationPanel({
           Registrace přijata
         </Badge>
         <p className="text-sm text-muted-foreground">
-          Platbu online nabízíme po přihlášení do klientské zóny — jinak
-          stačí uhradit na místě.
+          Online zaplatíš po přihlášení do klientské zóny. Jinak stačí
+          zaplatit na místě.
         </p>
       </div>
     );

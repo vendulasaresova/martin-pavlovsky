@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 const STEPS: { title: string; body: string; tag?: string }[] = [
   {
     title: "Úvodní setkání",
-    body: "Projdeme, co řešíš, a ukážu ti, jak by mohla vypadat další spolupráce.",
-    tag: "Volitelné a zdarma",
+    body: "Krátký online hovor, cca 15 minut. Řekneme si, co od spolupráce čekáš, jaké služby nabízím a co by ti dávalo smysl. Když to sedne, rovnou domluvíme vstupní konzultaci.",
+    tag: "Zdarma, nepovinné",
   },
   {
     title: "Anamnéza",
@@ -35,7 +35,7 @@ const STEPS: { title: string; body: string; tag?: string }[] = [
   },
   {
     title: "Vyhodnocení",
-    body: "Pravidelně zhodnotíme, co funguje, a podle toho upravíme směr. U výživy znovu změříme InBody.",
+    body: "Pravidelně zhodnotíme, co funguje, a podle toho upravíme směr. U výživy se znovu změříš na InBody.",
   },
 ];
 

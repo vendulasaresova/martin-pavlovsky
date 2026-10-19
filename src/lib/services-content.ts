@@ -16,6 +16,7 @@ export type CollagePhoto = { src: string; alt: string; position?: string; wide?:
 
 export type ServiceStep = { title: string; body: string; tag?: string };
 
+
 // Where the services accordion (components/site/services-accordion.tsx) is
 // rendered — the homepage teaser or the full /sluzby overview. Same
 // component and same content on both; per-page differences live in each
@@ -47,6 +48,10 @@ export type ServiceContent = {
   // Shorter variant for the /sluzby/[id] booking card, when it differs.
   detailFormat?: string;
   ctaLabel: string;
+  // Where the CTA goes — defaults to /rezervace (the free intro call). Only
+  // masáž sets it: the one service a visitor can book directly, no intro
+  // call first.
+  bookingHref?: string;
   sampleHref?: string;
   image?: string;
   // Photo collage on the /sluzby/[id] booking section (takes the place of
@@ -76,34 +81,34 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     name: "Výživa",
     ...SERVICE_PRICING.vyziva,
     intro:
-      "Výživový plán funguje jako sada pravidel, ne jako jídelníček na každý den. Pochopíš principy a jídlo si pak skládáš podle vlastní chuti, doma, v restauraci i na cestách. Výchozí stav změříme na InBody, takže plán stojí na datech, ne na odhadu. Žádné počítání kalorií, žádné odříkání.",
+      "Dostaneš plán spočítaný na míru: kolik jíst, v jakém poměru a jak si z toho poskládat jídla. Počítání nechej na mně. Ty si jídla skládáš podle chuti, doma, v restauraci i na cestách. Složení těla změříš na InBody, plán pak sedí přesně na tebe.",
     steps: [
       {
         title: "Vyplníš anamnézu",
-        body: "Podrobná anamnéza předem, ať konzultace jde rovnou k věci.",
+        body: "Před konzultací ti pošlu online anamnézu. Vyplníš ji v klidu doma, zabere ti pár minut a zjistím z ní tvůj zdravotní stav, jídelní návyky, pohyb, spánek a co od spolupráce čekáš. Na konzultaci vše projdeme a půjdeme rovnou k věci.",
       },
       {
-        title: "Sejdeme se a změřím tě",
-        body: "Online přes Google Meet, nebo osobně, k tomu měření složení těla na přístroji InBody v Brně-Modřicích.",
+        title: "InBody měření a vstupní konzultace",
+        body: "Nejdřív se změříš na přístroji InBody v Brně-Modřicích. Měření máš v ceně, termín si domluvíš přímo s InBody Brno. Změřit se můžeš i jinde, takové měření si ale platíš sám. Pak se sejdeme online přes Google Meet, nebo osobně.",
       },
       {
-        title: "Dostaneš plán, ne jídelníček",
-        body: "Rámec, podle kterého si jídlo skládáš sám, podle vlastní chuti. Žádné počítání kalorií, žádné odříkání.",
+        title: "Dostaneš plán na míru",
+        body: "Do pár dní ti připravím plán podle tvého cíle, výsledků měření a návyků. Porce i vzorová jídla máš spočítané, suroviny si ale můžeš měnit podle chuti. Plán najdeš v klientské zóně, v telefonu i na počítači. Žádné počítání kalorií, žádné odříkání.",
       },
       {
-        title: "Zůstáváme v kontaktu",
-        body: "Když něco neklape, napíšeš a doladíme to. Volitelně proberu i doplňky stravy, co dává smysl a co jsou vyhozené peníze.",
+        title: "Pravidelné kontrolní konzultace",
+        body: "Zhruba jednou za 3 týdny se sejdeme na kontrolní konzultaci, online, nebo osobně. Znovu se změříš na InBody a podle výsledků plán doladíme. Mezi konzultacemi jsem ti k dispozici na WhatsAppu, takže když něco neklape, stačí napsat.",
       },
     ],
     highlights: [
-      "Jídlo si skládáš podle chuti, ne podle jídelníčku na každý den. Funguje i v restauraci nebo na cestách",
-      "Žádné počítání kalorií, jen víš, co a proč jíš",
-      "Konzultace online přes Google Meet, nebo osobně, když ti to víc sedí",
+      "Plán stavím na datech z InBody měření, ne na odhadu",
+      "Jídlo si skládáš podle chuti, doma, v restauraci i na cestách. Kalorie máš spočítané",
+      "Během spolupráce mi můžeš napsat na WhatsApp",
       "Poctivý pohled na doplňky stravy, řeknu ti, co dává smysl a co jsou vyhozené peníze",
-      "Plán zůstává tvůj napořád, průběžně ho doladíme, když se změní práce, rodina nebo trénink",
+      "Plán zůstává tvůj napořád",
     ],
-    format: "Online (Google Meet) · InBody měření v Brně-Modřicích",
-    detailFormat: "Online (Google Meet)",
+    format: "Online (Google Meet) nebo osobně · InBody měření v Brně-Modřicích",
+    detailFormat: "Online (Google Meet) nebo osobně",
     ctaLabel: "Chci výživový plán",
     seoTitle: "Výživový poradce Brno i online",
     seoDescription:
@@ -114,7 +119,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
       "Denní příjem a poměr bílkovin, sacharidů a tuků",
       "Jídla dne s porcemi a vzorovými recepty",
       "Všechno v klientské zóně, v telefonu i na počítači",
-      "Plán zůstává tvůj, doladíme ho, když se změní režim",
+      "Drobné úpravy plánu jsou v ceně",
     ],
     gallery: [
       {
@@ -164,7 +169,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
       "Plán na míru do posilovny nebo domů, s vysvětlením, proč zrovna tohle a v tomhle pořadí",
       "Naučím tě techniku, abys cvičil samostatně bez pochybností, že děláš něco špatně",
     ],
-    format: "Trénink cca 70 min · úroveň od začátečníků po pokročilé · Brno",
+    format: "Trénink cca 75 min · úroveň od začátečníků po pokročilé · Brno",
     detailFormat: "Úroveň od začátečníků po pokročilé · Brno",
     ctaLabel: "Chci tréninkový plán",
     seoTitle: "Osobní a kondiční trenér Brno",
@@ -212,11 +217,11 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     name: "Masáže",
     ...SERVICE_PRICING.masaz,
     intro:
-      "Sportovní a regenerační masáž. Tělo, které se dobře regeneruje, dostane z tréninku víc. Na začátku probereme zdravotní stav a tvoje preference, ať se zaměřím na to, co tělo zrovna potřebuje. Nemusíš být klient tréninku ani výživy.",
+      "Klasická a sportovní masáž. Tělo, které se dobře regeneruje, dostane z tréninku víc. Na začátku probereme zdravotní stav a tvoje preference, ať se zaměřím na to, co tělo zrovna potřebuje. Nemusíš být klient tréninku ani výživy.",
     steps: [
       {
-        title: "Domluvíme se telefonicky",
-        body: "Termín i zaměření domluvíme telefonicky po objednávce.",
+        title: "Vybereš si termín",
+        body: "Délku i volný termín si vybereš v rezervaci. Když tam zrovna nic není, zarezervuj si krátké úvodní setkání a termín najdeme spolu.",
       },
       {
         title: "Na začátku probereme zdravotní stav",
@@ -230,13 +235,14 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     highlights: [
       "Před masáží se ptám na zdravotní stav a tvoje preference, ne naslepo",
       "Zaměřím se na to, co tělo zrovna potřebuje",
-      "Nemusíš být klient tréninku ani výživy. Přijde si každý, komu se má tělo ulevit",
+      "Nemusíš být klient tréninku ani výživy. Přijít může každý, komu se potřebuje ulevit",
     ],
     format: "Cesta integrity, Brno-Jundrov",
     ctaLabel: "Chci přijít na masáž",
-    seoTitle: "Sportovní a regenerační masáže Brno",
+    bookingHref: "/rezervace?sluzba=masaz",
+    seoTitle: "Klasické a sportovní masáže Brno",
     seoDescription:
-      "Sportovní a regenerační masáž v Brně-Jundrově. Tělo, které se dobře regeneruje, dostane z tréninku víc.",
+      "Klasická a sportovní masáž v Brně-Jundrově. Tělo, které se dobře regeneruje, dostane z tréninku víc.",
     includes: [
       "Vstupní rozbor zdravotního stavu a tvých preferencí",
       "Masáž zaměřená na to, co tělo zrovna potřebuje",

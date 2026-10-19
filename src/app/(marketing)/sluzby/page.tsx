@@ -19,9 +19,9 @@ const FROM_ME = [
 ];
 
 const FROM_YOU = [
-  "Upřímné informace o zdraví, návycích a tom, co doopravdy jíš a jak opravdu trénuješ — i ty nepříjemné.",
-  "Zrušení aspoň 24 hodin předem, ať ten čas můžu nabídnout někomu jinému, kdo čeká na termín.",
-  "Snaha držet plán mezi sezeními i v rušném týdnu — nemusí být dokonalá, jen upřímná.",
+  "Pravdu o tom, co jíš, jak trénuješ a jak na tom jsi se zdravím. Na rovinu, bez výmluv.",
+  "Zrušení termínu aspoň 24 hodin předem, ať ten čas můžu nabídnout někomu jinému, kdo čeká na volné místo.",
+  "Snaha držet plán mezi sezeními i v rušném týdnu. Nemusí být dokonalá, jen upřímná.",
 ];
 
 export default function ServicesPage() {

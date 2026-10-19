@@ -28,7 +28,7 @@ export function LecturesGrid({ cards }: { cards: ReactNode[] }) {
       id="prednasky"
       eyebrow="Přednášky a workshopy"
       title="Nejbližší termíny."
-      description="Kapacita bývá omezená — místo si drž včas."
+      description="Kapacita bývá omezená. Zarezervuj si místo včas."
       action={
         hasMore && (
           <Button

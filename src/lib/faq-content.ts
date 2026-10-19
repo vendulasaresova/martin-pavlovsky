@@ -13,20 +13,32 @@ export const FAQ_CONTENT: FaqEntry[] = [
     a: "Naopak. Většina klientů začíná od nuly nebo po delší pauze. Plán stavím podle toho, kde jsi teď.",
     services: ["trenink"],
   },
+  // Two entries, not one shared: the answer differs per service, and on
+  // /caste-dotazy (every entry at once) the questions must differ too.
   {
-    q: "Kolik času týdně to zabere?",
-    a: "Trénink trvá cca 70 minut. U výživy jde spíš o rozhodnutí než o čas navíc, nevaříš víc, vaříš jinak.",
-    services: ["trenink", "vyziva"],
+    q: "Kolik času mi trénink zabere?",
+    a: "Jeden trénink trvá cca 75 minut. Většinou se domluvíme na dva tréninky týdně, podle cíle a času klidně jeden, tři nebo víc. Když cvičíš sám podle plánu, rozvrhnu ho tak, aby se vešel do tvého týdne.",
+    services: ["trenink"],
   },
   {
-    q: "Musím počítat kalorie nebo držet dietu?",
-    a: "Nemusíš nic počítat. Výživový plán je jen rámec, jídlo si skládáš sám podle chuti. Žádné odříkání.",
+    q: "Kolik času mi výživa zabere?",
+    a: "Na začátku vyplníš anamnézu, změříš se na InBody a sejdeme se na 45minutové vstupní konzultaci. Pak zhruba jednou za 3 týdny kontrolní konzultace na cca 30 minut, online, takže nemusíš nikam jezdit. Po domluvě i osobně. V běžném dni nejde o čas navíc. Nevaříš víc, vaříš jinak.",
     services: ["vyziva"],
   },
   {
-    q: "Kde to celé probíhá? Jde to online?",
-    a: "Konzultace k výživě jsou online přes Google Meet (osobně po domluvě), měření na InBody je v Brně-Modřicích. Osobní tréninky v BlackField gym na náměstí SNP, masáže v centru Cesta integrity v Jundrově.",
-    services: ["vyziva", "trenink"],
+    q: "Musím počítat kalorie nebo držet dietu?",
+    a: "Nemusíš. Kalorie a makra máš v plánu spočítané, ty si jen skládáš jídla podle chuti. Žádné odříkání.",
+    services: ["vyziva"],
+  },
+  {
+    q: "Kde trénujeme?",
+    a: "Osobní tréninky probíhají v BlackField gym na náměstí SNP v Brně. Tréninkový plán je na míru do posilovny i na doma, takže ho můžeš plnit kdekoli.",
+    services: ["trenink"],
+  },
+  {
+    q: "Probíhá výživa online?",
+    a: "Konzultace jsou online přes Google Meet, po domluvě i osobně. Na InBody se měříš v Brně-Modřicích. Měření máš v ceně, termín si domluvíš přímo s InBody Brno. Změřit se můžeš i jinde, takové měření si ale platíš sám a cena konzultace zůstává stejná.",
+    services: ["vyziva"],
   },
   {
     q: "Jak rychle uvidím výsledky?",
@@ -40,17 +52,17 @@ export const FAQ_CONTENT: FaqEntry[] = [
   },
   {
     q: "Musím se zavázat na několik měsíců dopředu?",
-    a: "Ne. Začínáme nezávazným úvodním setkáním, dál pokračujeme po sezeních nebo po měsíci. Balíček je volba, ne podmínka.",
+    a: "Ne. Platíš jen za to, co si objednáš. Kdo chce, může si vzít balíček, třeba 10 tréninků nebo balíček Výživa. Je to volba, ne podmínka. Nic se neplatí měsíčně a nic se automaticky neprodlužuje.",
     services: ["vyziva", "trenink"],
   },
   {
     q: "Jak funguje placení a rušení termínů?",
-    a: "Převodem na fakturu, jednorázově i měsíčně. Zrušení víc než 24 hodin předem nic nestojí; při pozdějším se sezení počítá jako odchozené.",
+    a: "Zaplatit můžeš online v klientské zóně, kartou, převodem přes QR kód nebo hotově. Fakturu ti na požádání vystavím. Zrušení víc než 24 hodin předem nic nestojí. Při pozdějším zrušení se sezení počítá jako odchozené.",
     services: ["vyziva", "trenink"],
   },
   {
     q: "Jak u masáže probíhá první návštěva?",
-    a: "Nejdřív si v krátkosti probereme zdravotní stav a tvoje preference. Potom masáž podle toho, co tělo právě potřebuje — sportovní, nebo relaxační, podle toho, co chceš.",
+    a: "Nejdřív si v krátkosti probereme zdravotní stav a tvoje preference. Potom klasická, nebo sportovní masáž, podle toho, co chceš a co tělo zrovna potřebuje.",
     services: ["masaz"],
   },
   {
@@ -60,7 +72,7 @@ export const FAQ_CONTENT: FaqEntry[] = [
   },
   {
     q: "Jak se na masáž objednám?",
-    a: "Termín i zaměření domluvíme telefonicky po objednávce. Ať víme, na co se předem připravit.",
+    a: "Vyber si délku a volný termín v rezervaci. Když tam zrovna nic není, zarezervuj si krátké úvodní setkání a termín najdeme spolu.",
     services: ["masaz"],
   },
   {

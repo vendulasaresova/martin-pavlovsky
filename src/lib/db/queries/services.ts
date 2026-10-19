@@ -34,7 +34,7 @@ export async function getBookableServices(): Promise<BookableService[]> {
 }
 
 // The one thing a signed-out visitor can book on the public /rezervace page
-// — a free, ~15–20 min "get acquainted" call. Deliberately not the same
+// — a free, ~15 min "get acquainted" call. Deliberately not the same
 // service as "Vstupní konzultace" (paid, 45 min, anamnéza + InBody — the
 // real intake, booked once someone's already a client-in-progress): the two
 // used to blur together under one name, which is how the site ended up
@@ -54,4 +54,23 @@ export async function getIntroConsultationService(): Promise<BookableService | n
 
   if (error) throw error;
   return data;
+}
+
+// The massage lengths (masaz-30 / masaz-60 / masaz-90) — the one exception
+// to "signed-out visitors only book the intro call": a massage doesn't need
+// an intake first, so /rezervace?sluzba=masaz books it directly. Matched by
+// slug prefix, not category: "regenerace" also covers non-massage services.
+export async function getMassageServices(): Promise<BookableService[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("service_types")
+    .select("id, name, category, priceCents:price_cents, durationMinutes:duration_minutes")
+    .like("slug", "masaz-%")
+    .not("duration_minutes", "is", null)
+    .order("duration_minutes")
+    .returns<BookableService[]>();
+
+  if (error) throw error;
+  return data ?? [];
 }

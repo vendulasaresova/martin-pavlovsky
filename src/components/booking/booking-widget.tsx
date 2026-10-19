@@ -102,8 +102,8 @@ export function BookingWidget({
   if (daySlots.length === 0) {
     return (
       <p className="rounded-3xl bg-background p-8 text-center text-sm text-muted-foreground">
-        Momentálně nemám volné termíny na webu — napiš mi prosím přímo na
-        e-mail.
+        Momentálně nemám na webu volné termíny. Napiš mi prosím na e-mail
+        nebo na WhatsApp.
       </p>
     );
   }

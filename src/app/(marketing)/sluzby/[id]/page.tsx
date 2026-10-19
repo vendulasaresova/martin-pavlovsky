@@ -78,6 +78,7 @@ export default async function ServiceDetailPage({
           unit={service.unit}
           format={service.detailFormat ?? service.format}
           ctaLabel={service.ctaLabel}
+          bookingHref={service.bookingHref}
           sampleHref={sampleHref}
           includes={service.includes}
         />

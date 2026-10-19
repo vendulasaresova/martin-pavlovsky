@@ -62,6 +62,7 @@ export function ServiceBookingSection({
   unit,
   format,
   ctaLabel,
+  bookingHref = "/rezervace",
   sampleHref,
   includes,
 }: {
@@ -73,6 +74,7 @@ export function ServiceBookingSection({
   unit: string;
   format: string;
   ctaLabel: string;
+  bookingHref?: string;
   sampleHref?: string;
   includes?: string[];
 }) {
@@ -130,7 +132,7 @@ export function ServiceBookingSection({
         )}
 
         <div className="mt-auto flex flex-col gap-3 pt-6">
-          <SiteButton href="/rezervace" className="w-full">
+          <SiteButton href={bookingHref} className="w-full">
             {ctaLabel}
           </SiteButton>
           {sampleHref && (
@@ -146,15 +148,17 @@ export function ServiceBookingSection({
 
 export function InlineBookingCta({
   children,
+  href = "/rezervace",
   variant = "primary",
   className,
 }: {
   children: ReactNode;
+  href?: string;
   variant?: SiteButtonVariant;
   className?: string;
 }) {
   return (
-    <SiteButton href="/rezervace" variant={variant} className={className}>
+    <SiteButton href={href} variant={variant} className={className}>
       {children}
     </SiteButton>
   );

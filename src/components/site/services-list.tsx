@@ -118,7 +118,9 @@ export function ServicesList({
                     </p>
 
                     <div className="flex flex-wrap gap-3">
-                      <InlineBookingCta>{service.ctaLabel}</InlineBookingCta>
+                      <InlineBookingCta href={service.bookingHref}>
+                        {service.ctaLabel}
+                      </InlineBookingCta>
                       <SiteButton href={`/sluzby/${service.id}`} variant="ghost">
                         Celý detail služby
                         <ChevronRight className="size-4" />

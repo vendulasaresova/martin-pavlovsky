@@ -33,12 +33,12 @@ const PROOF = [
   {
     icon: LineChart,
     title: "Plány podle dat",
-    description: "Vycházíme z pravidelných měření a vašeho režimu.",
+    description: "Vycházím z pravidelných měření a tvého režimu.",
   },
   {
     icon: Smartphone,
     title: "Vše v aplikaci",
-    description: "Plány i pokroky máte neustále v telefonu.",
+    description: "Plány i pokroky máš pořád v telefonu.",
   },
   {
     icon: Scale,
@@ -48,7 +48,7 @@ const PROOF = [
   {
     icon: MessageCircle,
     title: "Úvodní setkání zdarma",
-    description: "Prvních 15–20 minut narovinu a bez závazků.",
+    description: "Krátký hovor, cca 15 minut. Na rovinu a bez závazků.",
   },
 ];
 
@@ -67,12 +67,12 @@ export default async function Home() {
           <div className="flex flex-col items-start">
             <AvailabilityBadge accepting label={HERO_AVAILABILITY_LABEL} />
             <h1 className="mt-6 text-4xl leading-[1.1] font-medium tracking-tight text-balance sm:text-5xl">
-              Kompletní péče o tělo, která{" "}
-              <span className="text-wine">dává smysl</span>.
+              Výživa, trénink a regenerace, které{" "}
+              <span className="text-wine">dávají smysl</span>.
             </h1>
             <p className="mt-6 text-lg text-muted-foreground text-pretty">
-              Výživový poradce, kondiční trenér a masér v Brně i online. Ne
-              jen pro sportovce, pro každého, komu na tom záleží.
+              Výživový poradce, kondiční trenér a masér v Brně i online.
+              Nejen pro sportovce, pro každého, komu na tom záleží.
             </p>
             <InlineBookingCta className="mt-10">
               Domluvit úvodní setkání
