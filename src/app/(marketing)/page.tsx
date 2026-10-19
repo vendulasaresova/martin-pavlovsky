@@ -160,7 +160,7 @@ export default async function Home() {
         <AppShowcase
           eyebrow="Klientská zóna"
           title="Plán i pokrok na jednom místě."
-          description="Termíny, měření, výživa i trénink — všechno máš po ruce v telefonu i na počítači."
+          description="Termíny, měření, výživa i trénink. Všechno máš po ruce v telefonu i na počítači."
           items={[
             "Výsledky měření v grafech, ať vidíš, co se mění",
             "Výživový a tréninkový plán vždycky po ruce",

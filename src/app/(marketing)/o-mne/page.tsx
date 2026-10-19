@@ -20,25 +20,25 @@ const APPROACH = [
   {
     icon: Compass,
     title: "Nejdřív pochopit",
-    description: "Nejdřív chci vědět, jak žiješ a co tě opravdu tíží. Teprve potom něco plánuju — žádné šablony.",
+    description: "Nejdřív poznám tvoji rutinu, zvyky a cíle. Až potom tvořím plán. Žádné šablony, plán přesně pro tebe.",
   },
   {
     icon: HeartPulse,
     title: "Věda, ne dojmy",
-    description: "Stavím jen na postupech, které mají oporu ve výzkumu i v praxi.",
+    description: "Postupy s oporou ve výzkumu i praxi, které fungují v běžném životě. Nic z laboratoře, co by se nedalo dodržet.",
   },
   {
     icon: Route,
     title: "Dlouhá hra",
-    description: "Nechci, abys výsledek držel měsíc. Chci, abys držel návyky roky — a věděl proč.",
+    description: "Nejde o pár kil na jednu sezónu. Chci, abys chápal, co děláš, a k dietám se už nemusel vracet.",
   },
 ];
 
 const ACHIEVEMENTS = [
-  "Bakalářský titul – Regenerace a výživa",
+  "Bakalářský titul – Regenerace a výživa ve sportu",
   "Magisterský titul – Aplikovaná kineziologie a kondiční trénink",
-  "Kurzy – výživa při diabetu mellitu I. a II. typu, výživa v prevenci kardiovaskulárních onemocnění, klasické a sportovní masáže, kondiční trénink ve volejbale, kineziotaping (basic & performance)",
-  "Praxe – specialista v nutriční poradně Nutriadapt, trenér volejbalu pro BeachAcademy Viktoria a BeachPunk, profesionální volejbalista, výživový poradce, kondiční trenér a masér na volné noze přes 6 let",
+  "Kurzy – výživa při diabetu mellitu I. a II. typu, výživa v prevenci kardiovaskulárních onemocnění, klasické a sportovní masáže a kondiční trénink ve volejbale",
+  "Praxe – specialista v nutriční poradně Nutriadapt, trenér plážového volejbalu, profesionální volejbalista, výživový poradce, kondiční trenér a masér na volné noze přes 6 let",
 ];
 
 export default function AboutPage() {
@@ -97,19 +97,19 @@ export default function AboutPage() {
             <h3 className="font-medium">O mně</h3>
             <div className="flex flex-col gap-4 text-sm text-muted-foreground text-pretty">
               <p>
-                Jsem Martin Pavlovský, výživový poradce, kondiční trenér a
-                masér. Vystudoval jsem Fakultu sportovních studií a za 6 let
-                praxe jsem viděl, co s lidmi dělají polopravdy, extrémy a
+                Vystudoval jsem Fakultu sportovních studií Masarykovy
+                univerzity a sám jsem hrál volejbal profesionálně. Vím, co tělo
+                potřebuje, aby podávalo výkon a vydrželo. Za 6 let praxe jsem
+                ale viděl hlavně to, co s lidmi dělají polopravdy, extrémy a
                 pilulky, které slibují zázraky.
               </p>
               <p>
-                Nezačal jsem proto, abych prodával suplementy. Začal jsem
-                proto, že upřímný přístup založený na vědě a praxi v tomhle
-                oboru chybí.
+                Proto to dělám jinak. Na rovinu, podle toho, co opravdu
+                funguje, a tak, aby se to dalo dodržet i v běžném životě.
               </p>
               <p>
-                Ode mě dostaneš vědu, praxi a přímé jednání. Bez výmluv — na obou
-                stranách.
+                Ode mě dostaneš upřímný přístup a jasné vedení. Od tebe čekám
+                snahu. Bez výmluv, na obou stranách.
               </p>
             </div>
           </div>
