@@ -6,6 +6,11 @@ import { redirect } from "next/navigation";
 import type { IntakeAnswers } from "@/components/client/intake-wizard";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import {
+  readInbodyReportFile,
+  removeInbodyReportBestEffort,
+  uploadInbodyReport,
+} from "@/lib/db/mutations/inbody-reports";
+import {
   insertInbodyMeasurement,
   insertMeasurement,
   parseInbodyMeasurementInput,
@@ -15,6 +20,8 @@ import { insertClientNotification } from "@/lib/db/mutations/notifications";
 import { mergedBilkovinyTier, mergedSacharidyTier } from "@/lib/nutrition-autofill";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+
+type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
 export async function setClientPassword(formData: FormData) {
   const password = String(formData.get("password") ?? "");
@@ -575,8 +582,25 @@ export async function addMyInbodyMeasurement(formData: FormData) {
     );
   }
 
-  const { error } = await insertInbodyMeasurement(supabase, client.id, input);
+  const report = readInbodyReportFile(formData);
+  if (report.error) {
+    redirect(`/client/mereni?error=${encodeURIComponent(report.error)}`);
+  }
+  let reportPath: string | null = null;
+  if (report.file) {
+    try {
+      reportPath = await uploadInbodyReport(supabase, client.id, report.file);
+    } catch (uploadError) {
+      console.error("InBody report upload failed:", uploadError);
+      redirect(
+        `/client/mereni?error=${encodeURIComponent("Protokol se nepodařilo nahrát.")}`
+      );
+    }
+  }
+
+  const { error } = await insertInbodyMeasurement(supabase, client.id, input, reportPath);
   if (error) {
+    await removeInbodyReportBestEffort(supabase, reportPath);
     redirect(
       `/client/mereni?error=${encodeURIComponent(
         "InBody měření se nepodařilo uložit."
@@ -660,4 +684,76 @@ export async function confirmMockLecturePayment(
   revalidatePath("/client/prednasky");
   revalidatePath("/client");
   return { ok: true as const };
+}
+
+// Same "fresh random key, never the original filename" approach as the
+// admin lecture-photo upload (src/app/admin/lectures/actions.ts) — keyed
+// under "<clientId>/..." because, unlike lecture photos (every provider can
+// write any lecture's), the client-avatars storage policies only let a
+// client write/delete inside their own folder (see 0074 migration).
+async function uploadAvatar(supabase: SupabaseServerClient, clientId: string, file: File) {
+  const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const path = `${clientId}/${crypto.randomUUID()}.${ext}`;
+
+  const { error } = await supabase.storage
+    .from("client-avatars")
+    .upload(path, file, { contentType: file.type });
+  if (error) throw error;
+
+  const { data } = supabase.storage.from("client-avatars").getPublicUrl(path);
+  return data.publicUrl;
+}
+
+// A storage hiccup here should never block the profile save from succeeding
+// — an orphaned object is a harmless cost, a failed save because Storage
+// was briefly unavailable would be a much worse regression.
+async function deleteAvatarBestEffort(supabase: SupabaseServerClient, avatarUrl: string | null) {
+  if (!avatarUrl) return;
+  const path = avatarUrl.split("/object/public/client-avatars/")[1];
+  if (!path) return;
+  try {
+    await supabase.storage.from("client-avatars").remove([path]);
+  } catch (error) {
+    console.error("Failed to delete old avatar:", error);
+  }
+}
+
+// The client's own self-service edit (name/phone/avatar) — relies on the
+// clients_update_own RLS policy (0074 migration). Row-level only, so this
+// function is the actual boundary on which columns can change: email stays
+// provider-managed (it's also the login identity) and nothing else on the
+// clients row is ever touched here.
+export async function updateMyProfile(formData: FormData) {
+  const client = await getCurrentClient();
+  const supabase = await createClient();
+
+  const name = String(formData.get("name") ?? "").trim();
+  const phone = String(formData.get("phone") ?? "").trim() || null;
+
+  if (!name) {
+    redirect(`/client/profil?error=${encodeURIComponent("Vyplňte jméno.")}`);
+  }
+
+  let avatarUrl = client.avatarUrl;
+  const photo = formData.get("avatar");
+  if (photo instanceof File && photo.size > 0) {
+    const newAvatarUrl = await uploadAvatar(supabase, client.id, photo);
+    await deleteAvatarBestEffort(supabase, client.avatarUrl);
+    avatarUrl = newAvatarUrl;
+  }
+
+  const { error } = await supabase
+    .from("clients")
+    .update({ name, phone, avatar_url: avatarUrl })
+    .eq("id", client.id);
+
+  if (error) {
+    redirect(
+      `/client/profil?error=${encodeURIComponent("Profil se nepodařilo uložit.")}`
+    );
+  }
+
+  // The header's AvatarMenu (client/layout.tsx) shows name/avatar on every
+  // /client/* page, not just profil — the whole zone needs the fresh row.
+  revalidatePath("/client", "layout");
 }

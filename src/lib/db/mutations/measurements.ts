@@ -99,7 +99,8 @@ export function parseInbodyMeasurementInput(
 export function insertInbodyMeasurement(
   supabase: SupabaseClient,
   clientId: string,
-  input: InbodyMeasurementInput
+  input: InbodyMeasurementInput,
+  reportPath: string | null = null
 ) {
   return supabase.from("client_inbody_measurements").insert({
     client_id: clientId,
@@ -113,5 +114,6 @@ export function insertInbodyMeasurement(
     total_body_water_l: input.totalBodyWaterL,
     inbody_score: input.inbodyScore,
     note: input.note,
+    report_path: reportPath,
   });
 }

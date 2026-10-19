@@ -39,12 +39,12 @@ function DeleteMeetingButton({
   return (
     <ConfirmDialog
       trigger={<Button type="button" variant="destructive" size="sm" />}
-      title="Opravdu smazat toto setkání?"
+      title="Opravdu smazat tento termín?"
       confirmLabel="Smazat"
       onConfirm={async () => {
         await deleteMeetingEvent(clientId, meetingId);
         onDeleted();
-        toast.success("Setkání smazáno.");
+        toast.success("Termín smazán.");
       }}
     >
       Smazat
@@ -67,7 +67,7 @@ export function MeetingDetailsDialog({
         {meeting && (
           <>
             <DialogHeader>
-              <DialogTitle>{meeting.serviceName ?? "Setkání"}</DialogTitle>
+              <DialogTitle>{meeting.serviceName ?? "Termín"}</DialogTitle>
               <p className="text-sm text-muted-foreground">
                 {STATUS_LABEL[meeting.status] ?? meeting.status}
               </p>
@@ -108,7 +108,7 @@ export function MeetingDetailsDialog({
                 <RichTextEditor
                   name="notes"
                   defaultValue={meeting.notes ?? ""}
-                  placeholder="Zápis ze setkání…"
+                  placeholder="Poznámka k termínu…"
                 />
               </div>
               <div className="flex flex-col gap-1.5">

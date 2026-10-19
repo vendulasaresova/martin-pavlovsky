@@ -526,6 +526,34 @@
       "when": 1791650333547,
       "tag": "0075_client_nutrition_favorites_note",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1792260773820,
+      "tag": "0076_assignment_valid_until",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1792261456112,
+      "tag": "0077_service_types_copy_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1792265010915,
+      "tag": "0078_inbody_not_bookable",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1792266178605,
+      "tag": "0079_inbody_reports",
+      "breakpoints": true
     }
   ]
 }

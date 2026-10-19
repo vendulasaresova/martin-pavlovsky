@@ -72,24 +72,38 @@ import {
 } from "@/lib/db/queries/training";
 import { formatCzechDayMonth, formatCzechTime, getWeekRange } from "@/lib/date";
 import { formatGoalProgress } from "@/lib/goal";
+import { formatValidity } from "@/lib/packages";
 import { createClient } from "@/lib/supabase/server";
 
 // Odehraná setkání = nezrušená, jejichž čas už proběhl. Budoucí se nepočítají.
 function AssignmentCount({
   assignmentId,
   units,
+  validUntil,
   meetings,
 }: {
   assignmentId: string;
   units: number | null;
+  validUntil: string | null;
   meetings: ClientMeetingEvent[];
 }) {
   const now = new Date();
   const done = meetings.filter(
     (m) => m.assignmentId === assignmentId && m.status !== "cancelled" && m.endsAt < now
   ).length;
+  const validity = validUntil ? formatValidity(validUntil) : null;
   if (units) {
-    return <span className="text-sm text-muted-foreground">{done} / {units} absolvováno</span>;
+    return (
+      <span className="text-sm text-muted-foreground">
+        {done} / {units} absolvováno
+        {validity && (
+          <span className={validity.expired ? "text-destructive" : undefined}>
+            {" · "}
+            {validity.label}
+          </span>
+        )}
+      </span>
+    );
   }
   if (done > 0) {
     return <span className="text-sm text-muted-foreground">{done} absolvováno</span>;
@@ -317,6 +331,7 @@ export default async function ClientDetailPage({
                         <AssignmentCount
                           assignmentId={assignment.id}
                           units={assignment.units}
+                          validUntil={assignment.validUntil}
                           meetings={meetings}
                         />
                       </>

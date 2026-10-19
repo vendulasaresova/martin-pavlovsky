@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { CreditCard, LogOut, Ruler, User } from "lucide-react";
 
 import { logout } from "@/app/login/actions";
+import { AvatarCircle } from "@/components/client/avatar-circle";
 import { BottomNav } from "@/components/client/bottom-nav";
 import { DesktopNav } from "@/components/client/desktop-nav";
 import { NotificationCenter } from "@/components/client/notification-center";
@@ -20,46 +20,10 @@ import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
 import { getMyNotifications } from "@/lib/db/queries/notifications";
 import { getClientNutritionPlanAssignmentId } from "@/lib/db/queries/nutrition";
 import { getClientTrainingPlanAssignmentId } from "@/lib/db/queries/training";
-import { cn } from "@/lib/utils";
 // Private / internal, never in search results.
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
-
-function getInitials(name: string) {
-  const parts = name.trim().split(/\s+/);
-  const initials = parts.length > 1 ? `${parts[0][0]}${parts.at(-1)![0]}` : parts[0].slice(0, 2);
-  return initials.toUpperCase();
-}
-
-function AvatarCircle({
-  client,
-  size,
-}: {
-  client: { name: string; avatarUrl: string | null };
-  size: "sm" | "lg";
-}) {
-  return (
-    <div
-      className={cn(
-        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary font-semibold text-primary-foreground",
-        size === "lg" ? "size-12 text-sm" : "size-10 text-xs"
-      )}
-    >
-      {client.avatarUrl ? (
-        <Image
-          src={client.avatarUrl}
-          alt={client.name}
-          fill
-          sizes={size === "lg" ? "48px" : "40px"}
-          className="object-cover"
-        />
-      ) : (
-        getInitials(client.name)
-      )}
-    </div>
-  );
-}
 
 const MENU_ITEMS = [
   { href: "/client/profil", label: "Profil", icon: User },

@@ -10,6 +10,8 @@ export async function getClientAssignments(clientId: string) {
       `id, status,
        priceCents:price_cents,
        currency,
+       units,
+       validUntil:valid_until,
        modeOverride:mode_override,
        paidAt:paid_at,
        serviceType:service_types ( name, category, defaultMode:default_mode )`
@@ -21,6 +23,8 @@ export async function getClientAssignments(clientId: string) {
         status: "active" | "paused" | "ended";
         priceCents: number | null;
         currency: string;
+        units: number | null;
+        validUntil: string | null;
         modeOverride: string | null;
         paidAt: string | null;
         serviceType: { name: string; category: string; defaultMode: string } | null;
@@ -35,6 +39,8 @@ export async function getClientAssignments(clientId: string) {
       status: assignment.status,
       priceCents: assignment.priceCents,
       currency: assignment.currency,
+      units: assignment.units,
+      validUntil: assignment.validUntil,
       paidAt: assignment.paidAt,
       serviceName: assignment.serviceType?.name ?? "",
       serviceCategory: assignment.serviceType?.category ?? "",

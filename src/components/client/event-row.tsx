@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
 import { SERVICE_ICONS } from "@/lib/service-icons";
+import { cn } from "@/lib/utils";
 
 export type ClientEvent = {
   id: string;
@@ -23,11 +24,15 @@ export type ClientEvent = {
 // layout depending on which page they're looking at. Icon shape varies by
 // service category (trénink/výživa/regenerace); the chip itself stays a
 // neutral bg-chip for every category, no per-type color.
-export function EventRow({ event }: { event: ClientEvent }) {
+// `faded` greys out a past appointment, same as the admin's client detail
+// (ClientMeetingsPanel) does — a cancelled one is greyed out either way.
+export function EventRow({ event, faded = false }: { event: ClientEvent; faded?: boolean }) {
   const Icon = SERVICE_ICONS[event.serviceCategory ?? ""] ?? Dumbbell;
 
   return (
-    <Card className="rounded-2xl">
+    <Card
+      className={cn("rounded-2xl", (faded || event.status === "cancelled") && "opacity-60")}
+    >
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">

@@ -95,6 +95,16 @@ export function AddInbodyMeasurementDialog({ clientId }: { clientId: string }) {
         <Label htmlFor="inbody-note">Poznámka</Label>
         <Input id="inbody-note" name="note" placeholder="Volitelné…" />
       </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="inbody-report">Protokol z InBody (nepovinné)</Label>
+        <Input
+          id="inbody-report"
+          name="report"
+          type="file"
+          accept="application/pdf,image/jpeg,image/png,image/webp,image/heic"
+        />
+        <p className="text-xs text-muted-foreground">PDF nebo fotka, maximálně 7 MB.</p>
+      </div>
     </FormDialog>
   );
 }

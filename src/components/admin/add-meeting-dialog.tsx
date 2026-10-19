@@ -18,8 +18,8 @@ export function AddMeetingDialog({
 }) {
   return (
     <FormDialog
-      trigger="+ Přidat setkání"
-      title="Přidat setkání"
+      trigger="+ Přidat termín"
+      title="Přidat termín"
       action={createMeetingEvent.bind(null, clientId)}
     >
       <div className="flex flex-col gap-1.5">
@@ -57,7 +57,7 @@ export function AddMeetingDialog({
         <RichTextEditor
           id="meeting-notes"
           name="notes"
-          placeholder="Zápis ze setkání…"
+          placeholder="Poznámka k termínu…"
         />
       </div>
       <div className="flex flex-col gap-1.5">

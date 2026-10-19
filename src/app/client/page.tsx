@@ -114,6 +114,7 @@ export default async function ClientTodayPage() {
             <div className="flex flex-col gap-0.5">
               <span className="text-xs text-primary-foreground/60">Tvůj postup</span>
               <p className="flex items-center gap-2 text-sm text-primary-foreground/80">
+                S tebou pracuje
                 <span className="relative size-5 shrink-0 overflow-hidden rounded-full ring-1 ring-primary-foreground/20">
                   <Image
                     src="/photo-portrait.jpg"
@@ -123,7 +124,7 @@ export default async function ClientTodayPage() {
                     className="object-cover"
                   />
                 </span>
-                S tebou pracuje Martin Pavlovský, trenér &amp; masér.
+                Martin Pavlovský.
               </p>
             </div>
 

@@ -73,6 +73,7 @@ export async function getClientWithAssignments(
        modeOverride:mode_override,
        priceCents:price_cents,
        units,
+       validUntil:valid_until,
        currency, status,
        careNotes:care_notes,
        paidAt:paid_at,
@@ -87,6 +88,7 @@ export async function getClientWithAssignments(
         modeOverride: string | null;
         priceCents: number | null;
         units: number | null;
+        validUntil: string | null;
         currency: string;
         status: string;
         careNotes: string | null;
@@ -107,6 +109,7 @@ export async function getClientWithAssignments(
       modeOverride: assignment.modeOverride,
       priceCents: assignment.priceCents,
       units: assignment.units,
+      validUntil: assignment.validUntil,
       currency: assignment.currency,
       status: assignment.status,
       careNotes: assignment.careNotes,

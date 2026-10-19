@@ -12,12 +12,13 @@ export type ClientInbodyMeasurement = {
   totalBodyWaterL: number;
   inbodyScore: number;
   note: string | null;
+  reportPath: string | null;
 };
 
 const COLUMNS = `id, measuredAt:measured_at, weightKg:weight_kg, smmKg:smm_kg,
   fatMassKg:fat_mass_kg, bodyFatPercent:body_fat_percent, bmi,
   visceralFatLevel:visceral_fat_level, totalBodyWaterL:total_body_water_l,
-  inbodyScore:inbody_score, note`;
+  inbodyScore:inbody_score, note, reportPath:report_path`;
 
 // Shared between the admin client detail page and the client zone —
 // RLS (client_inbody_measurements_select_provider / _select_client) scopes

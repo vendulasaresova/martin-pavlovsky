@@ -1,6 +1,5 @@
 import { BookingSheet } from "@/components/client/booking-sheet";
-import { EventList } from "@/components/client/event-row";
-import { Card, CardContent } from "@/components/ui/card";
+import { TerminyLists } from "@/components/client/terminy-lists";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import {
   getPastEventsForClient,
@@ -8,19 +7,12 @@ import {
 } from "@/lib/db/queries/client-dashboard";
 import { getBookableServices } from "@/lib/db/queries/services";
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="text-lg font-semibold tracking-tight text-foreground">
-      {children}
-    </h2>
-  );
-}
-
 export default async function ClientTerminyPage() {
   const client = await getCurrentClient();
   const [upcomingEvents, pastEvents, bookableServices] = await Promise.all([
     getUpcomingEventsForClient(client.id),
-    getPastEventsForClient(client.id),
+    // Enough history for the "Zobrazit další" toggle to be worth having.
+    getPastEventsForClient(client.id, 100),
     getBookableServices(),
   ]);
   const services = bookableServices.map((s) => ({
@@ -40,27 +32,7 @@ export default async function ClientTerminyPage() {
         <BookingSheet services={services} />
       </div>
 
-      <section className="flex flex-col gap-4">
-        <SectionLabel>Plán</SectionLabel>
-        {upcomingEvents.length === 0 ? (
-          <Card className="rounded-2xl border-dashed">
-            <CardContent className="text-sm text-muted-foreground">
-              Zatím nemáš naplánovaný žádný termín.
-            </CardContent>
-          </Card>
-        ) : (
-          <EventList events={upcomingEvents} />
-        )}
-      </section>
-
-      <section className="flex flex-col gap-4">
-        <SectionLabel>Historie</SectionLabel>
-        {pastEvents.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Zatím žádná proběhlá návštěva.</p>
-        ) : (
-          <EventList events={pastEvents} />
-        )}
-      </section>
+      <TerminyLists upcomingEvents={upcomingEvents} pastEvents={pastEvents} />
     </div>
   );
 }

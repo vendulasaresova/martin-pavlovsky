@@ -130,6 +130,16 @@ export const clients = pgTable(
       using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
       withCheck: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
     }),
+    // Row-level only — RLS can't restrict this to specific columns, so the
+    // app layer (updateMyProfile, src/app/client/actions.ts) is the actual
+    // boundary: it only ever writes name/phone/avatar_url, never
+    // provider_id/email/notes. Same split as updateMyTrainingScheduleNote.
+    pgPolicy("clients_update_own", {
+      for: "update",
+      to: "authenticated",
+      using: sql`auth_user_id = auth.uid()`,
+      withCheck: sql`auth_user_id = auth.uid()`,
+    }),
     // GDPR right-to-erasure (deleteClientPermanently, admin/clients/actions.ts)
     // — every child table's FK cascades from clients.id (see e.g.
     // clientAnamnesis, clientMeasurements below), so this one delete is
@@ -233,6 +243,10 @@ export const clientServiceAssignments = pgTable(
     // Balíček: počet konzultací, které lze z tohoto záznamu čerpat (cena
     // priceCents je za celý balíček). Null = bez omezení (cyklické služby).
     units: integer("units"),
+    // Platnost balíčku: poslední den, kdy z něj jde rezervovat (null = bez
+    // omezení). Rezervace s datem po platnosti si balíček nevezmou (viz
+    // create_public_booking / create_client_booking_for_service).
+    validUntil: date("valid_until"),
     currency: text("currency").notNull().default("CZK"),
     status: assignmentStatusEnum("status").notNull().default("active"),
     // Persistent per-assignment info — contraindications, sensitive spots,
@@ -1028,6 +1042,10 @@ export const clientInbodyMeasurements = pgTable(
     totalBodyWaterL: doublePrecision("total_body_water_l").notNull(),
     inbodyScore: integer("inbody_score").notNull(),
     note: text("note"),
+    // Original InBody printout (PDF or photo) in the private "inbody-reports"
+    // Storage bucket, keyed "<clientId>/<uuid>.<ext>". Served only through
+    // short-lived signed URLs (/inbody-report/[id]), never a public link.
+    reportPath: text("report_path"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -1059,6 +1077,18 @@ export const clientInbodyMeasurements = pgTable(
       for: "insert",
       to: "authenticated",
       withCheck: sql`client_id = current_client_id()`,
+    }),
+    // Attaching the InBody printout to an existing measurement (admin
+    // "Nahrát protokol"); the app only ever writes report_path.
+    pgPolicy("client_inbody_measurements_update_provider", {
+      for: "update",
+      to: "authenticated",
+      using: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+      withCheck: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
     }),
     pgPolicy("client_inbody_measurements_delete_provider", {
       for: "delete",

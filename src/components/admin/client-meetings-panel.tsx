@@ -5,17 +5,13 @@ import { Dumbbell } from "lucide-react";
 
 import { AddMeetingDialog } from "@/components/admin/add-meeting-dialog";
 import { MeetingDetailsDialog } from "@/components/admin/meeting-details-dialog";
+import { CategoryFilter, useCategoryFilter } from "@/components/category-filter";
+import { ShowMoreList } from "@/components/show-more-list";
 import { Card, CardContent } from "@/components/ui/card";
-import { BOOKING_CATEGORY_LABELS } from "@/lib/constants";
 import type { ClientMeetingEvent } from "@/lib/db/queries/meetings";
 import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
 import { SERVICE_ICONS } from "@/lib/service-icons";
 import { cn } from "@/lib/utils";
-
-const CATEGORY_OPTIONS = Object.entries(BOOKING_CATEGORY_LABELS) as [
-  keyof typeof BOOKING_CATEGORY_LABELS,
-  string,
-][];
 
 function stripHtml(html: string) {
   return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -75,30 +71,9 @@ export function ClientMeetingsPanel({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = meetings.find((m) => m.id === selectedId) ?? null;
 
-  // All categories visible by default — the filter is for narrowing down,
-  // not an opt-in.
-  const [activeCategories, setActiveCategories] = useState<Set<string>>(
-    () => new Set(CATEGORY_OPTIONS.map(([value]) => value))
-  );
+  const categoryFilter = useCategoryFilter();
 
-  function toggleCategory(value: string) {
-    setActiveCategories((prev) => {
-      const next = new Set(prev);
-      if (next.has(value)) {
-        next.delete(value);
-      } else {
-        next.add(value);
-      }
-      return next;
-    });
-  }
-
-  // A meeting whose service category we don't recognize (shouldn't happen —
-  // every client meeting is tied to a real service) stays visible rather
-  // than silently disappearing behind the filter.
-  const visibleMeetings = meetings.filter(
-    (m) => !m.serviceCategory || activeCategories.has(m.serviceCategory)
-  );
+  const visibleMeetings = meetings.filter((m) => categoryFilter.matches(m.serviceCategory));
 
   // Captured once rather than read directly during render (Date.now() is
   // impure) — this panel doesn't need to live-tick, just be correct as of
@@ -114,7 +89,7 @@ export function ClientMeetingsPanel({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-medium tracking-tight">Setkání</h2>
+        <h2 className="text-lg font-medium tracking-tight">Termíny</h2>
         {assignments.length > 0 ? (
           <AddMeetingDialog clientId={clientId} assignments={assignments} />
         ) : (
@@ -125,40 +100,20 @@ export function ClientMeetingsPanel({
       </div>
 
       {meetings.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {CATEGORY_OPTIONS.map(([value, label]) => {
-            const active = activeCategories.has(value);
-            return (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => toggleCategory(value)}
-                className={cn(
-                  "rounded-full border px-3 py-1.5 text-sm transition-colors",
-                  active
-                    ? "border-slate-700 bg-slate-700 text-white dark:border-slate-600 dark:bg-slate-600"
-                    : "border-border text-muted-foreground hover:bg-muted/50"
-                )}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
+        <CategoryFilter active={categoryFilter.active} onToggle={categoryFilter.toggle} />
       )}
 
       {meetings.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Zatím žádné setkání.</p>
+        <p className="text-sm text-muted-foreground">Zatím žádný termín.</p>
       ) : visibleMeetings.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Žádné setkání v této kategorii.
+          Žádný termín v této kategorii.
         </p>
       ) : (
         <>
           <div className="flex flex-col gap-2">
             <h3 className="text-sm font-medium text-muted-foreground">
-              Nadcházející
+              Naplánované
             </h3>
             {upcoming.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nic naplánováno.</p>
@@ -179,14 +134,17 @@ export function ClientMeetingsPanel({
               <h3 className="text-sm font-medium text-muted-foreground">
                 Proběhlé
               </h3>
-              {past.map((meeting) => (
-                <MeetingRow
-                  key={meeting.id}
-                  meeting={meeting}
-                  faded
-                  onSelect={() => setSelectedId(meeting.id)}
-                />
-              ))}
+              <ShowMoreList
+                items={past}
+                renderItem={(meeting) => (
+                  <MeetingRow
+                    key={meeting.id}
+                    meeting={meeting}
+                    faded
+                    onSelect={() => setSelectedId(meeting.id)}
+                  />
+                )}
+              />
             </div>
           )}
         </>

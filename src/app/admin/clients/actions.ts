@@ -6,6 +6,11 @@ import { redirect } from "next/navigation";
 import { getProviderContext } from "@/lib/auth/get-current-provider";
 import { dateKeyLocal, isValidDateString, todayDateString } from "@/lib/date";
 import {
+  readInbodyReportFile,
+  removeInbodyReportBestEffort,
+  uploadInbodyReport,
+} from "@/lib/db/mutations/inbody-reports";
+import {
   insertInbodyMeasurement,
   insertMeasurement,
   parseInbodyMeasurementInput,
@@ -13,6 +18,7 @@ import {
 } from "@/lib/db/mutations/measurements";
 import { insertClientNotification } from "@/lib/db/mutations/notifications";
 import { duplicateTrainingPlan } from "@/lib/db/mutations/training";
+import { findCatalogPackage, validUntilFromToday } from "@/lib/packages";
 import { redirectWithError } from "@/lib/redirect-with-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -215,26 +221,49 @@ export async function createAssignment(clientId: string, formData: FormData) {
 
   const { data: service } = await supabase
     .from("service_types")
-    .select("priceCents:price_cents")
+    .select("slug, priceCents:price_cents")
     .eq("id", serviceTypeId)
     .maybeSingle();
 
   if (!service) redirect(`/admin/clients/${clientId}`);
 
   // Optional package size: units = počet konzultací/tréninků, price = cena
-  // za celý balíček (jednotková cena × počet, lze později přepsat).
+  // za celý balíček. Balíček z ceníku (PACKAGE_CATALOG) dostane cenu se
+  // slevou a platnost sám; jinak jednotková cena × počet a bez platnosti.
+  // Obojí jde ve formuláři přepsat ručně.
   const unitsRaw = String(formData.get("units") ?? "").trim();
   const units = unitsRaw === "" ? null : Number(unitsRaw);
   if (units !== null && (!Number.isInteger(units) || units < 1)) {
     redirectWithError(`/admin/clients/${clientId}`, "Počet v balíčku musí být kladné celé číslo.");
   }
 
+  const priceRaw = String(formData.get("price") ?? "").trim().replace(/\s/g, "").replace(",", ".");
+  const price = priceRaw === "" ? null : Number(priceRaw);
+  if (price !== null && (!Number.isFinite(price) || price < 0)) {
+    redirectWithError(`/admin/clients/${clientId}`, "Cena musí být kladné číslo.");
+  }
+
+  const validUntilRaw = String(formData.get("validUntil") ?? "").trim();
+  if (validUntilRaw !== "" && !isValidDateString(validUntilRaw)) {
+    redirectWithError(`/admin/clients/${clientId}`, "Neplatné datum platnosti.");
+  }
+
+  const catalogPackage = units ? findCatalogPackage(service.slug, units) : null;
+  const defaultPriceCents = catalogPackage
+    ? catalogPackage.priceCents
+    : units
+      ? service.priceCents * units
+      : service.priceCents;
+
   const { error } = await supabase.from("client_service_assignments").insert({
     client_id: clientId,
     service_type_id: serviceTypeId,
     provider_id: provider.id,
     units,
-    price_cents: units ? service.priceCents * units : service.priceCents,
+    price_cents: price !== null ? Math.round(price * 100) : defaultPriceCents,
+    valid_until:
+      validUntilRaw ||
+      (catalogPackage ? validUntilFromToday(catalogPackage.validMonths) : null),
     status: "active",
   });
 
@@ -333,8 +362,23 @@ export async function addInbodyMeasurement(clientId: string, formData: FormData)
     );
   }
 
-  const { error } = await insertInbodyMeasurement(supabase, clientId, input);
+  const report = readInbodyReportFile(formData);
+  if (report.error) {
+    redirectWithError(`/admin/clients/${clientId}?tab=mereni`, report.error);
+  }
+  let reportPath: string | null = null;
+  if (report.file) {
+    try {
+      reportPath = await uploadInbodyReport(supabase, clientId, report.file);
+    } catch (uploadError) {
+      console.error("InBody report upload failed:", uploadError);
+      redirectWithError(`/admin/clients/${clientId}?tab=mereni`, "Protokol se nepodařilo nahrát.");
+    }
+  }
+
+  const { error } = await insertInbodyMeasurement(supabase, clientId, input, reportPath);
   if (error) {
+    await removeInbodyReportBestEffort(supabase, reportPath);
     redirectWithError(
       `/admin/clients/${clientId}?tab=mereni`,
       "InBody měření se nepodařilo uložit."
@@ -355,17 +399,67 @@ export async function deleteInbodyMeasurement(
   const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
-  const { error } = await supabase
+  const { data: deleted, error } = await supabase
     .from("client_inbody_measurements")
     .delete()
     .eq("id", measurementId)
-    .eq("client_id", clientId);
+    .eq("client_id", clientId)
+    .select("reportPath:report_path")
+    .maybeSingle();
 
   if (error) {
     redirectWithError(`/admin/clients/${clientId}`, "InBody měření se nepodařilo smazat.");
   }
 
+  await removeInbodyReportBestEffort(supabase, deleted?.reportPath ?? null);
   revalidatePath(`/admin/clients/${clientId}`);
+}
+
+// Admin "Nahrát protokol" in the InBody detail: attaches (or replaces) the
+// printout on an existing measurement, e.g. when InBody Brno or the client
+// sends the PDF only after the values were entered.
+export async function attachInbodyReport(
+  clientId: string,
+  measurementId: string,
+  formData: FormData
+) {
+  const { provider, supabase } = await getProviderContext();
+  await assertOwnsClient(supabase, clientId, provider.id);
+
+  const report = readInbodyReportFile(formData);
+  if (report.error) return { ok: false as const, error: report.error };
+  if (!report.file) return { ok: false as const, error: "Vyber soubor s protokolem." };
+
+  const { data: measurement } = await supabase
+    .from("client_inbody_measurements")
+    .select("reportPath:report_path")
+    .eq("id", measurementId)
+    .eq("client_id", clientId)
+    .maybeSingle();
+  if (!measurement) return { ok: false as const, error: "Měření nebylo nalezeno." };
+
+  let reportPath: string;
+  try {
+    reportPath = await uploadInbodyReport(supabase, clientId, report.file);
+  } catch (uploadError) {
+    console.error("InBody report upload failed:", uploadError);
+    return { ok: false as const, error: "Protokol se nepodařilo nahrát." };
+  }
+
+  const { error } = await supabase
+    .from("client_inbody_measurements")
+    .update({ report_path: reportPath })
+    .eq("id", measurementId)
+    .eq("client_id", clientId);
+  if (error) {
+    await removeInbodyReportBestEffort(supabase, reportPath);
+    return { ok: false as const, error: "Protokol se nepodařilo uložit." };
+  }
+
+  await removeInbodyReportBestEffort(supabase, measurement.reportPath);
+  revalidatePath(`/admin/clients/${clientId}`);
+  revalidatePath("/client/mereni");
+  return { ok: true as const };
 }
 
 function parseMacros(clientId: string, formData: FormData) {
@@ -933,7 +1027,7 @@ export async function createMeetingEvent(
   if (error) {
     redirectWithError(
       `/admin/clients/${clientId}?tab=setkani`,
-      "Setkání se nepodařilo uložit."
+      "Termín se nepodařilo uložit."
     );
   }
 
@@ -981,7 +1075,7 @@ export async function updateMeetingEvent(
   if (error) {
     redirectWithError(
       `/admin/clients/${clientId}?tab=setkani`,
-      "Setkání se nepodařilo uložit."
+      "Termín se nepodařilo uložit."
     );
   }
 
@@ -1006,7 +1100,7 @@ export async function deleteMeetingEvent(
   if (error) {
     redirectWithError(
       `/admin/clients/${clientId}?tab=setkani`,
-      "Setkání se nepodařilo smazat."
+      "Termín se nepodařilo smazat."
     );
   }
 

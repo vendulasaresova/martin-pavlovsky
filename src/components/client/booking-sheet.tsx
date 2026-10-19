@@ -130,7 +130,7 @@ export function BookingSheet({
       const paymentNote =
         paymentMethod === "card"
           ? "Platba: kartou (zatím na místě, Stripe zapojíme později)"
-          : "Platba: hotově při setkání";
+          : "Platba: hotově na místě";
       const result = await createClientBooking({
         serviceTypeId,
         startsAtISO: selectedSlot.startsAtISO,
@@ -330,7 +330,7 @@ export function BookingSheet({
                     <p className="text-xs text-muted-foreground">
                       {paymentMethod === "card"
                         ? "Přesměruje tě to na platební bránu."
-                        : "Zaplatíš hotově přímo na místě při setkání."}
+                        : "Zaplatíš hotově přímo na místě."}
                     </p>
                   </div>
                 </div>
