@@ -24,7 +24,7 @@ export type ServiceStep = { title: string; body: string; tag?: string };
 export type ServicesListContext = "home" | "sluzby";
 
 type ServiceContextOverride = Partial<
-  Pick<ServiceContent, "intro" | "format" | "ctaLabel">
+  Pick<ServiceContent, "intro" | "format" | "ctaLabel" | "price" | "unit" | "pillarOffers">
 >;
 
 export type ServiceContent = {
@@ -48,6 +48,10 @@ export type ServiceContent = {
   // Shorter variant for the /sluzby/[id] booking card, when it differs.
   detailFormat?: string;
   ctaLabel: string;
+  // "Co nabízím" checklist in the services accordion: what the whole pillar
+  // covers (set via listOverview), while the concrete products and prices
+  // live on /sluzby/[id].
+  pillarOffers?: string[];
   // Where the CTA goes — defaults to /rezervace (the free intro call). Only
   // masáž sets it: the one service a visitor can book directly, no intro
   // call first.
@@ -72,6 +76,10 @@ export type ServiceContent = {
   // { home: { intro: "kratší verze…" } } — anything not set falls back to
   // the shared fields above.
   contextOverrides?: Partial<Record<ServicesListContext, ServiceContextOverride>>;
+  // The pillar overview the services accordion shows on both the homepage
+  // and /sluzby: a general intro, the "Co nabízím" list and an "od" price,
+  // instead of the detail page's single-product intro and price.
+  listOverview?: ServiceContextOverride;
 };
 
 export const SERVICES_CONTENT: ServiceContent[] = [
@@ -81,7 +89,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     name: "Výživa",
     ...SERVICE_PRICING.vyziva,
     intro:
-      "Dostaneš plán spočítaný na míru: kolik jíst, v jakém poměru a jak si z toho poskládat jídla. Počítání nechej na mně. Ty si jídla skládáš podle chuti, doma, v restauraci i na cestách. Složení těla změříš na InBody, plán pak sedí přesně na tebe.",
+      "Žádné zázračné diety, žádné pilulky. Výživa u mě znamená plán postavený na tvém reálném měření z InBody. Je to plán, který sedí na tvůj režim doma, v práci i na cestách. Jíš normálně, bez hladovění a bez výčitek.",
     steps: [
       {
         title: "Vyplníš anamnézu",
@@ -110,6 +118,17 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     format: "Online (Google Meet) nebo osobně · InBody měření v Brně-Modřicích",
     detailFormat: "Online (Google Meet) nebo osobně",
     ctaLabel: "Chci výživový plán",
+    listOverview: {
+      intro:
+        "Pomůžu ti nastavit stravování, které sedí tvému cíli i běžnému dni. Od plánu na míru po dlouhodobou spolupráci s pravidelnými kontrolami.",
+      pillarOffers: [
+        "Nutriční plán na míru",
+        "Vstupní a kontrolní konzultace",
+        "Balíček Výživa",
+      ],
+      price: "800 Kč",
+      unit: "/ vstupní konzultace",
+    },
     seoTitle: "Výživový poradce Brno i online",
     seoDescription:
       "Výživový plán podle tvých dat a režimu. Konzultace online přes Google Meet, InBody měření v Brně. Žádné počítání kalorií, žádné odříkání.",
@@ -148,40 +167,46 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     name: "Trénink a pohyb",
     ...SERVICE_PRICING.trenink,
     intro:
-      "Konkrétní a strukturovaný tréninkový plán šitý na míru, do posilovny i na doma. Vždycky víš nejen co dělat, ale i proč. Plán funguje samostatně, a když chceš kontrolu přímo u sebe, přidáme osobní tréninky v BlackField gym na náměstí SNP.",
+      "Žádné náhodné cvičení, žádné univerzální programy. Trénovat můžeš se mnou v BlackField gym na náměstí SNP, kde každý trénink navazuje na ten předchozí. Nebo můžeš cvičit sám podle plánu, který ti nachystám podle tvých zkušeností a cílů. V obou případech víš, jak správně provést daný cvik.",
     steps: [
       {
         title: "Probereme tvoje cíle",
         body: "Výchozí stav, zkušenosti, omezení a jestli chceš cvičit v posilovně, doma, nebo obojí.",
       },
       {
-        title: "Dostaneš plán na míru",
-        body: "Do pár dní, včetně vysvětlení principů, abys věděl nejen co dělat, ale i proč zrovna tohle a v tomhle pořadí.",
+        title: "Připravím tréninky přímo pro tebe",
+        body: "Podle tvého cíle a výchozího stavu nastavím, jak budou tréninky navazovat. Když chceš cvičit sám, dostaneš do pár dní plán v klientské zóně s cviky, sériemi a popisem techniky.",
       },
       {
-        title: "Trénuješ podle jasných instrukcí",
-        body: "Plán funguje samostatně, a volitelně k tomu osobní tréninky v BlackField gym na náměstí SNP, nebo obojí dohromady.",
+        title: "Trénuješ se mnou, nebo sám",
+        body: "Nejvíc z toho dostaneš na osobních trénincích v BlackField gym na náměstí SNP, kde máš každý cvik pod kontrolou. Když chceš cvičit sám, máš k tomu plán s jasnými instrukcemi.",
       },
     ],
     highlights: [
       "Začneme u toho, co chceš a kde jsi teď. Cíle, zkušenosti, omezení a tvůj reálný týden",
-      "Osobní tréninky v BlackField gym na náměstí SNP, když chceš kontrolu přímo u sebe",
-      "Plán na míru do posilovny nebo domů, s vysvětlením, proč zrovna tohle a v tomhle pořadí",
+      "Osobní tréninky v BlackField gym na náměstí SNP, když chceš mít každý cvik pod kontrolou",
+      "Plán na míru do posilovny nebo domů: cviky, série, zaměření a technika provedení",
       "Naučím tě techniku, abys cvičil samostatně bez pochybností, že děláš něco špatně",
     ],
     format: "Trénink cca 75 min · úroveň od začátečníků po pokročilé · Brno",
     detailFormat: "Úroveň od začátečníků po pokročilé · Brno",
-    ctaLabel: "Chci tréninkový plán",
+    ctaLabel: "Chci trénovat s tebou",
+    listOverview: {
+      intro:
+        "Trénink, který dává smysl a navazuje. Trénuj se mnou v gymu, nebo sám podle plánu na míru, v posilovně i doma.",
+      pillarOffers: ["Osobní trénink", "Tréninkový plán", "Balíčky tréninků"],
+      unit: "/ trénink",
+    },
     seoTitle: "Osobní a kondiční trenér Brno",
     seoDescription:
       "Tréninkový plán na míru do posilovny i na doma a osobní tréninky v BlackField gym na náměstí SNP. Od začátečníků po pokročilé.",
     sampleHref: "/ukazky/treninkovy-plan.pdf",
     image: "/photo-hero-bench.jpg",
     includes: [
-      "Plán na míru do posilovny nebo na doma",
-      "Vysvětlení principů, abys věděl, proč zrovna tohle",
-      "Plán v klientské zóně, v telefonu i na počítači",
-      "Volitelně osobní tréninky v BlackField gym na náměstí SNP",
+      "Trénink 1:1, 75 minut v BlackField gym",
+      "Tréninky na sebe navazují, žádné náhodné cvičení",
+      "Každý cvik máš pod kontrolou",
+      "Když chceš cvičit i sám, tréninkový plán na míru",
     ],
     listPhoto: {
       src: "/sluzby/trenink/telefon-plan-sirka.jpg",
@@ -217,11 +242,11 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     name: "Masáže",
     ...SERVICE_PRICING.masaz,
     intro:
-      "Klasická a sportovní masáž. Tělo, které se dobře regeneruje, dostane z tréninku víc. Na začátku probereme zdravotní stav a tvoje preference, ať se zaměřím na to, co tělo zrovna potřebuje. Nemusíš být klient tréninku ani výživy.",
+      "Klasická i sportovní masáž pro každého, kdo potřebuje ulevit tělu, ať po tréninku, nebo po dlouhém dni v práci. Než začnu, probereme, co tě trápí, a zaměřím se přesně tam, kde to potřebuješ. Nemusíš chodit ani na trénink, ani na výživu.",
     steps: [
       {
         title: "Vybereš si termín",
-        body: "Délku i volný termín si vybereš v rezervaci. Když tam zrovna nic není, zarezervuj si krátké úvodní setkání a termín najdeme spolu.",
+        body: "Délku masáže i volný termín si vybereš přímo v rezervaci na webu. Když tam zrovna žádný termín není, zavolej mi nebo napiš na WhatsApp a domluvíme se.",
       },
       {
         title: "Na začátku probereme zdravotní stav",
@@ -229,16 +254,23 @@ export const SERVICES_CONTENT: ServiceContent[] = [
       },
       {
         title: "Masáž v centru Cesta integrity",
-        body: "Plně vybavené centrum. Nic si nemusíš brát s sebou.",
+        body: "Plně vybavené centrum. Nic si nemusíš brát s sebou, vše pro tebe nachystám.",
       },
     ],
     highlights: [
-      "Před masáží se ptám na zdravotní stav a tvoje preference, ne naslepo",
-      "Zaměřím se na to, co tělo zrovna potřebuje",
-      "Nemusíš být klient tréninku ani výživy. Přijít může každý, komu se potřebuje ulevit",
+      "Uvolní ztuhlé svaly po tréninku i po dni u počítače",
+      "Tělo se rychleji zregeneruje, takže z tréninku dostaneš víc",
+      "S sebou nic nepotřebuješ, všechno pro tebe nachystám",
+      "Přijít může každý, nemusíš být klient tréninku ani výživy",
     ],
     format: "Cesta integrity, Brno-Jundrov",
     ctaLabel: "Chci přijít na masáž",
+    listOverview: {
+      intro:
+        "Klasická a sportovní masáž pro lepší regeneraci. Přijít může každý, nemusíš být klient tréninku ani výživy.",
+      pillarOffers: ["Klasická masáž", "Sportovní masáž", "Délka 30, 60 nebo 90 minut"],
+      unit: "/ 30 min",
+    },
     bookingHref: "/rezervace?sluzba=masaz",
     seoTitle: "Klasické a sportovní masáže Brno",
     seoDescription:
@@ -257,7 +289,7 @@ export function resolveServiceContent(
   service: ServiceContent,
   context: ServicesListContext
 ): ServiceContent {
-  return { ...service, ...service.contextOverrides?.[context] };
+  return { ...service, ...service.listOverview, ...service.contextOverrides?.[context] };
 }
 
 export function getServiceContent(id: string): ServiceContent | null {

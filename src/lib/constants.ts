@@ -9,6 +9,14 @@ export const SITE_URL = "https://www.martinpavlovsky.cz";
 export const TRAINER_WHATSAPP_URL =
   "https://wa.me/420777433587?text=Ahoj%20Martine%2C%20r%C3%A1d%2Fa%20bych%20se%20domluvil%2Fa%20na%20%C3%BAvodn%C3%ADm%20setk%C3%A1n%C3%AD.";
 
+// Same number, prefilled for a massage — /rezervace?sluzba=masaz offers it
+// when no massage slots are open, instead of the intro call.
+export const TRAINER_WHATSAPP_MASSAGE_URL =
+  "https://wa.me/420777433587?text=Ahoj%20Martine%2C%20r%C3%A1d%2Fa%20bych%20se%20objednal%2Fa%20na%20mas%C3%A1%C5%BE.";
+
+export const TRAINER_PHONE_HREF = "tel:+420777433587";
+export const TRAINER_PHONE_LABEL = "777 433 587";
+
 // Labels for service_category values as used specifically in the booking
 // context (admin availability blocks + the public /rezervace widget) — a
 // visitor books a "Masáž", not "Regenerace", even though they're the same

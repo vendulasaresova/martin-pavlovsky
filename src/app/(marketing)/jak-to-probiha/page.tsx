@@ -27,7 +27,7 @@ const STEPS: { title: string; body: string; tag?: string }[] = [
   },
   {
     title: "Plán na míru",
-    body: "Do pár dní ho máš v klientské zóně. Projdeme ho spolu — nejen co dělat, ale i proč.",
+    body: "Do pár dní ho máš v klientské zóně, v telefonu i na počítači.",
   },
   {
     title: "Společná práce",

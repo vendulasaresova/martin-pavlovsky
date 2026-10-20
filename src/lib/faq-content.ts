@@ -10,14 +10,14 @@ export type FaqEntry = {
 export const FAQ_CONTENT: FaqEntry[] = [
   {
     q: "Nikdy jsem pořádně necvičil/a. Není to pro pokročilé?",
-    a: "Naopak. Většina klientů začíná od nuly nebo po delší pauze. Plán stavím podle toho, kde jsi teď.",
+    a: "Naopak. Většina klientů začíná od nuly nebo po delší pauze. Tréninky i plán stavím podle tvé aktuální kondice a cílů.",
     services: ["trenink"],
   },
   // Two entries, not one shared: the answer differs per service, and on
   // /caste-dotazy (every entry at once) the questions must differ too.
   {
     q: "Kolik času mi trénink zabere?",
-    a: "Jeden trénink trvá cca 75 minut. Většinou se domluvíme na dva tréninky týdně, podle cíle a času klidně jeden, tři nebo víc. Když cvičíš sám podle plánu, rozvrhnu ho tak, aby se vešel do tvého týdne.",
+    a: "Jeden trénink trvá cca 75 minut. Většinou se domluvíme na jeden až dva tréninky týdně podle cíle a času. Když cvičíš sám podle plánu, rozvrhnu ho tak, aby se vešel do tvého týdne.",
     services: ["trenink"],
   },
   {
@@ -32,7 +32,7 @@ export const FAQ_CONTENT: FaqEntry[] = [
   },
   {
     q: "Kde trénujeme?",
-    a: "Osobní tréninky probíhají v BlackField gym na náměstí SNP v Brně. Tréninkový plán je na míru do posilovny i na doma, takže ho můžeš plnit kdekoli.",
+    a: "Osobní tréninky probíhají v BlackField gym na náměstí SNP v Brně. Tréninkový plán sestavím podle tvých cílů a aktuální kondice, do posilovny i na doma. Ke každému cviku máš popis provedení, takže víš, jak ho správně provést.",
     services: ["trenink"],
   },
   {
@@ -41,13 +41,18 @@ export const FAQ_CONTENT: FaqEntry[] = [
     services: ["vyziva"],
   },
   {
-    q: "Jak rychle uvidím výsledky?",
-    a: "První změny — energie, spánek, síla, méně bolestí — bývají za 4 až 6 týdnů. Zázraky za dva týdny neslibuju.",
-    services: ["vyziva", "trenink"],
+    q: "Jak rychle uvidím výsledky z výživy?",
+    a: "První změny, jako víc energie, lepší spánek, víc síly nebo méně bolestí, bývají znát v řádu pár týdnů. Během nich obvykle začne klesat i hmotnost, ale postupně, ne o 10 kilo za měsíc. Zázraky za 14 dní neslibuju.",
+    services: ["vyziva"],
+  },
+  {
+    q: "Jak rychle uvidím výsledky z tréninku?",
+    a: "Víc energie a síly obvykle ucítíš už po pár týdnech. Cviky ti půjdou líp a i v běžném dni se ti bude lépe hýbat. Složení těla, tedy víc svalů a míň tuku, se mění postupně, v řádu měsíců. Zázraky za 14 dní neslibuju.",
+    services: ["trenink"],
   },
   {
     q: "Co když mě něco bolí nebo mám zranění?",
-    a: "Řekni mi o tom na začátku. Plán tomu přizpůsobím a případně tě pošlu k fyzioterapeutovi. Nejsem lékař.",
+    a: "Řekni mi o tom na začátku. Tréninky i plán tomu přizpůsobím. A protože nejsem lékař, u vážnějších potíží tě pošlu k fyzioterapeutovi.",
     services: ["trenink"],
   },
   {
@@ -62,7 +67,7 @@ export const FAQ_CONTENT: FaqEntry[] = [
   },
   {
     q: "Jak u masáže probíhá první návštěva?",
-    a: "Nejdřív si v krátkosti probereme zdravotní stav a tvoje preference. Potom klasická, nebo sportovní masáž, podle toho, co chceš a co tělo zrovna potřebuje.",
+    a: "Nejdřív si v krátkosti probereme tvůj zdravotní stav a to, co ti vyhovuje. Podle toho pak zvolíme klasickou, nebo sportovní masáž a zaměřím se tam, kde to tělo nejvíc potřebuje.",
     services: ["masaz"],
   },
   {
@@ -72,7 +77,7 @@ export const FAQ_CONTENT: FaqEntry[] = [
   },
   {
     q: "Jak se na masáž objednám?",
-    a: "Vyber si délku a volný termín v rezervaci. Když tam zrovna nic není, zarezervuj si krátké úvodní setkání a termín najdeme spolu.",
+    a: "Délku masáže i volný termín si vybereš přímo v rezervaci na webu. Když tam zrovna žádný termín není, zavolej mi nebo napiš na WhatsApp a domluvíme se.",
     services: ["masaz"],
   },
   {

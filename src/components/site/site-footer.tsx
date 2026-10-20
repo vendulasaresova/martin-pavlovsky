@@ -6,7 +6,7 @@ import { SiteButton } from "@/components/site/site-button";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { FOOTER_NAV } from "@/components/site/nav";
-import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
+import { TRAINER_PHONE_HREF, TRAINER_PHONE_LABEL, TRAINER_WHATSAPP_URL } from "@/lib/constants";
 
 // Shared closing block for every marketing page. Inverted surface
 // (bg-inverse/text-inverse-foreground), same as CtaBanner right above it on
@@ -68,11 +68,11 @@ export function SiteFooter() {
                 </li>
                 <li>
                   <a
-                    href="tel:+420777433587"
+                    href={TRAINER_PHONE_HREF}
                     className="inline-flex items-center gap-2 opacity-70 transition-opacity hover:opacity-100"
                   >
                     <Phone className="size-4" />
-                    777 433 587
+                    {TRAINER_PHONE_LABEL}
                   </a>
                 </li>
                 <li>

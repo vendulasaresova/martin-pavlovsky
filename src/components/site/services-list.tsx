@@ -3,7 +3,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
-import { ChevronRight, Layers, MapPin, Plus } from "lucide-react";
+import { Check, ChevronRight, Layers, MapPin, Plus } from "lucide-react";
 
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { SiteButton } from "@/components/site/site-button";
@@ -117,14 +117,32 @@ export function ServicesList({
                       {service.intro}
                     </p>
 
+                    {service.pillarOffers && service.pillarOffers.length > 0 && (
+                      <div className="flex flex-col gap-2">
+                        <p className="text-sm font-medium">Co nabízím</p>
+                        <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
+                          {service.pillarOffers.map((item) => (
+                            <li key={item} className="flex items-start gap-2.5">
+                              <Check className="mt-0.5 size-4 shrink-0 text-wine" />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* The detail page is the main step from an overview card;
+                        booking is the secondary one. Masáž books directly
+                        (bookingHref), so it keeps its own label instead of
+                        the intro call's. */}
                     <div className="flex flex-wrap gap-3">
-                      <InlineBookingCta href={service.bookingHref}>
-                        {service.ctaLabel}
-                      </InlineBookingCta>
-                      <SiteButton href={`/sluzby/${service.id}`} variant="ghost">
+                      <SiteButton href={`/sluzby/${service.id}`}>
                         Celý detail služby
                         <ChevronRight className="size-4" />
                       </SiteButton>
+                      <InlineBookingCta href={service.bookingHref} variant="ghost">
+                        {service.bookingHref ? service.ctaLabel : "Domluvit úvodní setkání"}
+                      </InlineBookingCta>
                     </div>
                   </div>
                 </div>
