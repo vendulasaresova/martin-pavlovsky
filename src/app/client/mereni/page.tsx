@@ -18,6 +18,7 @@ import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
 import { getClientInbodyMeasurements } from "@/lib/db/queries/inbody";
 import { getClientMeasurements } from "@/lib/db/queries/measurements";
+import { computeFormScore } from "@/lib/form-score";
 
 function formatWeight(kg: number) {
   return kg.toLocaleString("cs-CZ", { maximumFractionDigits: 1 });
@@ -97,6 +98,10 @@ export default async function ClientMereniPage({
     getClientInbodyMeasurements(client.id),
     getMyAnamnesis(client.id),
   ]);
+  // Only what Skóre formy needs, not the whole anamnesis, for client components.
+  const formScoreProfile = anamnesis
+    ? { sex: anamnesis.sex, birthDate: anamnesis.birthDate }
+    : null;
   // Newest first: the charts read chronologically, the tables as a log.
   const weightRows: HistoryRow[] = [...measurements].reverse().map((m) => ({
     key: m.id,
@@ -111,7 +116,7 @@ export default async function ClientMereniPage({
       `${formatNumber(m.bodyFatPercent)} %`,
       formatNumber(m.bmi),
       m.visceralFatLevel,
-      m.inbodyScore,
+      computeFormScore(formScoreProfile, m)?.total ?? "—",
       // inbodyMeasurements is ascending: the previous scan is the one right
       // before this one, the first is index 0.
       <InbodyDetailDialog
@@ -119,6 +124,7 @@ export default async function ClientMereniPage({
         measurement={m}
         previous={inbodyMeasurements[inbodyMeasurements.indexOf(m) - 1] ?? null}
         first={inbodyMeasurements[0] ?? null}
+        profile={formScoreProfile}
       />,
     ],
   }));
@@ -162,6 +168,7 @@ export default async function ClientMereniPage({
               measurements={inbodyMeasurements}
               baseline={baselineInbody}
               latest={latestInbody}
+              profile={formScoreProfile}
             />
           </div>
 
@@ -229,7 +236,7 @@ export default async function ClientMereniPage({
 
       <HistorySection
         title="Historie InBody"
-        columns={["Datum", "Hmotnost", "Svalová hmota", "Tuk", "BMI", "Viscerální tuk", "Skóre", ""]}
+        columns={["Datum", "Hmotnost", "Svalová hmota", "Tuk", "BMI", "Viscerální tuk", "Skóre formy", ""]}
         rows={inbodyRows}
         emptyText="Zatím žádné InBody měření."
       />

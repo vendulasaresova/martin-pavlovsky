@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import type { ClientInbodyMeasurement } from "@/lib/db/queries/inbody";
+import { computeFormScore, type FormScoreProfile } from "@/lib/form-score";
 import { cn } from "@/lib/utils";
 
 type Metric = {
@@ -80,15 +81,29 @@ export function InbodyDetailDialog({
   previous,
   first,
   clientId,
+  profile,
 }: {
   measurement: ClientInbodyMeasurement;
   previous: ClientInbodyMeasurement | null;
   first: ClientInbodyMeasurement | null;
   clientId?: string;
+  profile: FormScoreProfile | null;
 }) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const showFirst = first !== null && first.id !== previous?.id;
+  // Skóre formy leads the table (it's the headline number elsewhere too);
+  // only when the anamnesis has sex + birth date to compute it from.
+  const formScoreMetric: Metric | null = computeFormScore(profile, measurement)
+    ? {
+        label: "Skóre formy",
+        unit: "",
+        decimals: 0,
+        better: "up",
+        value: (m) => computeFormScore(profile, m)?.total ?? 0,
+      }
+    : null;
+  const metrics = formScoreMetric ? [formScoreMetric, ...METRICS] : METRICS;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -113,7 +128,7 @@ export function InbodyDetailDialog({
               </tr>
             </thead>
             <tbody>
-              {METRICS.map((metric) => (
+              {metrics.map((metric) => (
                 <tr key={metric.label} className="border-b last:border-0">
                   <td className="py-2 pr-3 text-muted-foreground">{metric.label}</td>
                   <td className="py-2 pr-3 text-right font-medium tabular-nums whitespace-nowrap">

@@ -5,7 +5,13 @@ import { useCallback, useRef, useState } from "react";
 // Tracks which data point the mouse is nearest to, in the chart's own SVG
 // viewBox coordinate space — so the bare line charts (visx gives us the
 // scale/curve math, not interaction) can draw a crosshair + value on hover.
-export function useChartHover(xPositions: number[], viewBoxWidth: number) {
+// `onHoveredIndexChange` lets a parent follow the hovered point too (e.g. the
+// Skóre formy dialog swaps its score breakdown to the hovered scan).
+export function useChartHover(
+  xPositions: number[],
+  viewBoxWidth: number,
+  onHoveredIndexChange?: (index: number | null) => void
+) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
@@ -25,11 +31,15 @@ export function useChartHover(xPositions: number[], viewBoxWidth: number) {
         }
       }
       setHoveredIndex(closest);
+      onHoveredIndexChange?.(closest);
     },
-    [xPositions, viewBoxWidth]
+    [xPositions, viewBoxWidth, onHoveredIndexChange]
   );
 
-  const handleMouseLeave = useCallback(() => setHoveredIndex(null), []);
+  const handleMouseLeave = useCallback(() => {
+    setHoveredIndex(null);
+    onHoveredIndexChange?.(null);
+  }, [onHoveredIndexChange]);
 
   return { svgRef, hoveredIndex, handleMouseMove, handleMouseLeave };
 }

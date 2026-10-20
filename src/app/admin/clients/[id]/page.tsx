@@ -199,6 +199,10 @@ export default async function ClientDetailPage({
   const nextEvent = upcomingEvents[0] ?? null;
   const activeCount = assignments.filter((a) => a.status === "active").length;
   const targetWeightKg = anamnesis?.targetWeightKg ?? null;
+  // Only what Skóre formy needs, not the whole anamnesis, for client components.
+  const formScoreProfile = anamnesis
+    ? { sex: anamnesis.sex, birthDate: anamnesis.birthDate }
+    : null;
   const latestWeightKg = measurements.at(-1)?.weightKg ?? null;
   const goalProgress = formatGoalProgress(
     anamnesis?.primaryGoal ?? null,
@@ -614,6 +618,7 @@ export default async function ClientDetailPage({
               measurements={inbodyMeasurements}
               baseline={baselineInbody}
               latest={latestInbody}
+              profile={formScoreProfile}
             />
             <InbodyBodyMap
               measurements={inbodyMeasurements}
@@ -687,7 +692,11 @@ export default async function ClientDetailPage({
           <CardTitle>Historie InBody</CardTitle>
         </CardHeader>
         <CardContent>
-          <InbodyMeasurementsTable clientId={client.id} measurements={inbodyMeasurements} />
+          <InbodyMeasurementsTable
+            clientId={client.id}
+            measurements={inbodyMeasurements}
+            profile={formScoreProfile}
+          />
         </CardContent>
       </Card>
     </>

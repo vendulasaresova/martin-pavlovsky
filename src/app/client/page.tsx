@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { EmptyScheduleCard } from "@/components/client/empty-schedule-card";
 import { EventList } from "@/components/client/event-row";
+import { FormScoreOverview } from "@/components/client/form-score-overview";
 import { NextAvailableSlotCard } from "@/components/client/next-available-slot-card";
 import { ProgressLineChart } from "@/components/client/progress-line-chart";
 import { LectureCard } from "@/components/lecture-card";
@@ -10,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
 import { getSoonestAvailableSlot } from "@/lib/db/queries/availability";
+import { getClientInbodyMeasurements } from "@/lib/db/queries/inbody";
 import {
   getClientStats,
   getLastCompletedEventForClient,
@@ -22,6 +24,7 @@ import {
 import { getClientNutritionPlanAssignmentId } from "@/lib/db/queries/nutrition";
 import { getBookableServices } from "@/lib/db/queries/services";
 import { getClientTrainingPlanAssignmentId } from "@/lib/db/queries/training";
+import { computeFormScore } from "@/lib/form-score";
 import { cn } from "@/lib/utils";
 
 function formatMonthDelta(delta: number) {
@@ -75,6 +78,7 @@ export default async function ClientTodayPage() {
     nutritionPlanAssignmentId,
     trainingPlanAssignmentId,
     soonestSlot,
+    inbodyMeasurements,
   ] = await Promise.all([
     getUpcomingEventsForClient(client.id),
     getClientStats(client.id),
@@ -85,7 +89,18 @@ export default async function ClientTodayPage() {
     getClientNutritionPlanAssignmentId(),
     getClientTrainingPlanAssignmentId(),
     getSoonestAvailableSlot(bookableServices),
+    getClientInbodyMeasurements(client.id),
   ]);
+
+  // Skóre formy from the first InBody scan on (needs sex + birth date from
+  // the anamnesis); a client without any scan, e.g. massage only, keeps the
+  // completed-visits chart instead.
+  const formScoreProfile = anamnesis
+    ? { sex: anamnesis.sex, birthDate: anamnesis.birthDate }
+    : null;
+  const latestInbody = inbodyMeasurements.at(-1);
+  const showFormScore =
+    !!formScoreProfile && !!latestInbody && computeFormScore(formScoreProfile, latestInbody) !== null;
 
   // "Nejbližší termíny" is personal bookings only (calendar_events) — a
   // lecture/workshop is a different kind of thing (group, not 1:1), so it
@@ -145,8 +160,14 @@ export default async function ClientTodayPage() {
 
         <Card className="rounded-3xl bg-muted">
           <CardContent className="flex h-full flex-col justify-center gap-2">
-            <span className="text-xs text-muted-foreground">Tvůj progres</span>
-            <ProgressLineChart points={stats.progressSeries} />
+            {showFormScore && formScoreProfile ? (
+              <FormScoreOverview measurements={inbodyMeasurements} profile={formScoreProfile} />
+            ) : (
+              <>
+                <span className="text-xs text-muted-foreground">Absolvované návštěvy</span>
+                <ProgressLineChart points={stats.progressSeries} />
+              </>
+            )}
           </CardContent>
         </Card>
       </div>

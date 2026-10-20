@@ -9,6 +9,7 @@ import { DeleteIconButton } from "@/components/admin/training-plan-days-editor";
 import { InbodyDetailDialog } from "@/components/inbody-detail-dialog";
 import { SHOW_MORE_INITIAL_COUNT, ShowMoreToggle } from "@/components/show-more-list";
 import type { ClientInbodyMeasurement } from "@/lib/db/queries/inbody";
+import { computeFormScore, type FormScoreProfile } from "@/lib/form-score";
 
 function formatDate(dateString: string) {
   return format(new Date(`${dateString}T00:00:00`), "d. M. yyyy", { locale: cs });
@@ -21,9 +22,11 @@ function formatNumber(n: number) {
 export function InbodyMeasurementsTable({
   clientId,
   measurements,
+  profile,
 }: {
   clientId: string;
   measurements: ClientInbodyMeasurement[];
+  profile: FormScoreProfile | null;
 }) {
   const [expanded, setExpanded] = useState(false);
 
@@ -46,7 +49,7 @@ export function InbodyMeasurementsTable({
               <th className="py-2 pr-4 font-medium">Tuk</th>
               <th className="py-2 pr-4 font-medium">BMI</th>
               <th className="py-2 pr-4 font-medium">Viscer. tuk</th>
-              <th className="py-2 pr-4 font-medium">Skóre</th>
+              <th className="py-2 pr-4 font-medium">Skóre formy</th>
               <th className="py-2 pl-4" />
             </tr>
           </thead>
@@ -59,7 +62,9 @@ export function InbodyMeasurementsTable({
                 <td className="py-2 pr-4 whitespace-nowrap tabular-nums">{formatNumber(m.bodyFatPercent)} %</td>
                 <td className="py-2 pr-4 whitespace-nowrap tabular-nums">{formatNumber(m.bmi)}</td>
                 <td className="py-2 pr-4 whitespace-nowrap tabular-nums">{m.visceralFatLevel}</td>
-                <td className="py-2 pr-4 whitespace-nowrap tabular-nums">{m.inbodyScore}</td>
+                <td className="py-2 pr-4 whitespace-nowrap tabular-nums">
+                    {computeFormScore(profile, m)?.total ?? "—"}
+                  </td>
                 <td className="py-2 pl-4 text-right whitespace-nowrap">
                   {/* measurements is ascending, so the previous scan is the
                       one right before this one and the first is index 0. */}
@@ -68,6 +73,7 @@ export function InbodyMeasurementsTable({
                     previous={measurements[measurements.indexOf(m) - 1] ?? null}
                     first={measurements[0] ?? null}
                     clientId={clientId}
+                    profile={profile}
                   />
                   <DeleteIconButton
                     label="Smazat"

@@ -27,21 +27,29 @@ function formatShortDate(dateString: string) {
 export function SingleMetricTrendChart({
   data,
   unit = "",
+  unitFor,
   decimals = 1,
   deltaLabel,
   color = "var(--foreground)",
   className,
+  onHoveredIndexChange,
 }: {
   data: { measuredAt: string; value: number }[];
   unit?: string;
+  // Unit that depends on the number, e.g. Czech "1 bod / 2 body / 5 bodů";
+  // takes precedence over `unit`.
+  unitFor?: (value: number) => string;
   decimals?: number;
   // Suffix after the delta number, e.g. "od prvního měření".
   deltaLabel: string;
   color?: string;
   className?: string;
+  onHoveredIndexChange?: (index: number | null) => void;
 }) {
-  const formatValue = (value: number) =>
-    `${value.toLocaleString("cs-CZ", { maximumFractionDigits: decimals })}${unit ? ` ${unit}` : ""}`;
+  const formatValue = (value: number) => {
+    const suffix = unitFor ? unitFor(value) : unit;
+    return `${value.toLocaleString("cs-CZ", { maximumFractionDigits: decimals })}${suffix ? ` ${suffix}` : ""}`;
+  };
 
   const values = data.map((d) => d.value);
   const min = Math.min(...values);
@@ -62,7 +70,8 @@ export function SingleMetricTrendChart({
 
   const { svgRef, hoveredIndex, handleMouseMove, handleMouseLeave } = useChartHover(
     data.map(xOf),
-    WIDTH
+    WIDTH,
+    onHoveredIndexChange
   );
 
   if (data.length === 0) {
