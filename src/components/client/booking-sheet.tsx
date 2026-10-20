@@ -62,18 +62,29 @@ export function BookingSheet({
   // "does that tag match the current selection" — derived during render
   // instead of a separate flag toggled from inside the effect (only the
   // async .then() callback sets state, never the effect body itself).
+  // Also refetched on every opening of the sheet (`openCount`): a list
+  // fetched once at page load went stale the moment anyone booked a slot,
+  // this client included, and kept offering it until a full reload.
+  const [openCount, setOpenCount] = useState(0);
   const [slotsResult, setSlotsResult] = useState<{
     serviceTypeId: string;
+    openCount: number;
     daySlots: DaySlots[];
   } | null>(null);
 
+  function handleOpenChange(nextOpen: boolean) {
+    if (nextOpen) setOpenCount((count) => count + 1);
+    setOpen(nextOpen);
+  }
+
   useEffect(() => {
-    if (!serviceTypeId) return;
+    if (!serviceTypeId || openCount === 0) return;
     let cancelled = false;
     getAvailableSlotsForService(serviceTypeId).then((slots) => {
       if (cancelled) return;
       setSlotsResult({
         serviceTypeId,
+        openCount,
         daySlots: groupSlotsByDay(
           slots.map((s) => ({
             startsAt: new Date(s.startsAt),
@@ -85,9 +96,10 @@ export function BookingSheet({
     return () => {
       cancelled = true;
     };
-  }, [serviceTypeId]);
+  }, [serviceTypeId, openCount]);
 
-  const loadingSlots = slotsResult?.serviceTypeId !== serviceTypeId;
+  const loadingSlots =
+    slotsResult?.serviceTypeId !== serviceTypeId || slotsResult.openCount !== openCount;
   const daySlots = loadingSlots ? EMPTY_DAY_SLOTS : slotsResult!.daySlots;
 
   const slotsByDateKey = new Map(daySlots.map((d) => [d.dateKey, d]));
@@ -148,7 +160,7 @@ export function BookingSheet({
   }
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetTrigger
         render={
           <Button
