@@ -14,12 +14,12 @@ import { useClientNavTabs } from "./nav-tabs";
 // constant the way BottomNav's can.
 export function DesktopNav({
   nutritionPlanAssignmentId,
-  trainingPlanAssignmentId,
+  hasTraining,
 }: {
   nutritionPlanAssignmentId: string | null;
-  trainingPlanAssignmentId: string | null;
+  hasTraining: boolean;
 }) {
-  const tabs = useClientNavTabs({ nutritionPlanAssignmentId, trainingPlanAssignmentId });
+  const tabs = useClientNavTabs({ nutritionPlanAssignmentId, hasTraining });
   const activeIndex = tabs.findIndex((tab) => tab.active);
   const tabRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);

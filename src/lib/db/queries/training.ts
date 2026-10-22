@@ -17,25 +17,61 @@ export async function getAssignmentIdsWithTrainingPlan(
   return new Set((data ?? []).map((row) => row.assignmentId));
 }
 
-// RLS (training_plans_select_client) already scopes this to the current
-// client's own plans — no explicit client id needed. Any one of the
-// client's training-plan assignments works here, it's only used to build
-// the "Tréninkový plán" nav link, which always points at the index route.
-// Having a plan isn't enough on its own for the tab to show: the
-// assignment also has to be marked paid by the provider (see
-// client_service_assignments.paidAt).
-export async function getClientTrainingPlanAssignmentId() {
+// What the client zone's Trénink tab shows, by paid service (Martin's
+// decision, 2026-10): osobní tréninky → calendar, upcoming trainings (date +
+// focus only) and a diary of past ones with what was actually lifted, the
+// rutiny themselves stay private; tréninkový plán → the full plans, no
+// calendar. "Paid" = the assignment itself is paid (a package, the plan) or
+// at least one of its sessions is (pay-per-session osobní trénink).
+// RLS scopes every query here to the signed-in client's own rows.
+export type TrainingAccess = {
+  personalAssignmentIds: string[];
+  planAssignmentIds: string[];
+  // Every osobní trénink / tréninkový plán assignment, paid or not: the
+  // admin may have built the rutiny under either service (e.g. under osobní
+  // trénink before the plan was sold), and a client who bought the plan
+  // gets to see all of them.
+  allTrainingAssignmentIds: string[];
+};
+
+export async function getMyTrainingAccess(): Promise<TrainingAccess> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
-    .from("training_plans")
-    .select("assignmentId:assignment_id, assignment:client_service_assignments(paidAt:paid_at)")
-    .returns<
-      { assignmentId: string; assignment: { paidAt: string | null } | null }[]
-    >();
-
+    .from("client_service_assignments")
+    .select("id, paidAt:paid_at, serviceType:service_types!inner ( slug )")
+    .in("service_types.slug", ["osobni-trenink", "trenink-plan"])
+    .returns<{ id: string; paidAt: string | null; serviceType: { slug: string } }[]>();
   if (error) throw error;
-  return data?.find((row) => row.assignment?.paidAt)?.assignmentId ?? null;
+
+  const rows = data ?? [];
+  const unpaidIds = rows.filter((row) => !row.paidAt).map((row) => row.id);
+  let paidBySession = new Set<string>();
+  if (unpaidIds.length > 0) {
+    const { data: events, error: eventsError } = await supabase
+      .from("calendar_events")
+      .select("assignmentId:assignment_id")
+      .in("assignment_id", unpaidIds)
+      .not("paid_at", "is", null)
+      .returns<{ assignmentId: string }[]>();
+    if (eventsError) throw eventsError;
+    paidBySession = new Set((events ?? []).map((event) => event.assignmentId));
+  }
+
+  const paid = rows.filter((row) => row.paidAt || paidBySession.has(row.id));
+  return {
+    personalAssignmentIds: paid
+      .filter((row) => row.serviceType.slug === "osobni-trenink")
+      .map((row) => row.id),
+    planAssignmentIds: paid
+      .filter((row) => row.serviceType.slug === "trenink-plan")
+      .map((row) => row.id),
+    allTrainingAssignmentIds: rows.map((row) => row.id),
+  };
+}
+
+export function hasTrainingAccess(access: TrainingAccess) {
+  return access.personalAssignmentIds.length > 0 || access.planAssignmentIds.length > 0;
 }
 
 export type TrainingPlanSummary = {
@@ -430,6 +466,79 @@ export async function getClientTrainingScheduleEntries(
     timeOfDay: row.timeOfDay,
     note: row.note,
   }));
+}
+
+// The client's training diary: for each past scheduled day's instance
+// plan, its exercises with what was actually lifted (the admin fills that
+// in, see the mini-log on trainingPlanSets). Three batched queries for all
+// the plans at once instead of getTrainingPlanDetail per day.
+export type TrainingLogSet = {
+  isWarmup: boolean;
+  actualWeightKg: number | null;
+  actualReps: number | null;
+  actualNote: string | null;
+};
+export type TrainingLogExercise = { name: string; sets: TrainingLogSet[] };
+
+export async function getTrainingLogForPlans(
+  planIds: string[]
+): Promise<Map<string, TrainingLogExercise[]>> {
+  const byPlan = new Map<string, TrainingLogExercise[]>();
+  if (planIds.length === 0) return byPlan;
+  const supabase = await createClient();
+
+  const { data: days, error: daysError } = await supabase
+    .from("training_plan_days")
+    .select("id, planId:plan_id, sortOrder:sort_order")
+    .in("plan_id", planIds)
+    .returns<{ id: string; planId: string; sortOrder: number }[]>();
+  if (daysError) throw daysError;
+  if (!days || days.length === 0) return byPlan;
+
+  const { data: exercises, error: exercisesError } = await supabase
+    .from("training_plan_exercises")
+    .select("id, dayId:day_id, name, sortOrder:sort_order")
+    .in("day_id", days.map((day) => day.id))
+    .returns<{ id: string; dayId: string; name: string; sortOrder: number }[]>();
+  if (exercisesError) throw exercisesError;
+  if (!exercises || exercises.length === 0) return byPlan;
+
+  const { data: sets, error: setsError } = await supabase
+    .from("training_plan_sets")
+    .select(
+      `exerciseId:exercise_id, isWarmup:is_warmup, sortOrder:sort_order,
+       actualWeightKg:actual_weight_kg, actualReps:actual_reps, actualNote:actual_note`
+    )
+    .in("exercise_id", exercises.map((exercise) => exercise.id))
+    .returns<({ exerciseId: string; sortOrder: number } & TrainingLogSet)[]>();
+  if (setsError) throw setsError;
+
+  const dayById = new Map(days.map((day) => [day.id, day]));
+  const setsByExercise = new Map<string, TrainingLogSet[]>();
+  for (const set of [...(sets ?? [])].sort((a, b) => a.sortOrder - b.sortOrder)) {
+    const list = setsByExercise.get(set.exerciseId) ?? [];
+    list.push({
+      isWarmup: set.isWarmup,
+      actualWeightKg: set.actualWeightKg,
+      actualReps: set.actualReps,
+      actualNote: set.actualNote,
+    });
+    setsByExercise.set(set.exerciseId, list);
+  }
+
+  const ordered = [...exercises].sort((a, b) => {
+    const dayA = dayById.get(a.dayId)?.sortOrder ?? 0;
+    const dayB = dayById.get(b.dayId)?.sortOrder ?? 0;
+    return dayA - dayB || a.sortOrder - b.sortOrder;
+  });
+  for (const exercise of ordered) {
+    const planId = dayById.get(exercise.dayId)?.planId;
+    if (!planId) continue;
+    const list = byPlan.get(planId) ?? [];
+    list.push({ name: exercise.name, sets: setsByExercise.get(exercise.id) ?? [] });
+    byPlan.set(planId, list);
+  }
+  return byPlan;
 }
 
 export type LastExercisePerformance = {

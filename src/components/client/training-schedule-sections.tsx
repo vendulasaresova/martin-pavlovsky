@@ -7,7 +7,7 @@ import { DayDetailSheet, TIME_OF_DAY_LABEL } from "@/components/client/training-
 import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { formatCzechDate, todayDateString } from "@/lib/date";
-import type { TrainingScheduleEntry } from "@/lib/db/queries/training";
+import type { TrainingLogExercise, TrainingScheduleEntry } from "@/lib/db/queries/training";
 import { cn } from "@/lib/utils";
 
 // Same "show a few, rest behind a collapsible" pattern as the admin
@@ -115,8 +115,10 @@ function EntryListSection({
 // same day sheet the calendar strip above uses, instead of an edit dialog.
 export function ClientTrainingScheduleSections({
   entries,
+  logByDate,
 }: {
   entries: TrainingScheduleEntry[];
+  logByDate?: Record<string, TrainingLogExercise[]>;
 }) {
   const [activeDate, setActiveDate] = useState<string | null>(null);
   const today = todayDateString();
@@ -149,6 +151,7 @@ export function ClientTrainingScheduleSections({
       <DayDetailSheet
         date={activeDate}
         entry={activeDate ? entries.find((entry) => entry.date === activeDate) : undefined}
+        log={activeDate ? logByDate?.[activeDate] : undefined}
         onOpenChange={(open) => {
           if (!open) setActiveDate(null);
         }}

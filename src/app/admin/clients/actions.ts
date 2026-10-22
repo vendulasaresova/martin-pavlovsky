@@ -855,7 +855,7 @@ export async function updateAssignmentStatus(
 }
 
 // Gates the client zone's Výživa/Trénink nav tabs (see
-// getClientNutritionPlanAssignmentId / getClientTrainingPlanAssignmentId) —
+// getClientNutritionPlanAssignmentId / getMyTrainingAccess) —
 // having a plan isn't enough on its own, the assignment also has to be
 // marked paid here first.
 export async function toggleAssignmentPaid(

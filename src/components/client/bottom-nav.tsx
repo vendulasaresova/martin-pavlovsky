@@ -16,12 +16,12 @@ const TAB_GAP = 12;
 // this carries wayfinding between the client zone's main sections.
 export function BottomNav({
   nutritionPlanAssignmentId,
-  trainingPlanAssignmentId,
+  hasTraining,
 }: {
   nutritionPlanAssignmentId: string | null;
-  trainingPlanAssignmentId: string | null;
+  hasTraining: boolean;
 }) {
-  const tabs = useClientNavTabs({ nutritionPlanAssignmentId, trainingPlanAssignmentId });
+  const tabs = useClientNavTabs({ nutritionPlanAssignmentId, hasTraining });
   const activeIndex = tabs.findIndex((tab) => tab.active);
 
   return (

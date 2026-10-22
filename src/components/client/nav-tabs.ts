@@ -23,10 +23,10 @@ export type NavTab = {
 // wayfinding, so they don't take a slot here.
 export function useClientNavTabs({
   nutritionPlanAssignmentId,
-  trainingPlanAssignmentId,
+  hasTraining,
 }: {
   nutritionPlanAssignmentId: string | null;
-  trainingPlanAssignmentId: string | null;
+  hasTraining: boolean;
 }): NavTab[] {
   const pathname = usePathname();
 
@@ -54,10 +54,10 @@ export function useClientNavTabs({
           },
         ]
       : []),
-    ...(trainingPlanAssignmentId
+    ...(hasTraining
       ? [
           {
-            href: `/client/trenink/${trainingPlanAssignmentId}`,
+            href: "/client/trenink",
             label: "Trénink",
             icon: Dumbbell,
             active: pathname.startsWith("/client/trenink"),

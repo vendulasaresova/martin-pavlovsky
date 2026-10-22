@@ -23,7 +23,7 @@ import {
 } from "@/lib/db/queries/lectures";
 import { getClientNutritionPlanAssignmentId } from "@/lib/db/queries/nutrition";
 import { getBookableServices } from "@/lib/db/queries/services";
-import { getClientTrainingPlanAssignmentId } from "@/lib/db/queries/training";
+import { getMyTrainingAccess, hasTrainingAccess } from "@/lib/db/queries/training";
 import { computeFormScore } from "@/lib/form-score";
 import { cn } from "@/lib/utils";
 
@@ -76,7 +76,7 @@ export default async function ClientTodayPage() {
     registeredLectureIds,
     anamnesis,
     nutritionPlanAssignmentId,
-    trainingPlanAssignmentId,
+    trainingAccess,
     soonestSlot,
     inbodyMeasurements,
   ] = await Promise.all([
@@ -87,7 +87,7 @@ export default async function ClientTodayPage() {
     getClientRegisteredLectureIds(client.id),
     getMyAnamnesis(client.id),
     getClientNutritionPlanAssignmentId(),
-    getClientTrainingPlanAssignmentId(),
+    getMyTrainingAccess(),
     getSoonestAvailableSlot(bookableServices),
     getClientInbodyMeasurements(client.id),
   ]);
@@ -113,7 +113,7 @@ export default async function ClientTodayPage() {
   // this one — hence nextRegisteredLecture staying null rather than wired up.
   const emptyScheduleContext = {
     needsIntake: !anamnesis?.submittedByClientAt,
-    hasActivePlan: !!(nutritionPlanAssignmentId || trainingPlanAssignmentId),
+    hasActivePlan: !!nutritionPlanAssignmentId || hasTrainingAccess(trainingAccess),
     recentEvent:
       lastCompletedEvent?.serviceName && lastCompletedEvent.daysAgo <= 14
         ? { serviceName: lastCompletedEvent.serviceName, daysAgo: lastCompletedEvent.daysAgo }

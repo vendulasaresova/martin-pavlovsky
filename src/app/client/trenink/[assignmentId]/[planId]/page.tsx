@@ -6,7 +6,11 @@ import { Table } from "@/components/client/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
-import { getTrainingPlanDetail, type TrainingPlanExercise } from "@/lib/db/queries/training";
+import {
+  getMyTrainingAccess,
+  getTrainingPlanDetail,
+  type TrainingPlanExercise,
+} from "@/lib/db/queries/training";
 import {
   formatRepsInterval,
   formatRestInterval,
@@ -57,13 +61,23 @@ export default async function ClientTrainingPlanPage({
   await getCurrentClient();
   const { assignmentId, planId } = await params;
 
+  // Full plans are only for clients who bought the tréninkový plán; for
+  // osobní tréninky the rutiny stay with the trainer (see /client/trenink).
+  const access = await getMyTrainingAccess();
+  if (
+    access.planAssignmentIds.length === 0 ||
+    !access.allTrainingAssignmentIds.includes(assignmentId)
+  ) {
+    notFound();
+  }
+
   const plan = await getTrainingPlanDetail(planId);
-  if (!plan || plan.assignmentId !== assignmentId) notFound();
+  if (!plan || plan.assignmentId !== assignmentId || plan.sourcePlanId) notFound();
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-8">
       <Link
-        href={`/client/trenink/${assignmentId}`}
+        href="/client/trenink"
         className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" />

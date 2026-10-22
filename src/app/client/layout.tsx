@@ -19,7 +19,7 @@ import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
 import { getMyNotifications } from "@/lib/db/queries/notifications";
 import { getClientNutritionPlanAssignmentId } from "@/lib/db/queries/nutrition";
-import { getClientTrainingPlanAssignmentId } from "@/lib/db/queries/training";
+import { getMyTrainingAccess, hasTrainingAccess } from "@/lib/db/queries/training";
 // Private / internal, never in search results.
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -92,10 +92,10 @@ function AvatarMenu({
 
 export default async function ClientLayout({ children }: LayoutProps<"/client">) {
   const client = await getCurrentClient();
-  const [nutritionPlanAssignmentId, trainingPlanAssignmentId, myAnamnesis, notifications] =
+  const [nutritionPlanAssignmentId, trainingAccess, myAnamnesis, notifications] =
     await Promise.all([
       getClientNutritionPlanAssignmentId(),
-      getClientTrainingPlanAssignmentId(),
+      getMyTrainingAccess(),
       getMyAnamnesis(client.id),
       getMyNotifications(),
     ]);
@@ -115,7 +115,7 @@ export default async function ClientLayout({ children }: LayoutProps<"/client">)
           <div className="flex items-center gap-4">
             <DesktopNav
               nutritionPlanAssignmentId={nutritionPlanAssignmentId}
-              trainingPlanAssignmentId={trainingPlanAssignmentId}
+              hasTraining={hasTrainingAccess(trainingAccess)}
             />
             <NotificationCenter
               needsIntake={!myAnamnesis?.submittedByClientAt}
@@ -128,7 +128,7 @@ export default async function ClientLayout({ children }: LayoutProps<"/client">)
       <main className="flex flex-1 flex-col px-4 pb-20 sm:px-6 md:pb-0">{children}</main>
       <BottomNav
         nutritionPlanAssignmentId={nutritionPlanAssignmentId}
-        trainingPlanAssignmentId={trainingPlanAssignmentId}
+        hasTraining={hasTrainingAccess(trainingAccess)}
       />
     </div>
   );

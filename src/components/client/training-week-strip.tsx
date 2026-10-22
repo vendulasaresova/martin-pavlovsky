@@ -12,7 +12,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { formatCzechDate, formatCzechWeekdayShort, shiftDateString } from "@/lib/date";
-import type { TrainingScheduleEntry } from "@/lib/db/queries/training";
+import type { TrainingLogExercise, TrainingScheduleEntry } from "@/lib/db/queries/training";
 import { cn } from "@/lib/utils";
 
 export const TIME_OF_DAY_LABEL: Record<string, string> = {
@@ -25,13 +25,74 @@ export const TIME_OF_DAY_LABEL: Record<string, string> = {
 // sections (see training-schedule-sections.tsx) can open the exact same
 // day-detail/note sheet a row's own date is clicked, instead of only ever
 // being reachable from the calendar grid below.
+function formatWeight(kg: number) {
+  return kg.toLocaleString("cs-CZ", { maximumFractionDigits: 2 });
+}
+
+// The training diary for one past day: each exercise with what was
+// actually lifted per série (the trainer logs it in the admin). Working
+// sets are numbered among themselves, warm-ups marked "W".
+function TrainingLog({ log }: { log: TrainingLogExercise[] }) {
+  const logged = log.some((exercise) =>
+    exercise.sets.some((set) => set.actualWeightKg !== null || set.actualReps !== null)
+  );
+  if (!logged) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Odcvičené série k tomuto tréninku zatím nejsou zapsané.
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {log.map((exercise, i) => {
+        let workingNumber = 0;
+        return (
+          <div key={`${exercise.name}-${i}`} className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium text-foreground">{exercise.name}</span>
+            <ul className="flex flex-col gap-1 text-sm">
+              {exercise.sets.map((set, j) => {
+                const label = set.isWarmup ? "W" : `${++workingNumber}.`;
+                const weight =
+                  set.actualWeightKg !== null ? `${formatWeight(set.actualWeightKg)} kg` : null;
+                const value =
+                  weight && set.actualReps !== null
+                    ? `${weight} × ${set.actualReps}`
+                    : (weight ?? (set.actualReps !== null ? `${set.actualReps} opak.` : null));
+                return (
+                  <li key={j} className="flex items-baseline gap-3">
+                    <span className="w-5 shrink-0 text-xs text-muted-foreground tabular-nums">
+                      {label}
+                    </span>
+                    <span className="tabular-nums text-foreground">
+                      {value ?? "—"}
+                    </span>
+                    {set.actualNote && (
+                      <span className="text-xs text-muted-foreground italic">{set.actualNote}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// `log` (osobní tréninky only, past days) adds the training diary: what was
+// actually lifted that day. Upcoming days only ever show the focus.
 export function DayDetailSheet({
   date,
   entry,
+  log,
   onOpenChange,
 }: {
   date: string | null;
   entry: TrainingScheduleEntry | undefined;
+  log?: TrainingLogExercise[];
   onOpenChange: (open: boolean) => void;
 }) {
   const isDesktop = useMediaQuery("(min-width: 768px)");
@@ -70,6 +131,13 @@ export function DayDetailSheet({
                   </p>
                 )}
 
+                {log && (
+                  <div className="flex flex-col gap-3 border-b pb-4">
+                    <span className="text-sm font-medium text-foreground">Odcvičeno</span>
+                    <TrainingLog log={log} />
+                  </div>
+                )}
+
                 <form
                   key={date}
                   action={action}
@@ -106,11 +174,13 @@ export function TrainingWeekStrip({
   monday,
   days,
   entries,
+  logByDate,
 }: {
   basePath: string;
   monday: string;
   days: string[];
   entries: Map<string, TrainingScheduleEntry>;
+  logByDate?: Record<string, TrainingLogExercise[]>;
 }) {
   const [activeDate, setActiveDate] = useState<string | null>(null);
 
@@ -171,6 +241,7 @@ export function TrainingWeekStrip({
       <DayDetailSheet
         date={activeDate}
         entry={activeDate ? entries.get(activeDate) : undefined}
+        log={activeDate ? logByDate?.[activeDate] : undefined}
         onOpenChange={(open) => {
           if (!open) setActiveDate(null);
         }}

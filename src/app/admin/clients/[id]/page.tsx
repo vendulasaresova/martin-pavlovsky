@@ -509,47 +509,50 @@ export default async function ClientDetailPage({
         ))}
       {vyzivaAssignments.map((assignment) => {
         const planSummary = nutritionPlanSummaries.get(assignment.id);
-        return (
-          <Card key={assignment.id} elevated>
-            <CardHeader>
-              {/* The plan's own editable title (set via "Upravit denní
-                  cíle" → Název) once it has one — assignment.serviceName is
-                  just the fixed service-catalog name ("Výživový plán"),
-                  same for every client. */}
-              <CardTitle>{planSummary?.title ?? assignment.serviceName}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {planSummary ? (
-                <div className="flex flex-col items-start gap-4">
-                  <MacroSplitRing
-                    dailyKcal={planSummary.dailyKcal}
-                    proteinG={planSummary.proteinG}
-                    carbG={planSummary.carbG}
-                    fatG={planSummary.fatG}
-                    size="sm"
-                  />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="w-fit"
-                    nativeButton={false}
-                    render={
-                      <Link
-                        href={`/admin/clients/${client.id}/nutrition-plan/${assignment.id}`}
-                      />
-                    }
-                  >
-                    Upravit plán
-                  </Button>
-                </div>
-              ) : (
+        // The plan's own editable title (set via "Upravit denní cíle" →
+        // Název) once it has one — assignment.serviceName is just the fixed
+        // service-catalog name ("Výživový plán"), same for every client.
+        const title = planSummary?.title ?? assignment.serviceName;
+
+        if (!planSummary) {
+          return (
+            <Card key={assignment.id} elevated>
+              <CardHeader>
+                <CardTitle>{title}</CardTitle>
+              </CardHeader>
+              <CardContent>
                 <AddNutritionPlanDialog
                   target={{ type: "assignment", assignmentId: assignment.id }}
                   macroPrefill={macroPrefill}
                 />
-              )}
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          );
+        }
+
+        // Whole card is the link straight into the editor — no separate
+        // "Upravit plán" step (the chart alone was never actionable on its
+        // own, same reasoning as PlanRow for training plans).
+        return (
+          <Link
+            key={assignment.id}
+            href={`/admin/clients/${client.id}/nutrition-plan/${assignment.id}`}
+          >
+            <Card interactive>
+              <CardHeader>
+                <CardTitle>{title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <MacroSplitRing
+                  dailyKcal={planSummary.dailyKcal}
+                  proteinG={planSummary.proteinG}
+                  carbG={planSummary.carbG}
+                  fatG={planSummary.fatG}
+                  size="sm"
+                />
+              </CardContent>
+            </Card>
+          </Link>
         );
       })}
     </>
