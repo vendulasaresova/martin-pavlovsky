@@ -1,31 +1,29 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChevronDownIcon, Dumbbell } from "lucide-react";
+import { ArrowLeft, Dumbbell } from "lucide-react";
 
-import { ClientTrainingScheduleSections } from "@/components/client/training-schedule-sections";
-import { TrainingWeekStrip } from "@/components/client/training-week-strip";
+import {
+  ClientTrainingSessions,
+  type TrainingSession,
+} from "@/components/client/training-schedule-sections";
 import { Card, CardContent } from "@/components/ui/card";
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
-import { getWeekRange, todayDateString } from "@/lib/date";
+import { dateKeyLocal, formatCzechTime, todayDateString } from "@/lib/date";
+import {
+  getPastEventsForClient,
+  getUpcomingEventsForClient,
+} from "@/lib/db/queries/client-dashboard";
 import {
   getClientTrainingScheduleEntries,
-  getClientTrainingScheduleForWeek,
   getMyTrainingAccess,
   getTrainingLogForPlans,
   getTrainingPlansForAssignments,
   hasTrainingAccess,
 } from "@/lib/db/queries/training";
 
-// Same "show a few, rest behind a collapsible" convention as the two
-// tréninky sections below it and /client/mereni's measurement history.
-const VISIBLE_PLAN_LIMIT = 3;
-
-// Same row shape as ScheduleEntryRow (training-schedule-sections.tsx) —
-// icon-in-circle + name + secondary line — so all three blocks on this
-// page read as one consistent list style, not a grid of tiles next to two
-// lists of rows.
-function PlanRow({
+// One plan in "Moje plány" — a card in a two-column grid, opening the
+// plan's full detail.
+function PlanCard({
   plan,
   assignmentId,
 }: {
@@ -33,16 +31,16 @@ function PlanRow({
   assignmentId: string;
 }) {
   return (
-    <Link href={`/client/trenink/${assignmentId}/${plan.id}`}>
-      <Card interactive>
-        <CardContent className="flex items-center gap-3">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+    <Link href={`/client/trenink/${assignmentId}/${plan.id}`} className="h-full">
+      <Card interactive className="h-full">
+        <CardContent className="flex items-start gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
             <Dumbbell className="size-4" strokeWidth={1.5} />
           </div>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <span className="text-sm font-medium text-foreground">{plan.title}</span>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="font-medium text-foreground">{plan.title}</span>
             {(plan.focus ?? plan.notes) && (
-              <span className="truncate text-xs text-muted-foreground">
+              <span className="line-clamp-2 text-sm text-muted-foreground">
                 {plan.focus ?? plan.notes}
               </span>
             )}
@@ -53,38 +51,69 @@ function PlanRow({
   );
 }
 
-// The client zone's Trénink tab, shaped by what the client paid for (see
-// getMyTrainingAccess):
-//   osobní tréninky  — week strip, upcoming trainings (date + focus) and the
-//                      diary of past ones with what was actually lifted;
-//                      the rutiny stay with the trainer
-//   tréninkový plán  — the full plans, no calendar or schedule
-// A client with both sees both.
+// Two-way switch shown only to a client with both services; plain links
+// (?tab=plany), so the chosen view survives a reload and can be linked.
+function ViewSwitch({ active }: { active: "treninky" | "plany" }) {
+  const tabs = [
+    { key: "treninky", label: "Tréninky", href: "/client/trenink" },
+    { key: "plany", label: "Moje plány", href: "/client/trenink?tab=plany" },
+  ] as const;
+  return (
+    <div className="flex w-fit gap-1 rounded-full bg-muted p-1">
+      {tabs.map((tab) => (
+        <Link
+          key={tab.key}
+          href={tab.href}
+          aria-current={tab.key === active ? "page" : undefined}
+          className={
+            tab.key === active
+              ? "rounded-full bg-background px-4 py-1.5 text-sm font-medium text-foreground shadow-sm"
+              : "rounded-full px-4 py-1.5 text-sm text-muted-foreground hover:text-foreground"
+          }
+        >
+          {tab.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+// The client zone's Trénink tab, by what the client paid for (see
+// getMyTrainingAccess), in two clearly separate parts:
+//   Tréninky    — osobní tréninky with Martin: the next training, the rest
+//                 of the upcoming ones (date + focus) and the diary of past
+//                 ones with what was actually lifted; rutiny stay private
+//   Moje plány  — the tréninkový plán the client bought to train alone
+// A client with both gets a switch between them; nobody is offered the
+// other service here (Martin: no upselling inside the client zone).
 export default async function ClientTrainingPage({ searchParams }: PageProps<"/client/trenink">) {
   const client = await getCurrentClient();
   const access = await getMyTrainingAccess();
   if (!hasTrainingAccess(access)) notFound();
 
-  const personal = access.personalAssignmentIds.length > 0;
-  const { week } = await searchParams;
-  const { monday, days } = getWeekRange(typeof week === "string" ? week : undefined);
+  const hasSessions = access.personalAssignmentIds.length > 0;
+  const hasPlans = access.planAssignmentIds.length > 0;
+  const { tab } = await searchParams;
+  const view: "treninky" | "plany" =
+    !hasSessions || (hasPlans && tab === "plany") ? "plany" : "treninky";
 
-  const [schedule, scheduleEntries, plansByAssignment] = await Promise.all([
-    personal ? getClientTrainingScheduleForWeek(client.id, days) : null,
-    personal ? getClientTrainingScheduleEntries(client.id) : [],
+  const [scheduleEntries, upcomingEvents, pastEvents, plansByAssignment] = await Promise.all([
+    view === "treninky" ? getClientTrainingScheduleEntries(client.id) : [],
+    view === "treninky" ? getUpcomingEventsForClient(client.id) : [],
+    view === "treninky" ? getPastEventsForClient(client.id, 200) : [],
     // Bought the plan → every rutina the trainer built for this client,
     // whichever training service it's stored under.
-    getTrainingPlansForAssignments(
-      access.planAssignmentIds.length > 0 ? access.allTrainingAssignmentIds : []
-    ),
+    view === "plany" ? getTrainingPlansForAssignments(access.allTrainingAssignmentIds) : null,
   ]);
 
   // Diary: the past days' instance plans with their logged sets, keyed by
-  // date (a plain object, it crosses into the client components).
+  // date (a plain object, it crosses into the client component).
   const today = todayDateString();
   const pastWithPlan = scheduleEntries.filter(
     (entry) => entry.date < today && entry.trainingPlanId
   );
+  // (Logs for schedule-only days are fetched too but never shown: only
+  // booked days make it into `sessions` below.)
   const logByPlan = await getTrainingLogForPlans(
     pastWithPlan.map((entry) => entry.trainingPlanId!)
   );
@@ -92,11 +121,30 @@ export default async function ClientTrainingPage({ searchParams }: PageProps<"/c
     pastWithPlan.map((entry) => [entry.date, logByPlan.get(entry.trainingPlanId!) ?? []])
   );
 
-  const plans = access.allTrainingAssignmentIds.flatMap((assignmentId) =>
-    (plansByAssignment.get(assignmentId) ?? []).map((plan) => ({ plan, assignmentId }))
-  );
-  const visiblePlans = plans.slice(0, VISIBLE_PLAN_LIMIT);
-  const restPlans = plans.slice(VISIBLE_PLAN_LIMIT);
+  // Tréninky = only the booked osobní tréninky: a training is real when
+  // it's booked (Martin, 2026-10). The admin schedule merely enriches a
+  // booked day with its focus and, once it's past, the logged sets; days
+  // that exist only in the schedule (e.g. a weekly recurrence) don't show.
+  const entryByDate = new Map(scheduleEntries.map((entry) => [entry.date, entry]));
+  const sessionsByDate = new Map<string, TrainingSession>();
+  for (const event of [...upcomingEvents, ...pastEvents]) {
+    if (event.serviceCategory !== "trenink" || event.status === "cancelled") continue;
+    const date = dateKeyLocal(event.startsAt);
+    if (!sessionsByDate.has(date)) {
+      sessionsByDate.set(date, {
+        date,
+        time: formatCzechTime(event.startsAt),
+        entry: entryByDate.get(date) ?? null,
+      });
+    }
+  }
+  const sessions = [...sessionsByDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+
+  const plans = plansByAssignment
+    ? access.allTrainingAssignmentIds.flatMap((assignmentId) =>
+        (plansByAssignment.get(assignmentId) ?? []).map((plan) => ({ plan, assignmentId }))
+      )
+    : [];
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 py-8">
@@ -108,53 +156,26 @@ export default async function ClientTrainingPage({ searchParams }: PageProps<"/c
         Přehled
       </Link>
 
-      <h1 className="text-3xl font-medium tracking-tight">Trénink</h1>
+      <div className="flex flex-col gap-4">
+        <h1 className="text-3xl font-medium tracking-tight">Trénink</h1>
+        {hasSessions && hasPlans && <ViewSwitch active={view} />}
+      </div>
 
-      {personal && schedule && (
-        <>
-          <TrainingWeekStrip
-            basePath="/client/trenink"
-            monday={monday}
-            days={days}
-            entries={schedule}
-            logByDate={logByDate}
-          />
-          <ClientTrainingScheduleSections entries={scheduleEntries} logByDate={logByDate} />
-        </>
-      )}
-
-      {access.planAssignmentIds.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            Tréninkové plány
-          </h2>
+      {view === "treninky" ? (
+        <ClientTrainingSessions sessions={sessions} logByDate={logByDate} />
+      ) : (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">Moje plány</h2>
           {plans.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Plán se připravuje, brzy ho tu najdeš.
-            </p>
+            <p className="text-sm text-muted-foreground">Plán se připravuje, brzy ho tu najdeš.</p>
           ) : (
-            <div className="flex flex-col gap-2">
-              {visiblePlans.map(({ plan, assignmentId }) => (
-                <PlanRow key={plan.id} plan={plan} assignmentId={assignmentId} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              {plans.map(({ plan, assignmentId }) => (
+                <PlanCard key={plan.id} plan={plan} assignmentId={assignmentId} />
               ))}
-              {restPlans.length > 0 && (
-                <Collapsible className="flex flex-col gap-2">
-                  <CollapsiblePanel>
-                    <div className="flex flex-col gap-2">
-                      {restPlans.map(({ plan, assignmentId }) => (
-                        <PlanRow key={plan.id} plan={plan} assignmentId={assignmentId} />
-                      ))}
-                    </div>
-                  </CollapsiblePanel>
-                  <CollapsibleTrigger className="group flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground outline-none hover:text-foreground">
-                    Více tréninkových plánů ({restPlans.length})
-                    <ChevronDownIcon className="size-4 shrink-0 transition-transform duration-200 group-data-[panel-open]:rotate-180" />
-                  </CollapsibleTrigger>
-                </Collapsible>
-              )}
             </div>
           )}
-        </div>
+        </section>
       )}
     </div>
   );

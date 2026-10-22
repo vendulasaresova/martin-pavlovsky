@@ -77,11 +77,11 @@ export default async function ClientTrainingPlanPage({
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-8">
       <Link
-        href="/client/trenink"
+        href="/client/trenink?tab=plany"
         className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" />
-        Tréninkové plány
+        Moje plány
       </Link>
 
       <div className="flex flex-col gap-1">
