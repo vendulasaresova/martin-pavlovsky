@@ -10,16 +10,14 @@ import {
   createNutritionRecipe,
   deleteNutritionFoodItem,
   deleteNutritionMealTarget,
-  deleteNutritionPlanMacroHistoryEntry,
   deleteNutritionRecipe,
   saveNutritionMealTargets,
   setFoodItemScore,
-  startNewNutritionPlan,
   updateNutritionFoodItem,
   updateNutritionMealTarget,
   updateNutritionPlanMacros,
   updateNutritionRecipe,
-} from "@/app/admin/clients/[id]/nutrition-plan/[assignmentId]/actions";
+} from "@/app/admin/clients/[id]/nutrition-plan/[planId]/actions";
 import { DeleteIconButton } from "@/components/admin/training-plan-days-editor";
 import { FormSelect } from "@/components/admin/form-select";
 import {
@@ -53,7 +51,6 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -70,13 +67,11 @@ import {
 } from "@/components/ui/input-group";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { toast } from "@/components/ui/toast";
 import { Textarea } from "@/components/ui/textarea";
 import type {
   NutritionFood,
   NutritionPlanDetail,
   NutritionPlanFoodItemDetail,
-  NutritionPlanMacroHistoryRow,
   NutritionRecipe,
 } from "@/lib/db/queries/nutrition";
 import {
@@ -158,10 +153,10 @@ function FoodCombobox({ foods }: { foods: NutritionFood[] }) {
 }
 
 function NewFoodForm({
-  assignmentId,
+  planId,
   mealTargetId,
 }: {
-  assignmentId: string;
+  planId: string;
   mealTargetId: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -182,7 +177,7 @@ function NewFoodForm({
 
   return (
     <form
-      action={createNutritionFood.bind(null, assignmentId, mealTargetId)}
+      action={createNutritionFood.bind(null, planId, mealTargetId)}
       className="flex items-end gap-2 rounded-lg border border-dashed border-border p-2"
     >
       <div className="flex flex-1 flex-col gap-1">
@@ -248,7 +243,7 @@ function FoodNameCell({
 }
 
 function FoodItemRow({
-  assignmentId,
+  planId,
   item,
   tier,
   useScoreSelect,
@@ -257,7 +252,7 @@ function FoodItemRow({
   householdUnitLabel,
   householdUnitGrams,
 }: {
-  assignmentId: string;
+  planId: string;
   item: NutritionPlanFoodItemDetail;
   // Energy-density skóre tier (see nutrition-autofill.ts's
   // effectiveSacharidyTier/effectiveBilkovinyTier), including "D" for
@@ -325,7 +320,7 @@ function FoodItemRow({
   return (
     <form
       ref={formRef}
-      action={updateNutritionFoodItem.bind(null, assignmentId, item.id)}
+      action={updateNutritionFoodItem.bind(null, planId, item.id)}
       onBlur={(e) => {
         const next = e.relatedTarget as Node | null;
         if (next && formRef.current?.contains(next)) return;
@@ -398,7 +393,7 @@ function FoodItemRow({
       <DeleteIconButton
         label="Smazat potravinu"
         confirmMessage="Smazat tuto potravinu z jídla?"
-        onDelete={() => deleteNutritionFoodItem(assignmentId, item.id)}
+        onDelete={() => deleteNutritionFoodItem(planId, item.id)}
       />
     </form>
   );
@@ -413,12 +408,12 @@ function FoodItemRow({
 // hasn't set one explicitly, so this works immediately without that
 // optional field being filled in first.
 function AutoFillButton({
-  assignmentId,
+  planId,
   mealTargetId,
   macro,
   disabled,
 }: {
-  assignmentId: string;
+  planId: string;
   mealTargetId: string;
   macro: string;
   disabled: boolean;
@@ -432,7 +427,7 @@ function AutoFillButton({
       size="sm"
       disabled={disabled || pending}
       onClick={() =>
-        startTransition(() => autoFillMealTargetMacro(assignmentId, mealTargetId, macro))
+        startTransition(() => autoFillMealTargetMacro(planId, mealTargetId, macro))
       }
     >
       <Wand2 className="size-3.5" />
@@ -450,13 +445,13 @@ function AutoFillButton({
 // standalone option. getTier/getLegumeExtraProteinG are only ever passed
 // for Sacharidy/Bílkoviny; Tuky's rows don't carry either.
 function FoodTable({
-  assignmentId,
+  planId,
   items,
   foods,
   getTier,
   getLegumeExtraProteinG,
 }: {
-  assignmentId: string;
+  planId: string;
   items: NutritionPlanFoodItemDetail[];
   // Catalog data — just needed for each row's own energyKcalPer100g here
   // (live Gramáž ↔ Energie sync, see FoodItemRow), separate from the
@@ -510,7 +505,7 @@ function FoodTable({
             // from outside this row.
             <FoodItemRow
               key={`${item.id}:${item.score}:${item.grams}:${item.energyKcal}`}
-              assignmentId={assignmentId}
+              planId={planId}
               item={item}
               tier={getTier?.(item)}
               useScoreSelect={useScoreSelect}
@@ -527,14 +522,14 @@ function FoodTable({
 }
 
 function MacroSection({
-  assignmentId,
+  planId,
   mealTargetId,
   macro,
   macroTargetGrams,
   foods,
   items,
 }: {
-  assignmentId: string;
+  planId: string;
   mealTargetId: string;
   macro: string;
   // This jídlo's own macro split (Bílkoviny/Sacharidy target grams) — the
@@ -593,7 +588,7 @@ function MacroSection({
         actions={
           effectiveTargetGrams !== null && effectiveTargetGrams > 0 && items.length > 0 ? (
             <AutoFillButton
-              assignmentId={assignmentId}
+              planId={planId}
               mealTargetId={mealTargetId}
               macro={macro}
               disabled={filledCount === items.length}
@@ -625,7 +620,7 @@ function MacroSection({
       </AccordionTrigger>
       <AccordionPanel>
         <FoodTable
-          assignmentId={assignmentId}
+          planId={planId}
           items={items}
           foods={foods}
           getTier={tierFor}
@@ -644,7 +639,7 @@ function MacroSection({
 // discussion). One shared table — the Skóre column already tells the two
 // rows apart, no need for two separate tables.
 function TukyMacroSection({
-  assignmentId,
+  planId,
   mealTargetId,
   foods,
   items,
@@ -652,7 +647,7 @@ function TukyMacroSection({
   requiredScore,
   mealKcal,
 }: {
-  assignmentId: string;
+  planId: string;
   mealTargetId: string;
   foods: NutritionFood[];
   items: NutritionPlanFoodItemDetail[];
@@ -672,7 +667,7 @@ function TukyMacroSection({
         actions={
           items.length > 0 ? (
             <AutoFillButton
-              assignmentId={assignmentId}
+              planId={planId}
               mealTargetId={mealTargetId}
               macro="Tuky"
               // Disables once complete, same as Sacharidy/Bílkoviny — unless
@@ -692,7 +687,7 @@ function TukyMacroSection({
         </span>
       </AccordionTrigger>
       <AccordionPanel>
-        <FoodTable assignmentId={assignmentId} items={items} foods={foods} />
+        <FoodTable planId={planId} items={items} foods={foods} />
       </AccordionPanel>
     </AccordionItem>
   );
@@ -702,11 +697,11 @@ function TukyMacroSection({
 // suggestComboFix) — a single click writes it via setFoodItemScore, no
 // form/blur round-trip since there's exactly one field to change.
 function ComboFixButton({
-  assignmentId,
+  planId,
   foodItemId,
   suggestion,
 }: {
-  assignmentId: string;
+  planId: string;
   foodItemId: string;
   suggestion: ComboFixSuggestion;
 }) {
@@ -724,7 +719,7 @@ function ComboFixButton({
         variant="outline"
         disabled={pending}
         onClick={() =>
-          startTransition(() => setFoodItemScore(assignmentId, foodItemId, suggestion.toScore))
+          startTransition(() => setFoodItemScore(planId, foodItemId, suggestion.toScore))
         }
       >
         {pending ? "Ukládám…" : "Opravit"}
@@ -815,13 +810,13 @@ function isTukyStale(
 // once Sacharidy/Bílkoviny/Tuky are all fully Dopočítáno — nothing to
 // check before that.
 function ComboVerificationSection({
-  assignmentId,
+  planId,
   foods,
   foodItems,
   requiredScore,
   mealKcal,
 }: {
-  assignmentId: string;
+  planId: string;
   foods: NutritionFood[];
   foodItems: NutritionPlanFoodItemDetail[];
   requiredScore: number | null;
@@ -1031,7 +1026,7 @@ function ComboVerificationSection({
                 return (
                   <ComboFixButton
                     key={suggestion.foodId}
-                    assignmentId={assignmentId}
+                    planId={planId}
                     foodItemId={item.id}
                     suggestion={suggestion}
                   />
@@ -1046,7 +1041,7 @@ function ComboVerificationSection({
 }
 
 function FoodItemsSection({
-  assignmentId,
+  planId,
   mealTargetId,
   macroTargetGrams,
   requiredScore,
@@ -1054,7 +1049,7 @@ function FoodItemsSection({
   foods,
   foodItems,
 }: {
-  assignmentId: string;
+  planId: string;
   mealTargetId: string;
   // This jídlo's own macro split (target.proteinG/carbG/fatG, keyed by the
   // same macro names used throughout this file) — shown on each accordion
@@ -1089,7 +1084,7 @@ function FoodItemsSection({
   return (
     <div className="flex flex-col gap-4">
       <ComboVerificationSection
-        assignmentId={assignmentId}
+        planId={planId}
         foods={foods}
         foodItems={foodItems}
         requiredScore={requiredScore}
@@ -1100,7 +1095,7 @@ function FoodItemsSection({
           macro === "Tuky" ? (
             <TukyMacroSection
               key={macro}
-              assignmentId={assignmentId}
+              planId={planId}
               mealTargetId={mealTargetId}
               foods={foods}
               items={byMacro.get(macro) ?? []}
@@ -1111,7 +1106,7 @@ function FoodItemsSection({
           ) : (
             <MacroSection
               key={macro}
-              assignmentId={assignmentId}
+              planId={planId}
               mealTargetId={mealTargetId}
               macro={macro}
               macroTargetGrams={macroTargetGrams}
@@ -1132,7 +1127,7 @@ function FoodItemsSection({
           <CollapsiblePanel>
             <form
               key={foodItems.length}
-              action={addNutritionFoodItem.bind(null, assignmentId, mealTargetId)}
+              action={addNutritionFoodItem.bind(null, planId, mealTargetId)}
               className="flex items-end gap-2 pt-2"
             >
               <div className="min-w-48 flex-1">
@@ -1146,7 +1141,7 @@ function FoodItemsSection({
         </Collapsible>
       )}
 
-      <NewFoodForm assignmentId={assignmentId} mealTargetId={mealTargetId} />
+      <NewFoodForm planId={planId} mealTargetId={mealTargetId} />
     </div>
   );
 }
@@ -1155,10 +1150,10 @@ function FoodItemsSection({
 // a name and a couple sentences, so a full add/edit dialog would be
 // overkill for it.
 function RecipeRow({
-  assignmentId,
+  planId,
   recipe,
 }: {
-  assignmentId: string;
+  planId: string;
   recipe: NutritionRecipe;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -1166,7 +1161,7 @@ function RecipeRow({
   return (
     <form
       ref={formRef}
-      action={updateNutritionRecipe.bind(null, assignmentId, recipe.id)}
+      action={updateNutritionRecipe.bind(null, planId, recipe.id)}
       onBlur={(e) => {
         const next = e.relatedTarget as Node | null;
         if (next && formRef.current?.contains(next)) return;
@@ -1184,7 +1179,7 @@ function RecipeRow({
         <DeleteIconButton
           label="Smazat příklad"
           confirmMessage="Smazat tento příklad jídla? Zmizí ze všech klientských plánů s tímto typem jídla."
-          onDelete={() => deleteNutritionRecipe(assignmentId, recipe.id)}
+          onDelete={() => deleteNutritionRecipe(planId, recipe.id)}
         />
       </div>
       <Textarea
@@ -1199,10 +1194,10 @@ function RecipeRow({
 }
 
 function NewRecipeForm({
-  assignmentId,
+  planId,
   mealType,
 }: {
-  assignmentId: string;
+  planId: string;
   mealType: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -1224,7 +1219,7 @@ function NewRecipeForm({
   return (
     <form
       action={async (formData) => {
-        await createNutritionRecipe(assignmentId, mealType, formData);
+        await createNutritionRecipe(planId, mealType, formData);
         setOpen(false);
       }}
       className="flex flex-col gap-2 rounded-lg border border-dashed border-border p-2.5"
@@ -1248,11 +1243,11 @@ function NewRecipeForm({
 // mealType, grown in place the same way FoodItemsSection's own "+ Nová
 // potravina do katalogu" grows nutrition_foods.
 function RecipeExamplesSection({
-  assignmentId,
+  planId,
   mealType,
   recipes,
 }: {
-  assignmentId: string;
+  planId: string;
   mealType: string;
   recipes: NutritionRecipe[];
 }) {
@@ -1264,7 +1259,7 @@ function RecipeExamplesSection({
           {recipes.map((recipe) => (
             <RecipeRow
               key={`${recipe.id}:${recipe.name}:${recipe.description}`}
-              assignmentId={assignmentId}
+              planId={planId}
               recipe={recipe}
             />
           ))}
@@ -1274,7 +1269,7 @@ function RecipeExamplesSection({
           Zatím žádný příklad — klienti ho uvidí na stránce tohoto jídla.
         </p>
       )}
-      <NewRecipeForm assignmentId={assignmentId} mealType={mealType} />
+      <NewRecipeForm planId={planId} mealType={mealType} />
     </div>
   );
 }
@@ -1300,13 +1295,13 @@ function RecipeExamplesSection({
 // same "edit in place" contract as the rest of this page. % z CEP itself is
 // NOT edited here — that's still AddMealsWizard's job ("Upravit jídla").
 function MealMacroEditor({
-  assignmentId,
+  planId,
   target,
   mealKcal,
   initiallyExpanded,
   onLiveChange,
 }: {
-  assignmentId: string;
+  planId: string;
   target: NutritionPlanDetail["mealTargets"][number];
   mealKcal: number;
   // True only the moment this jídlo comes fresh out of AddMealsWizard (see
@@ -1346,7 +1341,7 @@ function MealMacroEditor({
 
   function save() {
     startTransition(async () => {
-      await updateNutritionMealTarget(assignmentId, target.id, {
+      await updateNutritionMealTarget(planId, target.id, {
         pctOfDaily: target.pctOfDaily,
         proteinG: Math.round(proteinG),
         carbG: Math.round(carbG),
@@ -1447,13 +1442,13 @@ function MealMacroEditor({
 }
 
 function MealFoodsDrawer({
-  assignmentId,
+  planId,
   target,
   dailyKcal,
   foods,
   recipes,
 }: {
-  assignmentId: string;
+  planId: string;
   target: NutritionPlanDetail["mealTargets"][number];
   dailyKcal: number;
   foods: NutritionFood[];
@@ -1490,7 +1485,7 @@ function MealFoodsDrawer({
           </div>
         </DialogHeader>
         <FoodItemsSection
-          assignmentId={assignmentId}
+          planId={planId}
           mealTargetId={target.id}
           macroTargetGrams={{
             Bílkoviny: target.proteinG,
@@ -1503,7 +1498,7 @@ function MealFoodsDrawer({
           foodItems={target.foodItems}
         />
         <RecipeExamplesSection
-          assignmentId={assignmentId}
+          planId={planId}
           mealType={target.mealType}
           recipes={recipes}
         />
@@ -1513,7 +1508,7 @@ function MealFoodsDrawer({
 }
 
 function MealTargetRow({
-  assignmentId,
+  planId,
   target,
   foods,
   recipes,
@@ -1521,7 +1516,7 @@ function MealTargetRow({
   initiallyExpanded,
   onLiveMacroChange,
 }: {
-  assignmentId: string;
+  planId: string;
   target: NutritionPlanDetail["mealTargets"][number];
   foods: NutritionFood[];
   recipes: NutritionRecipe[];
@@ -1553,7 +1548,7 @@ function MealTargetRow({
             </Badge>
           </div>
           <MealFoodsDrawer
-            assignmentId={assignmentId}
+            planId={planId}
             target={target}
             dailyKcal={dailyKcal}
             foods={foods}
@@ -1562,12 +1557,12 @@ function MealTargetRow({
           <DeleteIconButton
             label="Smazat jídlo"
             confirmMessage="Smazat toto jídlo i všechny jeho potraviny?"
-            onDelete={() => deleteNutritionMealTarget(assignmentId, target.id)}
+            onDelete={() => deleteNutritionMealTarget(planId, target.id)}
           />
         </div>
 
         <MealMacroEditor
-          assignmentId={assignmentId}
+          planId={planId}
           target={target}
           mealKcal={mealKcal}
           initiallyExpanded={initiallyExpanded}
@@ -1741,43 +1736,6 @@ function MealMacroFieldRow({
   );
 }
 
-// "Nový plán" — a full reset for when something changes enough (nové
-// InBody, nový cíl) that the trainer wants to recompute everything, not
-// just edit in place. Archives every current jídlo (meal targets + food
-// items, incl. the client's own clientPortionNote) into the Denní cíle
-// card's Historie (see DailyTargetsCard) and clears them — then
-// onArchived forces EditDailyTargetsDrawer open (see its openSignal prop)
-// so the trainer flows straight into recalculating CEP/makra instead of
-// landing on a page that still shows the just-archived numbers with
-// nothing prompting a change. The live CEP/makra themselves aren't reset
-// to anything here (they're NOT NULL columns, and 0 would just be a worse
-// transient state than the old numbers) — submitting that drawer's form is
-// what actually overwrites them, snapshotting its own before/after
-// independently of this archive.
-function StartNewPlanButton({
-  assignmentId,
-  onArchived,
-}: {
-  assignmentId: string;
-  onArchived: () => void;
-}) {
-  return (
-    <ConfirmDialog
-      trigger={<Button type="button" variant="outline" size="sm" />}
-      title="Založit nový plán?"
-      description="Celý aktuální plán — denní cíle i všechna jídla a suroviny (včetně klientových poznámek) — se uloží do historie. Jídla se smažou z aktivního plánu a hned poté zadáš nové denní cíle."
-      confirmLabel="Založit nový plán"
-      onConfirm={async () => {
-        await startNewNutritionPlan(assignmentId);
-        toast.success("Starý plán je v historii — zadej nové denní cíle.");
-        onArchived();
-      }}
-    >
-      Nový plán
-    </ConfirmDialog>
-  );
-}
-
 // Replaces the old one-meal-at-a-time AddMealTargetDrawer: first pick which
 // jídla to plan at once (step 1), then split the day's CEP between them
 // (step 2, same 100%-sum vykřičník as MealAllocationSummary above), then
@@ -1787,12 +1745,12 @@ function StartNewPlanButton({
 // since saveNutritionMealTargets reconciles the submitted set against
 // whatever already exists either way.
 function AddMealsWizard({
-  assignmentId,
+  planId,
   plan,
   desiredMealTypes,
   onSaved,
 }: {
-  assignmentId: string;
+  planId: string;
   plan: Pick<NutritionPlanDetail, "dailyKcal" | "proteinG" | "carbG" | "fatG" | "mealTargets">;
   // From the client's intake questionnaire ("Která jídla bys chtěl/a mít
   // zařazené v jídelníčku?") — seeds step 1's checkboxes on first-time setup
@@ -1913,7 +1871,7 @@ function AddMealsWizard({
       };
     });
     startTransition(async () => {
-      await saveNutritionMealTargets(assignmentId, drafted);
+      await saveNutritionMealTargets(planId, drafted);
       onSaved(selectedTypes);
       setOpen(false);
       reset();
@@ -2070,14 +2028,13 @@ function AddMealsWizard({
 // final numbers), so it's a fresh calculation each time, not a replay of
 // whatever produced the persisted dailyKcal.
 function EditDailyTargetsDrawer({
-  assignmentId,
+  planId,
   plan,
   weightKg,
   ffmKg,
   macroPrefill,
-  openSignal,
 }: {
-  assignmentId: string;
+  planId: string;
   plan: NutritionPlanDetail;
   // Client's latest InBody reading (weight, and weight − fat mass) — only
   // used for the macro table's g/kg columns; null just disables those two
@@ -2087,24 +2044,10 @@ function EditDailyTargetsDrawer({
   // Feeds the CEP calculator's weight/height/age/sex/FFM inputs; null just
   // starts it blank (same fallback as the create-flow dialog).
   macroPrefill: MacroCalculatorPrefill | null;
-  // Bumped by StartNewPlanButton right after it archives the old plan —
-  // forces this drawer open instead of waiting for a manual "Upravit"
-  // click. Undefined/unchanged does nothing (see the effect below).
-  openSignal?: number;
 }) {
   const [open, setOpen] = useState(false);
   const [cepExpanded, setCepExpanded] = useState(false);
   const [macrosExpanded, setMacrosExpanded] = useState(false);
-
-  // "Adjusting state during rendering" (not an effect — React docs'
-  // recommended way to sync a changing prop into state) — forces the
-  // drawer open exactly when openSignal changes to a truthy value, without
-  // fighting a user who's already closed it since.
-  const [lastOpenSignal, setLastOpenSignal] = useState(openSignal);
-  if (openSignal !== lastOpenSignal) {
-    setLastOpenSignal(openSignal);
-    if (openSignal) setOpen(true);
-  }
 
   const [dailyKcal, setDailyKcal] = useState(String(plan.dailyKcal));
   const [proteinG, setProteinG] = useState(plan.proteinG);
@@ -2143,7 +2086,7 @@ function EditDailyTargetsDrawer({
         </DialogHeader>
         <form
           action={async (formData) => {
-            await updateNutritionPlanMacros(assignmentId, formData);
+            await updateNutritionPlanMacros(planId, formData);
             setOpen(false);
           }}
           className="flex flex-col gap-4"
@@ -2298,121 +2241,20 @@ function EditDailyTargetsDrawer({
   );
 }
 
-// One Historie row — the summary line always shown, plus (only when
-// startNewNutritionPlan actually archived meals into this row — a plain
-// "Upravit" save no longer writes history at all, see
-// updateNutritionPlanMacros) a toggle to drill into exactly what was
-// archived: every meal's foods, grams/kcal, and portion note — the
-// client's own clientPortionNote if they'd set one, same "this one, not
-// both" precedence as the live editor (see FoodItemRow). Only rows with
-// grams > 0 show — the untouched rest of the exchange list isn't
-// interesting here.
-function HistoryRow({
-  row,
-  assignmentId,
-}: {
-  row: NutritionPlanMacroHistoryRow;
-  assignmentId: string;
-}) {
-  const [expanded, setExpanded] = useState(false);
-  const meals = row.mealSnapshot ?? [];
-
-  return (
-    <div className="flex flex-col gap-1.5 rounded-lg bg-muted/50 py-2 pr-1 pl-3 text-xs text-muted-foreground">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        <span className="text-foreground">
-          {new Date(row.createdAt).toLocaleDateString("cs-CZ")}
-        </span>
-        <span>·</span>
-        <span>{row.dailyKcal} kcal</span>
-        <span>·</span>
-        <span>B {row.proteinG} g</span>
-        <span>·</span>
-        <span>S {row.carbG} g</span>
-        <span>·</span>
-        <span>T {row.fatG} g</span>
-        {meals.length > 0 && (
-          <>
-            <span>·</span>
-            <button
-              type="button"
-              onClick={() => setExpanded((e) => !e)}
-              className="text-foreground underline decoration-dotted underline-offset-2 hover:no-underline"
-            >
-              {expanded ? "skrýt detail" : `detail (${meals.length} jídel)`}
-            </button>
-          </>
-        )}
-        <div className="ml-auto">
-          <DeleteIconButton
-            label="Smazat záznam z historie"
-            confirmMessage="Smazat tento záznam z historie denních cílů?"
-            onDelete={() => deleteNutritionPlanMacroHistoryEntry(assignmentId, row.id)}
-          />
-        </div>
-      </div>
-      {expanded && meals.length > 0 && (
-        <div className="flex flex-col gap-2.5 rounded-lg bg-background p-2.5">
-          {meals.map((meal, mealIndex) => {
-            const filledItems = meal.foodItems.filter((item) => item.grams > 0);
-            return (
-              <div key={mealIndex} className="flex flex-col gap-1">
-                <p className="font-medium text-foreground">
-                  {meal.mealType}
-                  <span className="ml-1 font-normal text-muted-foreground">
-                    · {meal.pctOfDaily} % CEP
-                    {meal.requiredScore != null && ` · skóre ${meal.requiredScore}`}
-                  </span>
-                </p>
-                {filledItems.length > 0 ? (
-                  <div className="flex flex-col divide-y divide-border rounded-md border border-border">
-                    {filledItems.map((item, itemIndex) => (
-                      <div
-                        key={itemIndex}
-                        className="flex items-center justify-between gap-2 px-2 py-1"
-                      >
-                        <span className="truncate text-foreground">{item.foodName}</span>
-                        <span className="shrink-0 tabular-nums">
-                          {item.clientPortionNote || item.portionNote
-                            ? `${item.clientPortionNote || item.portionNote} · `
-                            : ""}
-                          {item.grams} g · {item.energyKcal} kcal
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="italic">Žádné vyplněné suroviny.</p>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
 
 function DailyTargetsCard({
-  assignmentId,
+  planId,
   plan,
-  history,
   weightKg,
   ffmKg,
   macroPrefill,
 }: {
-  assignmentId: string;
+  planId: string;
   plan: NutritionPlanDetail;
-  history: NutritionPlanMacroHistoryRow[];
   weightKg: number | null;
   ffmKg: number | null;
   macroPrefill: MacroCalculatorPrefill | null;
 }) {
-  // Bumped by StartNewPlanButton right after it archives the whole plan —
-  // forces EditDailyTargetsDrawer open (see its openSignal prop) so
-  // archiving flows straight into recalculating CEP/makra.
-  const [resetSignal, setResetSignal] = useState(0);
-
   // Same card treatment as the client zone's chart cards (ChartCard /
   // InbodyScoreCard, src/components/chart-card.tsx) — rounded-2xl, a plain
   // <h3> label instead of CardHeader/CardTitle, no border/shadow (this is a
@@ -2429,20 +2271,13 @@ function DailyTargetsCard({
               <p className="text-xs text-muted-foreground">{plan.subtitle}</p>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <StartNewPlanButton
-              assignmentId={assignmentId}
-              onArchived={() => setResetSignal((s) => s + 1)}
-            />
-            <EditDailyTargetsDrawer
-              assignmentId={assignmentId}
-              plan={plan}
-              weightKg={weightKg}
-              ffmKg={ffmKg}
-              macroPrefill={macroPrefill}
-              openSignal={resetSignal}
-            />
-          </div>
+          <EditDailyTargetsDrawer
+            planId={planId}
+            plan={plan}
+            weightKg={weightKg}
+            ffmKg={ffmKg}
+            macroPrefill={macroPrefill}
+          />
         </div>
         <div className="flex justify-center">
           <MacroSplitRing
@@ -2452,46 +2287,25 @@ function DailyTargetsCard({
             fatG={plan.fatG}
           />
         </div>
-
-        {history.length > 0 && (
-          <Collapsible>
-            <CollapsibleTrigger
-              render={
-                <Button type="button" variant="ghost" size="sm" className="w-fit" />
-              }
-            >
-              Historie ({history.length})
-            </CollapsibleTrigger>
-            <CollapsiblePanel>
-              <div className="flex flex-col gap-1.5 pt-2">
-                {history.map((row) => (
-                  <HistoryRow key={row.id} row={row} assignmentId={assignmentId} />
-                ))}
-              </div>
-            </CollapsiblePanel>
-          </Collapsible>
-        )}
       </CardContent>
     </Card>
   );
 }
 
 export function NutritionPlanEditor({
-  assignmentId,
+  planId,
   plan,
   foods,
   recipes,
-  macroHistory,
   weightKg,
   ffmKg,
   macroPrefill,
   desiredMealTypes,
 }: {
-  assignmentId: string;
+  planId: string;
   plan: NutritionPlanDetail;
   foods: NutritionFood[];
   recipes: NutritionRecipe[];
-  macroHistory: NutritionPlanMacroHistoryRow[];
   // Client's latest InBody reading — only feeds the "upravit denní cíle"
   // drawer's macro table (g/kg columns); null there just disables those
   // two columns instead of blocking anything.
@@ -2523,9 +2337,8 @@ export function NutritionPlanEditor({
   return (
     <div className="flex flex-col gap-6">
       <DailyTargetsCard
-        assignmentId={assignmentId}
+        planId={planId}
         plan={plan}
-        history={macroHistory}
         weightKg={weightKg}
         ffmKg={ffmKg}
         macroPrefill={macroPrefill}
@@ -2550,7 +2363,7 @@ export function NutritionPlanEditor({
             key={plan.mealTargets
               .map((t) => `${t.id}:${t.pctOfDaily}:${t.proteinG}:${t.carbG}:${t.fatG}`)
               .join(",")}
-            assignmentId={assignmentId}
+            planId={planId}
             plan={plan}
             desiredMealTypes={desiredMealTypes}
             onSaved={(mealTypes) => setLastWizardMealTypes(new Set(mealTypes))}
@@ -2573,7 +2386,7 @@ export function NutritionPlanEditor({
             {plan.mealTargets.map((target) => (
               <MealTargetRow
                 key={target.id}
-                assignmentId={assignmentId}
+                planId={planId}
                 target={target}
                 foods={foods}
                 recipes={recipes.filter((recipe) => recipe.mealType === target.mealType)}

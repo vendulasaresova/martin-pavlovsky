@@ -27,34 +27,39 @@ type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 // admin actions use (e.g. assertOwnsClient in admin/clients/actions.ts), so
 // a lookup that returns nothing here always means "doesn't exist or isn't
 // yours" either way, the caller redirects.
-// Nutrition plans are keyed by assignmentId (1:1), unlike training's planId.
+// Nutrition plans are keyed by planId now — a service can carry several at
+// once (see nutritionPlans.status, schema.ts), same shape as training's
+// planId-keyed actions. assignmentId is still looked up (plans keep their
+// own FK to it) since several writes land on nutrition_plan_meal_targets/
+// nutrition_plan_food_items, which both denormalize assignment_id too.
 async function getContext(
   supabase: SupabaseServerClient,
-  assignmentId: string,
+  planId: string,
   providerId: string
 ) {
+  const { data: plan } = await supabase
+    .from("nutrition_plans")
+    .select("assignmentId:assignment_id")
+    .eq("id", planId)
+    .maybeSingle<{ assignmentId: string }>();
+
+  if (!plan) return null;
+
   const { data: assignment } = await supabase
     .from("client_service_assignments")
     .select("clientId:client_id")
-    .eq("id", assignmentId)
+    .eq("id", plan.assignmentId)
     .eq("provider_id", providerId)
     .maybeSingle<{ clientId: string }>();
 
   if (!assignment) return null;
 
-  const { data: plan } = await supabase
-    .from("nutrition_plans")
-    .select("id")
-    .eq("assignment_id", assignmentId)
-    .maybeSingle<{ id: string }>();
-
-  if (!plan) return null;
-
-  return { planId: plan.id, clientId: assignment.clientId };
+  return { planId, assignmentId: plan.assignmentId, clientId: assignment.clientId };
 }
 
-function revalidatePlan(clientId: string, assignmentId: string) {
-  revalidatePath(`/admin/clients/${clientId}/nutrition-plan/${assignmentId}`);
+function revalidatePlan(clientId: string, planId: string, assignmentId: string) {
+  revalidatePath(`/admin/clients/${clientId}/nutrition-plan/${planId}`);
+  revalidatePath(`/admin/clients/${clientId}`);
   // These client-facing pages are already fully dynamic (getCurrentClient
   // reads cookies(), which opts the whole route out of the Full Route Cache
   // and the client-side Router Cache's dynamic staleTime defaults to 0 —
@@ -100,13 +105,13 @@ function parseScoreValue(raw: FormDataEntryValue | null) {
 }
 
 export async function updateNutritionPlanMacros(
-  assignmentId: string,
+  planId: string,
   formData: FormData
 ) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId, provider.id);
+  const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   const title = String(formData.get("title") ?? "").trim() || "Výživový přehled";
@@ -122,7 +127,7 @@ export async function updateNutritionPlanMacros(
 
   if (!dailyKcal || !proteinG || !carbG || !fatG) {
     redirect(
-      `/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`
+      `/admin/clients/${ctx.clientId}/nutrition-plan/${planId}`
     );
   }
 
@@ -147,164 +152,38 @@ export async function updateNutritionPlanMacros(
     })
     .eq("id", ctx.planId);
 
-  revalidatePlan(ctx.clientId, assignmentId);
   // The client detail page's Výživový plán card shows this same title (see
-  // ClientDetailPage's vyziva section) — without this it'd keep showing the
-  // stale one until some unrelated navigation happened to revalidate it.
-  revalidatePath(`/admin/clients/${ctx.clientId}`);
+  // ClientDetailPage's vyziva section) — revalidatePlan already covers
+  // /admin/clients/${ctx.clientId}, so no separate call needed here.
+  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }
 
-type MealSnapshotFoodItem = {
-  foodName: string;
-  macro: string;
-  score: number | null;
-  portionNote: string | null;
-  clientPortionNote: string | null;
-  grams: number;
-  energyKcal: number;
-};
+// "Nový plán" now just creates a genuinely separate plan (see
+// createNutritionPlan, admin/clients/actions.ts) — a service can carry
+// several at once (všední dny + víkend), so starting a new one no longer
+// means archiving/clearing the old one in place. This only flips which
+// tile an existing plan shows up as — active on the client overview (and to
+// the client), or tucked under "Starší plány". Never deletes anything.
+export async function setNutritionPlanStatus(planId: string, formData: FormData) {
+  const status = String(formData.get("status") ?? "");
+  if (status !== "active" && status !== "archived") redirect("/admin/clients");
 
-export type MealSnapshotEntry = {
-  mealType: string;
-  pctOfDaily: number;
-  proteinG: number | null;
-  carbG: number | null;
-  fatG: number | null;
-  requiredScore: number | null;
-  foodItems: MealSnapshotFoodItem[];
-};
-
-// "+ Nový plán" — for when something changes enough (nové InBody, nový
-// cíl) that the trainer wants to recompute jídla from scratch rather than
-// edit the existing ones in place. Archives the CURRENT meal targets + food
-// items (incl. the client's own clientPortionNote — see schema.ts) into one
-// nutrition_plan_macro_history row alongside the plan's current macros
-// (same row shape updateNutritionPlanMacros already writes on every macro
-// edit, just also carrying a meal_snapshot here), then clears the active
-// meal targets (cascades to their food items). Plan-level macros are left
-// untouched — the trainer sets new ones via the existing "Upravit" drawer
-// afterward, which snapshots its own before/after independently; leaving
-// this action single-purpose (archive + clear jídla only) keeps it simple
-// and composes fine with that existing flow.
-export async function startNewNutritionPlan(assignmentId: string) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId, provider.id);
+  const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
-  const [{ data: plan }, { data: targets }] = await Promise.all([
-    supabase
-      .from("nutrition_plans")
-      .select(
-        "title, subtitle, dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g"
-      )
-      .eq("id", ctx.planId)
-      .maybeSingle<{
-        title: string;
-        subtitle: string | null;
-        dailyKcal: number;
-        proteinG: number;
-        carbG: number;
-        fatG: number;
-      }>(),
-    supabase
-      .from("nutrition_plan_meal_targets")
-      .select(
-        "id, mealType:meal_type, pctOfDaily:pct_of_daily, proteinG:protein_g, carbG:carb_g, fatG:fat_g, requiredScore:required_score"
-      )
-      .eq("plan_id", ctx.planId)
-      .returns<
-        {
-          id: string;
-          mealType: string;
-          pctOfDaily: number;
-          proteinG: number | null;
-          carbG: number | null;
-          fatG: number | null;
-          requiredScore: number | null;
-        }[]
-      >(),
-  ]);
+  await supabase.from("nutrition_plans").update({ status }).eq("id", ctx.planId);
 
-  if (!plan || !targets || targets.length === 0) {
-    revalidatePlan(ctx.clientId, assignmentId);
-    return;
-  }
-
-  const targetIds = targets.map((t) => t.id);
-  const { data: items } = await supabase
-    .from("nutrition_plan_food_items")
-    .select(
-      `mealTargetId:meal_target_id, score,
-       portionNote:portion_note, clientPortionNote:client_portion_note,
-       grams, energyKcal:energy_kcal,
-       food:nutrition_foods ( macro, name )`
-    )
-    .in("meal_target_id", targetIds)
-    .returns<
-      {
-        mealTargetId: string;
-        score: number | null;
-        portionNote: string | null;
-        clientPortionNote: string | null;
-        grams: number;
-        energyKcal: number;
-        food: { macro: string; name: string } | null;
-      }[]
-    >();
-
-  const itemsByTarget = new Map<string, MealSnapshotFoodItem[]>();
-  for (const item of items ?? []) {
-    const list = itemsByTarget.get(item.mealTargetId) ?? [];
-    list.push({
-      foodName: item.food?.name ?? "",
-      macro: item.food?.macro ?? "",
-      score: item.score,
-      portionNote: item.portionNote,
-      clientPortionNote: item.clientPortionNote,
-      grams: item.grams,
-      energyKcal: item.energyKcal,
-    });
-    itemsByTarget.set(item.mealTargetId, list);
-  }
-
-  const mealSnapshot: MealSnapshotEntry[] = targets.map((target) => ({
-    mealType: target.mealType,
-    pctOfDaily: target.pctOfDaily,
-    proteinG: target.proteinG,
-    carbG: target.carbG,
-    fatG: target.fatG,
-    requiredScore: target.requiredScore,
-    foodItems: itemsByTarget.get(target.id) ?? [],
-  }));
-
-  await supabase.from("nutrition_plan_macro_history").insert({
-    plan_id: ctx.planId,
-    assignment_id: assignmentId,
-    title: plan.title,
-    subtitle: plan.subtitle,
-    daily_kcal: plan.dailyKcal,
-    protein_g: plan.proteinG,
-    carb_g: plan.carbG,
-    fat_g: plan.fatG,
-    meal_snapshot: mealSnapshot,
-  });
-
-  // Cascades to nutrition_plan_food_items (onDelete: cascade, schema.ts).
-  await supabase
-    .from("nutrition_plan_meal_targets")
-    .delete()
-    .in("id", targetIds);
-
-  revalidatePlan(ctx.clientId, assignmentId);
+  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }
 
-export async function deleteNutritionPlan(assignmentId: string) {
+export async function deleteNutritionPlan(planId: string) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId, provider.id);
+  const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   await supabase.from("nutrition_plans").delete().eq("id", ctx.planId);
@@ -333,13 +212,13 @@ export type MealTargetDraft = {
 // before. Same wizard/action for first-time setup and later edits — on
 // first use there's simply nothing to update or delete yet.
 export async function saveNutritionMealTargets(
-  assignmentId: string,
+  planId: string,
   drafts: MealTargetDraft[]
 ) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId, provider.id);
+  const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   const validDrafts = drafts.filter(
@@ -383,7 +262,7 @@ export async function saveNutritionMealTargets(
 
   const toInsert = validDrafts.filter((d) => !existingIdByType.has(d.mealType));
   if (toInsert.length === 0) {
-    revalidatePlan(ctx.clientId, assignmentId);
+    revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
     return;
   }
 
@@ -427,7 +306,7 @@ export async function saveNutritionMealTargets(
       .from("nutrition_plan_meal_targets")
       .insert({
         plan_id: ctx.planId,
-        assignment_id: assignmentId,
+        assignment_id: ctx.assignmentId,
         meal_type: draft.mealType,
         pct_of_daily: draft.pctOfDaily,
         protein_g: draft.proteinG,
@@ -463,7 +342,7 @@ export async function saveNutritionMealTargets(
     await supabase.from("nutrition_plan_food_items").insert(
       seedRows.map((row) => ({
         meal_target_id: target.id,
-        assignment_id: assignmentId,
+        assignment_id: ctx.assignmentId,
         food_id: row.foodId,
         score: row.score,
         portion_note: row.portionNote,
@@ -474,17 +353,17 @@ export async function saveNutritionMealTargets(
     );
   }
 
-  revalidatePlan(ctx.clientId, assignmentId);
+  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }
 
 export async function deleteNutritionPlanMacroHistoryEntry(
-  assignmentId: string,
+  planId: string,
   historyId: string
 ) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId, provider.id);
+  const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   await supabase
@@ -492,17 +371,17 @@ export async function deleteNutritionPlanMacroHistoryEntry(
     .delete()
     .eq("id", historyId);
 
-  revalidatePlan(ctx.clientId, assignmentId);
+  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }
 
 export async function deleteNutritionMealTarget(
-  assignmentId: string,
+  planId: string,
   mealTargetId: string
 ) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId, provider.id);
+  const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   await supabase
@@ -510,7 +389,7 @@ export async function deleteNutritionMealTarget(
     .delete()
     .eq("id", mealTargetId);
 
-  revalidatePlan(ctx.clientId, assignmentId);
+  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }
 
 // Called directly (useTransition) from MealFoodsDrawer's own "% z CEP +
@@ -518,7 +397,7 @@ export async function deleteNutritionMealTarget(
 // opposed to its food items) can be changed after AddMealsWizard first
 // created it.
 export async function updateNutritionMealTarget(
-  assignmentId: string,
+  planId: string,
   mealTargetId: string,
   data: {
     pctOfDaily: number;
@@ -531,7 +410,7 @@ export async function updateNutritionMealTarget(
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId, provider.id);
+  const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   await supabase
@@ -545,7 +424,7 @@ export async function updateNutritionMealTarget(
     })
     .eq("id", mealTargetId);
 
-  revalidatePlan(ctx.clientId, assignmentId);
+  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }
 
 // For re-adding a food that was removed from this meal, or one added to
@@ -555,20 +434,20 @@ export async function updateNutritionMealTarget(
 // workflow. Starts blank like every seeded row; the provider fills in the
 // numbers inline afterward.
 export async function addNutritionFoodItem(
-  assignmentId: string,
+  planId: string,
   mealTargetId: string,
   formData: FormData
 ) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId, provider.id);
+  const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   const foodId = String(formData.get("foodId") ?? "").trim();
   if (!foodId) {
     redirect(
-      `/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`
+      `/admin/clients/${ctx.clientId}/nutrition-plan/${planId}`
     );
   }
 
@@ -579,7 +458,7 @@ export async function addNutritionFoodItem(
 
   await supabase.from("nutrition_plan_food_items").insert({
     meal_target_id: mealTargetId,
-    assignment_id: assignmentId,
+    assignment_id: ctx.assignmentId,
     food_id: foodId,
     score: null,
     portion_note: null,
@@ -588,20 +467,20 @@ export async function addNutritionFoodItem(
     sort_order: count ?? 0,
   });
 
-  revalidatePlan(ctx.clientId, assignmentId);
+  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }
 
 // The primary editing action for the pre-seeded grid — updates one food
 // item's score/portion/grams/kcal in place.
 export async function updateNutritionFoodItem(
-  assignmentId: string,
+  planId: string,
   foodItemId: string,
   formData: FormData
 ) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId, provider.id);
+  const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   const score = parseScoreValue(formData.get("score"));
@@ -619,7 +498,7 @@ export async function updateNutritionFoodItem(
     })
     .eq("id", foodItemId);
 
-  revalidatePlan(ctx.clientId, assignmentId);
+  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }
 
 // One-click "Opravit" from the kombinace verification table (see
@@ -627,14 +506,14 @@ export async function updateNutritionFoodItem(
 // updateNutritionFoodItem's full-row form save, so it can't accidentally
 // zero out an already-Dopočítáno row's grams/energy_kcal.
 export async function setFoodItemScore(
-  assignmentId: string,
+  planId: string,
   foodItemId: string,
   score: number
 ) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId, provider.id);
+  const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   await supabase
@@ -642,7 +521,7 @@ export async function setFoodItemScore(
     .update({ score })
     .eq("id", foodItemId);
 
-  revalidatePlan(ctx.clientId, assignmentId);
+  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }
 
 const MACRO_DENSITY_COLUMN: Record<string, string> = {
@@ -784,18 +663,18 @@ async function autoFillTuky(
 // each food's own per-100g density (see nutrition-autofill.ts). Tuky: a
 // different, energy-based calc entirely — see autoFillTuky.
 export async function autoFillMealTargetMacro(
-  assignmentId: string,
+  planId: string,
   mealTargetId: string,
   macro: string
 ) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId, provider.id);
+  const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   if (!isMacroCategory(macro)) {
-    redirect(`/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`);
+    redirect(`/admin/clients/${ctx.clientId}/nutrition-plan/${planId}`);
   }
 
   const [{ data: target }, { data: plan }] = await Promise.all([
@@ -820,7 +699,7 @@ export async function autoFillMealTargetMacro(
   ]);
 
   if (!target || !plan) {
-    redirect(`/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`);
+    redirect(`/admin/clients/${ctx.clientId}/nutrition-plan/${planId}`);
   }
 
   const carbTargetG = target.carbG ?? mealMacroTargetGrams("Sacharidy", plan, target.pctOfDaily);
@@ -836,7 +715,7 @@ export async function autoFillMealTargetMacro(
       fatTargetG,
       requiredScore,
     });
-    revalidatePlan(ctx.clientId, assignmentId);
+    revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
     return;
   }
 
@@ -909,17 +788,17 @@ export async function autoFillMealTargetMacro(
     })
   );
 
-  revalidatePlan(ctx.clientId, assignmentId);
+  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }
 
 export async function deleteNutritionFoodItem(
-  assignmentId: string,
+  planId: string,
   foodItemId: string
 ) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId, provider.id);
+  const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   await supabase
@@ -927,24 +806,24 @@ export async function deleteNutritionFoodItem(
     .delete()
     .eq("id", foodItemId);
 
-  revalidatePlan(ctx.clientId, assignmentId);
+  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }
 
 // Short "what a meal could look like" examples shown to every client whose
 // plan has this meal type (see the client zone's meal page) — keyed by
 // mealType only, not by assignment, same shared-catalog shape as
 // nutrition_foods. Grown in place from whichever client's plan the provider
-// happens to be editing; assignmentId here is only for resolving clientId
+// happens to be editing; planId here is only for resolving clientId
 // to revalidate this page, not for scoping the write.
 export async function createNutritionRecipe(
-  assignmentId: string,
+  planId: string,
   mealType: string,
   formData: FormData
 ) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId, provider.id);
+  const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   const name = String(formData.get("name") ?? "").trim();
@@ -952,7 +831,7 @@ export async function createNutritionRecipe(
 
   if (!name || !description) {
     redirect(
-      `/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`
+      `/admin/clients/${ctx.clientId}/nutrition-plan/${planId}`
     );
   }
 
@@ -968,18 +847,18 @@ export async function createNutritionRecipe(
     sort_order: count ?? 0,
   });
 
-  revalidatePlan(ctx.clientId, assignmentId);
+  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }
 
 export async function updateNutritionRecipe(
-  assignmentId: string,
+  planId: string,
   recipeId: string,
   formData: FormData
 ) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId, provider.id);
+  const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   const name = String(formData.get("name") ?? "").trim();
@@ -987,7 +866,7 @@ export async function updateNutritionRecipe(
 
   if (!name || !description) {
     redirect(
-      `/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`
+      `/admin/clients/${ctx.clientId}/nutrition-plan/${planId}`
     );
   }
 
@@ -996,25 +875,25 @@ export async function updateNutritionRecipe(
     .update({ name, description })
     .eq("id", recipeId);
 
-  revalidatePlan(ctx.clientId, assignmentId);
+  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }
 
 // Safe to actually delete (unlike a nutrition_foods row) — nothing else
 // references a recipe by id, it's just a card shown on the client's meal
 // page.
 export async function deleteNutritionRecipe(
-  assignmentId: string,
+  planId: string,
   recipeId: string
 ) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId, provider.id);
+  const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   await supabase.from("nutrition_recipes").delete().eq("id", recipeId);
 
-  revalidatePlan(ctx.clientId, assignmentId);
+  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }
 
 // Grows the shared catalog in place — no separate catalog-management page
@@ -1024,14 +903,14 @@ export async function deleteNutritionRecipe(
 // already seeded before this food existed, so they don't retroactively
 // pick it up.
 export async function createNutritionFood(
-  assignmentId: string,
+  planId: string,
   mealTargetId: string,
   formData: FormData
 ) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
-  const ctx = await getContext(supabase, assignmentId, provider.id);
+  const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
   const name = String(formData.get("name") ?? "").trim();
@@ -1039,7 +918,7 @@ export async function createNutritionFood(
 
   if (!name || !macro) {
     redirect(
-      `/admin/clients/${ctx.clientId}/nutrition-plan/${assignmentId}`
+      `/admin/clients/${ctx.clientId}/nutrition-plan/${planId}`
     );
   }
 
@@ -1057,7 +936,7 @@ export async function createNutritionFood(
 
     await supabase.from("nutrition_plan_food_items").insert({
       meal_target_id: mealTargetId,
-      assignment_id: assignmentId,
+      assignment_id: ctx.assignmentId,
       food_id: food.id,
       score: null,
       portion_note: null,
@@ -1067,5 +946,5 @@ export async function createNutritionFood(
     });
   }
 
-  revalidatePlan(ctx.clientId, assignmentId);
+  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }

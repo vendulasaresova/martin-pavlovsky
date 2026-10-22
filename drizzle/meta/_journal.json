@@ -554,6 +554,13 @@
       "when": 1792266178605,
       "tag": "0079_inbody_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1792266179605,
+      "tag": "0080_nutrition_plans_status_multi",
+      "breakpoints": true
     }
   ]
 }

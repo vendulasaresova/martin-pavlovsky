@@ -34,6 +34,10 @@ export const assignmentStatusEnum = pgEnum("assignment_status", [
   "paused",
   "ended",
 ]);
+export const nutritionPlanStatusEnum = pgEnum("nutrition_plan_status", [
+  "active",
+  "archived",
+]);
 export const eventStatusEnum = pgEnum("event_status", [
   "booked",
   "completed",
@@ -691,10 +695,16 @@ export const nutritionPlans = pgTable(
   "nutrition_plans",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    // No longer unique — a service can carry several plans at once (e.g.
+    // "všední dny" + "víkend"), distinguished by status below, not just one
+    // ever-reset plan. See NutritionPlanCard/status.
     assignmentId: uuid("assignment_id")
       .notNull()
-      .unique()
       .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
+    // active = shown on the client overview + to the client. archived =
+    // kept (never deleted) but hidden behind "Starší plány" — a deliberate
+    // admin action (see setNutritionPlanStatus), never automatic.
+    status: nutritionPlanStatusEnum("status").notNull().default("active"),
     title: text("title").notNull().default("Výživový přehled"),
     subtitle: text("subtitle"),
     dailyKcal: integer("daily_kcal").notNull(),
@@ -784,15 +794,12 @@ export const nutritionPlanMacroHistory = pgTable(
     proteinG: integer("protein_g").notNull(),
     carbG: integer("carb_g").notNull(),
     fatG: integer("fat_g").notNull(),
-    // Populated only by "+ Nový plán" (startNewNutritionPlan) — a full
-    // archive of every meal target and food item (including the client's
-    // own clientPortionNote) at the moment the trainer reset the plan,
-    // since meal targets/food items themselves have no history table of
-    // their own (unlike the macro columns above, which this row already
-    // snapshots on every macro-only edit too). Null for a row created by a
-    // plain macro edit (updateNutritionPlanMacros) — nothing to show in
-    // that case. Shape: MealSnapshotEntry[] (see nutrition-autofill.ts or
-    // actions.ts for the type) — write-once, read-only, never queried by
+    // Retired: was only ever populated by "+ Nový plán" (startNewNutritionPlan,
+    // removed — a service can now carry several separate plans at once
+    // instead of archiving-and-resetting one in place, see
+    // nutritionPlans.status and NutritionPlanCard). Existing rows are kept
+    // as historical data; nothing writes new ones. Shape (for existing
+    // rows): MealSnapshotEntry[], formerly defined in actions.ts — write-once, read-only, never queried by
     // column, so jsonb over a normalized table is the simpler fit here.
     mealSnapshot: jsonb("meal_snapshot"),
     createdAt: timestamp("created_at", { withTimezone: true })

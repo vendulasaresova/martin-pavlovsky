@@ -1,7 +1,7 @@
 import { differenceInYears } from "date-fns";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowDownToLine, Clock, Link2 } from "lucide-react";
+import { ArrowDownToLine, ChevronDownIcon, Clock, Link2 } from "lucide-react";
 
 import {
   inviteClient,
@@ -10,6 +10,7 @@ import {
 } from "@/app/admin/clients/actions";
 import { AddAssignmentDialog } from "@/components/admin/add-assignment-dialog";
 import { AssignmentRow } from "@/components/admin/assignment-row";
+import { NutritionPlanCard } from "@/components/admin/nutrition-plan-card";
 import { AddInbodyMeasurementDialog } from "@/components/admin/add-inbody-measurement-dialog";
 import { AddMeasurementDialog } from "@/components/admin/add-measurement-dialog";
 import { AddNutritionPlanDialog } from "@/components/admin/add-nutrition-plan-dialog";
@@ -35,7 +36,6 @@ import { InbodyCompositionChart } from "@/components/inbody-composition-chart";
 import { InbodyRadarChart } from "@/components/inbody-radar-chart";
 import { InbodyScoreCard } from "@/components/inbody-score-card";
 import { WeightProgressChart } from "@/components/measurement-chart";
-import { MacroSplitRing } from "@/components/nutrition-macro-ring";
 import { SingleMetricTrendChart } from "@/components/single-metric-trend-chart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,6 +45,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getClientAnamnesis } from "@/lib/db/queries/anamnesis";
 import {
@@ -508,17 +513,13 @@ export default async function ClientDetailPage({
           <p className="text-muted-foreground">Klient nemá výživový plán.</p>
         ))}
       {vyzivaAssignments.map((assignment) => {
-        const planSummary = nutritionPlanSummaries.get(assignment.id);
-        // The plan's own editable title (set via "Upravit denní cíle" →
-        // Název) once it has one — assignment.serviceName is just the fixed
-        // service-catalog name ("Výživový plán"), same for every client.
-        const title = planSummary?.title ?? assignment.serviceName;
+        const plans = nutritionPlanSummaries.get(assignment.id) ?? [];
 
-        if (!planSummary) {
+        if (plans.length === 0) {
           return (
             <Card key={assignment.id} elevated>
               <CardHeader>
-                <CardTitle>{title}</CardTitle>
+                <CardTitle>{assignment.serviceName}</CardTitle>
               </CardHeader>
               <CardContent>
                 <AddNutritionPlanDialog
@@ -530,29 +531,55 @@ export default async function ClientDetailPage({
           );
         }
 
-        // Whole card is the link straight into the editor — no separate
-        // "Upravit plán" step (the chart alone was never actionable on its
-        // own, same reasoning as PlanRow for training plans).
+        const activePlans = plans.filter((p) => p.status === "active");
+        const archivedPlans = plans.filter((p) => p.status === "archived");
+
         return (
-          <Link
-            key={assignment.id}
-            href={`/admin/clients/${client.id}/nutrition-plan/${assignment.id}`}
-          >
-            <Card interactive>
-              <CardHeader>
-                <CardTitle>{title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <MacroSplitRing
-                  dailyKcal={planSummary.dailyKcal}
-                  proteinG={planSummary.proteinG}
-                  carbG={planSummary.carbG}
-                  fatG={planSummary.fatG}
-                  size="sm"
-                />
-              </CardContent>
-            </Card>
-          </Link>
+          <div key={assignment.id} className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-medium text-muted-foreground">
+                {assignment.serviceName}
+              </h3>
+              <AddNutritionPlanDialog
+                target={{ type: "assignment", assignmentId: assignment.id }}
+                macroPrefill={macroPrefill}
+              />
+            </div>
+
+            {activePlans.map((plan) => (
+              <NutritionPlanCard
+                key={plan.id}
+                clientId={client.id}
+                planId={plan.id}
+                title={plan.title}
+                status={plan.status}
+                planSummary={plan}
+              />
+            ))}
+
+            {archivedPlans.length > 0 && (
+              <Collapsible className="flex flex-col gap-2">
+                <CollapsibleTrigger className="group flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground outline-none hover:text-foreground">
+                  Starší plány ({archivedPlans.length})
+                  <ChevronDownIcon className="size-4 shrink-0 transition-transform duration-200 group-data-[panel-open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsiblePanel>
+                  <div className="flex flex-col gap-2">
+                    {archivedPlans.map((plan) => (
+                      <NutritionPlanCard
+                        key={plan.id}
+                        clientId={client.id}
+                        planId={plan.id}
+                        title={plan.title}
+                        status={plan.status}
+                        planSummary={plan}
+                      />
+                    ))}
+                  </div>
+                </CollapsiblePanel>
+              </Collapsible>
+            )}
+          </div>
         );
       })}
     </>

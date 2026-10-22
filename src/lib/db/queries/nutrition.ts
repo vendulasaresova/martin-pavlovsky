@@ -35,6 +35,12 @@ export type NutritionPlanFoodItem = {
 export async function getNutritionPlan(assignmentId: string) {
   const supabase = await createClient();
 
+  // A service can now carry several plans (see nutritionPlans.status,
+  // schema.ts — e.g. "všední dny" + "víkend", or an old one archived
+  // instead of deleted) — the client page itself only shows one at a time
+  // today, so this picks the most recently created active plan. Showing
+  // the client a choice between several concurrently-active plans is a
+  // separate piece of work, not handled here yet.
   const { data: plan, error } = await supabase
     .from("nutrition_plans")
     .select(
@@ -42,6 +48,9 @@ export async function getNutritionPlan(assignmentId: string) {
        dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g`
     )
     .eq("assignment_id", assignmentId)
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(1)
     .maybeSingle()
     .returns<{
       id: string;
@@ -67,32 +76,38 @@ export async function getNutritionPlan(assignmentId: string) {
 
   if (mealTargetsError) throw mealTargetsError;
 
-  const { data: items, error: itemsError } = await supabase
-    .from("nutrition_plan_food_items")
-    .select(
-      `id, mealTargetId:meal_target_id, foodId:food_id, score,
+  // Scoped by this plan's own meal targets, not assignment_id — with
+  // several plans possible per assignment now, assignment_id alone would
+  // mix in another plan's food items too.
+  const mealTargetIds = (mealTargets ?? []).map((t) => t.id);
+  const { data: items, error: itemsError } = mealTargetIds.length
+    ? await supabase
+        .from("nutrition_plan_food_items")
+        .select(
+          `id, mealTargetId:meal_target_id, foodId:food_id, score,
        portionNote:portion_note, clientPortionNote:client_portion_note,
        grams, energyKcal:energy_kcal,
        sortOrder:sort_order, selectedByClient:selected_by_client,
        food:nutrition_foods ( macro, name )`
-    )
-    .eq("assignment_id", assignmentId)
-    .order("sort_order", { ascending: true })
-    .returns<
-      {
-        id: string;
-        mealTargetId: string;
-        foodId: string;
-        score: number | null;
-        portionNote: string | null;
-        clientPortionNote: string | null;
-        grams: number;
-        energyKcal: number;
-        sortOrder: number;
-        selectedByClient: boolean;
-        food: { macro: string; name: string } | null;
-      }[]
-    >();
+        )
+        .in("meal_target_id", mealTargetIds)
+        .order("sort_order", { ascending: true })
+        .returns<
+          {
+            id: string;
+            mealTargetId: string;
+            foodId: string;
+            score: number | null;
+            portionNote: string | null;
+            clientPortionNote: string | null;
+            grams: number;
+            energyKcal: number;
+            sortOrder: number;
+            selectedByClient: boolean;
+            food: { macro: string; name: string } | null;
+          }[]
+        >()
+    : { data: [], error: null };
 
   if (itemsError) throw itemsError;
 
@@ -130,32 +145,68 @@ export async function getAssignmentIdsWithNutritionPlan(
 }
 
 export type NutritionPlanSummary = {
+  id: string;
+  status: "active" | "archived";
   title: string;
   dailyKcal: number;
   proteinG: number;
   carbG: number;
   fatG: number;
+  // Which jídla (Snídaně, Svačina, Oběd…) this plan has set up, in their
+  // planned order — lets the overview tile show what's actually in the
+  // plan at a glance, not just its macros. Empty before any meal is added.
+  mealTypes: string[];
 };
 
 // Just the numbers the admin client card shows at a glance (kcal + macro
 // grams) — one batched query per page load rather than the full
-// meal-targets/food-items shape getNutritionPlan returns.
+// meal-targets/food-items shape getNutritionPlan returns. A service can now
+// carry several plans at once (see nutritionPlans.status, schema.ts — e.g.
+// "všední dny" + "víkend", or an old one kept archived instead of deleted),
+// so this is a list per assignment, not a single summary.
 export async function getNutritionPlanSummariesByAssignment(
   assignmentIds: string[]
-): Promise<Map<string, NutritionPlanSummary>> {
+): Promise<Map<string, NutritionPlanSummary[]>> {
   if (assignmentIds.length === 0) return new Map();
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("nutrition_plans")
     .select(
-      "assignmentId:assignment_id, title, dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g"
+      "assignmentId:assignment_id, id, status, title, dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g"
     )
     .in("assignment_id", assignmentIds)
-    .returns<(NutritionPlanSummary & { assignmentId: string })[]>();
+    .order("created_at", { ascending: true })
+    .returns<(Omit<NutritionPlanSummary, "mealTypes"> & { assignmentId: string })[]>();
 
   if (error) throw error;
-  return new Map((data ?? []).map(({ assignmentId, ...summary }) => [assignmentId, summary]));
+
+  const planIds = (data ?? []).map((row) => row.id);
+  const { data: mealTargetRows, error: mealTargetsError } = planIds.length
+    ? await supabase
+        .from("nutrition_plan_meal_targets")
+        .select("planId:plan_id, mealType:meal_type")
+        .in("plan_id", planIds)
+        .order("sort_order", { ascending: true })
+        .returns<{ planId: string; mealType: string }[]>()
+    : { data: [], error: null };
+
+  if (mealTargetsError) throw mealTargetsError;
+
+  const mealTypesByPlan = new Map<string, string[]>();
+  for (const { planId, mealType } of mealTargetRows ?? []) {
+    const list = mealTypesByPlan.get(planId) ?? [];
+    list.push(mealType);
+    mealTypesByPlan.set(planId, list);
+  }
+
+  const byAssignment = new Map<string, NutritionPlanSummary[]>();
+  for (const { assignmentId, ...summary } of data ?? []) {
+    const list = byAssignment.get(assignmentId) ?? [];
+    list.push({ ...summary, mealTypes: mealTypesByPlan.get(summary.id) ?? [] });
+    byAssignment.set(assignmentId, list);
+  }
+  return byAssignment;
 }
 
 // RLS (nutrition_plans_select_client) already scopes this to the current
@@ -305,7 +356,7 @@ export type NutritionPlanDetail = {
 // Three sequential queries (plan, meal targets, food items) joined in JS
 // rather than one nested select — same shape as getTrainingPlanDetail.
 export async function getNutritionPlanDetail(
-  assignmentId: string
+  planId: string
 ): Promise<NutritionPlanDetail | null> {
   const supabase = await createClient();
 
@@ -316,7 +367,7 @@ export async function getNutritionPlanDetail(
        dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g,
        pal, deficitSurplus:deficit_surplus`
     )
-    .eq("assignment_id", assignmentId)
+    .eq("id", planId)
     .maybeSingle()
     .returns<{
       id: string;
@@ -444,9 +495,11 @@ export type NutritionPlanMacroHistoryRow = {
   proteinG: number;
   carbG: number;
   fatG: number;
-  // Only set by "+ Nový plán" (startNewNutritionPlan) — a plain macro edit
-  // (updateNutritionPlanMacros) leaves this null. See schema.ts's comment
-  // on nutritionPlanMacroHistory.mealSnapshot.
+  // Retired: was only ever set by "+ Nový plán" (startNewNutritionPlan,
+  // removed — see setNutritionPlanStatus/NutritionPlanCard, which replaced
+  // archive-in-place with genuinely separate plans). Existing rows are kept
+  // as-is; nothing writes new ones. See schema.ts's comment on
+  // nutritionPlanMacroHistory.mealSnapshot.
   mealSnapshot: NutritionPlanMacroHistorySnapshotMeal[] | null;
   createdAt: string;
 };

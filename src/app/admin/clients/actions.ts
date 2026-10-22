@@ -511,17 +511,21 @@ export async function createNutritionPlan(
     formData
   );
 
-  const { error } = await supabase.from("nutrition_plans").insert({
-    assignment_id: assignmentId,
-    daily_kcal: dailyKcal,
-    protein_g: proteinG,
-    carb_g: carbG,
-    fat_g: fatG,
-    pal,
-    deficit_surplus: deficitSurplus,
-  });
+  const { data: plan, error } = await supabase
+    .from("nutrition_plans")
+    .insert({
+      assignment_id: assignmentId,
+      daily_kcal: dailyKcal,
+      protein_g: proteinG,
+      carb_g: carbG,
+      fat_g: fatG,
+      pal,
+      deficit_surplus: deficitSurplus,
+    })
+    .select("id")
+    .single();
 
-  if (error) {
+  if (error || !plan) {
     redirectWithError(
       `/admin/clients/${assignment.clientId}?tab=vyziva`,
       "Plán se nepodařilo vytvořit."
@@ -533,7 +537,7 @@ export async function createNutritionPlan(
   });
 
   revalidatePath(`/admin/clients/${assignment.clientId}`);
-  redirect(`/admin/clients/${assignment.clientId}/nutrition-plan/${assignmentId}`);
+  redirect(`/admin/clients/${assignment.clientId}/nutrition-plan/${plan.id}`);
 }
 
 // Same as createNutritionPlan, but for a client who doesn't have the
@@ -582,17 +586,21 @@ export async function createNutritionPlanForClient(
     );
   }
 
-  const { error } = await supabase.from("nutrition_plans").insert({
-    assignment_id: assignment.id,
-    daily_kcal: dailyKcal,
-    protein_g: proteinG,
-    carb_g: carbG,
-    fat_g: fatG,
-    pal,
-    deficit_surplus: deficitSurplus,
-  });
+  const { data: plan, error } = await supabase
+    .from("nutrition_plans")
+    .insert({
+      assignment_id: assignment.id,
+      daily_kcal: dailyKcal,
+      protein_g: proteinG,
+      carb_g: carbG,
+      fat_g: fatG,
+      pal,
+      deficit_surplus: deficitSurplus,
+    })
+    .select("id")
+    .single();
 
-  if (error) {
+  if (error || !plan) {
     redirectWithError(
       `/admin/clients/${clientId}?tab=vyziva`,
       "Plán se nepodařilo vytvořit."
@@ -604,7 +612,7 @@ export async function createNutritionPlanForClient(
   });
 
   revalidatePath(`/admin/clients/${clientId}`);
-  redirect(`/admin/clients/${clientId}/nutrition-plan/${assignment.id}`);
+  redirect(`/admin/clients/${clientId}/nutrition-plan/${plan.id}`);
 }
 
 // Creates a blank plan (just a title — days/exercises/sets are added on the

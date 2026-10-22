@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
-import { deleteNutritionPlan } from "@/app/admin/clients/[id]/nutrition-plan/[assignmentId]/actions";
+import { deleteNutritionPlan } from "@/app/admin/clients/[id]/nutrition-plan/[planId]/actions";
 import type { MacroCalculatorPrefill } from "@/components/admin/macro-calculator";
 import { DeleteIconButton } from "@/components/admin/training-plan-days-editor";
 import { NutritionPlanEditor } from "@/components/admin/nutrition-plan-editor";
@@ -13,20 +13,18 @@ import { getClientInbodyMeasurements } from "@/lib/db/queries/inbody";
 import {
   getNutritionFoods,
   getNutritionPlanDetail,
-  getNutritionPlanMacroHistory,
   getNutritionRecipes,
 } from "@/lib/db/queries/nutrition";
 
 export default async function NutritionPlanEditorPage({
   params,
-}: PageProps<"/admin/clients/[id]/nutrition-plan/[assignmentId]">) {
+}: PageProps<"/admin/clients/[id]/nutrition-plan/[planId]">) {
   await getCurrentProvider();
-  const { id, assignmentId } = await params;
+  const { id, planId } = await params;
 
-  const [plan, foods, macroHistory, inbodyMeasurements, anamnesis] = await Promise.all([
-    getNutritionPlanDetail(assignmentId),
+  const [plan, foods, inbodyMeasurements, anamnesis] = await Promise.all([
+    getNutritionPlanDetail(planId),
     getNutritionFoods(),
-    getNutritionPlanMacroHistory(assignmentId),
     getClientInbodyMeasurements(id),
     getClientAnamnesis(id),
   ]);
@@ -71,16 +69,15 @@ export default async function NutritionPlanEditorPage({
         <DeleteIconButton
           label="Smazat plán"
           confirmMessage="Smazat celý tento výživový plán, včetně jídel a potravin?"
-          onDelete={deleteNutritionPlan.bind(null, assignmentId)}
+          onDelete={deleteNutritionPlan.bind(null, planId)}
         />
       </div>
 
       <NutritionPlanEditor
-        assignmentId={assignmentId}
+        planId={planId}
         plan={plan}
         foods={foods}
         recipes={recipes}
-        macroHistory={macroHistory}
         weightKg={weightKg}
         ffmKg={ffmKg}
         macroPrefill={macroPrefill}
