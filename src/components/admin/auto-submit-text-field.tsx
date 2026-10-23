@@ -15,7 +15,10 @@ export function AutoSubmitTextField({
   placeholder,
   type,
   min,
+  step,
   inputMode,
+  allowEmpty = false,
+  "aria-label": ariaLabel,
 }: {
   name: string;
   defaultValue: string;
@@ -23,7 +26,12 @@ export function AutoSubmitTextField({
   placeholder?: string;
   type?: string;
   min?: string;
+  step?: string;
   inputMode?: ComponentProps<"input">["inputMode"];
+  // Also save when the field is cleared (e.g. a mistyped zápis value);
+  // off by default, where an empty value would mean an empty title.
+  allowEmpty?: boolean;
+  "aria-label"?: string;
 }) {
   const lastSaved = useRef(defaultValue);
 
@@ -32,13 +40,15 @@ export function AutoSubmitTextField({
       name={name}
       type={type}
       min={min}
+      step={step}
       inputMode={inputMode}
+      aria-label={ariaLabel}
       defaultValue={defaultValue}
       placeholder={placeholder}
       className={cn(className)}
       onBlur={(e) => {
         const value = e.currentTarget.value.trim();
-        if (value && value !== lastSaved.current) {
+        if ((value || allowEmpty) && value !== lastSaved.current) {
           lastSaved.current = value;
           e.currentTarget.form?.requestSubmit();
         }

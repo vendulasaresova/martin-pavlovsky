@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getProviderContext } from "@/lib/auth/get-current-provider";
-import { dateKeyLocal, isValidDateString, todayDateString } from "@/lib/date";
+import { isValidDateString, todayDateString } from "@/lib/date";
 import {
   readInbodyReportFile,
   removeInbodyReportBestEffort,
@@ -669,167 +669,124 @@ export async function createTrainingPlan(
 
   await insertClientNotification(supabase, assignment.clientId, "training_plan_assigned", {
     body: title,
-    link: `/client/trenink/${assignmentId}/${plan.id}`,
+    link: "/client/trenink?tab=plany",
   });
 
   revalidatePath(`/admin/clients/${assignment.clientId}`);
   redirect(`/admin/clients/${assignment.clientId}/training-plans/${plan.id}`);
 }
 
-// "day" = every day; "1"–"4" = every N weeks — same values/meaning as
-// addAvailabilityWindow's FREQUENCY_VALUES (src/app/admin/actions.ts), so
-// the two "Opakuje se" pickers behave identically. Unlike availability
-// (which just stores the recurrence rule and expands it on read),
-// scheduling a training has to materialize one real, independently
-// editable plan copy per day (see duplicateTrainingPlan) — so this always
-// needs a bounded range, never "repeats forever."
-const SCHEDULE_FREQUENCY_VALUES = ["day", "1", "2", "3", "4"] as const;
-
-function scheduleFrequencyStepDays(frequency: string) {
-  return frequency === "day" ? 1 : Number(frequency) * 7;
-}
-
-// Every date from startDate to endDate (inclusive) stepping by the
-// frequency's day count — mirrors the on-the-fly recurrence check in
-// week-calendar.tsx's blockAppliesOnDay, just materialized into a concrete
-// list instead of evaluated per-day at read time.
-function datesInRange(startDate: string, endDate: string, frequency: string) {
-  const step = scheduleFrequencyStepDays(frequency);
-  const start = new Date(`${startDate}T00:00:00`);
-  const end = new Date(`${endDate}T00:00:00`);
-  const dates: string[] = [];
-  for (let d = start; d.getTime() <= end.getTime(); d.setDate(d.getDate() + step)) {
-    dates.push(dateKeyLocal(d));
-  }
-  return dates;
-}
-
-// Rutina + volitelné opakování → jeden nezávislý, samostatně upravitelný
-// plán (duplicateTrainingPlan) na každý vygenerovaný den, hned napojený do
-// client_training_schedule. Nahrazuje dřívější "vyber víc dní z týdne +
-// jeden plán" (upsertTrainingScheduleEntries) — plánování na týdny dopředu
-// ručním klikáním po jednotlivých dnech je teď jedno odeslání.
-export async function scheduleTrainingRecurrence(
+// Fills a booked osobní trénink with content: an independent copy of one of
+// this client's past trainings or of a plán (duplicateTrainingPlan copies
+// cviky/série, never the logged sets), linked via
+// calendar_events.training_plan_id. Replacing existing content deletes the
+// old copy, logged sets included (the dialog asks first). Returns the new
+// copy's id so the dialog can open it in the editor.
+export async function copyTrainingContent(
   clientId: string,
-  formData: FormData
+  eventId: string,
+  sourcePlanId: string
 ) {
   const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
-  const trainingPlanId = String(formData.get("trainingPlanId") ?? "").trim();
-  const startDate = String(formData.get("startDate") ?? "").trim();
-  const repeats = formData.get("repeats") === "on";
-  const frequency = repeats ? String(formData.get("frequency") ?? "1") : "1";
-  const endDateInput = repeats ? String(formData.get("endDate") ?? "").trim() : "";
-  const note = String(formData.get("note") ?? "").trim();
-
-  if (!trainingPlanId) {
-    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Vyber rutinu.");
-  }
-  if (!isValidDateString(startDate)) {
-    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Vyplňte platné datum.");
-  }
-  if (!(SCHEDULE_FREQUENCY_VALUES as readonly string[]).includes(frequency)) {
-    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Neplatná četnost opakování.");
-  }
-  if (repeats && !isValidDateString(endDateInput)) {
-    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Vyplňte, do kdy se má opakovat.");
-  }
-  const endDate = repeats ? endDateInput : startDate;
-  if (endDate < startDate) {
-    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Konec musí být po začátku.");
+  const { data: event } = await supabase
+    .from("calendar_events")
+    .select("assignmentId:assignment_id, trainingPlanId:training_plan_id")
+    .eq("id", eventId)
+    .eq("client_id", clientId)
+    .maybeSingle<{ assignmentId: string | null; trainingPlanId: string | null }>();
+  if (!event?.assignmentId) {
+    return { ok: false as const, error: "Trénink nebyl nalezen." };
   }
 
-  // The picked rutina has to actually be one of this client's own plans —
-  // assertOwnsClient above only checked the client itself, not that this
-  // specific plan id belongs to them.
-  const { data: sourcePlan } = await supabase
+  // The source has to be this client's own training or plán.
+  const { data: source } = await supabase
     .from("training_plans")
-    .select("id, assignmentId:assignment_id, assignment:client_service_assignments(clientId:client_id)")
-    .eq("id", trainingPlanId)
-    .maybeSingle<{
-      id: string;
-      assignmentId: string;
-      assignment: { clientId: string } | null;
-    }>();
-  if (!sourcePlan || sourcePlan.assignment?.clientId !== clientId) {
-    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Rutina nenalezena.");
-    return;
+    .select("assignment:client_service_assignments ( clientId:client_id )")
+    .eq("id", sourcePlanId)
+    .maybeSingle<{ assignment: { clientId: string } | null }>();
+  if (source?.assignment?.clientId !== clientId) {
+    return { ok: false as const, error: "Zdroj nebyl nalezen." };
   }
 
-  const dates = datesInRange(startDate, endDate, frequency);
+  let newPlanId: string;
+  try {
+    newPlanId = await duplicateTrainingPlan(supabase, sourcePlanId, event.assignmentId);
+  } catch (copyError) {
+    console.error("copyTrainingContent failed:", copyError);
+    return { ok: false as const, error: "Trénink se nepodařilo zkopírovat." };
+  }
 
-  for (const date of dates) {
-    const newPlanId = await duplicateTrainingPlan(
-      supabase,
-      sourcePlan.id,
-      sourcePlan.assignmentId
-    );
-    const { error } = await supabase.from("client_training_schedule").upsert(
-      {
-        client_id: clientId,
-        date,
-        training_plan_id: newPlanId,
-        ...(note && { note }),
-      },
-      { onConflict: "client_id,date" }
-    );
-    if (error) {
-      redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Rozvrh se nepodařilo uložit.");
-    }
+  const { error } = await supabase
+    .from("calendar_events")
+    .update({ training_plan_id: newPlanId })
+    .eq("id", eventId);
+  if (error) {
+    await supabase.from("training_plans").delete().eq("id", newPlanId);
+    return { ok: false as const, error: "Trénink se nepodařilo uložit." };
+  }
+
+  if (event.trainingPlanId) {
+    await supabase.from("training_plans").delete().eq("id", event.trainingPlanId);
   }
 
   revalidatePath(`/admin/clients/${clientId}`);
-  // The client's own training page reads this too — same cross-role
-  // cache-busting reasoning as toggleAssignmentPaid above.
   revalidatePath("/client", "layout");
+  return { ok: true as const, planId: newPlanId };
 }
 
-// Unassigns a day's plan/time (e.g. admin changed their mind) without
-// touching whatever note the client may have already written there.
-export async function clearTrainingScheduleEntry(clientId: string, date: string) {
+// A booked osobní trénink filled from scratch instead of copied. A
+// training's content is told apart from a plán by source_plan_id being set
+// (plán lists filter on it being null), so a from-scratch training points
+// at itself, which keeps every "this is a training, not a plán" rule
+// (client's Moje plány, the "naposledy" mini-log) working unchanged.
+export async function createBlankTraining(clientId: string, eventId: string) {
   const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
-  const { error } = await supabase
-    .from("client_training_schedule")
-    .update({ training_plan_id: null, time_of_day: null })
+  const { data: event } = await supabase
+    .from("calendar_events")
+    .select("assignmentId:assignment_id, trainingPlanId:training_plan_id")
+    .eq("id", eventId)
     .eq("client_id", clientId)
-    .eq("date", date);
+    .maybeSingle<{ assignmentId: string | null; trainingPlanId: string | null }>();
+  if (!event?.assignmentId) {
+    return { ok: false as const, error: "Trénink nebyl nalezen." };
+  }
 
-  if (error) {
-    redirectWithError(`/admin/clients/${clientId}`, "Nepodařilo se upravit rozvrh.");
+  const { data: plan, error: planError } = await supabase
+    .from("training_plans")
+    .insert({ assignment_id: event.assignmentId, title: "Trénink" })
+    .select("id")
+    .single<{ id: string }>();
+  if (planError || !plan) {
+    return { ok: false as const, error: "Trénink se nepodařilo vytvořit." };
+  }
+
+  const [{ error: selfError }, { error: dayError }] = await Promise.all([
+    supabase.from("training_plans").update({ source_plan_id: plan.id }).eq("id", plan.id),
+    // Every exercise hangs off a day, see createTrainingPlan.
+    supabase
+      .from("training_plan_days")
+      .insert({ plan_id: plan.id, assignment_id: event.assignmentId, name: "Trénink" }),
+  ]);
+  const { error: linkError } =
+    selfError || dayError
+      ? { error: selfError ?? dayError }
+      : await supabase.from("calendar_events").update({ training_plan_id: plan.id }).eq("id", eventId);
+  if (linkError) {
+    await supabase.from("training_plans").delete().eq("id", plan.id);
+    return { ok: false as const, error: "Trénink se nepodařilo vytvořit." };
+  }
+
+  if (event.trainingPlanId) {
+    await supabase.from("training_plans").delete().eq("id", event.trainingPlanId);
   }
 
   revalidatePath(`/admin/clients/${clientId}`);
   revalidatePath("/client", "layout");
-}
-
-// The rutina/plán an already-scheduled day uses is fixed once generated
-// (see scheduleTrainingRecurrence) — the only thing left editable for that
-// one day from EditScheduledDayDialog is the poznámka.
-export async function updateScheduledDayNote(
-  clientId: string,
-  date: string,
-  formData: FormData
-) {
-  const { provider, supabase } = await getProviderContext();
-  await assertOwnsClient(supabase, clientId, provider.id);
-
-  const note = String(formData.get("note") ?? "").trim();
-
-  const { error } = await supabase
-    .from("client_training_schedule")
-    .update({ note: note || null })
-    .eq("client_id", clientId)
-    .eq("date", date);
-
-  if (error) {
-    redirectWithError(`/admin/clients/${clientId}?tab=trenink`, "Nepodařilo se uložit poznámku.");
-  }
-
-  revalidatePath(`/admin/clients/${clientId}`);
-  revalidatePath("/client", "layout");
+  return { ok: true as const, planId: plan.id };
 }
 
 export async function updateAssignmentStatus(

@@ -60,7 +60,6 @@ export const paymentStatusEnum = pgEnum("payment_status", [
   "canceled",
 ]);
 export const lectureTypeEnum = pgEnum("lecture_type", ["prednaska", "workshop"]);
-export const timeOfDayEnum = pgEnum("time_of_day", ["rano", "odpoledne", "vecer"]);
 
 export const providers = pgTable(
   "providers",
@@ -404,6 +403,15 @@ export const calendarEvents = pgTable(
     // package can be settled one session at a time). Independent of the
     // assignment-level paid_at.
     paidAt: timestamp("paid_at", { withTimezone: true }),
+    // The training's own content for a booked osobní trénink: a copy of a
+    // past training or of a plán (training_plans row with source_plan_id
+    // set), holding its cviky/série and, after the session, what was
+    // actually lifted. Shown to the client in the Trénink tab's Tréninky
+    // (focus ahead, the diary afterwards). Replaced the old per-date
+    // planner (client_training_schedule), dropped in migration 0081.
+    trainingPlanId: uuid("training_plan_id").references(() => trainingPlans.id, {
+      onDelete: "set null",
+    }),
     // Provider-private note, not shown to the client.
     notes: text("notes"),
     // The opposite of `notes` — optional and shown TO the client (e.g. a
@@ -862,7 +870,7 @@ export const nutritionPlanFoodItems = pgTable(
     // instead of (not alongside) the trainer's computed portionNote, with
     // the trainer seeing it too as a read-only aside on their own row (see
     // updateMyClientPortionNote in client/actions.ts). Column-scoped trust
-    // boundary, same shape as clientTrainingSchedule's note — RLS below
+    // boundary — RLS below
     // grants the client row-level UPDATE, the server action is what keeps
     // it from ever writing any other column.
     clientPortionNote: text("client_portion_note"),
@@ -1190,8 +1198,8 @@ export const trainingPlans = pgTable(
       .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
     title: text("title").notNull().default("Tréninkový plán"),
     notes: text("notes"),
-    // Short label ("Nohy", "Horní tělo") — what clientTrainingSchedule shows
-    // on a scheduled day when this plan is the one assigned to it.
+    // Short label ("Nohy", "Horní tělo") — the focus a booked training shows
+    // in the client zone when it carries this plan's content.
     focus: text("focus"),
     // Null = this is a rutina (reusable template, shown in the normal plans
     // list). Non-null = this is a one-off instance generated for a single
@@ -1273,6 +1281,52 @@ export const trainingPlanDays = pgTable(
       .defaultNow(),
   },
   () => assignmentScopedChildPolicies("training_plan_days")
+).enableRLS();
+
+// Standing poznámky per client per cvik (Martin, 2026-10: "napíšu a vždycky
+// se propíše u tohoto cviku"), e.g. "Bacha na kolena" for this client's dřep:
+// a private one for the trainer and a vzkaz for the client (`audience`) —
+// shown on every booked training with that cvik, past and future, and
+// edited from any of them. Matched by name, the way cviky are matched
+// everywhere (they copy exercise_library's name, see ExercisePicker).
+// Plány keep their own per-cvik notes (training_plan_exercises.notes).
+export const clientExerciseNotes = pgTable(
+  "client_exercise_notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    exerciseName: text("exercise_name").notNull(),
+    // "private" = the trainer's own note, never readable by the client;
+    // "client" = a vzkaz shown to the client in their training diary.
+    audience: text("audience").notNull().default("private"),
+    note: text("note").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("client_exercise_notes_client_exercise_audience_unique").on(
+      table.clientId,
+      table.exerciseName,
+      table.audience
+    ),
+    pgPolicy("client_exercise_notes_all_provider", {
+      for: "all",
+      to: "authenticated",
+      using: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+      withCheck: sql`client_id in (
+        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    // Only vzkazy, a private note never reaches the client.
+    pgPolicy("client_exercise_notes_select_client", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id = current_client_id() and audience = 'client'`,
+    }),
+  ]
 ).enableRLS();
 
 // Shared cvik catalogue, same reasoning as nutrition_foods (Fáze 3+ note
@@ -1387,90 +1441,13 @@ export const trainingPlanSets = pgTable(
     actualWeightKg: doublePrecision("actual_weight_kg"),
     actualReps: integer("actual_reps"),
     actualNote: text("actual_note"),
+    // Logged RPE of this série (text, half-points like "7.5"); the planned
+    // one is rpeFrom/rpeTo above.
+    actualRpe: text("actual_rpe"),
   },
   () => assignmentScopedChildPolicies("training_plan_sets")
 ).enableRLS();
 
-// Per-client, per-calendar-date planner + journal — deliberately independent
-// of calendar_events (that's booked/paid sessions; this is "what focus is
-// today" plus whatever the client actually did, which may not correspond to
-// any booked session at all). One row per client per date: the admin sets
-// trainingPlanId/timeOfDay ahead of time (which of the client's plan
-// variants applies that day, e.g. gym vs. home vs. travel — see
-// trainingPlans.focus), the client fills in `note` with what actually
-// happened, whether or not it matches the plan. Client-side writes are only
-// ever supposed to touch `note` — RLS can't enforce that at the column
-// level, so updateMyTrainingScheduleNote (app/client/actions.ts) is the
-// actual boundary; the client_id = current_client_id() policies below just
-// keep a client from touching another client's row at all.
-export const clientTrainingSchedule = pgTable(
-  "client_training_schedule",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    clientId: uuid("client_id")
-      .notNull()
-      .references(() => clients.id, { onDelete: "cascade" }),
-    date: date("date").notNull(),
-    trainingPlanId: uuid("training_plan_id").references(() => trainingPlans.id, {
-      onDelete: "set null",
-    }),
-    timeOfDay: timeOfDayEnum("time_of_day"),
-    note: text("note"),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-  },
-  (table) => [
-    unique().on(table.clientId, table.date),
-    pgPolicy("client_training_schedule_select_provider", {
-      for: "select",
-      to: "authenticated",
-      using: sql`client_id in (
-        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
-      )`,
-    }),
-    pgPolicy("client_training_schedule_select_client", {
-      for: "select",
-      to: "authenticated",
-      using: sql`client_id = current_client_id()`,
-    }),
-    pgPolicy("client_training_schedule_insert_provider", {
-      for: "insert",
-      to: "authenticated",
-      withCheck: sql`client_id in (
-        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
-      )`,
-    }),
-    pgPolicy("client_training_schedule_update_provider", {
-      for: "update",
-      to: "authenticated",
-      using: sql`client_id in (
-        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
-      )`,
-      withCheck: sql`client_id in (
-        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
-      )`,
-    }),
-    pgPolicy("client_training_schedule_delete_provider", {
-      for: "delete",
-      to: "authenticated",
-      using: sql`client_id in (
-        select id from clients where provider_id in (select id from providers where auth_user_id = auth.uid())
-      )`,
-    }),
-    pgPolicy("client_training_schedule_insert_client", {
-      for: "insert",
-      to: "authenticated",
-      withCheck: sql`client_id = current_client_id()`,
-    }),
-    pgPolicy("client_training_schedule_update_client", {
-      for: "update",
-      to: "authenticated",
-      using: sql`client_id = current_client_id()`,
-      withCheck: sql`client_id = current_client_id()`,
-    }),
-  ]
-).enableRLS();
 
 // --- Client anamnesis (intake questionnaire) ---
 //

@@ -561,6 +561,13 @@
       "when": 1792266179605,
       "tag": "0080_nutrition_plans_status_multi",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1792689634209,
+      "tag": "0081_training_content_on_bookings",
+      "breakpoints": true
     }
   ]
 }

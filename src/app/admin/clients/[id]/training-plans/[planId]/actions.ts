@@ -89,13 +89,21 @@ export async function deleteTrainingPlan(planId: string) {
   const plan = await getPlan(supabase, planId, provider.id);
   if (!plan) redirect("/admin/clients");
 
+  // A booked training's content (source_plan_id set) vs. a plán decides
+  // where to land: back in the Trénink tab, on Tréninky or on Plány.
+  const { data: deleted } = await supabase
+    .from("training_plans")
+    .select("sourcePlanId:source_plan_id")
+    .eq("id", planId)
+    .maybeSingle<{ sourcePlanId: string | null }>();
+
   await supabase.from("training_plans").delete().eq("id", planId);
 
   revalidatePath(`/admin/clients/${plan.clientId}`);
-  // Explicit ?tab=prehled — the plan itself is gone, so landing back on
-  // "Tréninkový plán" (empty or showing whatever plan's left) is less useful
-  // than the client overview.
-  redirect(`/admin/clients/${plan.clientId}?tab=prehled`);
+  revalidatePath("/client", "layout");
+  redirect(
+    `/admin/clients/${plan.clientId}?tab=trenink${deleted?.sourcePlanId ? "" : "&view=plany"}`
+  );
 }
 
 // Shared by addTrainingExercise and createLibraryExercise: inserts one
@@ -272,15 +280,13 @@ function parseOptionalFloat(raw: FormDataEntryValue | null) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-// Mini-log: what was actually lifted this one day (see schema.ts) — only
-// meaningful on an instance, never a rutina, but nothing here enforces
-// that; TrainingPlanDaysEditor just doesn't render the fields for a rutina
-// (see isInstance in the page).
-export async function updateExerciseLog(
-  planId: string,
-  exerciseId: string,
-  formData: FormData
-) {
+// Zápis: what was actually lifted on one série of a booked training (the
+// mini-log lives per série, see trainingPlanSets in schema.ts; it used to
+// sit on the cvik before migration 0069). Saved on blur from the editor's
+// "Odcvičeno" row, shown only on a training's content, never on a plán.
+// Also refreshes the client page and zone: the Trénink tab's "zapsáno" /
+// "chybí zápis" status and the client's diary read these values.
+export async function updateSetLog(planId: string, setId: string, formData: FormData) {
   const provider = await getCurrentProvider();
   const supabase = await createClient();
 
@@ -289,18 +295,17 @@ export async function updateExerciseLog(
 
   const weightKg = parseOptionalFloat(formData.get("weightKg"));
   const reps = parseOptionalInt(formData.get("reps"));
-  const note = String(formData.get("note") ?? "").trim() || null;
+  const rpe = String(formData.get("rpe") ?? "").trim().replace(",", ".") || null;
 
   await supabase
-    .from("training_plan_exercises")
-    .update({
-      actual_weight_kg: weightKg,
-      actual_reps: reps,
-      actual_note: note,
-    })
-    .eq("id", exerciseId);
+    .from("training_plan_sets")
+    .update({ actual_weight_kg: weightKg, actual_reps: reps, actual_rpe: rpe })
+    .eq("id", setId)
+    .eq("assignment_id", plan.assignmentId);
 
   revalidatePlan(plan.clientId, planId);
+  revalidatePath(`/admin/clients/${plan.clientId}`);
+  revalidatePath("/client", "layout");
 }
 
 // Called directly (useTransition) the moment the "Opakování" mode select
@@ -546,6 +551,132 @@ export async function updateTrainingSet(
   }
 
   revalidatePlan(plan.clientId, planId);
+}
+
+// The training screen's planned target for one série, one field at a time
+// ("reps" or "rpe"), typed before the training starts. A single number
+// (the screen has no range input); the same "first working série
+// cascades to later, not individually edited ones" rule as
+// updateTrainingSet, so typing série 1 fills the rest.
+export async function updateSetTarget(
+  planId: string,
+  setId: string,
+  field: "reps" | "rpe",
+  value: string
+) {
+  const provider = await getCurrentProvider();
+  const supabase = await createClient();
+
+  const plan = await getPlan(supabase, planId, provider.id);
+  if (!plan) redirect("/admin/clients");
+
+  const { data: current } = await supabase
+    .from("training_plan_sets")
+    .select("exerciseId:exercise_id, sortOrder:sort_order, isWarmup:is_warmup")
+    .eq("id", setId)
+    .eq("assignment_id", plan.assignmentId)
+    .maybeSingle<{ exerciseId: string; sortOrder: number; isWarmup: boolean }>();
+  if (!current) return;
+
+  const update =
+    field === "reps"
+      ? { reps_from: parseOptionalInt(value), reps_to: null }
+      : { rpe_from: value.trim().replace(",", ".") || null, rpe_to: null };
+  const overriddenColumn = field === "reps" ? "reps_overridden" : "rpe_overridden";
+
+  await supabase
+    .from("training_plan_sets")
+    .update({ ...update, [overriddenColumn]: true })
+    .eq("id", setId);
+
+  // Série 1 (first working) cascades forward like in the plan editor.
+  if (!current.isWarmup) {
+    const { data: earlierWorking } = await supabase
+      .from("training_plan_sets")
+      .select("id")
+      .eq("exercise_id", current.exerciseId)
+      .eq("is_warmup", false)
+      .lt("sort_order", current.sortOrder)
+      .limit(1);
+    if (!earlierWorking || earlierWorking.length === 0) {
+      await supabase
+        .from("training_plan_sets")
+        .update(update)
+        .eq("exercise_id", current.exerciseId)
+        .eq("is_warmup", false)
+        .eq(overriddenColumn, false)
+        .gt("sort_order", current.sortOrder);
+    }
+  }
+
+  revalidatePlan(plan.clientId, planId);
+}
+
+// Odpočinek is set per cvik on the training screen ("3–4 min" chip), so it
+// goes onto every série of the exercise at once and un-pins them.
+export async function updateExerciseRest(
+  planId: string,
+  exerciseId: string,
+  formData: FormData
+) {
+  const provider = await getCurrentProvider();
+  const supabase = await createClient();
+
+  const plan = await getPlan(supabase, planId, provider.id);
+  if (!plan) redirect("/admin/clients");
+
+  await supabase
+    .from("training_plan_sets")
+    .update({
+      rest_from_seconds: parseMinSecInput(String(formData.get("restFrom") ?? "")),
+      // A single value; any older range's upper end is dropped.
+      rest_to_seconds: null,
+      rest_interval_overridden: false,
+    })
+    .eq("exercise_id", exerciseId)
+    .eq("assignment_id", plan.assignmentId);
+
+  revalidatePlan(plan.clientId, planId);
+}
+
+// The client's standing poznámka for one cvik (client_exercise_notes) —
+// written on any training, shown on every training with that cvik. Saved on
+// blur; an emptied note is removed.
+export async function saveClientExerciseNote(
+  planId: string,
+  exerciseName: string,
+  audience: "private" | "client",
+  note: string
+) {
+  const provider = await getCurrentProvider();
+  const supabase = await createClient();
+
+  const plan = await getPlan(supabase, planId, provider.id);
+  if (!plan || !exerciseName) return { ok: false as const };
+
+  const text = note.trim();
+  const { error } = text
+    ? await supabase.from("client_exercise_notes").upsert(
+        {
+          client_id: plan.clientId,
+          exercise_name: exerciseName,
+          audience,
+          note: text,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "client_id,exercise_name,audience" }
+      )
+    : await supabase
+        .from("client_exercise_notes")
+        .delete()
+        .eq("client_id", plan.clientId)
+        .eq("exercise_name", exerciseName)
+        .eq("audience", audience);
+  if (error) return { ok: false as const };
+
+  revalidatePath(`/admin/clients/${plan.clientId}`, "layout");
+  revalidatePath("/client", "layout");
+  return { ok: true as const };
 }
 
 // Toggling a série between warm-up ("W") and working (numbered) — see

@@ -9,6 +9,7 @@ import {
 } from "@/app/admin/clients/[id]/training-plans/[planId]/actions";
 import { AutoSubmitTextField } from "@/components/admin/auto-submit-text-field";
 import { FormSelect } from "@/components/admin/form-select";
+import { TrainingSessionEditor } from "@/components/admin/training-log-editor";
 import {
   DeleteIconButton,
   TrainingPlanDaysEditor,
@@ -16,7 +17,10 @@ import {
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getExerciseLibrary } from "@/lib/db/queries/exercises";
 import {
+  getClientExerciseNotes,
   getLastLoggedExercisePerformance,
+  getPreviousSetsByExercise,
+  getTrainingEventForPlan,
   getTrainingPlanDetail,
 } from "@/lib/db/queries/training";
 
@@ -39,9 +43,11 @@ const FOCUS_OPTIONS = [
 
 export default async function TrainingPlanEditorPage({
   params,
+  searchParams,
 }: PageProps<"/admin/clients/[id]/training-plans/[planId]">) {
   await getCurrentProvider();
   const { id, planId } = await params;
+  const { zapis } = await searchParams;
 
   const [plan, exerciseLibrary] = await Promise.all([
     getTrainingPlanDetail(planId),
@@ -58,10 +64,25 @@ export default async function TrainingPlanEditorPage({
     ? await getLastLoggedExercisePerformance(id, exerciseNames)
     : new Map();
 
+  // A booked training: one Hevy-style screen, logging from its start time
+  // on (planning until then, even on the day itself); a plán keeps the
+  // detailed plan editor.
+  const event = isInstance ? await getTrainingEventForPlan(planId) : null;
+  // "Začít zapisovat už teď" (?zapis=1): log before the planned start, e.g.
+  // the client came early. View only, nothing changes in the calendar.
+  const earlyLog = !!event && !event.started && zapis === "1";
+  const logMode = !!event?.started || earlyLog;
+  const [previousSets, exerciseNotes] = isInstance
+    ? await Promise.all([
+        getPreviousSetsByExercise(id, exerciseNames, event?.startsAt ?? new Date(), planId),
+        getClientExerciseNotes(id),
+      ])
+    : [new Map(), { private: {}, client: {} }];
+
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <Link
-        href={`/admin/clients/${id}?tab=trenink`}
+        href={`/admin/clients/${id}?tab=trenink${isInstance ? "" : "&view=plany"}`}
         className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" />
@@ -96,13 +117,28 @@ export default async function TrainingPlanEditorPage({
         />
       </form>
 
-      <TrainingPlanDaysEditor
-        planId={planId}
-        days={plan.days}
-        exerciseLibrary={exerciseLibrary}
-        isInstance={isInstance}
-        lastPerformanceByExerciseName={lastPerformanceByExerciseName}
-      />
+      {isInstance ? (
+        <TrainingSessionEditor
+          planId={planId}
+          dayId={plan.days[0]?.id ?? null}
+          exercises={plan.days.flatMap((day) => day.exercises)}
+          exerciseLibrary={exerciseLibrary}
+          previous={Object.fromEntries(previousSets)}
+          notes={exerciseNotes}
+          logMode={logMode}
+          earlyLog={earlyLog}
+          startsAt={event?.startsAt ?? null}
+          baseHref={`/admin/clients/${id}/training-plans/${planId}`}
+        />
+      ) : (
+        <TrainingPlanDaysEditor
+          planId={planId}
+          days={plan.days}
+          exerciseLibrary={exerciseLibrary}
+          isInstance={isInstance}
+          lastPerformanceByExerciseName={lastPerformanceByExerciseName}
+        />
+      )}
     </div>
   );
 }

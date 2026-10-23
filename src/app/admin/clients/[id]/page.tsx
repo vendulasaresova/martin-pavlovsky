@@ -15,11 +15,11 @@ import { AddInbodyMeasurementDialog } from "@/components/admin/add-inbody-measur
 import { AddMeasurementDialog } from "@/components/admin/add-measurement-dialog";
 import { AddNutritionPlanDialog } from "@/components/admin/add-nutrition-plan-dialog";
 import { TrainingPlansSection } from "@/components/admin/training-plans-section";
+import { TrainingWorkspace } from "@/components/admin/training-workspace";
 import { CancelPaymentDialog } from "@/components/admin/cancel-payment-dialog";
 import { ClientMeetingsPanel } from "@/components/admin/client-meetings-panel";
 import { ClientDetailTabs } from "@/components/admin/client-detail-tabs";
 import { ClientNotesCard } from "@/components/admin/client-notes-card";
-import { ClientTrainingScheduleSections } from "@/components/admin/client-training-schedule-sections";
 import { DeleteClientDialog } from "@/components/admin/delete-client-dialog";
 import { EditClientDialog } from "@/components/admin/edit-client-dialog";
 import { ErrorBanner } from "@/components/admin/error-banner";
@@ -29,9 +29,7 @@ import { IntakeSummaryCard } from "@/components/admin/intake-summary-card";
 import type { MacroCalculatorPrefill } from "@/components/admin/macro-calculator";
 import { MeasurementsTable } from "@/components/admin/measurements-table";
 import { RecordPaymentDialog } from "@/components/admin/record-payment-dialog";
-import { WeeklyScheduleEditor } from "@/components/admin/weekly-schedule-editor";
 import { ChartCard } from "@/components/chart-card";
-import { InbodyBodyMap } from "@/components/inbody-body-map";
 import { InbodyCompositionChart } from "@/components/inbody-composition-chart";
 import { InbodyRadarChart } from "@/components/inbody-radar-chart";
 import { InbodyScoreCard } from "@/components/inbody-score-card";
@@ -70,12 +68,10 @@ import {
   paymentSourceLabel,
 } from "@/lib/db/queries/payments";
 import {
-  getClientTrainingScheduleEntries,
-  getClientTrainingScheduleForWeek,
+  getLoggedTrainingPlanIds,
   getTrainingPlansForAssignments,
-  getTrainingPlansForClient,
 } from "@/lib/db/queries/training";
-import { formatCzechDayMonth, formatCzechTime, getWeekRange } from "@/lib/date";
+import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
 import { formatGoalProgress } from "@/lib/goal";
 import { formatValidity } from "@/lib/packages";
 import { createClient } from "@/lib/supabase/server";
@@ -164,10 +160,9 @@ export default async function ClientDetailPage({
   searchParams,
 }: PageProps<"/admin/clients/[id]">) {
   const { id } = await params;
-  const { invited, tab, week } = await searchParams;
+  const { invited, tab, view } = await searchParams;
   const provider = await getCurrentProvider();
   const initialTab = isTabValue(tab) ? tab : "prehled";
-  const { monday, days } = getWeekRange(typeof week === "string" ? week : undefined);
 
   const result = await getClientWithAssignments(id, provider.id);
   if (!result) notFound();
@@ -184,9 +179,6 @@ export default async function ClientDetailPage({
     latestPayments,
     anamnesis,
     meetings,
-    trainingPlansForClient,
-    trainingSchedule,
-    trainingScheduleEntries,
   ] = await Promise.all([
     getClientMeasurements(client.id),
     getClientInbodyMeasurements(client.id),
@@ -197,9 +189,6 @@ export default async function ClientDetailPage({
     getLatestPaymentsByAssignment(assignmentIds),
     getClientAnamnesis(client.id),
     getClientMeetingEvents(client.id),
-    getTrainingPlansForClient(client.id),
-    getClientTrainingScheduleForWeek(client.id, days),
-    getClientTrainingScheduleEntries(client.id),
   ]);
   const nextEvent = upcomingEvents[0] ?? null;
   const activeCount = assignments.filter((a) => a.status === "active").length;
@@ -585,40 +574,78 @@ export default async function ClientDetailPage({
     </>
   );
 
-  const trenink = (
-    <>
-      {treninkAssignments.length === 0 && (
-        <p className="text-muted-foreground">Klient nemá žádnou tréninkovou službu.</p>
-      )}
-      {trainingPlansForClient.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <h2 className="text-lg font-medium tracking-tight">Rozvrh týdne</h2>
-          <WeeklyScheduleEditor
-            clientId={client.id}
-            monday={monday}
-            days={days}
-            plans={trainingPlansForClient}
-            entries={trainingSchedule}
-          />
-        </div>
-      )}
-      {trainingPlansForClient.length > 0 && (
-        <ClientTrainingScheduleSections
-          clientId={client.id}
-          entries={trainingScheduleEntries}
-          plans={trainingPlansForClient}
-        />
-      )}
-      {treninkAssignments.map((assignment) => (
-        <TrainingPlansSection
-          key={assignment.id}
-          clientId={client.id}
-          assignmentId={assignment.id}
-          plans={trainingPlansByAssignment.get(assignment.id) ?? []}
-        />
-      ))}
-    </>
+  // What a booked training's content can be copied from: this client's own
+  // trainings with content (newest first, so the latest is preselected)
+  // and their plány. See TrainingContentSection.
+  const withContent = meetings
+    .filter((m) => m.trainingPlanId && m.status !== "cancelled")
+    .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime());
+  const nowMs = new Date().getTime();
+  const pastWithContent = withContent.filter((m) => m.startsAt.getTime() < nowMs);
+  const trainingSource = (m: (typeof withContent)[number], badge: string | null) => ({
+    planId: m.trainingPlanId!,
+    kind: "training" as const,
+    title: `Trénink ${formatCzechDayMonth(m.startsAt)}`,
+    subtitle: m.trainingFocus,
+    badge,
+  });
+  const trainingCopySources = [
+    // Only past trainings (Martin: copying from a planned one is pointless),
+    // newest on top — "poslední" is what's usually copied.
+    ...pastWithContent.map((m, i) =>
+      trainingSource(m, i === 0 ? "poslední" : i === 1 ? "předposlední" : null)
+    ),
+    ...treninkAssignments.flatMap((assignment) =>
+      (trainingPlansByAssignment.get(assignment.id) ?? []).map((plan) => ({
+        planId: plan.id,
+        kind: "plan" as const,
+        title: plan.title,
+        subtitle: plan.focus,
+        badge: null,
+      }))
+    ),
+  ];
+
+  // Booked osobní tréninky for the Trénink tab, each with its content (if
+  // prepared) and, for past ones, whether the sets are logged yet.
+  const trainingMeetings = meetings.filter(
+    (m) => m.serviceCategory === "trenink" && m.status !== "cancelled"
   );
+  const loggedPlanIds = await getLoggedTrainingPlanIds(
+    trainingMeetings.flatMap((m) => (m.trainingPlanId ? [m.trainingPlanId] : []))
+  );
+  const trainingSessions = trainingMeetings.map((m) => ({
+    eventId: m.id,
+    startsAt: m.startsAt,
+    endsAt: m.endsAt,
+    trainingPlanId: m.trainingPlanId,
+    trainingFocus: m.trainingFocus,
+    logged: !!m.trainingPlanId && loggedPlanIds.has(m.trainingPlanId),
+  }));
+
+  const trenink =
+    treninkAssignments.length === 0 ? (
+      <p className="text-muted-foreground">Klient nemá žádnou tréninkovou službu.</p>
+    ) : (
+      <TrainingWorkspace
+        clientId={client.id}
+        initialView={view === "plany" ? "plany" : "treninky"}
+        sessions={trainingSessions}
+        sources={trainingCopySources}
+        plansSection={
+          <div className="flex flex-col gap-6">
+            {treninkAssignments.map((assignment) => (
+              <TrainingPlansSection
+                key={assignment.id}
+                clientId={client.id}
+                assignmentId={assignment.id}
+                plans={trainingPlansByAssignment.get(assignment.id) ?? []}
+              />
+            ))}
+          </div>
+        }
+      />
+    );
 
   const baselineInbody = inbodyMeasurements[0] ?? null;
   const latestInbody = inbodyMeasurements[inbodyMeasurements.length - 1] ?? null;
@@ -636,7 +663,7 @@ export default async function ClientDetailPage({
 
       {inbodyUnlocked && latestInbody && baselineInbody ? (
         <>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <ChartCard title="Srovnání InBody měření" interactive>
               <InbodyRadarChart
                 measurements={inbodyMeasurements}
@@ -649,11 +676,6 @@ export default async function ClientDetailPage({
               baseline={baselineInbody}
               latest={latestInbody}
               profile={formScoreProfile}
-            />
-            <InbodyBodyMap
-              measurements={inbodyMeasurements}
-              sex={anamnesis?.sex ?? null}
-              birthDate={anamnesis?.birthDate ?? null}
             />
           </div>
 

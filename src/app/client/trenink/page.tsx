@@ -14,7 +14,7 @@ import {
   getUpcomingEventsForClient,
 } from "@/lib/db/queries/client-dashboard";
 import {
-  getClientTrainingScheduleEntries,
+  getClientExerciseNotes,
   getMyTrainingAccess,
   getTrainingLogForPlans,
   getTrainingPlansForAssignments,
@@ -97,8 +97,7 @@ export default async function ClientTrainingPage({ searchParams }: PageProps<"/c
   const view: "treninky" | "plany" =
     !hasSessions || (hasPlans && tab === "plany") ? "plany" : "treninky";
 
-  const [scheduleEntries, upcomingEvents, pastEvents, plansByAssignment] = await Promise.all([
-    view === "treninky" ? getClientTrainingScheduleEntries(client.id) : [],
+  const [upcomingEvents, pastEvents, plansByAssignment] = await Promise.all([
     view === "treninky" ? getUpcomingEventsForClient(client.id) : [],
     view === "treninky" ? getPastEventsForClient(client.id, 200) : [],
     // Bought the plan → every rutina the trainer built for this client,
@@ -106,39 +105,59 @@ export default async function ClientTrainingPage({ searchParams }: PageProps<"/c
     view === "plany" ? getTrainingPlansForAssignments(access.allTrainingAssignmentIds) : null,
   ]);
 
-  // Diary: the past days' instance plans with their logged sets, keyed by
-  // date (a plain object, it crosses into the client component).
-  const today = todayDateString();
-  const pastWithPlan = scheduleEntries.filter(
-    (entry) => entry.date < today && entry.trainingPlanId
-  );
-  // (Logs for schedule-only days are fetched too but never shown: only
-  // booked days make it into `sessions` below.)
-  const logByPlan = await getTrainingLogForPlans(
-    pastWithPlan.map((entry) => entry.trainingPlanId!)
-  );
-  const logByDate = Object.fromEntries(
-    pastWithPlan.map((entry) => [entry.date, logByPlan.get(entry.trainingPlanId!) ?? []])
-  );
-
   // Tréninky = only the booked osobní tréninky: a training is real when
-  // it's booked (Martin, 2026-10). The admin schedule merely enriches a
-  // booked day with its focus and, once it's past, the logged sets; days
-  // that exist only in the schedule (e.g. a weekly recurrence) don't show.
-  const entryByDate = new Map(scheduleEntries.map((entry) => [entry.date, entry]));
-  const sessionsByDate = new Map<string, TrainingSession>();
+  // it's booked (Martin, 2026-10). Each booking may carry its own content
+  // (calendar_events.training_plan_id): the focus shows ahead of time, the
+  // logged sets make up the diary once it's past. One per date.
+  const today = todayDateString();
+  const sessionsByDate = new Map<string, TrainingSession & { trainingPlanId: string | null }>();
   for (const event of [...upcomingEvents, ...pastEvents]) {
     if (event.serviceCategory !== "trenink" || event.status === "cancelled") continue;
     const date = dateKeyLocal(event.startsAt);
-    if (!sessionsByDate.has(date)) {
-      sessionsByDate.set(date, {
-        date,
-        time: formatCzechTime(event.startsAt),
-        entry: entryByDate.get(date) ?? null,
-      });
-    }
+    if (sessionsByDate.has(date)) continue;
+    sessionsByDate.set(date, {
+      date,
+      time: formatCzechTime(event.startsAt),
+      focus: event.trainingFocus,
+      trainingPlanId: event.trainingPlanId,
+    });
   }
   const sessions = [...sessionsByDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+
+  // Diary: past bookings' content with the logged sets, keyed by date (a
+  // plain object, it crosses into the client component).
+  const pastWithContent = sessions.filter(
+    (session) => session.date < today && session.trainingPlanId
+  );
+  const logByPlan = await getTrainingLogForPlans(
+    pastWithContent.map((session) => session.trainingPlanId!)
+  );
+  const logByDate = Object.fromEntries(
+    pastWithContent.map((session) => [session.date, logByPlan.get(session.trainingPlanId!) ?? []])
+  );
+
+  // Per past training and cvik: the change in its heaviest logged working
+  // set against the previous training that had that cvik logged (shown as
+  // "▲ +2,5 kg" in the diary).
+  const progressByDate: Record<string, Record<string, number>> = {};
+  const lastMaxByExercise = new Map<string, number>();
+  for (const session of pastWithContent) {
+    for (const exercise of logByDate[session.date] ?? []) {
+      const weights = exercise.sets
+        .filter((set) => !set.isWarmup && set.actualWeightKg !== null)
+        .map((set) => set.actualWeightKg!);
+      if (weights.length === 0) continue;
+      const max = Math.max(...weights);
+      const previous = lastMaxByExercise.get(exercise.name);
+      if (previous !== undefined) {
+        (progressByDate[session.date] ??= {})[exercise.name] = max - previous;
+      }
+      lastMaxByExercise.set(exercise.name, max);
+    }
+  }
+
+  // The trainer's vzkazy per cvik (RLS only returns these to the client).
+  const clientNotes = view === "treninky" ? (await getClientExerciseNotes(client.id)).client : {};
 
   const plans = plansByAssignment
     ? access.allTrainingAssignmentIds.flatMap((assignmentId) =>
@@ -162,7 +181,12 @@ export default async function ClientTrainingPage({ searchParams }: PageProps<"/c
       </div>
 
       {view === "treninky" ? (
-        <ClientTrainingSessions sessions={sessions} logByDate={logByDate} />
+        <ClientTrainingSessions
+          sessions={sessions}
+          logByDate={logByDate}
+          progressByDate={progressByDate}
+          clientNotes={clientNotes}
+        />
       ) : (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold tracking-tight text-foreground">Moje plány</h2>

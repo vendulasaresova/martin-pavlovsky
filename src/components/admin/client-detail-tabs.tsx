@@ -31,7 +31,7 @@ export function ClientDetailTabs({
       <TabsList>
         <TabsTab value="prehled">Přehled</TabsTab>
         <TabsTab value="vyziva">Výživový plán</TabsTab>
-        <TabsTab value="trenink">Tréninkový plán</TabsTab>
+        <TabsTab value="trenink">Trénink</TabsTab>
         <TabsTab value="mereni">Měření</TabsTab>
         <TabsTab value="setkani">Termíny</TabsTab>
         <TabsTab value="objednavky">Objednávky</TabsTab>

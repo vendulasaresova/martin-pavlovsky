@@ -72,6 +72,19 @@ export function MeetingDetailsDialog({
                 {STATUS_LABEL[meeting.status] ?? meeting.status}
               </p>
             </DialogHeader>
+            {/* Preparing a training's content and logging its sets lives in
+                the Trénink tab; Termíny stays the plain calendar overview. */}
+            {meeting.serviceCategory === "trenink" && meeting.status !== "cancelled" && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="self-start"
+                nativeButton={false}
+                render={<a href={`/admin/clients/${clientId}?tab=trenink`} />}
+              >
+                {meeting.trainingPlanId ? "Obsah tréninku →" : "Připravit trénink →"}
+              </Button>
+            )}
             <form
               key={meeting.id}
               action={async (formData) => {

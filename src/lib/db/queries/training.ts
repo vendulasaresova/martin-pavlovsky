@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { todayDateString } from "@/lib/date";
+import { dateKeyLocal } from "@/lib/date";
 
 export async function getAssignmentIdsWithTrainingPlan(
   assignmentIds: string[]
@@ -125,37 +125,6 @@ export async function getTrainingPlansForAssignments(assignmentIds: string[]) {
   return byAssignment;
 }
 
-// Every training plan across every one of a client's assignments — the
-// "which plan variant applies today" picker for the weekly schedule
-// (client can have several plans per assignment, e.g. gym/home/travel
-// variants, see getTrainingPlanDetail's callers). Same two-step
-// assignment-ids-then-rows shape as getPaymentsForProvider
-// (lib/db/queries/payments.ts) rather than a single embedded-filter query.
-export async function getTrainingPlansForClient(clientId: string) {
-  const supabase = await createClient();
-
-  const { data: assignmentRows, error: assignmentError } = await supabase
-    .from("client_service_assignments")
-    .select("id")
-    .eq("client_id", clientId)
-    .returns<{ id: string }[]>();
-
-  if (assignmentError) throw assignmentError;
-  const assignmentIds = (assignmentRows ?? []).map((a) => a.id);
-  if (assignmentIds.length === 0) return [];
-
-  const { data, error } = await supabase
-    .from("training_plans")
-    .select("id, title, notes, focus")
-    .in("assignment_id", assignmentIds)
-    .is("source_plan_id", null)
-    .order("sort_order", { ascending: true })
-    .returns<TrainingPlanSummary[]>();
-
-  if (error) throw error;
-  return data ?? [];
-}
-
 export type RepsMode = "single" | "range" | "amrap";
 export type RestMode = "single" | "range";
 export type RpeMode = "single" | "range";
@@ -187,6 +156,7 @@ export type TrainingPlanSet = {
   actualWeightKg: number | null;
   actualReps: number | null;
   actualNote: string | null;
+  actualRpe: string | null;
 };
 
 export type TrainingPlanExercise = {
@@ -296,7 +266,8 @@ export async function getTrainingPlanDetail(
           `id, exerciseId:exercise_id, isWarmup:is_warmup, repsFrom:reps_from, repsTo:reps_to,
            restFromSeconds:rest_from_seconds, restToSeconds:rest_to_seconds, restIntervalOverridden:rest_interval_overridden,
            rpeFrom:rpe_from, rpeTo:rpe_to,
-           actualWeightKg:actual_weight_kg, actualReps:actual_reps, actualNote:actual_note`
+           actualWeightKg:actual_weight_kg, actualReps:actual_reps, actualNote:actual_note,
+           actualRpe:actual_rpe`
         )
         .in("exercise_id", exerciseIds)
         .order("sort_order", { ascending: true })
@@ -315,6 +286,7 @@ export async function getTrainingPlanDetail(
             actualWeightKg: number | null;
             actualReps: number | null;
             actualNote: string | null;
+            actualRpe: string | null;
           }[]
         >()
     : { data: [], error: null };
@@ -337,6 +309,7 @@ export async function getTrainingPlanDetail(
       actualWeightKg: set.actualWeightKg,
       actualReps: set.actualReps,
       actualNote: set.actualNote,
+      actualRpe: set.actualRpe,
     });
     setsByExercise.set(set.exerciseId, list);
   }
@@ -373,101 +346,6 @@ export async function getTrainingPlanDetail(
   };
 }
 
-export type TrainingScheduleEntry = {
-  date: string;
-  trainingPlanId: string | null;
-  planTitle: string | null;
-  planFocus: string | null;
-  timeOfDay: "rano" | "odpoledne" | "vecer" | null;
-  note: string | null;
-};
-
-// Keyed by date so callers can look up `byDate.get(day)` per cell of a
-// week strip without re-scanning an array — used by both the admin
-// WeeklyScheduleEditor and the client TrainingWeekStrip (same shared-query
-// pattern as getClientMeasurements: one function, RLS scopes it correctly
-// for whichever role calls it with whichever clientId).
-export async function getClientTrainingScheduleForWeek(
-  clientId: string,
-  days: string[]
-): Promise<Map<string, TrainingScheduleEntry>> {
-  if (days.length === 0) return new Map();
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("client_training_schedule")
-    .select(
-      `date, trainingPlanId:training_plan_id, timeOfDay:time_of_day, note,
-       plan:training_plans ( title, focus )`
-    )
-    .eq("client_id", clientId)
-    .in("date", days)
-    .returns<
-      {
-        date: string;
-        trainingPlanId: string | null;
-        timeOfDay: "rano" | "odpoledne" | "vecer" | null;
-        note: string | null;
-        plan: { title: string; focus: string | null } | null;
-      }[]
-    >();
-
-  if (error) throw error;
-
-  const byDate = new Map<string, TrainingScheduleEntry>();
-  for (const row of data ?? []) {
-    byDate.set(row.date, {
-      date: row.date,
-      trainingPlanId: row.trainingPlanId,
-      planTitle: row.plan?.title ?? null,
-      planFocus: row.plan?.focus ?? null,
-      timeOfDay: row.timeOfDay,
-      note: row.note,
-    });
-  }
-  return byDate;
-}
-
-// Every scheduled day the client has (or ever had), not just the current
-// week — the admin client page splits this into "Budoucí tréninky" /
-// "Absolvované tréninky" by comparing each date against today (see
-// ClientTrainingScheduleSections), the same "upcoming vs. past" split as
-// ClientMeetingsPanel uses for setkání.
-export async function getClientTrainingScheduleEntries(
-  clientId: string
-): Promise<TrainingScheduleEntry[]> {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("client_training_schedule")
-    .select(
-      `date, trainingPlanId:training_plan_id, timeOfDay:time_of_day, note,
-       plan:training_plans ( title, focus )`
-    )
-    .eq("client_id", clientId)
-    .order("date", { ascending: true })
-    .returns<
-      {
-        date: string;
-        trainingPlanId: string | null;
-        timeOfDay: "rano" | "odpoledne" | "vecer" | null;
-        note: string | null;
-        plan: { title: string; focus: string | null } | null;
-      }[]
-    >();
-
-  if (error) throw error;
-
-  return (data ?? []).map((row) => ({
-    date: row.date,
-    trainingPlanId: row.trainingPlanId,
-    planTitle: row.plan?.title ?? null,
-    planFocus: row.plan?.focus ?? null,
-    timeOfDay: row.timeOfDay,
-    note: row.note,
-  }));
-}
-
 // The client's training diary: for each past scheduled day's instance
 // plan, its exercises with what was actually lifted (the admin fills that
 // in, see the mini-log on trainingPlanSets). Three batched queries for all
@@ -477,6 +355,7 @@ export type TrainingLogSet = {
   actualWeightKg: number | null;
   actualReps: number | null;
   actualNote: string | null;
+  actualRpe: string | null;
 };
 export type TrainingLogExercise = { name: string; sets: TrainingLogSet[] };
 
@@ -507,7 +386,8 @@ export async function getTrainingLogForPlans(
     .from("training_plan_sets")
     .select(
       `exerciseId:exercise_id, isWarmup:is_warmup, sortOrder:sort_order,
-       actualWeightKg:actual_weight_kg, actualReps:actual_reps, actualNote:actual_note`
+       actualWeightKg:actual_weight_kg, actualReps:actual_reps, actualNote:actual_note,
+           actualRpe:actual_rpe`
     )
     .in("exercise_id", exercises.map((exercise) => exercise.id))
     .returns<({ exerciseId: string; sortOrder: number } & TrainingLogSet)[]>();
@@ -522,6 +402,7 @@ export async function getTrainingLogForPlans(
       actualWeightKg: set.actualWeightKg,
       actualReps: set.actualReps,
       actualNote: set.actualNote,
+      actualRpe: set.actualRpe,
     });
     setsByExercise.set(set.exerciseId, list);
   }
@@ -541,6 +422,150 @@ export async function getTrainingLogForPlans(
   return byPlan;
 }
 
+// Which of these trainings already have logged sets (any série with an
+// actual weight or reps) — the admin's "zapsáno" vs. "chybí zápis" status
+// on past trainings in the Trénink tab.
+export async function getLoggedTrainingPlanIds(planIds: string[]): Promise<Set<string>> {
+  if (planIds.length === 0) return new Set();
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("training_plan_sets")
+    .select("exercise:training_plan_exercises!inner ( day:training_plan_days!inner ( planId:plan_id ) )")
+    .in("exercise.day.plan_id", planIds)
+    .or("actual_weight_kg.not.is.null,actual_reps.not.is.null,actual_rpe.not.is.null")
+    .returns<{ exercise: { day: { planId: string } } }[]>();
+  if (error) throw error;
+
+  return new Set((data ?? []).map((row) => row.exercise.day.planId));
+}
+
+// The booked training a content copy belongs to (calendar_events.
+// training_plan_id), if any — the training screen plans before its start
+// time and logs from it on.
+export async function getTrainingEventForPlan(planId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("calendar_events")
+    .select("startsAt:starts_at")
+    .eq("training_plan_id", planId)
+    .maybeSingle<{ startsAt: string }>();
+  if (error) throw error;
+  if (!data) return null;
+  const startsAt = new Date(data.startsAt);
+  // From its start time on the training is being logged, not planned.
+  return { startsAt, started: startsAt.getTime() <= Date.now() };
+}
+
+// For the Zápis view's grey suggestions: per exercise name, the logged
+// séries of the most recent earlier training of this client that has that
+// cvik logged, in série order — so série 2 suggests what série 2 lifted
+// last time. Same name-based matching as getLastLoggedExercisePerformance.
+export type PreviousExerciseSets = {
+  date: string;
+  sets: { isWarmup: boolean; weightKg: number | null; reps: number | null }[];
+};
+
+export async function getPreviousSetsByExercise(
+  clientId: string,
+  exerciseNames: string[],
+  before: Date,
+  excludePlanId: string
+): Promise<Map<string, PreviousExerciseSets>> {
+  const result = new Map<string, PreviousExerciseSets>();
+  if (exerciseNames.length === 0) return result;
+  const supabase = await createClient();
+
+  const { data: events, error: eventsError } = await supabase
+    .from("calendar_events")
+    .select("startsAt:starts_at, trainingPlanId:training_plan_id")
+    .eq("client_id", clientId)
+    .not("training_plan_id", "is", null)
+    .neq("training_plan_id", excludePlanId)
+    .neq("status", "cancelled")
+    .lt("starts_at", before.toISOString())
+    .order("starts_at", { ascending: false })
+    .returns<{ startsAt: string; trainingPlanId: string }[]>();
+  if (eventsError) throw eventsError;
+  if (!events || events.length === 0) return result;
+
+  const planIds = events.map((event) => event.trainingPlanId);
+  const { data: days, error: daysError } = await supabase
+    .from("training_plan_days")
+    .select("id, planId:plan_id")
+    .in("plan_id", planIds)
+    .returns<{ id: string; planId: string }[]>();
+  if (daysError) throw daysError;
+  if (!days || days.length === 0) return result;
+
+  const { data: exercises, error: exercisesError } = await supabase
+    .from("training_plan_exercises")
+    .select("id, dayId:day_id, name")
+    .in("day_id", days.map((day) => day.id))
+    .in("name", exerciseNames)
+    .returns<{ id: string; dayId: string; name: string }[]>();
+  if (exercisesError) throw exercisesError;
+  if (!exercises || exercises.length === 0) return result;
+
+  const { data: sets, error: setsError } = await supabase
+    .from("training_plan_sets")
+    .select(
+      "exerciseId:exercise_id, isWarmup:is_warmup, weightKg:actual_weight_kg, reps:actual_reps, sortOrder:sort_order"
+    )
+    .in("exercise_id", exercises.map((exercise) => exercise.id))
+    .order("sort_order", { ascending: true })
+    .returns<
+      { exerciseId: string; isWarmup: boolean; weightKg: number | null; reps: number | null; sortOrder: number }[]
+    >();
+  if (setsError) throw setsError;
+
+  const planByDay = new Map(days.map((day) => [day.id, day.planId]));
+  const setsByExercise = new Map<string, PreviousExerciseSets["sets"]>();
+  for (const set of sets ?? []) {
+    const list = setsByExercise.get(set.exerciseId) ?? [];
+    list.push({ isWarmup: set.isWarmup, weightKg: set.weightKg, reps: set.reps });
+    setsByExercise.set(set.exerciseId, list);
+  }
+
+  // Newest training first; the first one with this cvik actually logged wins.
+  for (const event of events) {
+    for (const exercise of exercises) {
+      if (result.has(exercise.name)) continue;
+      if (planByDay.get(exercise.dayId) !== event.trainingPlanId) continue;
+      const exerciseSets = setsByExercise.get(exercise.id) ?? [];
+      if (!exerciseSets.some((set) => set.weightKg !== null || set.reps !== null)) continue;
+      result.set(exercise.name, {
+        date: dateKeyLocal(new Date(event.startsAt)),
+        sets: exerciseSets,
+      });
+    }
+  }
+  return result;
+}
+
+// The client's standing poznámky per cvik (client_exercise_notes), keyed by
+// cvik name — the same notes on every training with that cvik: the
+// trainer's private one and the vzkaz for the client. RLS only ever returns
+// vzkazy to the client themselves, so a client-zone caller gets an empty
+// `private`.
+export type ExerciseNotes = {
+  private: Record<string, string>;
+  client: Record<string, string>;
+};
+
+export async function getClientExerciseNotes(clientId: string): Promise<ExerciseNotes> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("client_exercise_notes")
+    .select("exerciseName:exercise_name, audience, note")
+    .eq("client_id", clientId)
+    .returns<{ exerciseName: string; audience: "private" | "client"; note: string }[]>();
+  if (error) throw error;
+  const notes: ExerciseNotes = { private: {}, client: {} };
+  for (const row of data ?? []) notes[row.audience][row.exerciseName] = row.note;
+  return notes;
+}
+
 export type LastExercisePerformance = {
   date: string;
   weightKg: number;
@@ -554,8 +579,8 @@ export type LastExercisePerformance = {
 // instance this client has ever had, not just the current one. Batched
 // for a whole plan's worth of cviky at once (one call per opened instance,
 // not one per cvik) — same "sequential queries joined in JS" shape as
-// getTrainingPlanDetail, just one hop further (schedule → plan → day →
-// exercise).
+// getTrainingPlanDetail, just one hop further (booked training → plan →
+// day → exercise).
 export async function getLastLoggedExercisePerformance(
   clientId: string,
   exerciseNames: string[]
@@ -563,21 +588,23 @@ export async function getLastLoggedExercisePerformance(
   if (exerciseNames.length === 0) return new Map();
   const supabase = await createClient();
 
-  const { data: scheduleRows, error: scheduleError } = await supabase
-    .from("client_training_schedule")
-    .select("date, trainingPlanId:training_plan_id")
+  // Past booked trainings with content (calendar_events.training_plan_id).
+  // Each booking gets its own copy of the content, so this is 1:1.
+  const { data: eventRows, error: eventsError } = await supabase
+    .from("calendar_events")
+    .select("startsAt:starts_at, trainingPlanId:training_plan_id")
     .eq("client_id", clientId)
     .not("training_plan_id", "is", null)
-    .lte("date", todayDateString())
-    .returns<{ date: string; trainingPlanId: string }[]>();
+    .neq("status", "cancelled")
+    .lte("starts_at", new Date().toISOString())
+    .returns<{ startsAt: string; trainingPlanId: string }[]>();
 
-  if (scheduleError) throw scheduleError;
-  if (!scheduleRows || scheduleRows.length === 0) return new Map();
+  if (eventsError) throw eventsError;
+  if (!eventRows || eventRows.length === 0) return new Map();
 
-  // A plan is generated fresh per scheduled day (scheduleTrainingRecurrence),
-  // so this is 1:1 in practice — dateByPlanId just needs *a* date per plan,
-  // not a most-recent-of-several.
-  const dateByPlanId = new Map(scheduleRows.map((row) => [row.trainingPlanId, row.date]));
+  const dateByPlanId = new Map(
+    eventRows.map((row) => [row.trainingPlanId, dateKeyLocal(new Date(row.startsAt))])
+  );
   const planIds = [...dateByPlanId.keys()];
 
   const { data: dayRows, error: daysError } = await supabase

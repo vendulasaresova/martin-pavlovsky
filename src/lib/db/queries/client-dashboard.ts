@@ -59,7 +59,9 @@ export async function getClientAssignments(clientId: string) {
 const EVENT_COLUMNS = `id, startsAt:starts_at, endsAt:ends_at, status,
    clientMessage:client_message,
    serviceType:service_types ( name, category ),
-   assignment:client_service_assignments ( priceCents:price_cents, currency )`;
+   assignment:client_service_assignments ( priceCents:price_cents, currency ),
+   trainingPlanId:training_plan_id,
+   trainingPlan:training_plans!calendar_events_training_plan_id_fkey ( title, focus )`;
 
 type ClientEventRow = {
   id: string;
@@ -69,6 +71,8 @@ type ClientEventRow = {
   clientMessage: string | null;
   serviceType: { name: string; category: string } | null;
   assignment: { priceCents: number | null; currency: string } | null;
+  trainingPlanId: string | null;
+  trainingPlan: { title: string; focus: string | null } | null;
 };
 
 function mapClientEvent(event: ClientEventRow) {
@@ -82,6 +86,10 @@ function mapClientEvent(event: ClientEventRow) {
     serviceCategory: event.serviceType?.category ?? null,
     priceCents: event.assignment?.priceCents ?? null,
     currency: event.assignment?.currency ?? null,
+    // A booked training's content (see calendarEvents.trainingPlanId):
+    // its focus shows ahead of time, its logged sets in the diary.
+    trainingPlanId: event.trainingPlanId,
+    trainingFocus: event.trainingPlan?.focus ?? event.trainingPlan?.title ?? null,
   };
 }
 

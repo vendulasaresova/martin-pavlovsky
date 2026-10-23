@@ -10,6 +10,9 @@ export type ClientMeetingEvent = {
   serviceName: string | null;
   serviceCategory: string | null;
   assignmentId: string | null;
+  // A booked training's content (calendar_events.training_plan_id).
+  trainingPlanId: string | null;
+  trainingFocus: string | null;
 };
 
 // Every calendar_event for this client, regardless of service category —
@@ -28,7 +31,9 @@ export async function getClientMeetingEvents(
     .from("calendar_events")
     .select(
       `id, startsAt:starts_at, endsAt:ends_at, status, notes, clientMessage:client_message,
-       assignmentId:assignment_id, serviceType:service_types ( name, category )`
+       assignmentId:assignment_id, serviceType:service_types ( name, category ),
+       trainingPlanId:training_plan_id,
+       trainingPlan:training_plans!calendar_events_training_plan_id_fkey ( title, focus )`
     )
     .eq("client_id", clientId)
     .order("starts_at", { ascending: true })
@@ -42,6 +47,8 @@ export async function getClientMeetingEvents(
         clientMessage: string | null;
         assignmentId: string | null;
         serviceType: { name: string; category: string } | null;
+        trainingPlanId: string | null;
+        trainingPlan: { title: string; focus: string | null } | null;
       }[]
     >();
 
@@ -57,5 +64,7 @@ export async function getClientMeetingEvents(
     serviceName: event.serviceType?.name ?? null,
     serviceCategory: event.serviceType?.category ?? null,
     assignmentId: event.assignmentId,
+    trainingPlanId: event.trainingPlanId,
+    trainingFocus: event.trainingPlan?.focus ?? event.trainingPlan?.title ?? null,
   }));
 }

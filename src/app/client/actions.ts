@@ -276,35 +276,6 @@ export async function addMyMeasurement(formData: FormData) {
   revalidatePath(`/admin/clients/${client.id}`);
 }
 
-// Writes only `note` — never trainingPlanId/timeOfDay, even though the
-// client could theoretically reach this action for a date the admin already
-// planned. Supabase's upsert only touches the columns actually present in
-// the row object on conflict, so a plan the admin set for this date is left
-// alone; this is the app-level half of the trust boundary schema.ts
-// documents on clientTrainingSchedule (RLS alone can't be column-scoped).
-export async function updateMyTrainingScheduleNote(
-  date: string,
-  formData: FormData
-) {
-  const client = await getCurrentClient();
-  const supabase = await createClient();
-
-  const note = String(formData.get("note") ?? "").trim() || null;
-
-  const { error } = await supabase
-    .from("client_training_schedule")
-    .upsert({ client_id: client.id, date, note }, { onConflict: "client_id,date" });
-
-  if (error) {
-    redirect(
-      `/client/trenink?error=${encodeURIComponent("Poznámku se nepodařilo uložit.")}`
-    );
-  }
-
-  revalidatePath("/client", "layout");
-  revalidatePath(`/admin/clients/${client.id}`);
-}
-
 // The client's own "u mě je to jinak" note on one food item (see
 // nutritionPlanFoodItems.clientPortionNote in schema.ts) — e.g. the
 // trainer's plan says "3 plátky šunky" assuming a 20g slice, but the

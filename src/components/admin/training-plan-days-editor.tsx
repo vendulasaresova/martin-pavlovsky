@@ -294,7 +294,7 @@ type ExerciseOption = { value: string; label: string; muscleGroup: string };
 // catalogue entry — alongside every other cvik to switch to. Picking an
 // item fires immediately (no separate submit button, same spirit as
 // FormSelect's autoSubmit).
-function ExercisePicker({
+export function ExercisePicker({
   exercises,
   currentName,
   disabled,
@@ -354,7 +354,7 @@ function ExercisePicker({
 // nutrition-plan-editor.tsx. Called directly (useTransition), not a <form
 // action> — once it succeeds, exercise.name stops being "" and ExerciseBlock
 // switches to its normal card on its own, so this form just unmounts.
-function NewExerciseForm({
+export function NewExerciseForm({
   planId,
   exerciseId,
 }: {
@@ -496,6 +496,7 @@ function SetsList({
             <span />
           </div>
           {rows.map(({ set, workingNumber }) => (
+            <div key={set.id} className="flex flex-col gap-1">
             <SetRow
               // Row fields (AutoSubmitTextField/MinSecField) are
               // uncontrolled-from-defaultValue, so an update that comes
@@ -515,6 +516,7 @@ function SetsList({
               restMode={restMode}
               rpeMode={rpeMode}
             />
+            </div>
           ))}
         </div>
       )}
@@ -536,6 +538,8 @@ function ExerciseBlock({
   planId,
   exercise,
   exerciseLibrary,
+  isInstance,
+  lastPerformance,
 }: {
   planId: string;
   exercise: {
@@ -575,6 +579,17 @@ function ExerciseBlock({
 
         {exercise.name === "" && (
           <NewExerciseForm planId={planId} exerciseId={exercise.id} />
+        )}
+
+        {isInstance && lastPerformance && (
+          <p className="text-xs text-muted-foreground">
+            Naposledy ({new Date(`${lastPerformance.date}T00:00:00`).toLocaleDateString("cs-CZ")}):{" "}
+            <span className="font-medium text-foreground">
+              {lastPerformance.weightKg.toLocaleString("cs-CZ")} kg
+              {lastPerformance.reps !== null && ` × ${lastPerformance.reps}`}
+            </span>
+            {lastPerformance.note && ` · ${lastPerformance.note}`}
+          </p>
         )}
 
         <form
