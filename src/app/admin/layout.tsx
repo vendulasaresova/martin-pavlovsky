@@ -19,7 +19,12 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <SidebarProvider>
       <AdminSidebar providerName={provider.name} logoutAction={logout} />
-      <SidebarInset>
+      {/* min-w-0: as a flex item next to the sidebar, the inset would
+          otherwise grow to its content's min-content width — a nowrap
+          `truncate` span with a % max-width (e.g. the note preview in the
+          client Termíny tab) has no resolvable cap during that intrinsic
+          pass, so its full text width stretched the whole page sideways. */}
+      <SidebarInset className="min-w-0">
         <header className="sticky top-0 z-40 flex items-center gap-2 bg-background/90 px-4 py-4 backdrop-blur-sm supports-backdrop-filter:bg-background/70 sm:px-6">
           <SidebarTrigger />
         </header>
