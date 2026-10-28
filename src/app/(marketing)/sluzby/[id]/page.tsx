@@ -5,10 +5,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { Faq } from "@/components/site/faq";
-import { ServiceBookingSection } from "@/components/site/inline-booking-panel";
+import { ServiceOffers } from "@/components/site/service-offers";
 import { JsonLd } from "@/components/site/json-ld";
-import { FeatureList, PageHero, Section } from "@/components/site/page-section";
-import { ServiceSteps } from "@/components/site/service-steps";
+import { PageHero, Section } from "@/components/site/page-section";
 import { FAQ_CONTENT } from "@/lib/faq-content";
 import { getServiceContent, SERVICES_CONTENT } from "@/lib/services-content";
 import { serviceJsonLd } from "@/lib/structured-data";
@@ -30,6 +29,12 @@ export async function generateMetadata({
     alternates: { canonical: `/sluzby/${service.id}` },
   };
 }
+
+const OFFERS_TITLE: Record<string, string> = {
+  vyziva: "Od jednoho plánu po celou spolupráci.",
+  trenink: "Se mnou v gymu, nebo sám podle plánu.",
+  masaz: "Tři délky, klasická, nebo sportovní.",
+};
 
 const FAQ_TITLE: Record<string, string> = {
   vyziva: "Otázky k výživě.",
@@ -53,11 +58,13 @@ export default async function ServiceDetailPage({
   // The "Stáhnout ukázku" button only shows once the PDF actually exists in
   // public/ukazky/ — drop the file in and the button appears, no code change.
   // Checked at build time (generateStaticParams), where public/ is on disk.
-  const sampleHref =
-    service.sampleHref &&
-    existsSync(path.join(process.cwd(), "public", service.sampleHref))
-      ? service.sampleHref
-      : undefined;
+  const sampleExists = (href?: string) =>
+    !!href && existsSync(path.join(process.cwd(), "public", href));
+  const catalog = (service.catalog ?? []).map((item) =>
+    item.kind === "offer" && !sampleExists(item.sampleHref)
+      ? { ...item, sampleHref: undefined }
+      : item
+  );
 
   const faqItems = FAQ_CONTENT.filter((item) => item.services.includes(service.id));
 
@@ -66,34 +73,16 @@ export default async function ServiceDetailPage({
       <JsonLd data={serviceJsonLd(service)} />
       <PageHero eyebrow="Služba" title={service.name} lead={service.intro} />
 
-      <Section>
-        <ServiceBookingSection
-          image={service.image}
-          gallery={service.gallery}
-          placeholderIcon={
-            <service.icon className="size-10 text-muted-foreground/30" strokeWidth={1.25} />
-          }
-          name={service.name}
-          price={service.price}
-          unit={service.unit}
-          format={service.detailFormat ?? service.format}
-          ctaLabel={service.ctaLabel}
-          bookingHref={service.bookingHref}
-          sampleHref={sampleHref}
-          includes={service.includes}
+      <Section
+        eyebrow="Co nabízím"
+        title={OFFERS_TITLE[service.id]}
+        description={service.detailFormat ?? service.format}
+      >
+        <ServiceOffers
+          catalog={catalog}
+          bookingHref={service.bookingHref ?? "/rezervace"}
+          ctaLabel={service.bookingHref ? "Objednat masáž" : "Domluvit úvodní setkání"}
         />
-      </Section>
-
-      <Section eyebrow="Jak to probíhá" title="Co si pod tím představit.">
-        <div className="grid gap-10 lg:grid-cols-3 lg:gap-16">
-          <div className="flex flex-col gap-3">
-            <h3 className="font-medium">Ve zkratce</h3>
-            <FeatureList items={service.highlights} className="text-sm" />
-          </div>
-          <div className="lg:col-span-2">
-            <ServiceSteps steps={service.steps} />
-          </div>
-        </div>
       </Section>
 
       <Section eyebrow="Časté dotazy" title={FAQ_TITLE[service.id]}>

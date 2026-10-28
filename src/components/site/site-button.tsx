@@ -86,6 +86,9 @@ export function SiteButton({
       size="xl"
       className={cn(
         "w-full sm:w-auto",
+        // A trailing chevron (›) nudges right on hover, like the
+        // "Domluvit ›" links in the /sluzby/[id] offer cards.
+        "[&_.lucide-chevron-right]:transition-transform hover:[&_.lucide-chevron-right]:translate-x-0.5",
         SITE_BUTTON_VARIANT_CLASS[variant],
         className
       )}
