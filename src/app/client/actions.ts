@@ -17,7 +17,7 @@ import {
   parseMeasurementInput,
 } from "@/lib/db/mutations/measurements";
 import { insertClientNotification } from "@/lib/db/mutations/notifications";
-import { mergedBilkovinyTier, mergedSacharidyTier } from "@/lib/nutrition-autofill";
+import { paymentQrDataUrl } from "@/lib/payment-qr";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -90,7 +90,6 @@ export async function submitMyAnamnesis(answers: IntakeAnswers) {
       health_issues_other: answers.healthIssuesOther,
       medications: answers.medications,
       supplements: answers.supplements,
-      supplements_monthly_cost_czk: answers.supplementsMonthlyCostCzk,
       family_history_exists: answers.familyHistoryExists,
       family_history_types: answers.familyHistoryTypes,
       family_history_detail: answers.familyHistoryDetail,
@@ -105,12 +104,13 @@ export async function submitMyAnamnesis(answers: IntakeAnswers) {
       sleep_time: answers.sleepTime,
       wake_time: answers.wakeTime,
       sleep_quality: answers.sleepQuality,
+      sleep_issues: answers.sleepIssues,
       exercise_frequency: answers.exerciseFrequency,
       sports: answers.sports,
       training_frequency_per_week: answers.trainingFrequencyPerWeek,
       meal_regularity: answers.mealRegularity,
       meal_types_per_day: answers.mealTypesPerDay,
-      where_eats: answers.whereEats,
+      where_eats: answers.whereEats.join(", ") || null,
       eating_out_frequency: answers.eatingOutFrequency,
       breakfast_description: answers.breakfastDescription,
       morning_snack_description: answers.morningSnackDescription,
@@ -189,6 +189,85 @@ export async function submitMyAnamnesis(answers: IntakeAnswers) {
   revalidatePath(`/admin/clients/${client.id}/anamneza`);
 }
 
+// Fired in the background as the client moves through IntakeWizard's steps
+// (and once more when it unmounts, e.g. the sheet gets closed) — same
+// upsert as submitMyAnamnesis, minus everything that's only meaningful for
+// a real, deliberate submission: it never touches submitted_by_client_at
+// (so needsIntake/the notification dot stay exactly as they were — a draft
+// isn't a finished questionnaire), and skips the goal-history log, the
+// seed measurement and the "vyplnil(a) jsi dotazník" notification, all of
+// which submitMyAnamnesis still owns. The client_anamnesis_*_client RLS
+// policies' own comment already calls this out: "insert covers their very
+// first save, update covers re-saving mid-wizard" — this is that second
+// case. Best-effort: a failed autosave shouldn't interrupt filling out the
+// rest of the form, so this never throws back to the caller.
+export async function saveMyAnamnesisDraft(answers: IntakeAnswers) {
+  const client = await getCurrentClient();
+  const supabase = await createClient();
+
+  const { error } = await supabase.from("client_anamnesis").upsert(
+    {
+      client_id: client.id,
+      sex: answers.sex,
+      birth_date: answers.birthDate,
+      height_cm: answers.heightCm,
+      current_weight_kg: answers.currentWeightKg,
+      waist_cm: answers.waistCm,
+      hip_cm: answers.hipCm,
+      primary_goal: answers.primaryGoal,
+      target_weight_kg: answers.targetWeightKg,
+      secondary_goals: answers.secondaryGoals,
+      health_issues: answers.healthIssues,
+      health_issues_other: answers.healthIssuesOther,
+      medications: answers.medications,
+      supplements: answers.supplements,
+      family_history_exists: answers.familyHistoryExists,
+      family_history_types: answers.familyHistoryTypes,
+      family_history_detail: answers.familyHistoryDetail,
+      allergies: answers.allergies,
+      intolerances: answers.intolerances,
+      diet_direction: answers.dietDirection,
+      diet_direction_other: answers.dietDirectionOther,
+      past_diets: answers.pastDiets,
+      past_diets_experience: answers.pastDietsExperience,
+      work_type: answers.workType,
+      shift_work: answers.shiftWork,
+      sleep_time: answers.sleepTime,
+      wake_time: answers.wakeTime,
+      sleep_quality: answers.sleepQuality,
+      sleep_issues: answers.sleepIssues,
+      exercise_frequency: answers.exerciseFrequency,
+      sports: answers.sports,
+      training_frequency_per_week: answers.trainingFrequencyPerWeek,
+      meal_regularity: answers.mealRegularity,
+      meal_types_per_day: answers.mealTypesPerDay,
+      where_eats: answers.whereEats.join(", ") || null,
+      eating_out_frequency: answers.eatingOutFrequency,
+      breakfast_description: answers.breakfastDescription,
+      morning_snack_description: answers.morningSnackDescription,
+      lunch_description: answers.lunchDescription,
+      afternoon_snack_description: answers.afternoonSnackDescription,
+      dinner_description: answers.dinnerDescription,
+      second_dinner_description: answers.secondDinnerDescription,
+      desired_meal_types: answers.desiredMealTypes,
+      unwanted_foods: answers.unwantedFoods,
+      fluid_intake_liters: answers.fluidIntakeLiters,
+      coffee_type: answers.coffeeType,
+      coffee_cups_per_day: answers.coffeeCupsPerDay,
+      alcohol_frequency: answers.alcoholFrequency,
+      smoking: answers.smoking,
+      why_now: answers.whyNow,
+      commitment_level: answers.commitmentLevel,
+      found_via: answers.foundVia.join(", ") || null,
+      additional_notes: answers.additionalNotes,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "client_id" }
+  );
+
+  return { ok: !error };
+}
+
 // Called the moment the notification sheet opens (see NotificationCenter) —
 // clears the unread dot, same as opening Instagram's notification tab.
 // Never deletes rows, just stamps read_at, so the history stays intact.
@@ -215,17 +294,28 @@ export async function markNotificationsRead() {
 // client's existing assignment for that service if they have one, or
 // creating one on the fly (price snapshotted from the catalog) if this is
 // the first time they've booked it.
+// p_payment_choice ('full' | 'deposit', create_client_booking_for_service —
+// see 0084 migration): 'full' pays the whole price via QR to confirm,
+// 'deposit' pays just the 200 Kč deposit via QR with the rest owed in cash
+// at the session — same amount as the storno fee if cancelled late (see
+// cancelMyBooking below), so "what's at risk" and "what confirms the
+// booking" are the same number on purpose. Returns the QR to show right
+// away when a payment is actually required (not when an already-paid
+// balíček/assignment covers this booking outright — see the RPC).
 export async function createClientBooking(input: {
   serviceTypeId: string;
   startsAtISO: string;
   message?: string;
+  paymentChoice: "full" | "deposit";
 }) {
+  const client = await getCurrentClient();
   const supabase = await createClient();
 
-  const { error } = await supabase.rpc("create_client_booking_for_service", {
+  const { data: eventId, error } = await supabase.rpc("create_client_booking_for_service", {
     p_service_type_id: input.serviceTypeId,
     p_starts_at: input.startsAtISO,
     p_message: input.message || null,
+    p_payment_choice: input.paymentChoice,
   });
 
   if (error) {
@@ -241,7 +331,146 @@ export async function createClientBooking(input: {
 
   revalidatePath("/client/terminy");
   revalidatePath("/client");
-  return { ok: true as const };
+
+  const { data: event } = await supabase
+    .from("calendar_events")
+    .select("depositAmountCents:deposit_amount_cents, serviceType:service_types(name)")
+    .eq("id", eventId)
+    .maybeSingle<{ depositAmountCents: number | null; serviceType: { name: string } | null }>();
+
+  if (!event || event.depositAmountCents === null) {
+    // Already covered by a paid assignment/balíček — nothing to pay, no QR.
+    return { ok: true as const, qrDataUrl: null };
+  }
+
+  const qrDataUrl = await paymentQrDataUrl({
+    amountCents: event.depositAmountCents,
+    message: `${client.name} - ${event.serviceType?.name ?? "Rezervace"}`,
+  });
+  return { ok: true as const, qrDataUrl };
+}
+
+// Self-service "objednat balíček/plán" — a client requesting a multi-session
+// package (osobni-trenink/kontrolni-konzultace × units, priced from
+// PACKAGE_CATALOG) or a cyclic plan (výživový/tréninkový plán — no calendar
+// slot of its own) without waiting for the provider to add it in the admin
+// first, same as createClientBooking already lets them do for a single
+// session. Writes through order_client_package() (0085 migration) rather
+// than inserting client_service_assignments directly — that table has no
+// client-insert RLS policy on purpose (an INSERT a client could reach
+// directly would let them set their own price_cents/paid_at, unlike an
+// UPDATE scoped to a row they already own), so the RPC is what prices this
+// from a trusted source instead of trusting its caller. Always returns a
+// QR — unlike a booking, there's no "already covered" case here, since this
+// is what creates/finds the very assignment such coverage would come from.
+export async function orderPackageOrPlan(input: {
+  serviceTypeId: string;
+  units: number | null;
+}) {
+  const client = await getCurrentClient();
+  const supabase = await createClient();
+
+  const { data: assignmentId, error } = await supabase.rpc("order_client_package", {
+    p_service_type_id: input.serviceTypeId,
+    p_units: input.units,
+  });
+
+  if (error) {
+    return {
+      ok: false as const,
+      error: "Objednávku se nepodařilo vytvořit. Zkus to prosím znovu.",
+    };
+  }
+
+  const { data: assignment } = await supabase
+    .from("client_service_assignments")
+    .select("priceCents:price_cents, currency, serviceType:service_types(name)")
+    .eq("id", assignmentId)
+    .maybeSingle<{
+      priceCents: number | null;
+      currency: string;
+      serviceType: { name: string } | null;
+    }>();
+
+  if (!assignment || assignment.priceCents === null) {
+    return { ok: false as const, error: "Objednávku se nepodařilo vytvořit. Zkus to prosím znovu." };
+  }
+
+  revalidatePath("/client/platby");
+  revalidatePath("/client");
+
+  const qrDataUrl = await paymentQrDataUrl({
+    amountCents: assignment.priceCents,
+    message: `${client.name} - ${assignment.serviceType?.name ?? "Objednávka"}`,
+  });
+  return { ok: true as const, qrDataUrl };
+}
+
+// Cancelling, not a full reschedule flow (that's a later step) — a client
+// who books the wrong slot shouldn't have to message/call to undo it.
+// Only their own, still-upcoming, not-already-cancelled booking (checked
+// here; events_update_client, schema.ts, only grants the row-level UPDATE,
+// same column-scoped trust boundary as the rest of this file — this action
+// is what keeps the write to status: 'cancelled' alone).
+// Storno fee is the same 200 Kč as the deposit (createClientBooking above)
+// — cancelling ≥24h ahead refunds whatever was actually paid in full,
+// <24h keeps 200 Kč of it. One formula covers both the "paid in full" and
+// "paid just the deposit" cases, never below 0:
+//   refund = amountPaid − (late ? 20000 : 0)
+// amountPaid is 0 if the deposit was never actually confirmed (paidAt
+// null) — nothing to refund either way then, whatever the timing.
+const STORNO_FEE_CENTS = 20000;
+const LATE_CANCELLATION_HOURS = 24;
+
+export async function cancelMyBooking(eventId: string) {
+  const client = await getCurrentClient();
+  const supabase = await createClient();
+
+  const { data: event } = await supabase
+    .from("calendar_events")
+    .select(
+      "clientId:client_id, startsAt:starts_at, status, paidAt:paid_at, depositAmountCents:deposit_amount_cents"
+    )
+    .eq("id", eventId)
+    .maybeSingle<{
+      clientId: string | null;
+      startsAt: string;
+      status: string;
+      paidAt: string | null;
+      depositAmountCents: number | null;
+    }>();
+
+  if (!event || event.clientId !== client.id) {
+    return { ok: false as const, error: "Termín se nepodařilo najít." };
+  }
+  if (event.status === "cancelled") {
+    return { ok: false as const, error: "Tenhle termín už je zrušený." };
+  }
+  const startsAtMs = new Date(event.startsAt).getTime();
+  if (startsAtMs <= Date.now()) {
+    return { ok: false as const, error: "Proběhlý termín už zrušit nejde." };
+  }
+
+  const isLate = startsAtMs - Date.now() < LATE_CANCELLATION_HOURS * 60 * 60 * 1000;
+  const amountPaid = event.paidAt ? (event.depositAmountCents ?? 0) : 0;
+  const refundCents = Math.max(amountPaid - (isLate ? STORNO_FEE_CENTS : 0), 0);
+
+  const { error } = await supabase
+    .from("calendar_events")
+    .update({
+      status: "cancelled",
+      refund_cents: refundCents > 0 ? refundCents : null,
+    })
+    .eq("id", eventId);
+
+  if (error) {
+    return { ok: false as const, error: "Termín se nepodařilo zrušit. Zkus to prosím znovu." };
+  }
+
+  revalidatePath("/client/terminy");
+  revalidatePath("/client");
+  revalidatePath("/admin", "layout");
+  return { ok: true as const, refundCents, isLate };
 }
 
 // Client zone self-service logging — "+ Přidat měření" / "+ Přidat InBody
@@ -285,7 +514,7 @@ export async function addMyMeasurement(formData: FormData) {
 // nutrition_plan_food_items_update_client grants row-level UPDATE, this is
 // the app-level half that keeps it to the one column). Empty string clears
 // it back to the trainer's own computed portionNote (see
-// MealFoodsAccordion, which shows this OR that, never both).
+// meal-foods-table.tsx's PortionCell, which shows this OR that, never both).
 export async function updateMyClientPortionNote(
   assignmentId: string,
   foodItemId: string,
@@ -305,238 +534,6 @@ export async function updateMyClientPortionNote(
 
   revalidatePath("/client", "layout");
   revalidatePath(`/admin/clients/${client.id}/nutrition-plan/${assignmentId}`);
-  return { ok: true as const };
-}
-
-// The client's own "I'm using this today" pick on a meal food row — see
-// nutritionPlanFoodItems.selectedByClient in schema.ts. Same trust-boundary
-// shape as updateMyClientPortionNote just above (RLS grants row-level
-// UPDATE via nutrition_plan_food_items_update_client, this action is what
-// keeps the write to this one column).
-export async function toggleMealFoodItemSelection(
-  assignmentId: string,
-  foodItemId: string,
-  selected: boolean
-) {
-  const client = await getCurrentClient();
-  const supabase = await createClient();
-
-  const { error } = await supabase
-    .from("nutrition_plan_food_items")
-    .update({ selected_by_client: selected })
-    .eq("id", foodItemId);
-
-  if (error) {
-    return { ok: false as const, error: "Výběr se nepodařilo uložit." };
-  }
-
-  revalidatePath("/client", "layout");
-  revalidatePath(`/admin/clients/${client.id}/nutrition-plan/${assignmentId}`);
-  return { ok: true as const };
-}
-
-// Same tier derivation as MealFoodsAccordion's own tierFor
-// (meal-foods-table.tsx) — duplicated rather than imported since that one
-// works off the already-loaded `foods` catalog, while this runs server-side
-// against a fresh per-100g lookup. Snapshotted into the favorite so its
-// badge stays correct later even if the catalog's per-100g values change.
-function tierForSnapshot(item: {
-  score: number | null;
-  food: {
-    macro: string;
-    name: string;
-    energyKcalPer100g: number | null;
-    carbGPer100g: number | null;
-    proteinGPer100g: number | null;
-  } | null;
-}): number | "D" | null {
-  if (item.score != null) return item.score === 0 ? "D" : item.score;
-  const food = item.food;
-  if (!food || food.macro === "Tuky" || food.energyKcalPer100g == null) return null;
-  if (food.macro === "Sacharidy" && food.carbGPer100g != null) {
-    return mergedSacharidyTier(
-      {
-        name: food.name,
-        energyKcalPer100g: food.energyKcalPer100g,
-        carbGPer100g: food.carbGPer100g,
-      },
-      null
-    );
-  }
-  if (food.macro === "Bílkoviny" && food.proteinGPer100g != null) {
-    return mergedBilkovinyTier(
-      {
-        name: food.name,
-        energyKcalPer100g: food.energyKcalPer100g,
-        proteinGPer100g: food.proteinGPer100g,
-      },
-      null
-    );
-  }
-  return null;
-}
-
-// Snapshots the client's currently selectedByClient rows for one meal into
-// a reusable "oblíbená kombinace" — see clientNutritionFavorites in
-// schema.ts for why this is a jsonb snapshot, not live FKs. Scoped by
-// assignmentId/mealType (not mealTargetId) so it survives a "+ Nový plán"
-// reset.
-export async function saveFavoriteCombo(
-  assignmentId: string,
-  mealTargetId: string,
-  mealType: string,
-  name: string,
-  note: string
-) {
-  await getCurrentClient();
-  const supabase = await createClient();
-
-  const trimmedName = name.trim();
-  if (!trimmedName) {
-    return { ok: false as const, error: "Zadej prosím název." };
-  }
-
-  const { data: items, error: itemsError } = await supabase
-    .from("nutrition_plan_food_items")
-    .select(
-      `foodId:food_id, grams, energyKcal:energy_kcal, score,
-       food:nutrition_foods ( macro, name, energyKcalPer100g:energy_kcal_per_100g,
-         carbGPer100g:carb_g_per_100g, proteinGPer100g:protein_g_per_100g )`
-    )
-    .eq("meal_target_id", mealTargetId)
-    .eq("selected_by_client", true)
-    .returns<
-      {
-        foodId: string;
-        grams: number;
-        energyKcal: number;
-        score: number | null;
-        food: {
-          macro: string;
-          name: string;
-          energyKcalPer100g: number | null;
-          carbGPer100g: number | null;
-          proteinGPer100g: number | null;
-        } | null;
-      }[]
-    >();
-
-  if (itemsError) {
-    return { ok: false as const, error: "Kombinaci se nepodařilo uložit." };
-  }
-  if (!items || items.length === 0) {
-    return { ok: false as const, error: "Nejdřív vyber aspoň jednu surovinu." };
-  }
-
-  const snapshot = items.map((item) => ({
-    foodId: item.foodId,
-    name: item.food?.name ?? "",
-    macro: item.food?.macro ?? "",
-    grams: item.grams,
-    energyKcal: item.energyKcal,
-    tier: tierForSnapshot(item),
-  }));
-
-  const { error: insertError } = await supabase.from("client_nutrition_favorites").insert({
-    assignment_id: assignmentId,
-    meal_type: mealType,
-    name: trimmedName,
-    note: note.trim() || null,
-    items: snapshot,
-  });
-
-  if (insertError) {
-    return { ok: false as const, error: "Kombinaci se nepodařilo uložit." };
-  }
-
-  revalidatePath("/client", "layout");
-  return { ok: true as const };
-}
-
-// Re-selects the exact rows a saved favorite combo references (matched by
-// foodId against the meal's CURRENT food items, since the favorite is a
-// point-in-time snapshot — see saveFavoriteCombo) and clears everything
-// else in that meal. Snapshot entries whose foodId no longer has a
-// matching row (catalog/plan changed since saving) are silently skipped —
-// missingCount tells the caller how many so it can say so.
-export async function applyFavoriteCombo(
-  assignmentId: string,
-  mealTargetId: string,
-  favoriteId: string
-) {
-  await getCurrentClient();
-  const supabase = await createClient();
-
-  const { data: favorite, error: favoriteError } = await supabase
-    .from("client_nutrition_favorites")
-    .select("items")
-    .eq("id", favoriteId)
-    .maybeSingle<{ items: { foodId: string }[] }>();
-
-  if (favoriteError || !favorite) {
-    return { ok: false as const, error: "Kombinaci se nepodařilo najít." };
-  }
-
-  const wantedFoodIds = new Set(favorite.items.map((item) => item.foodId));
-
-  const { data: currentItems, error: currentError } = await supabase
-    .from("nutrition_plan_food_items")
-    .select("id, foodId:food_id")
-    .eq("meal_target_id", mealTargetId)
-    .returns<{ id: string; foodId: string }[]>();
-
-  if (currentError || !currentItems) {
-    return { ok: false as const, error: "Kombinaci se nepodařilo použít." };
-  }
-
-  const idsToSelect = currentItems
-    .filter((item) => wantedFoodIds.has(item.foodId))
-    .map((item) => item.id);
-  const idsToDeselect = currentItems
-    .filter((item) => !wantedFoodIds.has(item.foodId))
-    .map((item) => item.id);
-
-  const [selectResult, deselectResult] = await Promise.all([
-    idsToSelect.length
-      ? supabase
-          .from("nutrition_plan_food_items")
-          .update({ selected_by_client: true })
-          .in("id", idsToSelect)
-      : Promise.resolve({ error: null }),
-    idsToDeselect.length
-      ? supabase
-          .from("nutrition_plan_food_items")
-          .update({ selected_by_client: false })
-          .in("id", idsToDeselect)
-      : Promise.resolve({ error: null }),
-  ]);
-
-  if (selectResult.error || deselectResult.error) {
-    return { ok: false as const, error: "Kombinaci se nepodařilo použít." };
-  }
-
-  revalidatePath("/client", "layout");
-  return {
-    ok: true as const,
-    appliedCount: idsToSelect.length,
-    missingCount: wantedFoodIds.size - idsToSelect.length,
-  };
-}
-
-export async function deleteFavoriteCombo(favoriteId: string) {
-  await getCurrentClient();
-  const supabase = await createClient();
-
-  const { error } = await supabase
-    .from("client_nutrition_favorites")
-    .delete()
-    .eq("id", favoriteId);
-
-  if (error) {
-    return { ok: false as const, error: "Kombinaci se nepodařilo smazat." };
-  }
-
-  revalidatePath("/client", "layout");
   return { ok: true as const };
 }
 
@@ -611,12 +608,11 @@ export async function registerForLecture(lectureId: string) {
   return { ok: true as const };
 }
 
-// Mirrors startPayment/confirmMockPayment (client/platby/actions.ts) for a
-// lecture registration instead of a service assignment — same split
-// between "client requests" (create_lecture_payment snapshots the price
-// server-side) and "client confirms" (confirm_mock_lecture_payment, the
-// mock stand-in for a real Stripe webhook). See the migration alongside
-// 0026_payments.sql for both RPCs.
+// Still the mock Stripe flow (self-confirm, no real transfer) — unlike
+// assignment payments (PaymentSheet, payment-qr.ts), which now use a real
+// bank QR instead. Lectures haven't been moved over yet: that needs an
+// admin-side confirmation UI of their own first (assignments already had
+// RecordPaymentDialog to reuse; lecture payments don't have an equivalent).
 export async function payForLectureRegistration(lectureId: string) {
   const supabase = await createClient();
 

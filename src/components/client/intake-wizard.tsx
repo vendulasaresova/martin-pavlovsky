@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
-import { submitMyAnamnesis } from "@/app/client/actions";
+import { saveMyAnamnesisDraft, submitMyAnamnesis } from "@/app/client/actions";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -27,7 +27,6 @@ export type IntakeAnswers = {
   healthIssuesOther: string | null;
   medications: string | null;
   supplements: string | null;
-  supplementsMonthlyCostCzk: number | null;
   familyHistoryExists: string | null;
   familyHistoryTypes: string[];
   familyHistoryDetail: string | null;
@@ -42,12 +41,13 @@ export type IntakeAnswers = {
   sleepTime: string | null;
   wakeTime: string | null;
   sleepQuality: string | null;
+  sleepIssues: string | null;
   exerciseFrequency: string | null;
   sports: string | null;
   trainingFrequencyPerWeek: number | null;
   mealRegularity: string | null;
   mealTypesPerDay: string[];
-  whereEats: string | null;
+  whereEats: string[];
   eatingOutFrequency: string | null;
   breakfastDescription: string | null;
   morningSnackDescription: string | null;
@@ -82,7 +82,6 @@ const EMPTY_ANSWERS: IntakeAnswers = {
   healthIssuesOther: null,
   medications: null,
   supplements: null,
-  supplementsMonthlyCostCzk: null,
   familyHistoryExists: null,
   familyHistoryTypes: [],
   familyHistoryDetail: null,
@@ -97,12 +96,13 @@ const EMPTY_ANSWERS: IntakeAnswers = {
   sleepTime: null,
   wakeTime: null,
   sleepQuality: null,
+  sleepIssues: null,
   exerciseFrequency: null,
   sports: null,
   trainingFrequencyPerWeek: null,
   mealRegularity: null,
   mealTypesPerDay: [],
-  whereEats: null,
+  whereEats: [],
   eatingOutFrequency: null,
   breakfastDescription: null,
   morningSnackDescription: null,
@@ -132,9 +132,108 @@ function fromExisting(existing: MyAnamnesis | null): IntakeAnswers {
     healthIssues: existing.healthIssues ?? [],
     familyHistoryTypes: existing.familyHistoryTypes ?? [],
     mealTypesPerDay: existing.mealTypesPerDay ?? [],
+    whereEats: existing.whereEats ? existing.whereEats.split(", ").filter(Boolean) : [],
     desiredMealTypes: existing.desiredMealTypes ?? [],
     foundVia: existing.foundVia ? existing.foundVia.split(", ").filter(Boolean) : [],
   };
+}
+
+// Where the wizard opens — a client who filled in a few steps, saved a
+// draft (every "Další" writes one), and came back later (a real reload,
+// not just reopening the sheet — see keepMounted on its Sheet for that
+// case) used to always land back on "Základní údaje" even though their
+// answers were still there underneath, which reads exactly like having
+// lost everything. Walks the same rules isStepValid uses below, stopping
+// at the first step that isn't actually complete yet, so a resumed
+// client picks up where they left off. Mirrors isStepValid's cases
+// exactly, minus its tri-state "=== null" checks — those exist so the
+// *live* Ano/Ne radios don't default to "Ne" before anyone has clicked
+// one, but stored data is never in that in-between state to begin with
+// (a gate here is only ever derived as true or false from what's
+// actually on the row), so there's nothing to re-check.
+function computeResumeStep(existing: MyAnamnesis | null): number {
+  const answers = fromExisting(existing);
+  const hasHealthIssues = answers.healthIssues.length > 0;
+  const takesMedication = !!answers.medications;
+  const takesSupplements = !!answers.supplements;
+  const hasFoodAllergies = !!answers.allergies;
+  const hasIntolerances = !!answers.intolerances;
+
+  function valid(s: number): boolean {
+    switch (s) {
+      case 0:
+        return (
+          !!answers.sex &&
+          !!answers.birthDate &&
+          answers.heightCm != null &&
+          answers.currentWeightKg != null
+        );
+      case 1: {
+        if (!answers.primaryGoal) return false;
+        const needsTarget =
+          answers.primaryGoal === "hubnutí" || answers.primaryGoal === "nárůst hmotnosti";
+        return !needsTarget || answers.targetWeightKg != null;
+      }
+      case 2: {
+        if (hasHealthIssues && answers.healthIssues.length === 0) return false;
+        // diabetesType itself is never persisted by the draft save (only
+        // merged into healthIssues on final submit), so a stored "Cukrovka
+        // / diabetes" with no further detail always re-asks this one —
+        // same trade-off as the Ano/Ne gates above, just for this field.
+        if (answers.healthIssues.includes("Cukrovka / diabetes")) return false;
+        if (answers.healthIssues.includes("Něco jiného") && !answers.healthIssuesOther) {
+          return false;
+        }
+        if (takesMedication && !answers.medications) return false;
+        if (takesSupplements && !answers.supplements) return false;
+        if (!answers.familyHistoryExists) return false;
+        if (
+          answers.familyHistoryExists === "ano" &&
+          answers.familyHistoryTypes.length === 0
+        ) {
+          return false;
+        }
+        return true;
+      }
+      case 3: {
+        if (hasFoodAllergies && !answers.allergies) return false;
+        if (hasIntolerances && !answers.intolerances) return false;
+        if (!answers.dietDirection) return false;
+        if (answers.dietDirection === "Jiný" && !answers.dietDirectionOther) return false;
+        return true;
+      }
+      case 4:
+        return !!answers.workType && !!answers.sleepTime && !!answers.wakeTime;
+      case 5: {
+        if (!answers.exerciseFrequency) return false;
+        if (answers.exerciseFrequency !== "Ne") {
+          if (!answers.sports) return false;
+          if (answers.trainingFrequencyPerWeek == null) return false;
+        }
+        return true;
+      }
+      case 6: {
+        if (!answers.mealRegularity) return false;
+        if (answers.mealTypesPerDay.length === 0) return false;
+        if (answers.whereEats.length === 0) return false;
+        if (answers.whereEats.includes("V restauracích") && !answers.eatingOutFrequency) {
+          return false;
+        }
+        return true;
+      }
+      case 7:
+        return answers.desiredMealTypes.length > 0;
+      case 8:
+        return answers.fluidIntakeLiters != null;
+      default:
+        return true;
+    }
+  }
+
+  for (let s = 0; s < STEP_TITLES.length - 1; s++) {
+    if (!valid(s)) return s;
+  }
+  return STEP_TITLES.length - 1;
 }
 
 const STEP_TITLES = [
@@ -150,8 +249,18 @@ const STEP_TITLES = [
   "Jak moc to chceš?",
 ];
 
-function FieldLabel({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm font-medium">{children}</p>;
+// `required` is purely a visual marker here (red asterisk) — the actual
+// gate is isStepValid below, computed from the same `answers`/gate state
+// these fields write to, not from anything on the <input> itself (there's
+// no real <form> per step for native HTML validation to attach to, see
+// goNext's own comment).
+function FieldLabel({ children, required }: { children: React.ReactNode; required?: boolean }) {
+  return (
+    <p className="text-sm font-medium">
+      {children}
+      {required && <span className="text-destructive"> *</span>}
+    </p>
+  );
 }
 
 function RadioField({
@@ -159,15 +268,17 @@ function RadioField({
   value,
   onChange,
   options,
+  required,
 }: {
   label: string;
   value: string | null;
   onChange: (value: string) => void;
   options: string[];
+  required?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-2">
-      {label && <FieldLabel>{label}</FieldLabel>}
+      {label && <FieldLabel required={required}>{label}</FieldLabel>}
       {/* value stays a defined string ("" when unset) from the first render
           on — Base UI logs a controlled/uncontrolled warning otherwise,
           since `undefined` up front then a real value after the first pick
@@ -189,15 +300,17 @@ function CheckboxGroupField({
   value,
   onChange,
   options,
+  required,
 }: {
   label: string;
   value: string[];
   onChange: (value: string[]) => void;
   options: string[];
+  required?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <FieldLabel>{label}</FieldLabel>
+      <FieldLabel required={required}>{label}</FieldLabel>
       <div className="flex flex-col gap-2">
         {options.map((option) => (
           <Label key={option} className="font-normal">
@@ -225,16 +338,18 @@ function TextField({
   onChange,
   placeholder,
   type = "text",
+  required,
 }: {
   label: string;
   value: string | number | null;
   onChange: (value: string) => void;
   placeholder?: string;
   type?: string;
+  required?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <FieldLabel>{label}</FieldLabel>
+      <FieldLabel required={required}>{label}</FieldLabel>
       <Input
         type={type}
         value={value ?? ""}
@@ -250,15 +365,17 @@ function TextAreaField({
   value,
   onChange,
   placeholder = "Napiš všechno – název, dávkování, jak dlouho.",
+  required,
 }: {
   label: string;
   value: string | null;
   onChange: (value: string) => void;
   placeholder?: string;
+  required?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <FieldLabel>{label}</FieldLabel>
+      <FieldLabel required={required}>{label}</FieldLabel>
       <Textarea
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value)}
@@ -270,16 +387,26 @@ function TextAreaField({
 
 const DETAIL_PLACEHOLDER = "Napiš všechno – název, dávkování, jak dlouho.";
 
-// Has to cover the same 5 values the admin-side anamnesis form's dropdown
-// offers (src/app/admin/clients/[id]/anamneza/page.tsx) — this used to only
-// recognize 3, so a client whose provider had set "rekompozice"/"výkon"
-// would see their own radio group render as unselected.
+// Four mutually exclusive options — "hlavní cíl" is meant to be the one
+// thing driving the plan, so "zlepšit výkon" (which can ride along with any
+// of these, not compete with them) moved down into "Co dalšího chceš
+// zlepšit?" below instead of sitting here as a fifth option that overlapped
+// with the rest. The admin-side anamnesis form still offers "výkon" as a
+// settable primary goal of its own (src/app/admin/clients/[id]/anamneza/
+// page.tsx) — if a provider sets that by hand, this radio group will render
+// unselected until the client picks one of the four below, same trade-off
+// as the value simply not existing in this list at all.
 const PRIMARY_GOAL_OPTIONS = [
-  { label: "Zhubnout", value: "hubnutí" },
-  { label: "Udržet hmotnost", value: "udržení váhy" },
-  { label: "Nabrat svalovou hmotu", value: "nárůst hmotnosti" },
-  { label: "Rekompozice", value: "rekompozice" },
-  { label: "Zlepšit sportovní výkon", value: "výkon" },
+  { label: "Hubnutí", value: "hubnutí" },
+  { label: "Udržení hmotnosti", value: "udržení váhy" },
+  // The label used to say "svalovou hmotu" (muscle specifically), which
+  // doesn't match what "nárůst hmotnosti" actually stores or what the
+  // admin-side form calls the same value ("Nárůst hmotnosti", plain) — left
+  // no way to say "I just want to gain weight" without implying it has to
+  // be lean mass. Kept general on purpose; muscle vs. fat split is a
+  // consultation conversation, not an intake checkbox.
+  { label: "Nárůst hmotnosti", value: "nárůst hmotnosti" },
+  { label: "Rekompozice (snížení tuku, nárůst svalové hmoty)", value: "rekompozice" },
 ];
 
 const HEALTH_ISSUE_OPTIONS = [
@@ -301,7 +428,7 @@ export function IntakeWizard({
   onSubmitted?: () => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(() => computeResumeStep(existing));
   const [answers, setAnswers] = useState<IntakeAnswers>(() => fromExisting(existing));
   const [isPending, startTransition] = useTransition();
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -309,23 +436,127 @@ export function IntakeWizard({
   // Ano/Ne gates that don't map to their own stored column — the
   // substantive answer lives in the field they reveal (e.g. `medications`),
   // same as the admin-side anamnesis form, which has no separate flags.
-  const [hasHealthIssues, setHasHealthIssues] = useState(
-    (existing?.healthIssues.length ?? 0) > 0
+  // Tri-state (true/false/null) on purpose: a brand-new client has answered
+  // neither, so the radio must render unselected rather than defaulting to
+  // "Ne" — that used to look pre-filled even though nobody had picked
+  // anything. Resuming with existing data that already shows "Ano" (a
+  // non-empty healthIssues/medications/... value) still starts there; there
+  // is no column to tell "answered Ne" apart from "never answered" when
+  // resuming, so that case starts unanswered again too (minor re-click, but
+  // never a silent wrong default).
+  const [hasHealthIssues, setHasHealthIssues] = useState<boolean | null>(
+    (existing?.healthIssues.length ?? 0) > 0 ? true : null
   );
-  const [takesMedication, setTakesMedication] = useState(!!existing?.medications);
-  const [takesSupplements, setTakesSupplements] = useState(!!existing?.supplements);
-  const [hasFoodAllergies, setHasFoodAllergies] = useState(!!existing?.allergies);
-  const [hasIntolerances, setHasIntolerances] = useState(!!existing?.intolerances);
-  const [drinksCoffee, setDrinksCoffee] = useState(!!existing?.coffeeType);
+  const [takesMedication, setTakesMedication] = useState<boolean | null>(
+    existing?.medications ? true : null
+  );
+  const [takesSupplements, setTakesSupplements] = useState<boolean | null>(
+    existing?.supplements ? true : null
+  );
+  const [hasFoodAllergies, setHasFoodAllergies] = useState<boolean | null>(
+    existing?.allergies ? true : null
+  );
+  const [hasIntolerances, setHasIntolerances] = useState<boolean | null>(
+    existing?.intolerances ? true : null
+  );
+  // Optional (not gated in isStepValid below) — so this one stays
+  // unanswered-by-default too, but nothing requires picking either side.
+  const [drinksCoffee, setDrinksCoffee] = useState<boolean | null>(
+    existing?.coffeeType ? true : null
+  );
   const [diabetesType, setDiabetesType] = useState<string | null>(null);
 
   function set<K extends keyof IntakeAnswers>(key: K, value: IntakeAnswers[K]) {
     setAnswers((a) => ({ ...a, [key]: value }));
   }
 
+  // Required-ness is computed here, not baked into native <input required>
+  // — there's no per-step <form> to submit, each step just toggles `step`
+  // directly (see goNext below), so this is what actually gates
+  // "Další"/"Odeslat". Keyed to exactly what's marked with a * below; a
+  // field left optional there never got a case here either. The Ano/Ne
+  // gates (hasHealthIssues, takesMedication, ...) are tri-state now, so
+  // they're checked here too — `=== null` means genuinely unanswered, not
+  // just "Ne".
+  function isStepValid(s: number): boolean {
+    switch (s) {
+      case 0:
+        return (
+          !!answers.sex &&
+          !!answers.birthDate &&
+          answers.heightCm != null &&
+          answers.currentWeightKg != null
+        );
+      case 1: {
+        if (!answers.primaryGoal) return false;
+        const needsTarget =
+          answers.primaryGoal === "hubnutí" || answers.primaryGoal === "nárůst hmotnosti";
+        return !needsTarget || answers.targetWeightKg != null;
+      }
+      case 2: {
+        if (hasHealthIssues === null) return false;
+        if (hasHealthIssues && answers.healthIssues.length === 0) return false;
+        if (answers.healthIssues.includes("Cukrovka / diabetes") && !diabetesType) return false;
+        if (answers.healthIssues.includes("Něco jiného") && !answers.healthIssuesOther) {
+          return false;
+        }
+        if (takesMedication === null) return false;
+        if (takesMedication && !answers.medications) return false;
+        if (takesSupplements === null) return false;
+        if (takesSupplements && !answers.supplements) return false;
+        if (!answers.familyHistoryExists) return false;
+        if (
+          answers.familyHistoryExists === "ano" &&
+          answers.familyHistoryTypes.length === 0
+        ) {
+          return false;
+        }
+        return true;
+      }
+      case 3: {
+        if (hasFoodAllergies === null) return false;
+        if (hasFoodAllergies && !answers.allergies) return false;
+        if (hasIntolerances === null) return false;
+        if (hasIntolerances && !answers.intolerances) return false;
+        if (!answers.dietDirection) return false;
+        if (answers.dietDirection === "Jiný" && !answers.dietDirectionOther) return false;
+        return true;
+      }
+      case 4:
+        return !!answers.workType && !!answers.sleepTime && !!answers.wakeTime;
+      case 5: {
+        if (!answers.exerciseFrequency) return false;
+        if (answers.exerciseFrequency !== "Ne") {
+          if (!answers.sports) return false;
+          if (answers.trainingFrequencyPerWeek == null) return false;
+        }
+        return true;
+      }
+      case 6: {
+        if (!answers.mealRegularity) return false;
+        if (answers.mealTypesPerDay.length === 0) return false;
+        if (answers.whereEats.length === 0) return false;
+        if (answers.whereEats.includes("V restauracích") && !answers.eatingOutFrequency) {
+          return false;
+        }
+        return true;
+      }
+      case 7:
+        return answers.desiredMealTypes.length > 0;
+      case 8:
+        return answers.fluidIntakeLiters != null;
+      default:
+        return true;
+    }
+  }
+
   const isLast = step === STEP_TITLES.length - 1;
 
   function goNext() {
+    // Fire-and-forget — a finished step is the natural checkpoint, and
+    // waiting on the network before advancing would make every "Další"
+    // click feel laggy for no benefit the client can see.
+    void saveMyAnamnesisDraft(answers);
     setStep((s) => Math.min(s + 1, STEP_TITLES.length - 1));
     scrollRef.current?.scrollTo({ top: 0 });
   }
@@ -333,6 +564,22 @@ export function IntakeWizard({
     setStep((s) => Math.max(s - 1, 0));
     scrollRef.current?.scrollTo({ top: 0 });
   }
+
+  // Catches progress on whatever step the client was mid-typing when they
+  // closed the sheet — goNext above only checkpoints a step once they
+  // actually move past it. Kept in a ref, synced every render by its own
+  // effect, so the unmount effect below never needs to re-run (and
+  // re-attach a new cleanup) on every keystroke — it only reads the ref's
+  // latest value once, right when the component actually unmounts.
+  const answersRef = useRef(answers);
+  useEffect(() => {
+    answersRef.current = answers;
+  });
+  useEffect(() => {
+    return () => {
+      void saveMyAnamnesisDraft(answersRef.current);
+    };
+  }, []);
 
   function handleSubmit() {
     setSubmitError(null);
@@ -380,12 +627,14 @@ export function IntakeWizard({
                 value={answers.sex}
                 onChange={(v) => set("sex", v)}
                 options={["Žena", "Muž", "Jiné"]}
+                required
               />
               <TextField
                 label="Datum narození"
                 type="date"
                 value={answers.birthDate}
                 onChange={(v) => set("birthDate", v)}
+                required
               />
               <TextField
                 label="Výška"
@@ -393,6 +642,7 @@ export function IntakeWizard({
                 value={answers.heightCm}
                 onChange={(v) => set("heightCm", v === "" ? null : Number(v))}
                 placeholder="Např. 170 cm"
+                required
               />
               <TextField
                 label="Hmotnost"
@@ -400,6 +650,7 @@ export function IntakeWizard({
                 value={answers.currentWeightKg}
                 onChange={(v) => set("currentWeightKg", v === "" ? null : Number(v))}
                 placeholder="Např. 70 kg"
+                required
               />
               <TextField
                 label="Obvod pasu"
@@ -433,8 +684,15 @@ export function IntakeWizard({
                   )
                 }
                 options={PRIMARY_GOAL_OPTIONS.map((o) => o.label)}
+                required
               />
-              {answers.primaryGoal && (
+              {/* Only for the two goals a single target-weight number
+                  actually answers — udržení váhy/rekompozice/výkon have no
+                  one weight axis to aim at (same reasoning as
+                  formatGoalProgress, lib/goal.ts), so the field doesn't
+                  show at all there rather than sitting around unrequired. */}
+              {(answers.primaryGoal === "hubnutí" ||
+                answers.primaryGoal === "nárůst hmotnosti") && (
                 <div className="rounded-xl bg-muted/50 p-4">
                   <TextField
                     label="Jaká je tvoje cílová hmotnost?"
@@ -442,6 +700,7 @@ export function IntakeWizard({
                     value={answers.targetWeightKg}
                     onChange={(v) => set("targetWeightKg", v === "" ? null : Number(v))}
                     placeholder="Např. 65 kg"
+                    required
                   />
                 </div>
               )}
@@ -450,8 +709,8 @@ export function IntakeWizard({
                 value={answers.secondaryGoals}
                 onChange={(v) => set("secondaryGoals", v)}
                 options={[
-                  "Vyšetřit zdravotní problémy",
-                  "Snížit léky",
+                  "Zlepšit sportovní výkon",
+                  "Snížit potřebu léků",
                   "Být víc fit",
                   "Naučit se správně jíst",
                   "Mít více energie",
@@ -464,9 +723,10 @@ export function IntakeWizard({
             <>
               <RadioField
                 label="Máš nějaké zdravotní problémy?"
-                value={hasHealthIssues ? "Ano" : "Ne"}
+                value={hasHealthIssues === null ? null : hasHealthIssues ? "Ano" : "Ne"}
                 onChange={(v) => setHasHealthIssues(v === "Ano")}
                 options={["Ano", "Ne"]}
+                required
               />
               {hasHealthIssues && (
                 <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-4">
@@ -475,6 +735,7 @@ export function IntakeWizard({
                     value={answers.healthIssues}
                     onChange={(v) => set("healthIssues", v)}
                     options={HEALTH_ISSUE_OPTIONS}
+                    required
                   />
                   {answers.healthIssues.includes("Cukrovka / diabetes") && (
                     <div className="ml-6">
@@ -491,6 +752,7 @@ export function IntakeWizard({
                       label="Co konkrétně?"
                       value={answers.healthIssuesOther}
                       onChange={(v) => set("healthIssuesOther", v)}
+                      required
                     />
                   )}
                 </div>
@@ -498,9 +760,10 @@ export function IntakeWizard({
 
               <RadioField
                 label="Bereš nějaké léky?"
-                value={takesMedication ? "Ano" : "Ne"}
+                value={takesMedication === null ? null : takesMedication ? "Ano" : "Ne"}
                 onChange={(v) => setTakesMedication(v === "Ano")}
                 options={["Ano", "Ne"]}
+                required
               />
               {takesMedication && (
                 <div className="rounded-xl bg-muted/50 p-4">
@@ -509,32 +772,26 @@ export function IntakeWizard({
                     value={answers.medications}
                     onChange={(v) => set("medications", v)}
                     placeholder={DETAIL_PLACEHOLDER}
+                    required
                   />
                 </div>
               )}
 
               <RadioField
                 label="Bereš nějaké doplňky stravy?"
-                value={takesSupplements ? "Ano" : "Ne"}
+                value={takesSupplements === null ? null : takesSupplements ? "Ano" : "Ne"}
                 onChange={(v) => setTakesSupplements(v === "Ano")}
                 options={["Ano", "Ne"]}
+                required
               />
               {takesSupplements && (
-                <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-4">
+                <div className="rounded-xl bg-muted/50 p-4">
                   <TextAreaField
                     label="Jaké?"
                     value={answers.supplements}
                     onChange={(v) => set("supplements", v)}
                     placeholder={DETAIL_PLACEHOLDER}
-                  />
-                  <TextField
-                    label="Kolik za ně měsíčně utratíš?"
-                    type="number"
-                    value={answers.supplementsMonthlyCostCzk}
-                    onChange={(v) =>
-                      set("supplementsMonthlyCostCzk", v === "" ? null : Number(v))
-                    }
-                    placeholder="Např. 500 Kč"
+                    required
                   />
                 </div>
               )}
@@ -557,6 +814,7 @@ export function IntakeWizard({
                   )
                 }
                 options={["Ano", "Ne", "Nevím"]}
+                required
               />
               {answers.familyHistoryExists === "ano" && (
                 <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-4">
@@ -571,6 +829,7 @@ export function IntakeWizard({
                       "Vysoký tlak",
                       "Vysoký cholesterol",
                     ]}
+                    required
                   />
                   <TextAreaField
                     label="U koho?"
@@ -587,9 +846,10 @@ export function IntakeWizard({
             <>
               <RadioField
                 label="Máš nějaké potravinové alergie?"
-                value={hasFoodAllergies ? "Ano" : "Ne"}
+                value={hasFoodAllergies === null ? null : hasFoodAllergies ? "Ano" : "Ne"}
                 onChange={(v) => setHasFoodAllergies(v === "Ano")}
                 options={["Ano", "Ne"]}
+                required
               />
               {hasFoodAllergies && (
                 <div className="rounded-xl bg-muted/50 p-4">
@@ -597,16 +857,18 @@ export function IntakeWizard({
                     label="Jaké?"
                     value={answers.allergies}
                     onChange={(v) => set("allergies", v)}
-                    placeholder={DETAIL_PLACEHOLDER}
+                    placeholder="Např. ořechy, lepek, mléčné výrobky…"
+                    required
                   />
                 </div>
               )}
 
               <RadioField
                 label="Máš nějaké intolerance?"
-                value={hasIntolerances ? "Ano" : "Ne"}
+                value={hasIntolerances === null ? null : hasIntolerances ? "Ano" : "Ne"}
                 onChange={(v) => setHasIntolerances(v === "Ano")}
                 options={["Ano", "Ne"]}
+                required
               />
               {hasIntolerances && (
                 <div className="rounded-xl bg-muted/50 p-4">
@@ -614,7 +876,8 @@ export function IntakeWizard({
                     label="Jaké?"
                     value={answers.intolerances}
                     onChange={(v) => set("intolerances", v)}
-                    placeholder={DETAIL_PLACEHOLDER}
+                    placeholder="Např. laktóza, histamin, lepek…"
+                    required
                   />
                 </div>
               )}
@@ -624,6 +887,7 @@ export function IntakeWizard({
                 value={answers.dietDirection}
                 onChange={(v) => set("dietDirection", v)}
                 options={["Ne", "Vegetariánství", "Veganství", "Low-carb/keto", "Jiný"]}
+                required
               />
               {answers.dietDirection === "Jiný" && (
                 <div className="rounded-xl bg-muted/50 p-4">
@@ -631,7 +895,8 @@ export function IntakeWizard({
                     label="Jaký?"
                     value={answers.dietDirectionOther}
                     onChange={(v) => set("dietDirectionOther", v)}
-                    placeholder={DETAIL_PLACEHOLDER}
+                    placeholder="Např. paleo, IF, FODMAP…"
+                    required
                   />
                 </div>
               )}
@@ -648,7 +913,7 @@ export function IntakeWizard({
                     label="A jaké byly zkušenosti?"
                     value={answers.pastDietsExperience}
                     onChange={(v) => set("pastDietsExperience", v)}
-                    placeholder={DETAIL_PLACEHOLDER}
+                    placeholder="Co fungovalo, co ne, jak dlouho to vydrželo…"
                   />
                 </div>
               )}
@@ -662,12 +927,17 @@ export function IntakeWizard({
                 value={answers.workType}
                 onChange={(v) => set("workType", v)}
                 options={["Sedavá (kancelář)", "Lehká aktivita", "Středně náročná", "Fyzicky náročná"]}
+                required
               />
               <RadioField
                 label="Pracuješ na směny?"
                 value={answers.shiftWork}
                 onChange={(v) => set("shiftWork", v)}
-                options={["Ne, pravidelně", "Ano – denní/noční", "Ano – třísměnný provoz"]}
+                options={[
+                  "Ne, mám pravidelnou pracovní dobu",
+                  "Ano – denní/noční",
+                  "Ano – třísměnný provoz",
+                ]}
               />
               <div className="flex gap-4">
                 <div className="flex-1">
@@ -676,6 +946,7 @@ export function IntakeWizard({
                     type="time"
                     value={answers.sleepTime}
                     onChange={(v) => set("sleepTime", v)}
+                    required
                   />
                 </div>
                 <div className="flex-1">
@@ -684,6 +955,7 @@ export function IntakeWizard({
                     type="time"
                     value={answers.wakeTime}
                     onChange={(v) => set("wakeTime", v)}
+                    required
                   />
                 </div>
               </div>
@@ -693,16 +965,27 @@ export function IntakeWizard({
                 onChange={(v) => set("sleepQuality", v)}
                 options={["Výborně", "Dobře", "Špatně"]}
               />
+              {(answers.sleepQuality === "Dobře" || answers.sleepQuality === "Špatně") && (
+                <div className="rounded-xl bg-muted/50 p-4">
+                  <TextAreaField
+                    label="Co ti to komplikuje? Špatně usínáš, probouzíš se v noci, nemůžeš dospat?"
+                    value={answers.sleepIssues}
+                    onChange={(v) => set("sleepIssues", v)}
+                    placeholder="Popiš vlastními slovy…"
+                  />
+                </div>
+              )}
             </>
           )}
 
           {step === 5 && (
             <>
               <RadioField
-                label="Sportuješ?"
+                label="Jak často sportuješ?"
                 value={answers.exerciseFrequency}
                 onChange={(v) => set("exerciseFrequency", v)}
                 options={["Ne", "Občas", "Pravidelně"]}
+                required
               />
               {answers.exerciseFrequency && answers.exerciseFrequency !== "Ne" && (
                 <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-4">
@@ -710,10 +993,11 @@ export function IntakeWizard({
                     label="Jaké aktivity děláš?"
                     value={answers.sports}
                     onChange={(v) => set("sports", v)}
-                    placeholder={DETAIL_PLACEHOLDER}
+                    placeholder="Např. běhání, posilovna, tenis…"
+                    required
                   />
                   <RadioField
-                    label="Kolikrát týdně se hýbeš?"
+                    label="Kolikrát týdně sportuješ?"
                     value={
                       answers.trainingFrequencyPerWeek === null
                         ? null
@@ -732,6 +1016,7 @@ export function IntakeWizard({
                       )
                     }
                     options={["Méně než 1x", "1–2x", "3–4x", "5x a víc"]}
+                    required
                   />
                 </div>
               )}
@@ -745,26 +1030,33 @@ export function IntakeWizard({
                 value={answers.mealRegularity}
                 onChange={(v) => set("mealRegularity", v)}
                 options={["Ano, pravidelně", "Většinou", "Někdy ano, někdy ne", "Ne, vůbec"]}
+                required
               />
               <CheckboxGroupField
                 label="Která jídla během dne jíš?"
                 value={answers.mealTypesPerDay}
                 onChange={(v) => set("mealTypesPerDay", v)}
                 options={MEAL_ORDER}
+                required
               />
-              <RadioField
+              {/* Multiselect, not a single "Kombinuji" option — kde si
+                  člověk vaří, jí v kantýně a chodí do restaurace jsou tři
+                  nezávislé věci, co se běžně prolínají, ne čtvrtá volba. */}
+              <CheckboxGroupField
                 label="Kde se stravuješ?"
                 value={answers.whereEats}
                 onChange={(v) => set("whereEats", v)}
-                options={["Hlavně si vařím doma", "V práci v jídelně/kantýně", "V restauracích", "Kombinuji"]}
+                options={["Hlavně si vařím doma", "V práci v jídelně/kantýně", "V restauracích"]}
+                required
               />
-              {answers.whereEats === "Kombinuji" && (
+              {answers.whereEats.includes("V restauracích") && (
                 <div className="rounded-xl bg-muted/50 p-4">
                   <RadioField
                     label="Jak často jíš venku?"
                     value={answers.eatingOutFrequency}
                     onChange={(v) => set("eatingOutFrequency", v)}
                     options={["Výjimečně", "1–2x týdně", "3–4x týdně", "Skoro denně"]}
+                    required
                   />
                 </div>
               )}
@@ -773,19 +1065,25 @@ export function IntakeWizard({
 
           {step === 7 && (
             <>
-              <TextAreaField label="Snídaně" value={answers.breakfastDescription} onChange={(v) => set("breakfastDescription", v)} placeholder={DETAIL_PLACEHOLDER} />
-              <TextAreaField label="Dopolední svačina" value={answers.morningSnackDescription} onChange={(v) => set("morningSnackDescription", v)} placeholder={DETAIL_PLACEHOLDER} />
-              <TextAreaField label="Oběd" value={answers.lunchDescription} onChange={(v) => set("lunchDescription", v)} placeholder={DETAIL_PLACEHOLDER} />
-              <TextAreaField label="Odpolední svačina" value={answers.afternoonSnackDescription} onChange={(v) => set("afternoonSnackDescription", v)} placeholder={DETAIL_PLACEHOLDER} />
-              <TextAreaField label="Večeře" value={answers.dinnerDescription} onChange={(v) => set("dinnerDescription", v)} placeholder={DETAIL_PLACEHOLDER} />
-              <TextAreaField label="Druhá večeře" value={answers.secondDinnerDescription} onChange={(v) => set("secondDinnerDescription", v)} placeholder={DETAIL_PLACEHOLDER} />
+              <TextAreaField label="Snídaně" value={answers.breakfastDescription} onChange={(v) => set("breakfastDescription", v)} placeholder="Co si obvykle dáváš k snídani?" />
+              <TextAreaField label="Dopolední svačina" value={answers.morningSnackDescription} onChange={(v) => set("morningSnackDescription", v)} placeholder="Svačíš dopoledne? Co si na ni obvykle dáváš?" />
+              <TextAreaField label="Oběd" value={answers.lunchDescription} onChange={(v) => set("lunchDescription", v)} placeholder="Co obvykle jíš k obědu?" />
+              <TextAreaField label="Odpolední svačina" value={answers.afternoonSnackDescription} onChange={(v) => set("afternoonSnackDescription", v)} placeholder="Svačíš odpoledne? Co si na ni obvykle dáváš?" />
+              <TextAreaField label="Večeře" value={answers.dinnerDescription} onChange={(v) => set("dinnerDescription", v)} placeholder="Co obvykle jíš k večeři?" />
+              <TextAreaField label="Druhá večeře" value={answers.secondDinnerDescription} onChange={(v) => set("secondDinnerDescription", v)} placeholder="Dáváš si i druhou večeři? Co si na ni obvykle dáváš?" />
               <CheckboxGroupField
                 label="Která jídla bys chtěl/a mít zařazené v jídelníčku?"
                 value={answers.desiredMealTypes}
                 onChange={(v) => set("desiredMealTypes", v)}
                 options={MEAL_ORDER}
+                required
               />
-              <TextAreaField label="Co NECHCEŠ mít v jídelníčku?" value={answers.unwantedFoods} onChange={(v) => set("unwantedFoods", v)} placeholder={DETAIL_PLACEHOLDER} />
+              <TextAreaField
+                label="Jaké potraviny nechceš mít zařazené v jídelníčku?"
+                value={answers.unwantedFoods}
+                onChange={(v) => set("unwantedFoods", v)}
+                placeholder="Např. játra, mořské plody, houby… Ptám se čistě na chuťové preference, alergie a intolerance sem nepočítám."
+              />
             </>
           )}
 
@@ -797,10 +1095,11 @@ export function IntakeWizard({
                 value={answers.fluidIntakeLiters}
                 onChange={(v) => set("fluidIntakeLiters", v === "" ? null : Number(v))}
                 placeholder="Např. 2,5"
+                required
               />
               <RadioField
                 label="Piješ kávu?"
-                value={drinksCoffee ? "Ano" : "Ne"}
+                value={drinksCoffee === null ? null : drinksCoffee ? "Ano" : "Ne"}
                 onChange={(v) => setDrinksCoffee(v === "Ano")}
                 options={["Ano", "Ne"]}
               />
@@ -870,13 +1169,13 @@ export function IntakeWizard({
                 ]}
               />
               <TextAreaField
-                label="Co dalšího bychom měli vědět?"
+                label="Co dalšího bych měl vědět?"
                 value={answers.additionalNotes}
                 onChange={(v) => set("additionalNotes", v)}
                 placeholder="Cokoliv…"
               />
               <CheckboxGroupField
-                label="Odkud ses o nás dozvěděl/a?"
+                label="Odkud ses o mně dozvěděl/a?"
                 value={answers.foundVia}
                 onChange={(v) => set("foundVia", v)}
                 options={["Instagram", "Facebook", "Web", "Od kamarádů/známých", "Reklama", "Jinde"]}
@@ -897,11 +1196,16 @@ export function IntakeWizard({
           Zpět
         </Button>
         {isLast ? (
-          <Button type="button" size="xl" onClick={handleSubmit} disabled={isPending}>
+          <Button
+            type="button"
+            size="xl"
+            onClick={handleSubmit}
+            disabled={isPending || !isStepValid(step)}
+          >
             {isPending ? "Odesílám…" : "Odeslat"}
           </Button>
         ) : (
-          <Button type="button" size="xl" onClick={goNext}>
+          <Button type="button" size="xl" onClick={goNext} disabled={!isStepValid(step)}>
             Další
           </Button>
         )}

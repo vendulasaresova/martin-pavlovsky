@@ -1,22 +1,14 @@
-"use client";
-
-import { useState, type ComponentType } from "react";
+import { type ComponentType } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { CalendarCheck, ClipboardList, GraduationCap, MessageCircle } from "lucide-react";
+import { CalendarCheck, GraduationCap, MessageCircle } from "lucide-react";
 
-import { IntakeWizard } from "@/components/client/intake-wizard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
-import { useMediaQuery } from "@/hooks/use-media-query";
-import type { MyAnamnesis } from "@/lib/db/queries/anamnesis";
 import { formatDaysAgo } from "@/lib/date";
 import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
 
 export type EmptyScheduleContext = {
-  needsIntake: boolean;
   hasActivePlan: boolean;
   // Only pass when recent (see client/page.tsx) — an old completed event
   // isn't "what you did last" anymore, it's just history.
@@ -50,36 +42,21 @@ function WhatsAppButton({ children }: { children: React.ReactNode }) {
 
 // The "Zatím nemáš naplánovaný žádný termín" card — instead of one flat
 // sentence for everyone, picks the most relevant nudge from data the
-// dashboard already fetches. Priority: intake first (the one genuinely
-// blocking step), then the freshest signal about the client wins — a
-// session that just happened, then an upcoming lecture they're already
-// registered for, then "you're mid-plan, nothing urgent." Falls back to
-// the original plain sentence when none of those apply.
-export function EmptyScheduleCard({
-  context,
-  anamnesis,
-}: {
-  context: EmptyScheduleContext;
-  anamnesis: MyAnamnesis | null;
-}) {
-  const router = useRouter();
-  const isDesktop = useMediaQuery("(min-width: 768px)");
-  const [wizardOpen, setWizardOpen] = useState(false);
-  const { needsIntake, hasActivePlan, recentEvent, nextRegisteredLecture } = context;
+// dashboard already fetches. Priority: the freshest signal about the
+// client wins — a session that just happened, then an upcoming lecture
+// they're already registered for, then "you're mid-plan, nothing urgent."
+// Falls back to the original plain sentence when none of those apply.
+// Deliberately doesn't handle "needs intake" anymore — that's the one
+// genuinely blocking step, which outranks everything here, so it gets its
+// own full-width spot above the whole dashboard instead (IntakePromptCard,
+// client/page.tsx) rather than competing for attention as just another
+// card in this list.
+export function EmptyScheduleCard({ context }: { context: EmptyScheduleContext }) {
+  const { hasActivePlan, recentEvent, nextRegisteredLecture } = context;
 
   let body: { icon: ComponentType<{ className?: string; strokeWidth?: number }>; description: string; action: React.ReactNode };
 
-  if (needsIntake) {
-    body = {
-      icon: ClipboardList,
-      description: "Ještě jsme spolu nezačali. Vyplň krátký dotazník o sobě — podle něj ti Martin sestaví první plán a domluvíte si úvodní konzultaci.",
-      action: (
-        <Button type="button" size="xl" onClick={() => setWizardOpen(true)}>
-          Vyplnit dotazník
-        </Button>
-      ),
-    };
-  } else if (recentEvent) {
+  if (recentEvent) {
     body = {
       icon: CalendarCheck,
       description: `${recentEvent.serviceName} byl ${formatDaysAgo(recentEvent.daysAgo).toLowerCase()}. Chceš na sebe navázat?`,
@@ -120,32 +97,17 @@ export function EmptyScheduleCard({
   const Icon = body.icon;
 
   return (
-    <>
-      <Card className="rounded-2xl border-dashed">
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            <IconChip icon={Icon} />
-            <div className="flex flex-col gap-1">
-              <h3 className="font-medium text-foreground">Žádný další termín</h3>
-              <p className="text-sm text-muted-foreground">{body.description}</p>
-            </div>
+    <Card className="rounded-2xl border-dashed">
+      <CardContent className="flex flex-col gap-4">
+        <div className="flex items-center gap-3">
+          <IconChip icon={Icon} />
+          <div className="flex flex-col gap-1">
+            <h3 className="font-medium text-foreground">Žádný další termín</h3>
+            <p className="text-sm text-muted-foreground">{body.description}</p>
           </div>
-          <div className="flex justify-start">{body.action}</div>
-        </CardContent>
-      </Card>
-
-      <Sheet open={wizardOpen} onOpenChange={setWizardOpen}>
-        <SheetContent side={isDesktop ? "right" : "bottom"} className="w-full gap-0 p-0">
-          <SheetTitle className="sr-only">Něco o mě</SheetTitle>
-          <IntakeWizard
-            existing={anamnesis}
-            onSubmitted={() => {
-              setWizardOpen(false);
-              router.refresh();
-            }}
-          />
-        </SheetContent>
-      </Sheet>
-    </>
+        </div>
+        <div className="flex justify-start">{body.action}</div>
+      </CardContent>
+    </Card>
   );
 }

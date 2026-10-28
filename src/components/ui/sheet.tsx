@@ -41,13 +41,20 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  keepMounted,
   ...props
 }: SheetPrimitive.Popup.Props & {
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
+  // Opt-in, not the default — most sheets have nothing worth keeping
+  // alive while closed. A sheet whose content holds real in-progress
+  // work the user didn't explicitly save (like the intake wizard) wants
+  // this, so closing it by accident doesn't lose that state along with
+  // the DOM subtree.
+  keepMounted?: boolean
 }) {
   return (
-    <SheetPortal>
+    <SheetPortal keepMounted={keepMounted}>
       <SheetOverlay />
       <SheetPrimitive.Popup
         data-slot="sheet-content"

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { EmptyScheduleCard } from "@/components/client/empty-schedule-card";
 import { EventList } from "@/components/client/event-row";
 import { FormScoreOverview } from "@/components/client/form-score-overview";
+import { IntakePromptCard } from "@/components/client/intake-prompt-card";
 import { NextAvailableSlotCard } from "@/components/client/next-available-slot-card";
 import { ProgressLineChart } from "@/components/client/progress-line-chart";
 import { LectureCard } from "@/components/lecture-card";
@@ -111,8 +112,8 @@ export default async function ClientTodayPage() {
   // (personal bookings) is empty. A registered lecture doesn't suppress it;
   // NextLectureCard is the dedicated spot for that, in the column beside
   // this one — hence nextRegisteredLecture staying null rather than wired up.
+  const needsIntake = !anamnesis?.submittedByClientAt;
   const emptyScheduleContext = {
-    needsIntake: !anamnesis?.submittedByClientAt,
     hasActivePlan: !!nutritionPlanAssignmentId || hasTrainingAccess(trainingAccess),
     recentEvent:
       lastCompletedEvent?.serviceName && lastCompletedEvent.daysAgo <= 14
@@ -123,6 +124,8 @@ export default async function ClientTodayPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 py-6 sm:gap-10 sm:py-10">
+      {needsIntake && <IntakePromptCard anamnesis={anamnesis} />}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Card className="relative overflow-hidden rounded-3xl border-0 bg-primary text-primary-foreground">
           <CardContent className="relative flex flex-col gap-5 sm:gap-6">
@@ -198,7 +201,7 @@ export default async function ClientTodayPage() {
           {nearestEvents.length > 0 ? (
             <EventList events={nearestEvents} />
           ) : (
-            <EmptyScheduleCard context={emptyScheduleContext} anamnesis={anamnesis} />
+            <EmptyScheduleCard context={emptyScheduleContext} />
           )}
           {soonestSlot && (
             <NextAvailableSlotCard

@@ -67,10 +67,6 @@ export async function saveClientAnamnesis(
       health_issues_other: str(formData, "healthIssuesOther"),
       medications: str(formData, "medications"),
       supplements: str(formData, "supplements"),
-      supplements_monthly_cost_czk: num(
-        formData,
-        "supplementsMonthlyCostCzk"
-      ),
       family_history_exists: str(formData, "familyHistoryExists"),
       family_history_types: checkboxGroup(formData, "familyHistoryTypes"),
       family_history_detail: str(formData, "familyHistoryDetail"),
@@ -85,6 +81,7 @@ export async function saveClientAnamnesis(
       sleep_time: str(formData, "sleepTime"),
       wake_time: str(formData, "wakeTime"),
       sleep_quality: str(formData, "sleepQuality"),
+      sleep_issues: str(formData, "sleepIssues"),
       exercise_frequency: str(formData, "exerciseFrequency"),
       sports: str(formData, "sports"),
       training_frequency_per_week: num(

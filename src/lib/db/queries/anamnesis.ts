@@ -16,7 +16,6 @@ export type ClientAnamnesis = {
   healthIssuesOther: string | null;
   medications: string | null;
   supplements: string | null;
-  supplementsMonthlyCostCzk: number | null;
   familyHistoryExists: string | null;
   familyHistoryTypes: string[];
   familyHistoryDetail: string | null;
@@ -31,6 +30,7 @@ export type ClientAnamnesis = {
   sleepTime: string | null;
   wakeTime: string | null;
   sleepQuality: string | null;
+  sleepIssues: string | null;
   exerciseFrequency: string | null;
   sports: string | null;
   trainingFrequencyPerWeek: number | null;
@@ -64,13 +64,14 @@ const COLUMNS = `id, clientId:client_id,
   currentWeightKg:current_weight_kg, waistCm:waist_cm, hipCm:hip_cm,
   primaryGoal:primary_goal, targetWeightKg:target_weight_kg, secondaryGoals:secondary_goals,
   healthIssues:health_issues, healthIssuesOther:health_issues_other,
-  medications, supplements, supplementsMonthlyCostCzk:supplements_monthly_cost_czk,
+  medications, supplements,
   familyHistoryExists:family_history_exists, familyHistoryTypes:family_history_types,
   familyHistoryDetail:family_history_detail,
   allergies, intolerances, dietDirection:diet_direction, dietDirectionOther:diet_direction_other,
   pastDiets:past_diets, pastDietsExperience:past_diets_experience,
   workType:work_type, shiftWork:shift_work, sleepTime:sleep_time, wakeTime:wake_time,
-  sleepQuality:sleep_quality, exerciseFrequency:exercise_frequency, sports,
+  sleepQuality:sleep_quality, sleepIssues:sleep_issues,
+  exerciseFrequency:exercise_frequency, sports,
   trainingFrequencyPerWeek:training_frequency_per_week,
   mealRegularity:meal_regularity, mealTypesPerDay:meal_types_per_day,
   whereEats:where_eats, eatingOutFrequency:eating_out_frequency,

@@ -28,8 +28,8 @@ import { MEAL_ORDER } from "@/lib/nutrition-meal-slugs";
 // client's own answers use the wizard's wording, so this list has to cover
 // both or their checkboxes would render as unmatched/blank here.
 const SECONDARY_GOALS = [
-  "Vyšetřit zdravotní problémy",
-  "Snížit léky",
+  "Zlepšit sportovní výkon",
+  "Snížit potřebu léků",
   "Být víc fit",
   "Naučit se správně jíst",
   "Mít více energie",
@@ -327,9 +327,6 @@ export default async function ClientAnamnesisPage({
                 <Textarea id="supplements" name="supplements" defaultValue={a?.supplements ?? ""} />
               </Field>
             </div>
-            <Field label="Měsíční náklady na doplňky" htmlFor="supplementsMonthlyCostCzk">
-              <Input id="supplementsMonthlyCostCzk" name="supplementsMonthlyCostCzk" type="number" min="0" defaultValue={a?.supplementsMonthlyCostCzk ?? ""} placeholder="Kč" />
-            </Field>
           </CardContent>
         </Card>
 
@@ -410,6 +407,9 @@ export default async function ClientAnamnesisPage({
             </Field>
             <Field label="Kvalita spánku" htmlFor="sleepQuality">
               <Input id="sleepQuality" name="sleepQuality" defaultValue={a?.sleepQuality ?? ""} />
+            </Field>
+            <Field label="Potíže se spánkem" htmlFor="sleepIssues">
+              <Input id="sleepIssues" name="sleepIssues" defaultValue={a?.sleepIssues ?? ""} />
             </Field>
             <Field label="Frekvence sportu" htmlFor="exerciseFrequency">
               <Input id="exerciseFrequency" name="exerciseFrequency" defaultValue={a?.exerciseFrequency ?? ""} />
