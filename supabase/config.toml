@@ -156,11 +156,14 @@ max_indexes = 5
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
 # in emails.
-site_url = "http://127.0.0.1:3000"
+# localhost, not 127.0.0.1: cookies are per-host, and the app is opened on
+# localhost:3000 — an invite link on 127.0.0.1 signed the client in on a
+# host they then weren't using.
+site_url = "http://localhost:3000"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["https://127.0.0.1:3000"]
+additional_redirect_urls = ["http://localhost:3000", "http://127.0.0.1:3000"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -231,7 +234,11 @@ max_frequency = "1s"
 # Number of characters used in the email OTP.
 otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 3600
+# 48 hours — an invite/magic link email otherwise expired before some
+# clients even opened their inbox. Same token mechanism behind every email
+# action link (invite, magic link, password reset), so this covers all of
+# them at once.
+otp_expiry = 172800
 
 # Use a production-ready SMTP server
 # [auth.email.smtp]
@@ -245,7 +252,7 @@ otp_expiry = 3600
 
 # Uncomment to customize email template
 [auth.email.template.invite]
-subject = "Pozvánka do klientské zóny"
+subject = "Vaše klientská zóna je připravená"
 content_path = "./supabase/templates/invite.html"
 
 # Uncomment to customize notification email template
