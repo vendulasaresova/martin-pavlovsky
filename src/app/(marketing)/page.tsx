@@ -12,7 +12,7 @@ import { AvailabilityBadge } from "@/components/site/availability-badge";
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { JsonLd } from "@/components/site/json-ld";
 import { NextLecture } from "@/components/site/next-lecture";
-import { CtaBanner, Section } from "@/components/site/page-section";
+import { Section } from "@/components/site/page-section";
 import { ServicesAccordion } from "@/components/site/services-accordion";
 import { Button } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
@@ -183,8 +183,6 @@ export default async function Home() {
           ]}
         />
       </Section>
-
-      <CtaBanner secondaryLabel="Časté dotazy" secondaryHref="/caste-dotazy" />
 
       {/* Upcoming lectures (only when there's at least one) — owns its own
           Section so the "show more" toggle can live in the header action

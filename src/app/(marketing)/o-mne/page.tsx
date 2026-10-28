@@ -3,7 +3,7 @@ import Image from "next/image";
 import { Compass, HeartPulse, Route } from "lucide-react";
 
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
-import { CtaBanner, FeatureList, Section } from "@/components/site/page-section";
+import { FeatureList, Section } from "@/components/site/page-section";
 import { Eyebrow } from "@/components/ui/eyebrow";
 
 export const metadata: Metadata = {
@@ -119,8 +119,6 @@ export default function AboutPage() {
           </div>
         </div>
       </Section>
-
-      <CtaBanner secondaryLabel="Podívat se na služby" secondaryHref="/sluzby" />
     </>
   );
 }
