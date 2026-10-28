@@ -2,21 +2,17 @@ import Link from "next/link";
 import {
   Banknote,
   CalendarDays,
+  Check,
   CheckCircle2,
   ChevronRight,
-  ClipboardCheck,
   CreditCard,
-  Dumbbell,
-  GraduationCap,
-  Target,
   Users,
-  UtensilsCrossed,
-  type LucideIcon,
 } from "lucide-react";
 
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tile } from "@/components/ui/tile";
+import { acknowledgeClientIntake } from "@/app/admin/clients/actions";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getEventsInRange } from "@/lib/db/queries/calendar";
 import { listClientsForProvider } from "@/lib/db/queries/clients";
@@ -28,9 +24,12 @@ import {
 } from "@/lib/db/queries/lectures";
 import {
   getClientsNearGoalWeight,
+  getPendingBookingPayments,
+  getPendingBookingRefunds,
   getProviderAssignmentsOverview,
   getRecentClientIntakes,
 } from "@/lib/db/queries/admin-dashboard";
+import { buildAttentionItems } from "@/lib/db/queries/attention";
 import {
   dateKeyLocal,
   formatCzechDate,
@@ -55,31 +54,12 @@ function formatPrice(cents: number, currency = "CZK") {
   return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
 }
 
-function formatWeight(kg: number) {
-  return kg.toLocaleString("cs-CZ", { maximumFractionDigits: 1 });
-}
-
 // Czech count-dependent plural: 1 / 2–4 / 0 & 5+.
 function plural(n: number, forms: [string, string, string]) {
   if (n === 1) return forms[0];
   if (n >= 2 && n <= 4) return forms[1];
   return forms[2];
 }
-
-function relativeDays(iso: string) {
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  if (days <= 0) return "dnes";
-  if (days === 1) return "včera";
-  return `před ${days} dny`;
-}
-
-type AttentionItem = {
-  key: string;
-  icon: LucideIcon;
-  title: string;
-  detail: string;
-  href: string;
-};
 
 export default async function AdminDashboardPage() {
   const provider = await getCurrentProvider();
@@ -91,16 +71,27 @@ export default async function AdminDashboardPage() {
   const rangeStart = new Date(`${todayStr}T00:00:00`);
   const rangeEnd = new Date(`${shiftDateString(todayStr, 7)}T23:59:59.999`);
 
-  const [events, clients, payments, assignments, intakes, lectures, nearGoal] =
-    await Promise.all([
-      getEventsInRange(provider.id, rangeStart, rangeEnd),
-      listClientsForProvider(provider.id),
-      getPaymentsForProvider(provider.id),
-      getProviderAssignmentsOverview(provider.id),
-      getRecentClientIntakes(provider.id),
-      getLecturesForProvider(provider.id),
-      getClientsNearGoalWeight(provider.id),
-    ]);
+  const [
+    events,
+    clients,
+    payments,
+    assignments,
+    intakes,
+    lectures,
+    nearGoal,
+    pendingBookingPayments,
+    pendingBookingRefunds,
+  ] = await Promise.all([
+    getEventsInRange(provider.id, rangeStart, rangeEnd),
+    listClientsForProvider(provider.id),
+    getPaymentsForProvider(provider.id),
+    getProviderAssignmentsOverview(provider.id),
+    getRecentClientIntakes(provider.id),
+    getLecturesForProvider(provider.id),
+    getClientsNearGoalWeight(provider.id),
+    getPendingBookingPayments(provider.id),
+    getPendingBookingRefunds(provider.id),
+  ]);
   const registrationCounts = await getRegistrationCountsForLectures(
     lectures.map((lecture) => lecture.id)
   );
@@ -138,87 +129,21 @@ export default async function AdminDashboardPage() {
     0
   );
 
-  // --- "Vyžaduje pozornost" feed ---
-  const attention: AttentionItem[] = [];
-
-  for (const intake of intakes) {
-    attention.push({
-      key: `intake-${intake.clientId}`,
-      icon: ClipboardCheck,
-      title: intake.clientName,
-      detail: `Vstupní dotazník odeslán · ${relativeDays(intake.submittedAt)}`,
-      href: `/admin/clients/${intake.clientId}/anamneza`,
-    });
-  }
-
-  for (const a of assignments) {
-    if (a.status !== "active" || !a.paidAt) continue;
-    if (a.category === "vyziva" && !a.hasNutritionPlan) {
-      attention.push({
-        key: `plan-${a.id}`,
-        icon: UtensilsCrossed,
-        title: a.clientName,
-        detail: "Zaplacená výživa bez jídelníčku",
-        href: `/admin/clients/${a.clientId}`,
-      });
-    }
-    if (a.category === "trenink" && !a.hasTrainingPlan) {
-      attention.push({
-        key: `plan-${a.id}`,
-        icon: Dumbbell,
-        title: a.clientName,
-        detail: "Zaplacený trénink bez plánu",
-        href: `/admin/clients/${a.clientId}`,
-      });
-    }
-  }
-
-  for (const client of nearGoal) {
-    attention.push({
-      key: `near-goal-${client.clientId}`,
-      icon: Target,
-      title: client.clientName,
-      detail: `Blíží se cílové hmotnosti · ${formatWeight(client.latestWeightKg)} kg`,
-      href: `/admin/clients/${client.clientId}/anamneza`,
-    });
-  }
-
-  for (const lecture of lectures) {
-    if (!lecture.isPublished && lecture.startsAt > now) {
-      attention.push({
-        key: `lecture-draft-${lecture.id}`,
-        icon: GraduationCap,
-        title: lecture.title,
-        detail: `Koncept · ${formatLectureWhen(lecture.startsAt, lecture.endsAt)}`,
-        href: `/admin/lectures/${lecture.id}`,
-      });
-    } else if (
-      lecture.isPublished &&
-      lecture.startsAt >= now &&
-      lecture.startsAt <= rangeEnd
-    ) {
-      const count = registrationCounts.get(lecture.id) ?? 0;
-      attention.push({
-        key: `lecture-soon-${lecture.id}`,
-        icon: GraduationCap,
-        title: lecture.title,
-        detail: `Brzy · ${formatLectureWhen(lecture.startsAt, lecture.endsAt)} · ${count} přihlášeno`,
-        href: `/admin/lectures/${lecture.id}`,
-      });
-    }
-  }
-
-  for (const a of [...unpaidAssignments].sort((x, y) =>
-    x.status === y.status ? 0 : x.status === "active" ? -1 : 1
-  )) {
-    attention.push({
-      key: `unpaid-${a.id}`,
-      icon: CreditCard,
-      title: a.clientName,
-      detail: `Nezaplaceno · ${a.serviceName} · ${formatPrice(a.priceCents ?? 0, a.currency)}`,
-      href: `/admin/clients/${a.clientId}`,
-    });
-  }
+  // --- "Vyžaduje pozornost" feed — shared with the sidebar's badge
+  // (admin-sidebar.tsx via AdminLayout), see attention.ts's own comment on
+  // why that's a pure builder called from both places instead of two
+  // separate copies of this logic.
+  const attention = buildAttentionItems({
+    intakes,
+    assignments,
+    nearGoal,
+    lectures,
+    registrationCounts,
+    pendingBookingPayments,
+    pendingBookingRefunds,
+    now,
+    rangeEnd,
+  });
 
   const shownAttention = attention.slice(0, 10);
   const hiddenAttention = attention.length - shownAttention.length;
@@ -364,11 +289,15 @@ export default async function AdminDashboardPage() {
         </section>
 
         <section className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold tracking-tight">
+          <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
             Vyžaduje pozornost
             {attention.length > 0 && (
-              <span className="ml-1.5 font-normal text-muted-foreground">
-                · {attention.length}
+              // Same red pill as the sidebar badge (admin-sidebar.tsx) —
+              // this section is the one the sidebar badge is a shortcut
+              // to, so both should read as equally urgent instead of this
+              // one being a plain muted count like "Dnešní program · 1".
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-xs font-medium text-white">
+                {attention.length}
               </span>
             )}
           </h2>
@@ -376,26 +305,65 @@ export default async function AdminDashboardPage() {
           {shownAttention.length > 0 ? (
             <Card elevated>
               <CardContent className="divide-y divide-border">
-                {shownAttention.map((item) => (
-                  <Link
-                    key={item.key}
-                    href={item.href}
-                    className="group flex items-start gap-3 py-2.5 first:pt-0 last:pb-0"
-                  >
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
-                      <item.icon className="size-4" strokeWidth={1.5} />
-                    </span>
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-sm font-medium group-hover:underline">
-                        {item.title}
+                {shownAttention.map((item) =>
+                  item.intakeClientId ? (
+                    // The one kind of attention item with no state change
+                    // that naturally resolves it — an unpaid booking
+                    // clears itself once it's paid, this one needs an
+                    // explicit "Hotovo" (acknowledgeClientIntake), so it's
+                    // not just a plain row-is-a-Link like the rest.
+                    <div
+                      key={item.key}
+                      className="group flex items-start gap-3 py-2.5 first:pt-0 last:pb-0"
+                    >
+                      <Link
+                        href={item.href}
+                        className="flex min-w-0 flex-1 items-start gap-3"
+                      >
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+                          <item.icon className="size-4" strokeWidth={1.5} />
+                        </span>
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate text-sm font-medium group-hover:underline">
+                            {item.title}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {item.detail}
+                          </span>
+                        </span>
+                      </Link>
+                      <form action={acknowledgeClientIntake.bind(null, item.intakeClientId)}>
+                        <button
+                          type="submit"
+                          title="Hotovo"
+                          aria-label="Označit dotazník jako vyřízený"
+                          className="flex size-7 shrink-0 items-center justify-center self-center rounded-full text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          <Check className="size-4" strokeWidth={2} />
+                        </button>
+                      </form>
+                    </div>
+                  ) : (
+                    <Link
+                      key={item.key}
+                      href={item.href}
+                      className="group flex items-start gap-3 py-2.5 first:pt-0 last:pb-0"
+                    >
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+                        <item.icon className="size-4" strokeWidth={1.5} />
                       </span>
-                      <span className="text-xs text-muted-foreground">
-                        {item.detail}
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate text-sm font-medium group-hover:underline">
+                          {item.title}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {item.detail}
+                        </span>
                       </span>
-                    </span>
-                    <ChevronRight className="ml-auto size-4 shrink-0 self-center text-muted-foreground/50" />
-                  </Link>
-                ))}
+                      <ChevronRight className="ml-auto size-4 shrink-0 self-center text-muted-foreground/50" />
+                    </Link>
+                  )
+                )}
                 {hiddenAttention > 0 && (
                   <p className="py-2.5 text-xs text-muted-foreground last:pb-0">
                     + {hiddenAttention} {plural(hiddenAttention, ["další", "další", "dalších"])}

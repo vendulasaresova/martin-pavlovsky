@@ -55,7 +55,7 @@ export async function getClientWithAssignments(
 
   const { data: client } = await supabase
     .from("clients")
-    .select("id, name, email, phone, notes, authUserId:auth_user_id")
+    .select("id, name, email, phone, notes, authUserId:auth_user_id, invitedAt:invited_at, salutation")
     .eq("id", clientId)
     .maybeSingle();
 

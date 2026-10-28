@@ -4,14 +4,12 @@ import { notFound } from "next/navigation";
 import { ArrowDownToLine, ChevronDownIcon, Clock, Link2 } from "lucide-react";
 
 import {
-  inviteClient,
   toggleAssignmentPaid,
   updateAssignmentStatus,
 } from "@/app/admin/clients/actions";
 import { AddAssignmentDialog } from "@/components/admin/add-assignment-dialog";
 import { AssignmentRow } from "@/components/admin/assignment-row";
 import { NutritionPlanCard } from "@/components/admin/nutrition-plan-card";
-import { AddInbodyMeasurementDialog } from "@/components/admin/add-inbody-measurement-dialog";
 import { AddMeasurementDialog } from "@/components/admin/add-measurement-dialog";
 import { AddNutritionPlanDialog } from "@/components/admin/add-nutrition-plan-dialog";
 import { TrainingPlansSection } from "@/components/admin/training-plans-section";
@@ -26,6 +24,7 @@ import { ErrorBanner } from "@/components/admin/error-banner";
 import { FormSelect } from "@/components/admin/form-select";
 import { InbodyMeasurementsTable } from "@/components/admin/inbody-measurements-table";
 import { IntakeSummaryCard } from "@/components/admin/intake-summary-card";
+import { InviteClientButton } from "@/components/admin/invite-client-button";
 import type { MacroCalculatorPrefill } from "@/components/admin/macro-calculator";
 import { MeasurementsTable } from "@/components/admin/measurements-table";
 import { RecordPaymentDialog } from "@/components/admin/record-payment-dialog";
@@ -39,6 +38,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardHeader,
   CardTitle,
@@ -65,7 +65,6 @@ import { getNutritionPlanSummariesByAssignment } from "@/lib/db/queries/nutritio
 import {
   getLatestPaymentsByAssignment,
   PAYMENT_STATUS_LABEL,
-  paymentSourceLabel,
 } from "@/lib/db/queries/payments";
 import {
   getLoggedTrainingPlanIds,
@@ -160,7 +159,7 @@ export default async function ClientDetailPage({
   searchParams,
 }: PageProps<"/admin/clients/[id]">) {
   const { id } = await params;
-  const { invited, tab, view } = await searchParams;
+  const { tab, view } = await searchParams;
   const provider = await getCurrentProvider();
   const initialTab = isTabValue(tab) ? tab : "prehled";
 
@@ -236,8 +235,8 @@ export default async function ClientDetailPage({
     : null;
 
   // Only the cyclic nutrition-plan service, not the one-off vyziva
-  // consultations (vstupní/kontrolní konzultace, analýza doplňků) — those
-  // live in the Setkání tab now, and never carry a plan of their own.
+  // consultations (vstupní/kontrolní konzultace) — those live in the
+  // Setkání tab now, and never carry a plan of their own.
   const vyzivaAssignments = assignments.filter(
     (a) =>
       a.serviceCategory === "vyziva" &&
@@ -246,6 +245,24 @@ export default async function ClientDetailPage({
   const treninkAssignments = assignments.filter(
     (a) => a.serviceCategory === "trenink"
   );
+
+  // Plans are a shared pool per client, not scoped to which specific paid
+  // service funded them (Martin's call, 2026-10 — admin shouldn't have to
+  // decide "does this rutina belong under Osobní trénink or Tréninkový
+  // plán", every plan a client has is just available). One flat list
+  // across every trenink assignment, same flattening trainingCopySources
+  // below already does for the "copy from an existing plan" picker.
+  const allTrainingPlans = treninkAssignments.flatMap(
+    (a) => trainingPlansByAssignment.get(a.id) ?? []
+  );
+  // New plans go under the cyclic assignment (Tréninkový plán, the actual
+  // written-plan product) when the client has one — falls back to
+  // whichever trenink assignment they do have (Osobní trénink) otherwise.
+  // Only read when treninkAssignments isn't empty (trenink below guards on
+  // that), so the fallback always has something to land on.
+  const trainingPlanTargetAssignment =
+    treninkAssignments.find((a) => (a.modeOverride ?? a.defaultMode) === "cyclic") ??
+    treninkAssignments[0];
 
   const prehled = (
     <>
@@ -446,7 +463,7 @@ export default async function ClientDetailPage({
                           assignmentId={assignment.id}
                           paymentSummary={
                             latestPayment
-                              ? `${paymentSourceLabel(latestPayment)} · ${formatPrice(latestPayment.amountCents, latestPayment.currency)} · ${formatCzechDayMonth(new Date(latestPayment.createdAt))}`
+                              ? `${formatPrice(latestPayment.amountCents, latestPayment.currency)} · ${formatCzechDayMonth(new Date(latestPayment.createdAt))}`
                               : undefined
                           }
                         />
@@ -463,7 +480,6 @@ export default async function ClientDetailPage({
                     </div>
                     {latestPayment && (
                       <p className="text-xs text-muted-foreground">
-                        {paymentSourceLabel(latestPayment)} ·{" "}
                         {formatPrice(latestPayment.amountCents, latestPayment.currency)} ·{" "}
                         {formatCzechDayMonth(new Date(latestPayment.createdAt))} ·{" "}
                         {PAYMENT_STATUS_LABEL[latestPayment.status]}
@@ -633,16 +649,11 @@ export default async function ClientDetailPage({
         sessions={trainingSessions}
         sources={trainingCopySources}
         plansSection={
-          <div className="flex flex-col gap-6">
-            {treninkAssignments.map((assignment) => (
-              <TrainingPlansSection
-                key={assignment.id}
-                clientId={client.id}
-                assignmentId={assignment.id}
-                plans={trainingPlansByAssignment.get(assignment.id) ?? []}
-              />
-            ))}
-          </div>
+          <TrainingPlansSection
+            clientId={client.id}
+            assignmentId={trainingPlanTargetAssignment.id}
+            plans={allTrainingPlans}
+          />
         }
       />
     );
@@ -657,7 +668,6 @@ export default async function ClientDetailPage({
         <h2 className="text-lg font-medium tracking-tight">Měření</h2>
         <div className="flex flex-wrap gap-2">
           <AddMeasurementDialog clientId={client.id} />
-          <AddInbodyMeasurementDialog clientId={client.id} />
         </div>
       </div>
 
@@ -733,6 +743,9 @@ export default async function ClientDetailPage({
       <Card elevated>
         <CardHeader>
           <CardTitle>Historie vážení</CardTitle>
+          <CardAction>
+            <AddMeasurementDialog clientId={client.id} defaultKind="weight" compact />
+          </CardAction>
         </CardHeader>
         <CardContent>
           <MeasurementsTable clientId={client.id} measurements={measurements} />
@@ -742,6 +755,9 @@ export default async function ClientDetailPage({
       <Card elevated>
         <CardHeader>
           <CardTitle>Historie InBody</CardTitle>
+          <CardAction>
+            <AddMeasurementDialog clientId={client.id} defaultKind="inbody" compact />
+          </CardAction>
         </CardHeader>
         <CardContent>
           <InbodyMeasurementsTable
@@ -826,21 +842,17 @@ export default async function ClientDetailPage({
               <Link2 />
             </Badge>
           ) : (
-            <form action={inviteClient.bind(null, client.id)}>
-              <Button type="submit" variant="outline" size="sm">
-                Pozvat do klientské zóny
-              </Button>
-            </form>
+            <InviteClientButton
+              clientId={client.id}
+              clientName={client.name}
+              invitedAt={client.invitedAt}
+              salutation={client.salutation}
+            />
           )}
         </div>
       </div>
 
       <ErrorBanner />
-      {invited === "1" && (
-        <p className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">
-          Pozvánka odeslána.
-        </p>
-      )}
 
       <ClientDetailTabs
         initialTab={initialTab}

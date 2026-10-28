@@ -4,6 +4,7 @@ import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/toast";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
+import { getAttentionItems } from "@/lib/db/queries/attention";
 // Private / internal, never in search results.
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -15,10 +16,18 @@ export const metadata: Metadata = {
 // for something like a single form, e.g. clients/new).
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const provider = await getCurrentProvider();
+  // Runs on every admin page, not just /admin itself — the whole point of
+  // a sidebar badge is that it's visible no matter where you are. See
+  // attention.ts's own comment on the extra-queries trade-off that implies.
+  const attention = await getAttentionItems(provider.id);
 
   return (
     <SidebarProvider>
-      <AdminSidebar providerName={provider.name} logoutAction={logout} />
+      <AdminSidebar
+        providerName={provider.name}
+        logoutAction={logout}
+        attentionCount={attention.length}
+      />
       {/* min-w-0: as a flex item next to the sidebar, the inset would
           otherwise grow to its content's min-content width — a nowrap
           `truncate` span with a % max-width (e.g. the note preview in the

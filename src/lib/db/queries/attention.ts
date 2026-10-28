@@ -1,0 +1,259 @@
+import {
+  Banknote,
+  ClipboardCheck,
+  CreditCard,
+  Dumbbell,
+  GraduationCap,
+  Target,
+  UtensilsCrossed,
+  type LucideIcon,
+} from "lucide-react";
+
+import type { Lecture } from "@/lib/db/queries/lectures";
+import type {
+  ClientNearGoalWeight,
+  PendingBookingPayment,
+  PendingBookingRefund,
+  ProviderAssignmentOverview,
+  RecentClientIntake,
+} from "@/lib/db/queries/admin-dashboard";
+import {
+  getClientsNearGoalWeight,
+  getPendingBookingPayments,
+  getPendingBookingRefunds,
+  getProviderAssignmentsOverview,
+  getRecentClientIntakes,
+} from "@/lib/db/queries/admin-dashboard";
+import {
+  getLecturesForProvider,
+  getRegistrationCountsForLectures,
+} from "@/lib/db/queries/lectures";
+import { formatLectureWhen, shiftDateString, todayDateString } from "@/lib/date";
+
+export type AttentionItem = {
+  key: string;
+  icon: LucideIcon;
+  title: string;
+  detail: string;
+  href: string;
+  // Only set on intake items — the one kind here with no natural
+  // resolution (an unpaid booking clears itself once it's paid; a
+  // submitted intake just stays submitted), so it's the one kind the
+  // dashboard renders with a dismiss button alongside it
+  // (acknowledgeClientIntake, admin/clients/actions.ts).
+  intakeClientId?: string;
+};
+
+function relativeDays(iso: string) {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days <= 0) return "dnes";
+  if (days === 1) return "včera";
+  return `před ${days} dny`;
+}
+
+function formatPrice(cents: number, currency = "CZK") {
+  return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
+}
+
+function formatWeight(kg: number) {
+  return kg.toLocaleString("cs-CZ", { maximumFractionDigits: 1 });
+}
+
+// The single source of truth for what the "Vyžaduje pozornost" feed
+// contains — both the Přehled dashboard (which renders this list, see
+// buildAttentionItems below) and the sidebar's little badge (which only
+// needs its length, via getAttentionItems) have to agree on exactly the
+// same items, or a badge count that didn't match the list it's a shortcut
+// to would be worse than no badge at all.
+type AttentionInputs = {
+  intakes: RecentClientIntake[];
+  assignments: ProviderAssignmentOverview[];
+  nearGoal: ClientNearGoalWeight[];
+  lectures: Lecture[];
+  registrationCounts: Map<string, number>;
+  pendingBookingPayments: PendingBookingPayment[];
+  pendingBookingRefunds: PendingBookingRefund[];
+  now: Date;
+  rangeEnd: Date;
+};
+
+// Pure — takes data the caller already fetched (the Přehled dashboard
+// needs most of these inputs for its own other sections anyway, like the
+// "Nadcházející přednášky" list or the "Nezaplaceno" stat tile, so it
+// builds this from what it already has rather than fetching everything a
+// second time). getAttentionItems below is the fetch-it-yourself version,
+// for a caller — the sidebar badge — that has none of this on hand.
+export function buildAttentionItems(inputs: AttentionInputs): AttentionItem[] {
+  const { intakes, assignments, nearGoal, lectures, registrationCounts, now, rangeEnd } =
+    inputs;
+  const attention: AttentionItem[] = [];
+
+  for (const intake of intakes) {
+    attention.push({
+      key: `intake-${intake.clientId}`,
+      icon: ClipboardCheck,
+      title: intake.clientName,
+      detail: `Vstupní dotazník odeslán · ${relativeDays(intake.submittedAt)}`,
+      href: `/admin/clients/${intake.clientId}/anamneza`,
+      intakeClientId: intake.clientId,
+    });
+  }
+
+  for (const a of assignments) {
+    if (a.status !== "active" || !a.paidAt) continue;
+    // Only the cyclic nutrition-plan service — a reactive vyziva booking
+    // (vstupní/kontrolní konzultace) is a one-off meeting and never gets a
+    // jídelníček of its own, same rule the client's own Výživa tab uses
+    // (admin/clients/[id]/page.tsx's vyzivaAssignments). Without this, every
+    // paid consultation showed up here forever, with nothing that would
+    // ever resolve it.
+    if (a.category === "vyziva" && a.isCyclic && !a.hasNutritionPlan) {
+      attention.push({
+        key: `plan-${a.id}`,
+        icon: UtensilsCrossed,
+        title: a.clientName,
+        detail: "Zaplacená výživa bez jídelníčku",
+        href: `/admin/clients/${a.clientId}?tab=vyziva`,
+      });
+    }
+  }
+
+  // Trénink is checked per client, not per assignment — training plans are
+  // a shared pool per client now (admin/clients/[id]/page.tsx's
+  // allTrainingPlans), not scoped to which specific paid service funded
+  // them. A client with Osobní trénink AND Tréninkový plán who already has
+  // plans under either one is covered; this only flags someone whose
+  // trenink assignments collectively have nothing.
+  const treninkByClient = new Map<string, typeof assignments>();
+  for (const a of assignments) {
+    if (a.status !== "active" || !a.paidAt || a.category !== "trenink") continue;
+    const existing = treninkByClient.get(a.clientId) ?? [];
+    existing.push(a);
+    treninkByClient.set(a.clientId, existing);
+  }
+  for (const [clientId, clientAssignments] of treninkByClient) {
+    if (clientAssignments.some((a) => a.hasTrainingPlan)) continue;
+    attention.push({
+      key: `plan-trenink-${clientId}`,
+      icon: Dumbbell,
+      title: clientAssignments[0].clientName,
+      detail: "Zaplacený trénink bez plánu",
+      href: `/admin/clients/${clientId}?tab=trenink`,
+    });
+  }
+
+  for (const client of nearGoal) {
+    attention.push({
+      key: `near-goal-${client.clientId}`,
+      icon: Target,
+      title: client.clientName,
+      detail: `Blíží se cílové hmotnosti · ${formatWeight(client.latestWeightKg)} kg`,
+      href: `/admin/clients/${client.clientId}/anamneza`,
+    });
+  }
+
+  for (const lecture of lectures) {
+    if (!lecture.isPublished && lecture.startsAt > now) {
+      attention.push({
+        key: `lecture-draft-${lecture.id}`,
+        icon: GraduationCap,
+        title: lecture.title,
+        detail: `Koncept · ${formatLectureWhen(lecture.startsAt, lecture.endsAt)}`,
+        href: `/admin/lectures/${lecture.id}`,
+      });
+    } else if (
+      lecture.isPublished &&
+      lecture.startsAt >= now &&
+      lecture.startsAt <= rangeEnd
+    ) {
+      const count = registrationCounts.get(lecture.id) ?? 0;
+      attention.push({
+        key: `lecture-soon-${lecture.id}`,
+        icon: GraduationCap,
+        title: lecture.title,
+        detail: `Brzy · ${formatLectureWhen(lecture.startsAt, lecture.endsAt)} · ${count} přihlášeno`,
+        href: `/admin/lectures/${lecture.id}`,
+      });
+    }
+  }
+
+  const unpaidAssignments = assignments.filter(
+    (a) => a.priceCents != null && !a.paidAt
+  );
+  for (const a of [...unpaidAssignments].sort((x, y) =>
+    x.status === y.status ? 0 : x.status === "active" ? -1 : 1
+  )) {
+    attention.push({
+      key: `unpaid-${a.id}`,
+      icon: CreditCard,
+      title: a.clientName,
+      detail: `Nezaplaceno · ${a.serviceName} · ${formatPrice(a.priceCents ?? 0, a.currency)}`,
+      href: `/admin/clients/${a.clientId}`,
+    });
+  }
+
+  for (const refund of inputs.pendingBookingRefunds) {
+    attention.push({
+      key: `refund-${refund.id}`,
+      icon: Banknote,
+      title: refund.clientName,
+      detail: `Storno — vrátit ${refund.serviceName} · ${formatPrice(refund.refundCents, refund.currency)}`,
+      href: `/admin/clients/${refund.clientId}?tab=setkani`,
+    });
+  }
+
+  for (const pending of inputs.pendingBookingPayments) {
+    attention.push({
+      key: `booking-payment-${pending.id}`,
+      icon: CreditCard,
+      title: pending.clientName,
+      detail: `Čeká na platbu · ${pending.serviceName} · ${formatPrice(pending.depositAmountCents, pending.currency)}`,
+      href: `/admin/clients/${pending.clientId}?tab=setkani`,
+    });
+  }
+
+  return attention;
+}
+
+// Self-contained version for a caller with none of the inputs on hand —
+// the sidebar badge (AdminLayout), which runs on every admin page, not
+// just /admin. Costs it its own extra round of these queries on every
+// navigation; acceptable at this app's scale (one provider, local
+// Postgres), not worth threading the dashboard's fetched data through the
+// layout to avoid.
+export async function getAttentionItems(providerId: string): Promise<AttentionItem[]> {
+  const now = new Date();
+  const todayStr = todayDateString();
+  const rangeEnd = new Date(`${shiftDateString(todayStr, 7)}T23:59:59.999`);
+
+  const [
+    intakes,
+    assignments,
+    nearGoal,
+    lectures,
+    pendingBookingPayments,
+    pendingBookingRefunds,
+  ] = await Promise.all([
+    getRecentClientIntakes(providerId),
+    getProviderAssignmentsOverview(providerId),
+    getClientsNearGoalWeight(providerId),
+    getLecturesForProvider(providerId),
+    getPendingBookingPayments(providerId),
+    getPendingBookingRefunds(providerId),
+  ]);
+  const registrationCounts = await getRegistrationCountsForLectures(
+    lectures.map((lecture) => lecture.id)
+  );
+
+  return buildAttentionItems({
+    intakes,
+    assignments,
+    nearGoal,
+    lectures,
+    registrationCounts,
+    pendingBookingPayments,
+    pendingBookingRefunds,
+    now,
+    rangeEnd,
+  });
+}

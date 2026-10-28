@@ -98,6 +98,18 @@ export const clients = pgTable(
       .references(() => providers.id, { onDelete: "cascade" }),
     // Null until the client accepts an invite to the client zone (Fáze 1+).
     authUserId: uuid("auth_user_id").unique().references(() => authUsers.id),
+    // When inviteClient (admin/clients/actions.ts) last sent an invite —
+    // null means never. Separate from authUserId: that only fills in once
+    // the client actually finishes signing up, so without this the admin's
+    // own "Pozvat" button had no memory of having already been clicked and
+    // nothing stopped a second (or third) invite going out by accident.
+    invitedAt: timestamp("invited_at", { withTimezone: true }),
+    // How the invite e-mail greets the client ("paní Nováková", "pane
+    // Nováku") — Czech vocative, confirmed by the admin before sending (see
+    // suggestSalutation in lib/salutation.ts for the prefilled guess) and
+    // kept so a re-sent invite doesn't need it typed again. Null = plain
+    // "Dobrý den,".
+    salutation: text("salutation"),
     name: text("name").notNull(),
     email: text("email").notNull().unique(),
     phone: text("phone"),
@@ -219,6 +231,68 @@ export const serviceTypes = pgTable(
       withCheck: sql`exists (select 1 from providers where auth_user_id = auth.uid())`,
     }),
     pgPolicy("service_types_delete_provider", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`exists (select 1 from providers where auth_user_id = auth.uid())`,
+    }),
+  ]
+).enableRLS();
+
+// A discounted multi-session offer on top of a bookable service_types row
+// (e.g. "5× Osobní trénink" for less than 5× its single price) — shown in
+// /admin/services next to the service it belongs to, on /cenik, and in the
+// client zone's own self-service OrderPackageSheet. Used to live as a
+// hardcoded PACKAGE_CATALOG array (lib/packages.ts) with the same numbers
+// duplicated into order_client_package's SQL body (0085 migration) — a real
+// table now, so a price/platnost change is one edit instead of three, and
+// order_client_package (0089 migration) reads it directly instead of
+// trusting a parameter a client could forge.
+export const servicePackages = pgTable(
+  "service_packages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    serviceTypeId: uuid("service_type_id")
+      .notNull()
+      .references(() => serviceTypes.id, { onDelete: "cascade" }),
+    units: integer("units").notNull(),
+    priceCents: integer("price_cents").notNull(),
+    validMonths: integer("valid_months").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    // At most one package of a given size per service — order_client_package
+    // expects .eq("units", ...) to match at most one row.
+    unique("service_packages_service_type_id_units_unique").on(
+      table.serviceTypeId,
+      table.units
+    ),
+    // Same shape as service_types' own policies — a global catalog, not
+    // owner-scoped, readable by anyone (including anon, for the public
+    // /cenik page) and writable by any provider.
+    pgPolicy("service_packages_select_authenticated", {
+      for: "select",
+      to: "authenticated",
+      using: sql`true`,
+    }),
+    pgPolicy("service_packages_select_anon", {
+      for: "select",
+      to: "anon",
+      using: sql`true`,
+    }),
+    pgPolicy("service_packages_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`exists (select 1 from providers where auth_user_id = auth.uid())`,
+    }),
+    pgPolicy("service_packages_update_provider", {
+      for: "update",
+      to: "authenticated",
+      using: sql`exists (select 1 from providers where auth_user_id = auth.uid())`,
+      withCheck: sql`exists (select 1 from providers where auth_user_id = auth.uid())`,
+    }),
+    pgPolicy("service_packages_delete_provider", {
       for: "delete",
       to: "authenticated",
       using: sql`exists (select 1 from providers where auth_user_id = auth.uid())`,
@@ -401,8 +475,32 @@ export const calendarEvents = pgTable(
     status: eventStatusEnum("status").notNull().default("booked"),
     // Admin-ticked: this consultation has been paid for (individually, so a
     // package can be settled one session at a time). Independent of the
-    // assignment-level paid_at.
+    // assignment-level paid_at. Now also what confirms a booking made
+    // through createClientBooking (client/actions.ts) — see
+    // depositAmountCents below for what has to land here before the
+    // booking counts as confirmed, not just held.
     paidAt: timestamp("paid_at", { withTimezone: true }),
+    // How much has to be paid (via the QR shown right after booking,
+    // payment-qr.ts) to confirm this booking — the full price, or just the
+    // 200 Kč deposit if the client chose "zbytek hotově na místě" (see
+    // cashRemainderCents). Null when no payment was required to confirm in
+    // the first place: a prepaid balíček/assignment already covers it, or
+    // this is a provider-made booking/block, or an event from before this
+    // feature existed.
+    depositAmountCents: integer("deposit_amount_cents"),
+    // Set alongside depositAmountCents when the client chose to pay only
+    // the 200 Kč deposit online and the rest in cash at the session — null
+    // otherwise (paid in full online, or no payment required at all).
+    cashRemainderCents: integer("cash_remainder_cents"),
+    // Set by cancelMyBooking (client/actions.ts) when a cancelled, already-
+    // confirmed booking leaves money owed back to the client — the full
+    // amount paid if cancelled ≥24h ahead, that minus the 200 Kč storno
+    // fee if cancelled later (never below 0). The trainer sends it back
+    // manually (no payment gateway to do it automatically) and ticks
+    // refundResolvedAt once sent — see resolveBookingRefund,
+    // admin/clients/actions.ts.
+    refundCents: integer("refund_cents"),
+    refundResolvedAt: timestamp("refund_resolved_at", { withTimezone: true }),
     // The training's own content for a booked osobní trénink: a copy of a
     // past training or of a plán (training_plans row with source_plan_id
     // set), holding its cviky/série and, after the session, what was
@@ -453,6 +551,18 @@ export const calendarEvents = pgTable(
       for: "delete",
       to: "authenticated",
       using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    // Lets a client cancel their own booking (cancelMyBooking,
+    // client/actions.ts) — row-level grant only, same column-scoped trust
+    // boundary as clientPortionNote/selectedByClient above: this policy
+    // alone would let a client UPDATE any column on their own row, it's the
+    // server action that only ever touches status, and only ever sets it
+    // to 'cancelled', and only while the booking is still upcoming.
+    pgPolicy("events_update_client", {
+      for: "update",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+      withCheck: sql`client_id = current_client_id()`,
     }),
   ]
 ).enableRLS();
@@ -877,12 +987,13 @@ export const nutritionPlanFoodItems = pgTable(
     grams: integer("grams").notNull(),
     energyKcal: integer("energy_kcal").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
-    // Client's own "I'm using this today" pick — toggled from the client
-    // zone's meal table (see toggleMealFoodItemSelection, client/actions.ts)
-    // to drive the live score tally against the meal's requiredScore.
-    // Same column-scoped trust boundary as clientPortionNote: RLS below
-    // grants the client row-level UPDATE, the server action is what keeps
-    // it from touching any other column.
+    // Retired: was the client's "I'm using this today" pick, toggled from
+    // the client zone's meal table to drive a live score tally. The client
+    // meal table is a plain reference list now (MVP simplification, no more
+    // checking off foods) — nothing writes this column anymore, kept as-is
+    // for existing rows. Same column-scoped trust boundary as
+    // clientPortionNote: RLS below still grants the client row-level
+    // UPDATE, there's just no app code left that exercises it.
     selectedByClient: boolean("selected_by_client").notNull().default(false),
   },
   () => [
@@ -900,20 +1011,11 @@ export const nutritionPlanFoodItems = pgTable(
   ]
 ).enableRLS();
 
-// A client's own saved "this combination works for me" pick for one meal
-// type — see NutritionPlanHelp's step 1-2 (pick protein → carb → fat until
-// the selected items' scores sum to the meal's requiredScore): once a
-// client has worked that out, they can save the exact selection instead of
-// re-deriving it every time. Scoped by assignmentId (not mealTargetId) so
-// it survives a "+ Nový plán" reset, which replaces meal targets wholesale
-// (see nutritionPlanMacroHistory above) — mealType is the stable identifier
-// instead, same convention as nutritionPlanMealTargets.mealType.
-// `items` is a point-in-time snapshot (shape mirrors
-// nutritionPlanMacroHistory.mealSnapshot's own reasoning: a live FK to
-// nutrition_plan_food_items would break the moment the catalog or plan
-// changes), not a set of FKs — applyFavoriteCombo (client/actions.ts)
-// re-matches snapshot foodIds against whatever food items exist for the
-// meal right now, and simply skips ones that no longer match.
+// Retired along with selectedByClient above (nutrition_plan_food_items) —
+// was a client's own saved "this combination works for me" pick for one
+// meal type, built on top of the checking-off-foods feature that's gone
+// now. No app code reads or writes this table anymore; kept for any
+// existing rows rather than dropped outright.
 export const clientNutritionFavorites = pgTable(
   "client_nutrition_favorites",
   {
@@ -1492,7 +1594,6 @@ export const clientAnamnesis = pgTable(
     healthIssuesOther: text("health_issues_other"),
     medications: text("medications"),
     supplements: text("supplements"),
-    supplementsMonthlyCostCzk: integer("supplements_monthly_cost_czk"),
 
     // Rodinná anamnéza
     // "ano" | "ne" | "nevim" — plain text like the rest of this table's
@@ -1516,6 +1617,9 @@ export const clientAnamnesis = pgTable(
     sleepTime: time("sleep_time"),
     wakeTime: time("wake_time"),
     sleepQuality: text("sleep_quality"),
+    // Only meaningful alongside "Dobře"/"Špatně" — "Výborně" has nothing to
+    // add detail to, so the wizard doesn't even show this field then.
+    sleepIssues: text("sleep_issues"),
     exerciseFrequency: text("exercise_frequency"),
     sports: text("sports"),
     trainingFrequencyPerWeek: integer("training_frequency_per_week"),
@@ -1560,6 +1664,15 @@ export const clientAnamnesis = pgTable(
     // means either nobody's touched this row yet, or only the provider has
     // (e.g. jotted down notes from a call). Gates the /client redirect.
     submittedByClientAt: timestamp("submitted_by_client_at", {
+      withTimezone: true,
+    }),
+
+    // Provider clicked "Hotovo" on the dashboard's "Vstupní dotazník
+    // odeslán" item — compared against submittedByClientAt, not just
+    // checked for null, so a later resubmission (a fresher
+    // submittedByClientAt than this) makes the item reappear instead of
+    // staying dismissed forever.
+    intakeAcknowledgedAt: timestamp("intake_acknowledged_at", {
       withTimezone: true,
     }),
 

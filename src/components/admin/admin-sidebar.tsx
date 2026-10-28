@@ -25,9 +25,16 @@ import { useAdminNavTabs } from "./admin-nav-tabs";
 export function AdminSidebar({
   providerName,
   logoutAction,
+  attentionCount = 0,
 }: {
   providerName: string;
   logoutAction: () => void;
+  // "Vyžaduje pozornost" count (attention.ts) — fetched once in
+  // AdminLayout, not here, since this is a client component with no
+  // server data access of its own. Shown only on "Přehled" (/admin), the
+  // tab that actually lists these items, so it reads as "go look here"
+  // rather than a generic unread counter.
+  attentionCount?: number;
 }) {
   const tabs = useAdminNavTabs();
 
@@ -45,6 +52,7 @@ export function AdminSidebar({
             <SidebarMenu>
               {tabs.map((tab) => {
                 const Icon = tab.icon;
+                const showBadge = tab.href === "/admin" && attentionCount > 0;
                 return (
                   <SidebarMenuItem key={tab.href}>
                     <SidebarMenuButton
@@ -54,6 +62,13 @@ export function AdminSidebar({
                     >
                       <Icon />
                       <span>{tab.label}</span>
+                      {showBadge && (
+                        <span
+                          className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-medium text-white group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-top-1 group-data-[collapsible=icon]:-right-1 group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:px-0.5 group-data-[collapsible=icon]:text-[10px]"
+                        >
+                          {attentionCount > 9 ? "9+" : attentionCount}
+                        </span>
+                      )}
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 );

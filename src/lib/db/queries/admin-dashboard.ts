@@ -22,6 +22,13 @@ export type ProviderAssignmentOverview = {
   paidAt: string | null;
   hasNutritionPlan: boolean;
   hasTrainingPlan: boolean;
+  // (modeOverride ?? service's own defaultMode) === "cyclic" — same
+  // effective-mode rule the client page already uses to split
+  // vyzivaAssignments (admin/clients/[id]/page.tsx). Only a cyclic vyziva
+  // service (Nutriční plán) is meant to carry a jídelníček; a reactive one
+  // (Vstupní/Kontrolní konzultace) is a one-off meeting and never will —
+  // attention.ts needs this to not flag those as "paid bez jídelníčku".
+  isCyclic: boolean;
 };
 
 export async function getProviderAssignmentsOverview(
@@ -33,8 +40,9 @@ export async function getProviderAssignmentsOverview(
     .from("client_service_assignments")
     .select(
       `id, status, priceCents:price_cents, currency, paidAt:paid_at,
+       modeOverride:mode_override,
        client:clients ( id, name ),
-       serviceType:service_types ( name, category )`
+       serviceType:service_types ( name, category, defaultMode:default_mode )`
     )
     .eq("provider_id", providerId)
     .returns<
@@ -44,10 +52,12 @@ export async function getProviderAssignmentsOverview(
         priceCents: number | null;
         currency: string;
         paidAt: string | null;
+        modeOverride: "cyclic" | "reactive" | null;
         client: { id: string; name: string } | null;
         serviceType: {
           name: string;
           category: "trenink" | "vyziva" | "regenerace";
+          defaultMode: "cyclic" | "reactive";
         } | null;
       }[]
     >();
@@ -75,8 +85,116 @@ export async function getProviderAssignmentsOverview(
       paidAt: row.paidAt,
       hasNutritionPlan: withNutrition.has(row.id),
       hasTrainingPlan: withTraining.has(row.id),
+      isCyclic: (row.modeOverride ?? row.serviceType!.defaultMode) === "cyclic",
     }))
     .sort((a, b) => a.clientName.localeCompare(b.clientName, "cs"));
+}
+
+export type PendingBookingPayment = {
+  id: string;
+  clientId: string;
+  clientName: string;
+  serviceName: string;
+  depositAmountCents: number;
+  currency: string;
+};
+
+// Bookings made through createClientBooking (client/actions.ts) still
+// waiting on the trainer to see the QR transfer land and tick it off
+// (confirmBookingPayment, admin/clients/actions.ts) — the booking
+// equivalent of getProviderAssignmentsOverview's unpaid assignments above,
+// surfaced the same way on the dashboard's "Vyžaduje pozornost" feed.
+export async function getPendingBookingPayments(
+  providerId: string
+): Promise<PendingBookingPayment[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("calendar_events")
+    .select(
+      `id, depositAmountCents:deposit_amount_cents,
+       client:clients ( id, name ), serviceType:service_types ( name ),
+       assignment:client_service_assignments ( currency )`
+    )
+    .eq("provider_id", providerId)
+    .not("deposit_amount_cents", "is", null)
+    .is("paid_at", null)
+    .neq("status", "cancelled")
+    .order("starts_at", { ascending: true })
+    .returns<
+      {
+        id: string;
+        depositAmountCents: number;
+        client: { id: string; name: string } | null;
+        serviceType: { name: string } | null;
+        assignment: { currency: string } | null;
+      }[]
+    >();
+
+  if (error) throw error;
+
+  return (data ?? [])
+    .filter((row) => row.client)
+    .map((row) => ({
+      id: row.id,
+      clientId: row.client!.id,
+      clientName: row.client!.name,
+      serviceName: row.serviceType?.name ?? "Rezervace",
+      depositAmountCents: row.depositAmountCents,
+      currency: row.assignment?.currency ?? "CZK",
+    }));
+}
+
+export type PendingBookingRefund = {
+  id: string;
+  clientId: string;
+  clientName: string;
+  serviceName: string;
+  refundCents: number;
+  currency: string;
+};
+
+// Cancelled bookings that left money owed back to the client
+// (cancelMyBooking, client/actions.ts) and that the trainer hasn't sent back
+// and ticked off yet (resolveBookingRefund, admin/clients/actions.ts) — the
+// manual-refund "upozornění" the storno design asked for.
+export async function getPendingBookingRefunds(
+  providerId: string
+): Promise<PendingBookingRefund[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("calendar_events")
+    .select(
+      `id, refundCents:refund_cents,
+       client:clients ( id, name ), serviceType:service_types ( name ),
+       assignment:client_service_assignments ( currency )`
+    )
+    .eq("provider_id", providerId)
+    .not("refund_cents", "is", null)
+    .is("refund_resolved_at", null)
+    .returns<
+      {
+        id: string;
+        refundCents: number;
+        client: { id: string; name: string } | null;
+        serviceType: { name: string } | null;
+        assignment: { currency: string } | null;
+      }[]
+    >();
+
+  if (error) throw error;
+
+  return (data ?? [])
+    .filter((row) => row.client)
+    .map((row) => ({
+      id: row.id,
+      clientId: row.client!.id,
+      clientName: row.client!.name,
+      serviceName: row.serviceType?.name ?? "Rezervace",
+      refundCents: row.refundCents,
+      currency: row.assignment?.currency ?? "CZK",
+    }));
 }
 
 export type RecentClientIntake = {
@@ -90,6 +208,11 @@ export type RecentClientIntake = {
 // (client_anamnesis_select_provider) already scopes this to the provider's
 // own clients; the explicit providerId filter below just matches this
 // codebase's convention of not leaning on RLS alone.
+//
+// Excludes rows the provider already acknowledged (acknowledgeClientIntake,
+// admin/clients/actions.ts) — unless submittedByClientAt is *newer* than
+// that acknowledgement, which means the client resubmitted since, so it's
+// a new signal and shows up again.
 export async function getRecentClientIntakes(
   providerId: string,
   sinceDays = 21
@@ -100,6 +223,7 @@ export async function getRecentClientIntakes(
     .from("client_anamnesis")
     .select(
       `submittedByClientAt:submitted_by_client_at,
+       intakeAcknowledgedAt:intake_acknowledged_at,
        client:clients ( id, name, providerId:provider_id )`
     )
     .not("submitted_by_client_at", "is", null)
@@ -107,6 +231,7 @@ export async function getRecentClientIntakes(
     .returns<
       {
         submittedByClientAt: string;
+        intakeAcknowledgedAt: string | null;
         client: { id: string; name: string; providerId: string } | null;
       }[]
     >();
@@ -118,6 +243,12 @@ export async function getRecentClientIntakes(
   return (data ?? [])
     .filter((row) => row.client && row.client.providerId === providerId)
     .filter((row) => new Date(row.submittedByClientAt).getTime() >= cutoff)
+    .filter(
+      (row) =>
+        !row.intakeAcknowledgedAt ||
+        new Date(row.intakeAcknowledgedAt).getTime() <
+          new Date(row.submittedByClientAt).getTime()
+    )
     .map((row) => ({
       clientId: row.client!.id,
       clientName: row.client!.name,

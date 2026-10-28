@@ -18,7 +18,7 @@ import {
 } from "@/lib/db/mutations/measurements";
 import { insertClientNotification } from "@/lib/db/mutations/notifications";
 import { duplicateTrainingPlan } from "@/lib/db/mutations/training";
-import { findCatalogPackage, validUntilFromToday } from "@/lib/packages";
+import { validUntilFromToday } from "@/lib/packages";
 import { redirectWithError } from "@/lib/redirect-with-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -183,7 +183,19 @@ export async function updateClientNotes(clientId: string, formData: FormData) {
 // auth user back to this `clients` row via the claim_client_account() RPC
 // (drizzle/0003_claim_client_account.sql), and lands the client on
 // /client/set-password.
-export async function inviteClient(clientId: string) {
+// Returns a result instead of redirecting on the recoverable paths (unlike
+// most actions in this file) — InviteClientButton needs to tell a first
+// invite from a second one apart to show the right confirmation, and a
+// plain redirect-with-query-param can't carry that; it also can't survive a
+// page reload, which is exactly what let the button get clicked 2-3 times
+// in a row with no visible change. invited_at (clients.invitedAt) is what
+// actually persists "already sent" across reloads — authUserId alone only
+// fills in once the client finishes signing up, which can be days later.
+// `salutation` is the oslovení the admin confirmed in the invite dialog
+// ("paní Nováková") — saved on the client and handed to the invite e-mail
+// template as user metadata ({{ .Data.salutation }}, supabase/templates/
+// invite.html). Empty = the template's plain "Dobrý den,".
+export async function inviteClient(clientId: string, salutation: string) {
   const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
@@ -194,22 +206,42 @@ export async function inviteClient(clientId: string) {
     .maybeSingle();
 
   if (!client) redirect("/admin/clients");
-  if (client.authUserId) redirect(`/admin/clients/${clientId}`);
-
-  const admin = createAdminClient();
-  const { error } = await admin.auth.admin.inviteUserByEmail(client.email);
-
-  if (error) {
-    redirectWithError(
-      `/admin/clients/${clientId}`,
-      error.code === "email_exists"
-        ? "Tento e-mail už má Supabase Auth účet (možná od jiné role)."
-        : "Pozvánku se nepodařilo odeslat."
-    );
+  if (client.authUserId) {
+    return { ok: false as const, error: "Tenhle klient už je v klientské zóně." };
   }
 
+  const cleanSalutation = salutation.trim() || null;
+  await supabase.from("clients").update({ salutation: cleanSalutation }).eq("id", clientId);
+
+  const admin = createAdminClient();
+  const { data: invited, error } = await admin.auth.admin.inviteUserByEmail(client.email, {
+    data: { salutation: cleanSalutation },
+  });
+
+  if (error) {
+    return {
+      ok: false as const,
+      error:
+        error.code === "email_exists"
+          ? "Tento e-mail už má Supabase Auth účet (možná od jiné role)."
+          : "Pozvánku se nepodařilo odeslat.",
+    };
+  }
+
+  // A re-send to a still-unconfirmed user may keep the metadata stored by
+  // the first invite, so a corrected oslovení is also written onto the auth
+  // user explicitly — guaranteed to apply from the next send on.
+  if (invited.user && invited.user.user_metadata?.salutation !== cleanSalutation) {
+    await admin.auth.admin.updateUserById(invited.user.id, {
+      user_metadata: { ...invited.user.user_metadata, salutation: cleanSalutation },
+    });
+  }
+
+  const invitedAt = new Date().toISOString();
+  await supabase.from("clients").update({ invited_at: invitedAt }).eq("id", clientId);
+
   revalidatePath(`/admin/clients/${clientId}`);
-  redirect(`/admin/clients/${clientId}?invited=1`);
+  return { ok: true as const, invitedAt };
 }
 
 export async function createAssignment(clientId: string, formData: FormData) {
@@ -221,16 +253,16 @@ export async function createAssignment(clientId: string, formData: FormData) {
 
   const { data: service } = await supabase
     .from("service_types")
-    .select("slug, priceCents:price_cents")
+    .select("priceCents:price_cents")
     .eq("id", serviceTypeId)
     .maybeSingle();
 
   if (!service) redirect(`/admin/clients/${clientId}`);
 
   // Optional package size: units = počet konzultací/tréninků, price = cena
-  // za celý balíček. Balíček z ceníku (PACKAGE_CATALOG) dostane cenu se
-  // slevou a platnost sám; jinak jednotková cena × počet a bez platnosti.
-  // Obojí jde ve formuláři přepsat ručně.
+  // za celý balíček. Balíček ze service_packages (editovatelné v
+  // /admin/services) dostane cenu se slevou a platnost sám; jinak jednotková
+  // cena × počet a bez platnosti. Obojí jde ve formuláři přepsat ručně.
   const unitsRaw = String(formData.get("units") ?? "").trim();
   const units = unitsRaw === "" ? null : Number(unitsRaw);
   if (units !== null && (!Number.isInteger(units) || units < 1)) {
@@ -248,7 +280,14 @@ export async function createAssignment(clientId: string, formData: FormData) {
     redirectWithError(`/admin/clients/${clientId}`, "Neplatné datum platnosti.");
   }
 
-  const catalogPackage = units ? findCatalogPackage(service.slug, units) : null;
+  const { data: catalogPackage } = units
+    ? await supabase
+        .from("service_packages")
+        .select("priceCents:price_cents, validMonths:valid_months")
+        .eq("service_type_id", serviceTypeId)
+        .eq("units", units)
+        .maybeSingle<{ priceCents: number; validMonths: number }>()
+    : { data: null };
   const defaultPriceCents = catalogPackage
     ? catalogPackage.priceCents
     : units
@@ -860,12 +899,10 @@ export async function toggleAssignmentPaid(
 
 // Cash/bank-transfer payments never touch Stripe, but should still show up
 // as a real row in the payments ledger (not just the paid_at flag above) —
-// same end state confirm_mock_payment() reaches for the client-checkout
-// path (drizzle/0026), minus the Stripe ids, which is what
-// paymentSourceLabel() (lib/db/queries/payments.ts) keys off of to label
-// this "Ručně zaznamenáno" instead of "Stripe". payments_insert_provider /
-// payments_update_provider (also from 0026) already grant this — no new
-// migration needed.
+// same end state confirm_mock_payment() used to reach for the client-
+// checkout path (drizzle/0026, now retired — see Wave 1 of the QR payment
+// work). payments_insert_provider / payments_update_provider (also from
+// 0026) already grant this — no new migration needed.
 export async function recordManualPayment(
   assignmentId: string,
   formData: FormData
@@ -926,6 +963,127 @@ export async function recordManualPayment(
   revalidatePath(`/admin/clients/${assignment.clientId}`);
   revalidatePath("/admin/payments");
   revalidatePath("/client", "layout");
+}
+
+// Confirms a booking made through createClientBooking (client/actions.ts)
+// once the trainer actually sees the QR transfer land — the deposit/full
+// price flagged on calendar_events.deposit_amount_cents, same manual
+// "I saw it, I'm confirming it" step recordManualPayment already does for
+// assignment-level payments. Doesn't touch client_service_assignments.paid_at
+// — a booking can ride on an assignment that's covered a different way
+// (a balíček unit), and this is the booking's own confirmation, not that one's.
+export async function confirmBookingPayment(clientId: string, eventId: string) {
+  const { provider, supabase } = await getProviderContext();
+  await assertOwnsClient(supabase, clientId, provider.id);
+
+  const { data: event } = await supabase
+    .from("calendar_events")
+    .select("assignmentId:assignment_id, depositAmountCents:deposit_amount_cents")
+    .eq("id", eventId)
+    .eq("client_id", clientId)
+    .eq("provider_id", provider.id)
+    .not("deposit_amount_cents", "is", null)
+    .is("paid_at", null)
+    .maybeSingle<{ assignmentId: string | null; depositAmountCents: number }>();
+
+  if (!event) {
+    redirectWithError(`/admin/clients/${clientId}?tab=setkani`, "Platbu se nepodařilo potvrdit.");
+  }
+
+  const { error } = await supabase
+    .from("calendar_events")
+    .update({ paid_at: new Date().toISOString() })
+    .eq("id", eventId);
+
+  if (error) {
+    redirectWithError(`/admin/clients/${clientId}?tab=setkani`, "Platbu se nepodařilo potvrdit.");
+  }
+
+  // Same single money ledger every other confirmed payment lands in
+  // (recordManualPayment above) — a QR-confirmed booking shouldn't be
+  // invisible to "Přijato tento měsíc"/"Celkem přijato" just because it
+  // came in through Objednávky instead of there. The assignment this
+  // booking rode on (see createClientBooking, client/actions.ts) is only
+  // ever unconfirmed here in the first place when it wasn't already paid
+  // some other way, so it's always safe to settle it now too.
+  if (event?.assignmentId) {
+    const { data: assignment } = await supabase
+      .from("client_service_assignments")
+      .select("currency")
+      .eq("id", event.assignmentId)
+      .maybeSingle<{ currency: string }>();
+
+    await supabase.from("payments").insert({
+      assignment_id: event.assignmentId,
+      amount_cents: event.depositAmountCents,
+      currency: assignment?.currency ?? "CZK",
+      status: "succeeded",
+      is_mock: false,
+      paid_at: new Date().toISOString(),
+    });
+
+    await supabase
+      .from("client_service_assignments")
+      .update({ paid_at: new Date().toISOString() })
+      .eq("id", event.assignmentId)
+      .is("paid_at", null);
+  }
+
+  revalidatePath(`/admin/clients/${clientId}`);
+  revalidatePath("/admin");
+  revalidatePath("/admin/payments");
+  revalidatePath("/client", "layout");
+}
+
+// Ticked once the trainer has actually sent the money back for a cancelled
+// booking (refund_cents set by cancelMyBooking, client/actions.ts) — the
+// transfer itself stays manual (no payment gateway to automate it), this is
+// just "done, stop reminding me" for the dashboard's attention feed.
+export async function resolveBookingRefund(clientId: string, eventId: string) {
+  const { provider, supabase } = await getProviderContext();
+  await assertOwnsClient(supabase, clientId, provider.id);
+
+  const { error } = await supabase
+    .from("calendar_events")
+    .update({ refund_resolved_at: new Date().toISOString() })
+    .eq("id", eventId)
+    .eq("client_id", clientId)
+    .eq("provider_id", provider.id)
+    .not("refund_cents", "is", null)
+    .is("refund_resolved_at", null);
+
+  if (error) {
+    redirectWithError(`/admin/clients/${clientId}?tab=setkani`, "Nepodařilo se potvrdit vrácení.");
+  }
+
+  revalidatePath(`/admin/clients/${clientId}`);
+  revalidatePath("/admin");
+  revalidatePath("/admin/payments");
+}
+
+// Dismisses the dashboard's "Vstupní dotazník odeslán" item for this
+// client — the one "Vyžaduje pozornost" entry with no state change that
+// naturally resolves it (an unpaid booking clears itself once it's paid;
+// a submitted intake just stays submitted), so it needs an explicit
+// "Hotovo". getRecentClientIntakes (admin-dashboard.ts) compares this
+// against submitted_by_client_at itself, not just a null check — a later
+// resubmission is a fresh signal and reappears on its own.
+export async function acknowledgeClientIntake(clientId: string) {
+  const { provider, supabase } = await getProviderContext();
+  await assertOwnsClient(supabase, clientId, provider.id);
+
+  const { error } = await supabase
+    .from("client_anamnesis")
+    .update({ intake_acknowledged_at: new Date().toISOString() })
+    .eq("client_id", clientId);
+
+  if (error) {
+    redirectWithError("/admin", "Nepodařilo se odkliknout dotazník.");
+  }
+
+  // "layout" so the sidebar badge (computed in admin/layout.tsx, wraps
+  // every admin page) drops this one too, not just the dashboard's own list.
+  revalidatePath("/admin", "layout");
 }
 
 // A "setkání" (meeting) is any calendar_event tied to a client — a
