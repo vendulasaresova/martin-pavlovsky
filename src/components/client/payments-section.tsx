@@ -1,16 +1,20 @@
 import type { ReactNode } from "react";
 
+import { OrderPackageSheet } from "@/components/client/order-package-sheet";
 import { PaymentSheet } from "@/components/client/payment-sheet";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { getClientAssignments } from "@/lib/db/queries/client-dashboard";
 import {
   getLatestPaymentsByAssignment,
   PAYMENT_STATUS_LABEL,
   paymentStatusBadgeVariant,
 } from "@/lib/db/queries/payments";
+import { getOrderableCatalog } from "@/lib/db/queries/services";
 import { formatCzechDayMonth } from "@/lib/date";
 import { formatValidity } from "@/lib/packages";
+import { paymentQrDataUrl } from "@/lib/payment-qr";
 
 function formatPrice(cents: number, currency: string) {
   return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
@@ -26,8 +30,31 @@ function SectionLabel({ children }: { children: ReactNode }) {
 // /client/platby page and the profil page (which inlines this instead of
 // making the client click through to see it, per session decision).
 export async function ClientPaymentsSection({ clientId }: { clientId: string }) {
-  const assignments = await getClientAssignments(clientId);
+  const client = await getCurrentClient();
+  const [assignments, orderableOptions] = await Promise.all([
+    getClientAssignments(clientId),
+    getOrderableCatalog(),
+  ]);
   const payable = assignments.filter((a) => a.priceCents !== null);
+  // One QR per still-unpaid service — cheap to generate (no network call,
+  // just a local encode), and means the drawer below doesn't need its own
+  // server round-trip to show one.
+  const qrByAssignment = new Map(
+    await Promise.all(
+      payable
+        .filter((a) => !a.paidAt)
+        .map(
+          async (a) =>
+            [
+              a.id,
+              await paymentQrDataUrl({
+                amountCents: a.priceCents!,
+                message: `${client.name} - ${a.serviceName}`,
+              }),
+            ] as const
+        )
+    )
+  );
   const latestPayments = await getLatestPaymentsByAssignment(
     payable.map((a) => a.id)
   );
@@ -38,7 +65,10 @@ export async function ClientPaymentsSection({ clientId }: { clientId: string }) 
   return (
     <>
       <section className="flex flex-col gap-4">
-        <SectionLabel>Tvoje služby</SectionLabel>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <SectionLabel>Tvoje služby</SectionLabel>
+          <OrderPackageSheet options={orderableOptions} />
+        </div>
         {payable.length === 0 ? (
           <Card className="rounded-2xl border-dashed">
             <CardContent className="text-sm text-muted-foreground">
@@ -56,7 +86,8 @@ export async function ClientPaymentsSection({ clientId }: { clientId: string }) 
                     </span>
                     <span className="text-sm text-muted-foreground">
                       {formatPrice(assignment.priceCents!, assignment.currency)}
-                      {assignment.units && ` · balíček ${assignment.units}×`}
+                      {assignment.units != null &&
+                        ` · balíček ${assignment.units}× · ${assignment.unitsUsed} z ${assignment.units} vyčerpáno`}
                     </span>
                     {assignment.validUntil && (
                       <span
@@ -74,10 +105,10 @@ export async function ClientPaymentsSection({ clientId }: { clientId: string }) 
                     <Badge variant="wine">Zaplaceno</Badge>
                   ) : (
                     <PaymentSheet
-                      assignmentId={assignment.id}
                       serviceName={assignment.serviceName}
                       priceCents={assignment.priceCents!}
                       currency={assignment.currency}
+                      qrDataUrl={qrByAssignment.get(assignment.id)!}
                     />
                   )}
                 </CardContent>
