@@ -1,9 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { Plus } from "lucide-react";
 
-import { addMyMeasurement } from "@/app/client/actions";
-import { DatePickerField } from "@/components/date-picker-field";
+import { addMyInbodyMeasurement, addMyMeasurement } from "@/app/client/actions";
+import {
+  MeasurementFormFields,
+  submitMeasurement,
+  type MeasurementKind,
+} from "@/components/measurement-form-fields";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,60 +18,46 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@/components/ui/input-group";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { todayDateString } from "@/lib/date";
 
-export function AddMeasurementDialog() {
+// Single entry point for both a home weigh-in and an InBody scan — the
+// kind is picked inside the form (see MeasurementFormFields). `compact`
+// is the icon-only "+" in the Historie vážení / Historie InBody headings,
+// so adding one doesn't mean scrolling back up to the main button.
+export function AddMeasurementDialog({
+  defaultKind,
+  compact = false,
+}: {
+  defaultKind?: MeasurementKind;
+  compact?: boolean;
+} = {}) {
   const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="xl" variant="outline" />}>
-        + Přidat měření
-      </DialogTrigger>
-      <DialogContent>
+      {compact ? (
+        <DialogTrigger render={<Button size="icon" variant="ghost" aria-label="Přidat měření" />}>
+          <Plus />
+        </DialogTrigger>
+      ) : (
+        <DialogTrigger render={<Button size="xl" variant="outline" />}>
+          + Přidat měření
+        </DialogTrigger>
+      )}
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Přidat měření</DialogTitle>
         </DialogHeader>
         <form
           action={async (formData) => {
-            await addMyMeasurement(formData);
+            await submitMeasurement(formData, {
+              weight: addMyMeasurement,
+              inbody: addMyInbodyMeasurement,
+            });
             setOpen(false);
           }}
           className="flex flex-col gap-4"
         >
-          <div className="flex flex-col gap-1.5">
-            <Label>Datum</Label>
-            <DatePickerField name="measuredAt" defaultValue={todayDateString()} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label>Hmotnost</Label>
-            <InputGroup>
-              <InputGroupInput
-                name="weightKg"
-                type="number"
-                inputMode="decimal"
-                step="0.1"
-                min="0"
-                required
-                placeholder="82.5"
-              />
-              <InputGroupAddon align="inline-end">
-                <InputGroupText>kg</InputGroupText>
-              </InputGroupAddon>
-            </InputGroup>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label>Poznámka</Label>
-            <Input name="note" placeholder="Volitelné — ráno nalačno…" />
-          </div>
+          <MeasurementFormFields idPrefix="client-measurement" defaultKind={defaultKind} />
           <DialogFooter>
             <Button type="submit" size="xl">Přidat</Button>
           </DialogFooter>

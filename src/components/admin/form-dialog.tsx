@@ -22,6 +22,8 @@ import {
 export function FormDialog({
   trigger,
   triggerVariant = "outline",
+  triggerSize = "sm",
+  triggerAriaLabel,
   title,
   description,
   action,
@@ -38,7 +40,10 @@ export function FormDialog({
   children,
 }: {
   trigger: ReactNode;
-  triggerVariant?: "outline" | "default";
+  triggerVariant?: "outline" | "default" | "ghost";
+  // "icon-sm" for an icon-only trigger (pass triggerAriaLabel with it).
+  triggerSize?: "sm" | "icon-sm";
+  triggerAriaLabel?: string;
   title: ReactNode;
   description?: ReactNode;
   action: (formData: FormData) => Promise<void>;
@@ -69,7 +74,9 @@ export function FormDialog({
         onOpenChange?.(next);
       }}
     >
-      <DialogTrigger render={<Button size="sm" variant={triggerVariant} />}>
+      <DialogTrigger
+        render={<Button size={triggerSize} variant={triggerVariant} aria-label={triggerAriaLabel} />}
+      >
         {trigger}
       </DialogTrigger>
       <DialogContent className={contentClassName}>

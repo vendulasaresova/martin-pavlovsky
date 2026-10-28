@@ -1,10 +1,9 @@
 import { format } from "date-fns";
 import { cs } from "date-fns/locale";
-import { ChevronDownIcon, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 
-import { AddInbodyMeasurementDialog } from "@/components/client/add-inbody-measurement-dialog";
 import { AddMeasurementDialog } from "@/components/client/add-measurement-dialog";
-import { Table } from "@/components/client/data-table";
+import { HistoryTable } from "@/components/client/history-table";
 import { ChartCard } from "@/components/chart-card";
 import { InbodyCompositionChart } from "@/components/inbody-composition-chart";
 import { InbodyRadarChart } from "@/components/inbody-radar-chart";
@@ -13,7 +12,6 @@ import { InbodyScoreCard } from "@/components/inbody-score-card";
 import { WeightProgressChart } from "@/components/measurement-chart";
 import { SingleMetricTrendChart } from "@/components/single-metric-trend-chart";
 import { Card, CardContent } from "@/components/ui/card";
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
 import { getClientInbodyMeasurements } from "@/lib/db/queries/inbody";
@@ -47,40 +45,26 @@ function HistorySection({
   columns,
   rows,
   emptyText,
+  action,
 }: {
   title: string;
   columns: string[];
   rows: HistoryRow[];
   emptyText: string;
+  action?: React.ReactNode;
 }) {
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold tracking-tight text-foreground">{title}</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold tracking-tight text-foreground">{title}</h2>
+        {action}
+      </div>
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{emptyText}</p>
       ) : (
         <Card elevated>
           <CardContent>
-            <Table columns={columns} rows={rows.slice(0, VISIBLE_HISTORY_LIMIT)} />
-            {rows.length > VISIBLE_HISTORY_LIMIT && (
-              // Panel before Trigger — see the note in
-              // training-schedule-sections.tsx — keeps the older rows
-              // flowing right under the visible ones instead of the
-              // toggle splitting the table in two.
-              <Collapsible className="mt-2 flex flex-col gap-2">
-                <CollapsiblePanel>
-                  <Table
-                    columns={columns}
-                    rows={rows.slice(VISIBLE_HISTORY_LIMIT)}
-                    showHeader={false}
-                  />
-                </CollapsiblePanel>
-                <CollapsibleTrigger className="group flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground outline-none hover:text-foreground">
-                  Zobrazit starší ({rows.length - VISIBLE_HISTORY_LIMIT})
-                  <ChevronDownIcon className="size-4 shrink-0 transition-transform duration-200 group-data-[panel-open]:rotate-180" />
-                </CollapsibleTrigger>
-              </Collapsible>
-            )}
+            <HistoryTable columns={columns} rows={rows} visibleLimit={VISIBLE_HISTORY_LIMIT} />
           </CardContent>
         </Card>
       )}
@@ -143,7 +127,6 @@ export default async function ClientMereniPage({
           </h1>
           <div className="flex flex-wrap gap-2">
             <AddMeasurementDialog />
-            <AddInbodyMeasurementDialog />
           </div>
         </div>
       </div>
@@ -232,6 +215,7 @@ export default async function ClientMereniPage({
         columns={["Datum", "Hmotnost", "Poznámka"]}
         rows={weightRows}
         emptyText="Zatím žádné vážení."
+        action={<AddMeasurementDialog defaultKind="weight" compact />}
       />
 
       <HistorySection
@@ -239,6 +223,7 @@ export default async function ClientMereniPage({
         columns={["Datum", "Hmotnost", "Svalová hmota", "Tuk", "BMI", "Viscerální tuk", "Skóre formy", ""]}
         rows={inbodyRows}
         emptyText="Zatím žádné InBody měření."
+        action={<AddMeasurementDialog defaultKind="inbody" compact />}
       />
     </div>
   );

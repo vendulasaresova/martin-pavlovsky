@@ -1,51 +1,44 @@
 "use client";
 
-import { addMeasurement } from "@/app/admin/clients/actions";
-import { FormDialog } from "@/components/admin/form-dialog";
-import { DatePickerField } from "@/components/date-picker-field";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@/components/ui/input-group";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { todayDateString } from "@/lib/date";
+import { Plus } from "lucide-react";
 
-export function AddMeasurementDialog({ clientId }: { clientId: string }) {
+import { addInbodyMeasurement, addMeasurement } from "@/app/admin/clients/actions";
+import { FormDialog } from "@/components/admin/form-dialog";
+import {
+  MeasurementFormFields,
+  submitMeasurement,
+  type MeasurementKind,
+} from "@/components/measurement-form-fields";
+
+// Single entry point for both a home weigh-in and an InBody scan — the
+// kind is picked inside the form (see MeasurementFormFields). `compact`
+// is the icon-only "+" in the Historie vážení / Historie InBody headers,
+// so adding one doesn't mean scrolling back up to the main button.
+export function AddMeasurementDialog({
+  clientId,
+  defaultKind,
+  compact = false,
+}: {
+  clientId: string;
+  defaultKind?: MeasurementKind;
+  compact?: boolean;
+}) {
   return (
     <FormDialog
-      trigger="+ Přidat měření"
+      trigger={compact ? <Plus /> : "+ Přidat měření"}
+      triggerSize={compact ? "icon-sm" : "sm"}
+      triggerVariant={compact ? "ghost" : "outline"}
+      triggerAriaLabel={compact ? "Přidat měření" : undefined}
       title="Přidat měření"
-      action={addMeasurement.bind(null, clientId)}
+      contentClassName="sm:max-w-md"
+      action={(formData) =>
+        submitMeasurement(formData, {
+          weight: addMeasurement.bind(null, clientId),
+          inbody: addInbodyMeasurement.bind(null, clientId),
+        })
+      }
     >
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="measurement-date">Datum</Label>
-        <DatePickerField id="measurement-date" name="measuredAt" defaultValue={todayDateString()} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="measurement-weight">Hmotnost</Label>
-        <InputGroup>
-          <InputGroupInput
-            id="measurement-weight"
-            name="weightKg"
-            type="number"
-            inputMode="decimal"
-            step="0.1"
-            min="0"
-            required
-            placeholder="82.5"
-          />
-          <InputGroupAddon align="inline-end">
-            <InputGroupText>kg</InputGroupText>
-          </InputGroupAddon>
-        </InputGroup>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="measurement-note">Poznámka</Label>
-        <Input id="measurement-note" name="note" placeholder="Volitelné — ráno nalačno…" />
-      </div>
+      <MeasurementFormFields idPrefix="admin-measurement" defaultKind={defaultKind} />
     </FormDialog>
   );
 }
