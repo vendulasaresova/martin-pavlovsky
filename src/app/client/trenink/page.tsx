@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Dumbbell } from "lucide-react";
 
+import { BookingSheet } from "@/components/client/booking-sheet";
 import {
   ClientTrainingSessions,
   type TrainingSession,
@@ -9,6 +10,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { dateKeyLocal, formatCzechTime, todayDateString } from "@/lib/date";
+import { getBookableServices } from "@/lib/db/queries/services";
 import {
   getPastEventsForClient,
   getUpcomingEventsForClient,
@@ -97,13 +99,27 @@ export default async function ClientTrainingPage({ searchParams }: PageProps<"/c
   const view: "treninky" | "plany" =
     !hasSessions || (hasPlans && tab === "plany") ? "plany" : "treninky";
 
-  const [upcomingEvents, pastEvents, plansByAssignment] = await Promise.all([
+  const [upcomingEvents, pastEvents, plansByAssignment, bookableServices] = await Promise.all([
     view === "treninky" ? getUpcomingEventsForClient(client.id) : [],
     view === "treninky" ? getPastEventsForClient(client.id, 200) : [],
     // Bought the plan → every rutina the trainer built for this client,
     // whichever training service it's stored under.
     view === "plany" ? getTrainingPlansForAssignments(access.allTrainingAssignmentIds) : null,
+    // For the "Rezervovat trénink" button below — only fetched when it'll
+    // actually be shown (hasSessions means the client already has the
+    // bookable osobní trénink service, same no-upselling reasoning as the
+    // page comment above).
+    hasSessions ? getBookableServices() : [],
   ]);
+  const trainingServices = bookableServices
+    .filter((s) => s.category === "trenink")
+    .map((s) => ({
+      id: s.id,
+      name: s.name,
+      priceCents: s.priceCents,
+      currency: "CZK",
+      durationMinutes: s.durationMinutes,
+    }));
 
   // Tréninky = only the booked osobní tréninky: a training is real when
   // it's booked (Martin, 2026-10). Each booking may carry its own content
@@ -176,7 +192,19 @@ export default async function ClientTrainingPage({ searchParams }: PageProps<"/c
       </Link>
 
       <div className="flex flex-col gap-4">
-        <h1 className="text-3xl font-medium tracking-tight">Trénink</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-medium tracking-tight">Trénink</h1>
+          {/* Visible regardless of which view is active below — the
+              ability to book belongs to having the service, not to
+              whichever tab (Tréninky/Moje plány) happens to be open. */}
+          {hasSessions && (
+            <BookingSheet
+              services={trainingServices}
+              triggerLabel="Rezervovat trénink"
+              triggerVariant="outline"
+            />
+          )}
+        </div>
         {hasSessions && hasPlans && <ViewSwitch active={view} />}
       </div>
 
