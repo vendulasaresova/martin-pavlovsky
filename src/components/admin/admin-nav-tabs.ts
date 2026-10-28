@@ -51,7 +51,7 @@ export function useAdminNavTabs(): AdminNavTab[] {
     },
     {
       href: "/admin/payments",
-      label: "Platby",
+      label: "Objednávky",
       icon: CreditCard,
       active: pathname.startsWith("/admin/payments"),
     },
