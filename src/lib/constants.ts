@@ -45,4 +45,4 @@ export const SERVICE_PRICING = {
 
 // Homepage hero capacity badge — manual, same as AvailabilityBadge's
 // accepting flag, just a specific headcount instead of a generic status.
-export const HERO_AVAILABILITY_LABEL = "Beru nové klienty";
+export const HERO_AVAILABILITY_LABEL = "Nabírám nové klienty";
