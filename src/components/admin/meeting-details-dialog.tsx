@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  confirmBookingPayment,
   deleteMeetingEvent,
+  resolveBookingRefund,
   updateMeetingEvent,
 } from "@/app/admin/clients/actions";
 import { TimePickerField } from "@/components/admin/time-picker-field";
@@ -19,13 +21,110 @@ import { Label } from "@/components/ui/label";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { toast } from "@/components/ui/toast";
 import type { ClientMeetingEvent } from "@/lib/db/queries/meetings";
-import { dateKeyLocal, formatCzechTime } from "@/lib/date";
+import { dateKeyLocal, formatCzechDate, formatCzechTime } from "@/lib/date";
 
 const STATUS_LABEL: Record<string, string> = {
   booked: "naplánováno",
   completed: "hotovo",
   cancelled: "zrušeno",
 };
+
+function formatPrice(cents: number, currency: string) {
+  return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
+}
+
+// Online-payment confirmation + refund tracking for a booking made through
+// createClientBooking (client/actions.ts) — see calendar_events'
+// deposit_amount_cents/refund_cents in schema.ts. Only renders anything when
+// there's actually something to show: an assignment paid some other way
+// (a balíček unit, cash recorded elsewhere) leaves both fields null and this
+// renders nothing.
+function MeetingPaymentSection({
+  clientId,
+  meeting,
+}: {
+  clientId: string;
+  meeting: ClientMeetingEvent;
+}) {
+  const currency = meeting.currency ?? "CZK";
+
+  if (meeting.depositAmountCents != null && !meeting.paidAt) {
+    return (
+      <div className="flex flex-col gap-2 rounded-xl bg-muted px-3 py-2.5">
+        <p className="text-sm text-foreground">
+          Čeká na platbu ·{" "}
+          <span className="font-medium">
+            {formatPrice(meeting.depositAmountCents, currency)}
+          </span>
+          {meeting.cashRemainderCents != null && (
+            <span className="text-muted-foreground">
+              {" "}
+              (+ {formatPrice(meeting.cashRemainderCents, currency)} hotově na místě)
+            </span>
+          )}
+        </p>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="self-start"
+          onClick={async () => {
+            await confirmBookingPayment(clientId, meeting.id);
+            toast.success("Platba potvrzena.");
+          }}
+        >
+          Potvrdit platbu
+        </Button>
+      </div>
+    );
+  }
+
+  if (meeting.refundCents != null) {
+    if (meeting.refundResolvedAt) {
+      return (
+        <p className="text-sm text-muted-foreground">
+          Vráceno {formatPrice(meeting.refundCents, currency)} ·{" "}
+          {formatCzechDate(dateKeyLocal(meeting.refundResolvedAt))}
+        </p>
+      );
+    }
+    return (
+      <div className="flex flex-col gap-2 rounded-xl bg-muted px-3 py-2.5">
+        <p className="text-sm text-foreground">
+          Storno — vrátit klientovi{" "}
+          <span className="font-medium">
+            {formatPrice(meeting.refundCents, currency)}
+          </span>
+        </p>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="self-start"
+          onClick={async () => {
+            await resolveBookingRefund(clientId, meeting.id);
+            toast.success("Vrácení potvrzeno.");
+          }}
+        >
+          Potvrdit vrácení peněz
+        </Button>
+      </div>
+    );
+  }
+
+  if (meeting.depositAmountCents != null && meeting.paidAt) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Zaplaceno {formatPrice(meeting.depositAmountCents, currency)} ·{" "}
+        {formatCzechDate(dateKeyLocal(meeting.paidAt))}
+        {meeting.cashRemainderCents != null &&
+          ` · doplatek ${formatPrice(meeting.cashRemainderCents, currency)} hotově na místě`}
+      </p>
+    );
+  }
+
+  return null;
+}
 
 function DeleteMeetingButton({
   clientId,
@@ -72,6 +171,7 @@ export function MeetingDetailsDialog({
                 {STATUS_LABEL[meeting.status] ?? meeting.status}
               </p>
             </DialogHeader>
+            <MeetingPaymentSection clientId={clientId} meeting={meeting} />
             {/* Preparing a training's content and logging its sets lives in
                 the Trénink tab; Termíny stays the plain calendar overview. */}
             {meeting.serviceCategory === "trenink" && meeting.status !== "cancelled" && (

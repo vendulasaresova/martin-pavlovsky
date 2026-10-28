@@ -33,6 +33,26 @@ export async function getClientAssignments(clientId: string) {
 
   if (error) throw error;
 
+  // How much of a balíček is already spoken for — same "nezrušené
+  // calendar_events na tuhle assignment" count the booking RPCs themselves
+  // use to decide when a balíček is full (0084/0076 migrations), just read
+  // here instead of recomputed in SQL. Only packages (units set) need this;
+  // a cyclic assignment (units null) has nothing to exhaust.
+  const packageIds = (data ?? []).filter((a) => a.units !== null).map((a) => a.id);
+  const unitsUsedByAssignment = new Map<string, number>();
+  if (packageIds.length > 0) {
+    const { data: eventRows, error: eventsError } = await supabase
+      .from("calendar_events")
+      .select("assignmentId:assignment_id")
+      .in("assignment_id", packageIds)
+      .neq("status", "cancelled")
+      .returns<{ assignmentId: string }[]>();
+    if (eventsError) throw eventsError;
+    for (const row of eventRows ?? []) {
+      unitsUsedByAssignment.set(row.assignmentId, (unitsUsedByAssignment.get(row.assignmentId) ?? 0) + 1);
+    }
+  }
+
   return (data ?? [])
     .map((assignment) => ({
       id: assignment.id,
@@ -40,6 +60,7 @@ export async function getClientAssignments(clientId: string) {
       priceCents: assignment.priceCents,
       currency: assignment.currency,
       units: assignment.units,
+      unitsUsed: assignment.units !== null ? (unitsUsedByAssignment.get(assignment.id) ?? 0) : null,
       validUntil: assignment.validUntil,
       paidAt: assignment.paidAt,
       serviceName: assignment.serviceType?.name ?? "",
@@ -60,6 +81,7 @@ const EVENT_COLUMNS = `id, startsAt:starts_at, endsAt:ends_at, status,
    clientMessage:client_message,
    serviceType:service_types ( name, category ),
    assignment:client_service_assignments ( priceCents:price_cents, currency ),
+   depositAmountCents:deposit_amount_cents, paidAt:paid_at,
    trainingPlanId:training_plan_id,
    trainingPlan:training_plans!calendar_events_training_plan_id_fkey ( title, focus )`;
 
@@ -71,6 +93,8 @@ type ClientEventRow = {
   clientMessage: string | null;
   serviceType: { name: string; category: string } | null;
   assignment: { priceCents: number | null; currency: string } | null;
+  depositAmountCents: number | null;
+  paidAt: string | null;
   trainingPlanId: string | null;
   trainingPlan: { title: string; focus: string | null } | null;
 };
@@ -86,6 +110,10 @@ function mapClientEvent(event: ClientEventRow) {
     serviceCategory: event.serviceType?.category ?? null,
     priceCents: event.assignment?.priceCents ?? null,
     currency: event.assignment?.currency ?? null,
+    // What cancelMyBooking itself would refund (client/actions.ts) — carried
+    // along so EventRow's cancel-confirmation copy can preview it.
+    depositAmountCents: event.depositAmountCents,
+    paidAt: event.paidAt ? new Date(event.paidAt) : null,
     // A booked training's content (see calendarEvents.trainingPlanId):
     // its focus shows ahead of time, its logged sets in the diary.
     trainingPlanId: event.trainingPlanId,
