@@ -3,20 +3,28 @@ import type { PaymentRecord } from "@/lib/db/queries/payments";
 // Kept in a plain module rather than only in lib/db/queries/payments.ts —
 // that file pulls in the server-only Supabase client (next/headers), so a
 // "use client" component importing a real (non-type) export from it, like
-// this function, drags that whole dependency chain into the client bundle
-// and Next.js refuses to build. Same reasoning as lib/training-sets.ts.
+// these, drags that whole dependency chain into the client bundle and
+// Next.js refuses to build. Same reasoning as lib/training-sets.ts.
 // Re-exported from payments.ts too, so Server Components can keep importing
-// it from there.
+// them from there.
 //
-// create_client_payment() (drizzle/0026) always stamps a
-// stripe_checkout_session_id (a real one later, a "mock_cs_..." one today) —
-// a row with none never went through that checkout flow at all, which is
-// exactly what recordManualPayment (src/app/admin/clients/actions.ts) leaves
-// null, so its absence doubles as "admin recorded this by hand" without
-// needing a dedicated source column.
-export function paymentSourceLabel(
-  payment: Pick<PaymentRecord, "isMock" | "stripeCheckoutSessionId">
-) {
-  if (!payment.stripeCheckoutSessionId) return "Ručně zaznamenáno";
-  return payment.isMock ? "Stripe (mock)" : "Stripe";
+// (This used to also export paymentSourceLabel(), distinguishing a payment
+// recorded by hand from one that went through the old mock Stripe checkout
+// — that flow is gone (see Wave 1 of the QR payment work), so every payment
+// is "Ručně zaznamenáno" now and the label stopped saying anything useful.
+// Removed rather than kept around unused.)
+
+// Shared Czech labels/badge styling for payment status — used by both the
+// client zone's "Historie plateb" and the admin payments/client detail pages.
+export const PAYMENT_STATUS_LABEL: Record<PaymentRecord["status"], string> = {
+  pending: "Čeká",
+  succeeded: "Úspěšná",
+  failed: "Selhala",
+  canceled: "Zrušena",
+};
+
+export function paymentStatusBadgeVariant(status: PaymentRecord["status"]) {
+  if (status === "succeeded") return "wine" as const;
+  if (status === "failed" || status === "canceled") return "destructive" as const;
+  return "outline" as const;
 }

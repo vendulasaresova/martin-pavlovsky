@@ -16,25 +16,33 @@ const PAYMENT_COLUMNS = `id, assignmentId:assignment_id, amountCents:amount_cent
    currency, status, isMock:is_mock, stripeCheckoutSessionId:stripe_checkout_session_id,
    paidAt:paid_at, createdAt:created_at`;
 
-// Shared Czech labels/badge styling for payment status — used by both the
-// client zone's "Historie plateb" and the admin client detail page.
-export const PAYMENT_STATUS_LABEL: Record<PaymentRecord["status"], string> = {
-  pending: "Čeká",
-  succeeded: "Úspěšná",
-  failed: "Selhala",
-  canceled: "Zrušena",
-};
+// The id of every client_service_assignments row that createClientBooking
+// (client/actions.ts) auto-created for a single session — it already has
+// its own calendar_events row tracking the deposit (date/time, 24h
+// countdown, confirmBookingPayment), so anything treating "unpaid
+// assignments" as a generic list of money owed needs to leave these out,
+// or the same amount shows up twice: once as that booking, once as a
+// contextless "balíček 1×" row with nothing to distinguish it.
+async function getBookingTrackedAssignmentIds(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  providerId: string
+): Promise<Set<string>> {
+  const { data, error } = await supabase
+    .from("calendar_events")
+    .select("assignmentId:assignment_id")
+    .eq("provider_id", providerId)
+    .not("deposit_amount_cents", "is", null)
+    .not("assignment_id", "is", null)
+    .returns<{ assignmentId: string }[]>();
 
-export function paymentStatusBadgeVariant(status: PaymentRecord["status"]) {
-  if (status === "succeeded") return "wine" as const;
-  if (status === "failed" || status === "canceled") return "destructive" as const;
-  return "outline" as const;
+  if (error) throw error;
+  return new Set((data ?? []).map((r) => r.assignmentId));
 }
 
-// Actual definition lives in lib/payment-source-label.ts (a plain module,
+// Actual definitions live in lib/payment-source-label.ts (a plain module,
 // safe for "use client" components to import) — re-exported here so
 // existing Server Component callers don't need to change their import path.
-export { paymentSourceLabel } from "@/lib/payment-source-label";
+export { PAYMENT_STATUS_LABEL, paymentStatusBadgeVariant } from "@/lib/payment-source-label";
 
 // Most recent payment row per assignment (one map entry per assignmentId,
 // newest first) — used by the admin client detail page to show "poslední
@@ -68,20 +76,29 @@ export async function getLatestPaymentsByAssignment(
 // provider's own clients; the assignment_id list below just picks out which
 // of those to fetch display labels (client + service name) for, same
 // two-step shape as getLatestPaymentsByAssignment.
-export async function getPaymentsForProvider(providerId: string) {
+export type PaymentWithClient = PaymentRecord & {
+  clientId: string | null;
+  clientName: string;
+  serviceName: string;
+  serviceCategory: string | null;
+};
+
+export async function getPaymentsForProvider(
+  providerId: string
+): Promise<PaymentWithClient[]> {
   const supabase = await createClient();
 
   const { data: assignmentRows, error: assignmentError } = await supabase
     .from("client_service_assignments")
     .select(
-      `id, client:clients ( id, name ), serviceType:service_types ( name )`
+      `id, client:clients ( id, name ), serviceType:service_types ( name, category )`
     )
     .eq("provider_id", providerId)
     .returns<
       {
         id: string;
         client: { id: string; name: string } | null;
-        serviceType: { name: string } | null;
+        serviceType: { name: string; category: string } | null;
       }[]
     >();
 
@@ -93,7 +110,12 @@ export async function getPaymentsForProvider(providerId: string) {
   const labelsByAssignment = new Map(
     (assignmentRows ?? []).map((a) => [
       a.id,
-      { clientId: a.client?.id ?? null, clientName: a.client?.name ?? "—", serviceName: a.serviceType?.name ?? "—" },
+      {
+        clientId: a.client?.id ?? null,
+        clientName: a.client?.name ?? "—",
+        serviceName: a.serviceType?.name ?? "—",
+        serviceCategory: a.serviceType?.category ?? null,
+      },
     ])
   );
 
@@ -112,8 +134,166 @@ export async function getPaymentsForProvider(providerId: string) {
       clientId: null,
       clientName: "—",
       serviceName: "—",
+      serviceCategory: null,
     }),
   }));
+}
+
+export type BookingOrder = {
+  id: string;
+  clientId: string | null;
+  clientName: string;
+  serviceName: string;
+  startsAt: string;
+  createdAt: string;
+  status: string;
+  currency: string;
+  depositAmountCents: number;
+  cashRemainderCents: number | null;
+  paidAt: string | null;
+  refundCents: number | null;
+  refundResolvedAt: string | null;
+};
+
+// Every booking made through createClientBooking (client/actions.ts) that
+// needed an online payment to confirm — the "objednávky" the Platby page
+// lists so recording that payment (confirmBookingPayment) and, if it's a
+// cancelled one, sending the refund back (resolveBookingRefund, both
+// admin/clients/actions.ts) happen right alongside every other kind of
+// payment instead of only buried in the client's own Termíny tab. Newest
+// first by when the booking was made, not when it happens — this is an
+// order list, not a calendar. Deliberately includes already-resolved rows
+// too (paid+confirmed, refunded) — this is the history, not just a to-do
+// list (that's the dashboard's "Vyžaduje pozornost" feed, fed by
+// getPendingBookingPayments/getPendingBookingRefunds instead).
+export async function getBookingOrdersForProvider(
+  providerId: string
+): Promise<BookingOrder[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("calendar_events")
+    .select(
+      `id, startsAt:starts_at, createdAt:created_at, status,
+       depositAmountCents:deposit_amount_cents, cashRemainderCents:cash_remainder_cents,
+       paidAt:paid_at, refundCents:refund_cents, refundResolvedAt:refund_resolved_at,
+       client:clients ( id, name ), serviceType:service_types ( name ),
+       assignment:client_service_assignments ( currency )`
+    )
+    .eq("provider_id", providerId)
+    .not("deposit_amount_cents", "is", null)
+    .order("created_at", { ascending: false })
+    .returns<
+      {
+        id: string;
+        startsAt: string;
+        createdAt: string;
+        status: string;
+        depositAmountCents: number;
+        cashRemainderCents: number | null;
+        paidAt: string | null;
+        refundCents: number | null;
+        refundResolvedAt: string | null;
+        client: { id: string; name: string } | null;
+        serviceType: { name: string } | null;
+        assignment: { currency: string } | null;
+      }[]
+    >();
+
+  if (error) throw error;
+
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    clientId: row.client?.id ?? null,
+    clientName: row.client?.name ?? "—",
+    serviceName: row.serviceType?.name ?? "Rezervace",
+    startsAt: row.startsAt,
+    createdAt: row.createdAt,
+    status: row.status,
+    currency: row.assignment?.currency ?? "CZK",
+    depositAmountCents: row.depositAmountCents,
+    cashRemainderCents: row.cashRemainderCents,
+    paidAt: row.paidAt,
+    refundCents: row.refundCents,
+    refundResolvedAt: row.refundResolvedAt,
+  }));
+}
+
+export type PendingAssignmentOrder = {
+  id: string;
+  clientId: string;
+  clientName: string;
+  serviceName: string;
+  priceCents: number;
+  currency: string;
+  units: number | null;
+  validUntil: string | null;
+  createdAt: string;
+};
+
+// Unpaid, priced assignments — a balíček/plán a client requested themselves
+// through OrderPackageSheet (order_client_package, 0085 migration), or one
+// the provider set up by hand (createAssignment) for a client who hasn't
+// paid yet either way. Both land here the same way a booking order does:
+// the Platby page is the one place to see "what's waiting to be confirmed
+// paid," whichever of the two ways it started. Once recordManualPayment
+// confirms one, it drops out of here and shows up in Platby za služby
+// instead — no separate "resolved" list needed for these, unlike
+// BookingOrder's pending/storno/history split.
+//
+// Explicitly excludes an assignment that createClientBooking auto-created
+// for a single session (client/actions.ts, units: 1 — see the 0087
+// migration) — that one already has its own calendar_events row with
+// deposit_amount_cents set, and getBookingOrdersForProvider already shows
+// it (with the actual date/time and the 24h countdown, which this plain
+// assignment view can't). Without this exclusion the exact same unpaid
+// 500 Kč shows up twice: once as "Kontrolní konzultace · 13. listopadu" and
+// again as a contextless "Kontrolní konzultace · balíček 1×".
+export async function getPendingAssignmentOrders(
+  providerId: string
+): Promise<PendingAssignmentOrder[]> {
+  const supabase = await createClient();
+  const bookingAssignmentIds = await getBookingTrackedAssignmentIds(supabase, providerId);
+
+  const { data, error } = await supabase
+    .from("client_service_assignments")
+    .select(
+      `id, priceCents:price_cents, currency, units, validUntil:valid_until, createdAt:created_at,
+       client:clients ( id, name ), serviceType:service_types ( name )`
+    )
+    .eq("provider_id", providerId)
+    .eq("status", "active")
+    .not("price_cents", "is", null)
+    .is("paid_at", null)
+    .order("created_at", { ascending: false })
+    .returns<
+      {
+        id: string;
+        priceCents: number;
+        currency: string;
+        units: number | null;
+        validUntil: string | null;
+        createdAt: string;
+        client: { id: string; name: string } | null;
+        serviceType: { name: string } | null;
+      }[]
+    >();
+
+  if (error) throw error;
+
+  return (data ?? [])
+    .filter((row) => row.client && !bookingAssignmentIds.has(row.id))
+    .map((row) => ({
+      id: row.id,
+      clientId: row.client!.id,
+      clientName: row.client!.name,
+      serviceName: row.serviceType?.name ?? "Služba",
+      priceCents: row.priceCents,
+      currency: row.currency,
+      units: row.units,
+      validUntil: row.validUntil,
+      createdAt: row.createdAt,
+    }));
 }
 
 // "Kdo mi dluží peníze" — priced assignments never marked paid. Deliberately
@@ -121,20 +301,25 @@ export async function getPaymentsForProvider(providerId: string) {
 // actually been paid or a checkout was started, so it can't answer this on
 // its own. Every status counts (not just active) — an ended/paused
 // assignment that was never paid is still money the provider is owed.
+// Excludes booking-tracked assignments (see getBookingTrackedAssignmentIds)
+// for the same reason getPendingAssignmentOrders does — otherwise a single
+// pending booking's deposit gets counted here too, on top of its own
+// "Čeká na platbu" tile in Objednávky.
 export async function getUnpaidAssignmentsSummary(providerId: string) {
   const supabase = await createClient();
+  const bookingAssignmentIds = await getBookingTrackedAssignmentIds(supabase, providerId);
 
   const { data, error } = await supabase
     .from("client_service_assignments")
-    .select("priceCents:price_cents")
+    .select("id, priceCents:price_cents")
     .eq("provider_id", providerId)
     .not("price_cents", "is", null)
     .is("paid_at", null)
-    .returns<{ priceCents: number }[]>();
+    .returns<{ id: string; priceCents: number }[]>();
 
   if (error) throw error;
 
-  const rows = data ?? [];
+  const rows = (data ?? []).filter((row) => !bookingAssignmentIds.has(row.id));
   return {
     count: rows.length,
     totalCents: rows.reduce((sum, row) => sum + row.priceCents, 0),

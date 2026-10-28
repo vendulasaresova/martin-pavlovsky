@@ -1,16 +1,15 @@
-import Link from "next/link";
-
-import { Badge } from "@/components/ui/badge";
+import { AssignmentOrderCard } from "@/components/admin/assignment-order-card";
+import { BookingOrderCard, bookingOrderBucket } from "@/components/admin/booking-order-card";
+import { BookingOrdersHistory } from "@/components/admin/booking-orders-history";
+import { PaymentHistoryList } from "@/components/admin/payment-history-list";
 import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import {
+  getBookingOrdersForProvider,
   getPaymentsForProvider,
+  getPendingAssignmentOrders,
   getUnpaidAssignmentsSummary,
-  PAYMENT_STATUS_LABEL,
-  paymentSourceLabel,
-  paymentStatusBadgeVariant,
 } from "@/lib/db/queries/payments";
-import { formatCzechDayMonth } from "@/lib/date";
 
 function formatPrice(cents: number, currency: string) {
   return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
@@ -33,9 +32,11 @@ function isThisMonth(dateIso: string) {
 
 export default async function AdminPaymentsPage() {
   const provider = await getCurrentProvider();
-  const [payments, unpaid] = await Promise.all([
+  const [payments, unpaid, orders, pendingAssignments] = await Promise.all([
     getPaymentsForProvider(provider.id),
     getUnpaidAssignmentsSummary(provider.id),
+    getBookingOrdersForProvider(provider.id),
+    getPendingAssignmentOrders(provider.id),
   ]);
 
   const succeeded = payments.filter((p) => p.status === "succeeded");
@@ -47,13 +48,21 @@ export default async function AdminPaymentsPage() {
   const thisMonth = succeeded.filter((p) => isThisMonth(p.paidAt ?? p.createdAt));
   const totalThisMonthCents = thisMonth.reduce((sum, p) => sum + p.amountCents, 0);
 
+  const pendingOrders = orders.filter((o) => bookingOrderBucket(o) === "pending");
+  const stornoOrders = orders.filter((o) => bookingOrderBucket(o) === "storno");
+  // Only cancelled bookings land here — a simply-confirmed one has nothing
+  // left to show that Platby za služby doesn't already (see
+  // bookingOrderBucket's own comment).
+  const cancelledOrders = orders.filter((o) => bookingOrderBucket(o) === "history");
+  const pendingCount = stornoOrders.length + pendingOrders.length + pendingAssignments.length;
+
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-medium tracking-tight">Platby</h1>
+        <h1 className="text-2xl font-medium tracking-tight">Platby a objednávky</h1>
         <p className="text-sm text-muted-foreground">
-          Přehled napříč klienty. Stripe účet zatím není napojený — vše
-          označené &quot;mock&quot; je simulovaná platba.
+          Přehled napříč klienty. Platby chodí přes QR kód nebo hotově — ty
+          tady ručně potvrzuješ.
         </p>
       </div>
 
@@ -71,41 +80,63 @@ export default async function AdminPaymentsPage() {
         </CardContent>
       </Card>
 
-      {payments.length === 0 ? (
-        <p className="text-muted-foreground">Zatím žádná platba.</p>
-      ) : (
+      <div className="flex flex-col gap-2">
+        <h2 className="text-lg font-medium tracking-tight">
+          Objednávky{pendingCount > 0 && ` (${pendingCount})`}
+        </h2>
+
+        {pendingCount === 0 ? (
+          <p className="text-muted-foreground">
+            Nic tu teď nečeká na vyřízení — potvrzené objednávky jsou v Platbách za
+            služby níž.
+          </p>
+        ) : (
+          <>
+            {/* Storno first — money owed back out is the most
+                time-sensitive thing here, ahead of a payment that's merely
+                not in yet. One flat list instead of a separate boxed-off
+                section for storno: the destructive badge on each row
+                already marks it out, without a whole second container to
+                visually track a booking through as it moves from "čeká na
+                platbu" to "čeká na vrácení". */}
+            {stornoOrders.map((order) => (
+              <BookingOrderCard key={order.id} order={order} />
+            ))}
+            {pendingOrders.map((order) => (
+              <BookingOrderCard key={order.id} order={order} />
+            ))}
+            {pendingAssignments.map((order) => (
+              <AssignmentOrderCard key={order.id} order={order} />
+            ))}
+          </>
+        )}
+      </div>
+
+      {/* The one shared money ledger (client_service_assignments purchases,
+          and — via confirmBookingPayment's unified write — every confirmed
+          booking from Objednávky above too, once it's simply paid and not
+          cancelled, see bookingOrderBucket). Its own heading so it never
+          reads as a continuation of Objednávky's empty state above it. */}
+      <div className="flex flex-col gap-2">
+        <h2 className="text-lg font-medium tracking-tight">Platby za služby</h2>
+        {payments.length === 0 ? (
+          <p className="text-muted-foreground">Zatím žádná platba.</p>
+        ) : (
+          <PaymentHistoryList payments={payments} />
+        )}
+      </div>
+
+      {/* Below Platby za služby, not next to Objednávky — a cancelled
+          booking is closed-out history by the time it lands here (refunded,
+          or nothing to refund), same as every payment above it, not
+          something that still needs attention the way Objednávky's own
+          rows do. */}
+      {cancelledOrders.length > 0 && (
         <div className="flex flex-col gap-2">
-          {payments.map((payment) => (
-            <Card key={payment.id} elevated>
-              <CardContent className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-col gap-0.5">
-                  {payment.clientId ? (
-                    <Link
-                      href={`/admin/clients/${payment.clientId}`}
-                      className="font-medium hover:underline"
-                    >
-                      {payment.clientName}
-                    </Link>
-                  ) : (
-                    <span className="font-medium">{payment.clientName}</span>
-                  )}
-                  <span className="text-sm text-muted-foreground">
-                    {payment.serviceName} ·{" "}
-                    {formatCzechDayMonth(new Date(payment.createdAt))} ·{" "}
-                    {paymentSourceLabel(payment)}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-sm font-medium tabular-nums">
-                    {formatPrice(payment.amountCents, payment.currency)}
-                  </span>
-                  <Badge variant={paymentStatusBadgeVariant(payment.status)}>
-                    {PAYMENT_STATUS_LABEL[payment.status]}
-                  </Badge>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+          <h2 className="text-lg font-medium tracking-tight">
+            Zrušené objednávky ({cancelledOrders.length})
+          </h2>
+          <BookingOrdersHistory orders={cancelledOrders} />
         </div>
       )}
     </div>

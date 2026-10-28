@@ -20,13 +20,16 @@ export const TRAINER_PHONE_LABEL = "777 433 587";
 // Labels for service_category values as used specifically in the booking
 // context (admin availability blocks + the public /rezervace widget) — a
 // visitor books a "Masáž", not "Regenerace", even though they're the same
-// underlying category as on the pricing/services pages.
+// underlying category as on the pricing/services pages. "vyziva" reads as
+// "Výživa" rather than "Konzultace" — the category covers more than just
+// konzultace (Nutriční plán too), so the broader label fits every service
+// in it, not just the most common one.
 export const BOOKING_CATEGORY_LABELS: Record<
   "trenink" | "vyziva" | "regenerace",
   string
 > = {
   trenink: "Trénink",
-  vyziva: "Konzultace",
+  vyziva: "Výživa",
   regenerace: "Masáž",
 };
 
