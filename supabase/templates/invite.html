@@ -9,7 +9,7 @@
   <body style="margin:0; padding:0; background-color:#f3f4f7; -webkit-font-smoothing:antialiased;">
     <!-- Preheader: náhled textu v seznamu e-mailů -->
     <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent;">
-      Váš osobní přístup k plánům, tréninkům a měřením je připravený.
+      Vaše klientská zóna je připravená — stačí si nastavit heslo.
     </div>
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f3f4f7;">
@@ -32,12 +32,23 @@
                   Klientská zóna
                 </p>
 
-                <h1 style="margin:0 0 16px 0; font-size:26px; line-height:1.25; font-weight:600; letter-spacing:-0.02em; color:#16181d;">
-                  Vítejte na palubě
-                </h1>
+                <p style="margin:0 0 16px 0; font-size:15px; line-height:1.6; color:#16181d;">
+                  Dobrý den{{ if .Data.salutation }}, {{ .Data.salutation }}{{ end }},
+                </p>
+
+                <p style="margin:0 0 16px 0; font-size:15px; line-height:1.6; color:#3d424d;">
+                  děkuji, že jdeme do spolupráce spolu. Připravil jsem Vám klientskou zónu, kde budete mít všechno pohromadě, v telefonu i na počítači:
+                </p>
+
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px 0;">
+                  <tr><td style="padding:0 0 6px 0; font-size:15px; line-height:1.6; color:#3d424d;">•&nbsp;&nbsp;<strong style="color:#16181d;">plán</strong> výživy nebo tréninku, podle toho, co spolu řešíme,</td></tr>
+                  <tr><td style="padding:0 0 6px 0; font-size:15px; line-height:1.6; color:#3d424d;">•&nbsp;&nbsp;<strong style="color:#16181d;">měření</strong> a jak se Vám mění čísla v čase,</td></tr>
+                  <tr><td style="padding:0 0 6px 0; font-size:15px; line-height:1.6; color:#3d424d;">•&nbsp;&nbsp;<strong style="color:#16181d;">termíny</strong> našich setkání,</td></tr>
+                  <tr><td style="padding:0; font-size:15px; line-height:1.6; color:#3d424d;">•&nbsp;&nbsp;<strong style="color:#16181d;">platby</strong> a jejich přehled.</td></tr>
+                </table>
 
                 <p style="margin:0 0 28px 0; font-size:15px; line-height:1.6; color:#3d424d;">
-                  Připravil jsem vám přístup do klientské zóny. Najdete v ní svůj výživový plán, tréninky, měření i termíny — všechno na jednom místě a vždy po ruce v telefonu.
+                  Stačí kliknout na tlačítko níže a nastavit si heslo. Zabere to minutu.
                 </p>
 
                 <!-- Tlačítko -->
@@ -46,14 +57,19 @@
                     <td align="center" bgcolor="#16181d" style="border-radius:999px;">
                       <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite"
                          style="display:inline-block; padding:14px 28px; font-size:15px; font-weight:600; color:#ffffff; text-decoration:none; border-radius:999px;">
-                        Přijmout pozvánku&nbsp;&rarr;
+                        Nastavit přístup&nbsp;&rarr;
                       </a>
                     </td>
                   </tr>
                 </table>
 
-                <p style="margin:28px 0 0 0; font-size:13px; line-height:1.6; color:#636a78;">
-                  Po kliknutí si nastavíte heslo, kterým se budete dál přihlašovat. Odkaz má omezenou platnost — pokud vyprší, napište mi a pošlu nový.
+                <p style="margin:28px 0 0 0; font-size:14px; line-height:1.6; color:#3d424d;">
+                  Odkaz platí jen omezenou dobu. Kdyby vypršel nebo cokoli nefungovalo, stačí odpovědět na tento e-mail a pošlu nový.
+                </p>
+
+                <p style="margin:24px 0 0 0; font-size:15px; line-height:1.6; color:#3d424d;">
+                  Těším se na spolupráci.<br />
+                  <strong style="color:#16181d;">Martin Pavlovský</strong>
                 </p>
 
                 <!-- Oddělovač -->
@@ -71,9 +87,7 @@
             <!-- Patička -->
             <tr>
               <td align="center" style="padding:24px 16px 0 16px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:1.6; color:#8a909c;">
-                Výživa · Kondiční trénink · Masáže<br />
-                Brno — Modřice · nám. SNP · Jundrov<br /><br />
-                Tento e-mail jste dostali, protože vás Martin Pavlovský pozval do klientské zóny.<br />
+                Tento e-mail Vám přišel, protože Vás Martin Pavlovský pozval do klientské zóny.<br />
                 Pokud pozvánku nečekáte, můžete ho klidně ignorovat.
               </td>
             </tr>
