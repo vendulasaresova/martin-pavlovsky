@@ -16,6 +16,38 @@ export type CollagePhoto = { src: string; alt: string; position?: string; wide?:
 
 export type ServiceStep = { title: string; body: string; tag?: string };
 
+// Everything a service offers, for the "Co nabízím" mosaic on /sluzby/[id]
+// (Martin, 2026-10: the whole offering, not one product), in display order
+// — offers and photo tiles interleaved. One offer is `featured`: a wide
+// card with its own photo, the service's main thing. Variants (packages,
+// the plan with a dietary restriction) are rows inside a card rather than
+// cards of their own, so the mosaic stays short. Prices mirror /cenik.
+export type ServiceOfferItem = {
+  kind: "offer";
+  name: string;
+  price: string;
+  unit?: string;
+  description: string;
+  // Extra price lines inside the card ("10 tréninků · 6 300 Kč").
+  variants?: { label: string; price: string }[];
+  includes?: string[];
+  featured?: boolean;
+  photo?: CollagePhoto;
+  // A sample PDF in public/ (shown only once the file exists, see the page).
+  sampleHref?: string;
+  // An app screenshot at the top of a regular (non-featured) card.
+  screenshot?: CollagePhoto;
+  // A regular card over two columns: text left, price lines right.
+  wide?: boolean;
+  // Featured card over two rows, the other offers stacked beside it.
+  tall?: boolean;
+  // "Jak to probíhá" for this one offer, in a drawer behind the card's
+  // icon button (Martin, 2026-10: instead of one steps section per page).
+  howItWorks?: ServiceStep[];
+};
+export type ServicePhotoItem = { kind: "photo"; photo: CollagePhoto; wide?: boolean };
+export type ServiceCatalogItem = ServiceOfferItem | ServicePhotoItem;
+
 
 // Where the services accordion (components/site/services-accordion.tsx) is
 // rendered — the homepage teaser or the full /sluzby overview. Same
@@ -39,11 +71,11 @@ export type ServiceContent = {
   // gets a concrete walk-through ("first you fill in a questionnaire, then
   // we measure you...") instead of an abstract feature list that reads the
   // same for every trainer's site.
-  steps: ServiceStep[];
   highlights: string[];
   // Short "Co dostaneš" list in the /sluzby/[id] price card — what the price
   // actually buys, one line each.
   includes?: string[];
+  catalog?: ServiceCatalogItem[];
   format: string;
   // Shorter variant for the /sluzby/[id] booking card, when it differs.
   detailFormat?: string;
@@ -82,6 +114,24 @@ export type ServiceContent = {
   listOverview?: ServiceContextOverride;
 };
 
+// Shared "Jak to probíhá" steps of the výživa offers (Martin's wording).
+const STEP_ANAMNEZA: ServiceStep = {
+  title: "Vyplníš anamnézu",
+  body: "Před konzultací ti pošlu online anamnézu. Vyplníš ji v klidu doma, zabere ti pár minut a zjistím z ní tvůj zdravotní stav, jídelní návyky, pohyb, spánek a co od spolupráce čekáš. Na konzultaci vše projdeme a půjdeme rovnou k věci.",
+};
+const STEP_VSTUPNI: ServiceStep = {
+  title: "InBody měření a vstupní konzultace",
+  body: "Nejdřív se změříš na přístroji InBody v Brně-Modřicích. Měření máš v ceně, termín si domluvíš přímo s InBody Brno. Změřit se můžeš i jinde, takové měření si ale platíš sám. Pak se sejdeme online přes Google Meet, nebo osobně.",
+};
+const STEP_PLAN: ServiceStep = {
+  title: "Dostaneš svůj plán",
+  body: "Do pár dní ti připravím plán podle tvého cíle, výsledků měření a návyků. Porce i vzorová jídla máš spočítané, suroviny si ale můžeš měnit podle chuti. Plán najdeš v klientské zóně, v telefonu i na počítači. Žádné počítání kalorií, žádné odříkání.",
+};
+const STEP_KONTROLY: ServiceStep = {
+  title: "Pravidelné kontrolní konzultace",
+  body: "Zhruba jednou za 3 týdny se sejdeme na kontrolní konzultaci, online, nebo osobně. Znovu se změříš na InBody a podle výsledků plán doladíme. Mezi konzultacemi jsem ti k dispozici na WhatsAppu, takže když něco neklape, stačí napsat.",
+};
+
 export const SERVICES_CONTENT: ServiceContent[] = [
   {
     id: "vyziva",
@@ -90,24 +140,6 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     ...SERVICE_PRICING.vyziva,
     intro:
       "Žádné zázračné diety, žádné pilulky. Výživa u mě znamená plán postavený na tvém reálném měření z InBody. Je to plán, který sedí na tvůj režim doma, v práci i na cestách. Jíš normálně, bez hladovění a bez výčitek.",
-    steps: [
-      {
-        title: "Vyplníš anamnézu",
-        body: "Před konzultací ti pošlu online anamnézu. Vyplníš ji v klidu doma, zabere ti pár minut a zjistím z ní tvůj zdravotní stav, jídelní návyky, pohyb, spánek a co od spolupráce čekáš. Na konzultaci vše projdeme a půjdeme rovnou k věci.",
-      },
-      {
-        title: "InBody měření a vstupní konzultace",
-        body: "Nejdřív se změříš na přístroji InBody v Brně-Modřicích. Měření máš v ceně, termín si domluvíš přímo s InBody Brno. Změřit se můžeš i jinde, takové měření si ale platíš sám. Pak se sejdeme online přes Google Meet, nebo osobně.",
-      },
-      {
-        title: "Dostaneš plán na míru",
-        body: "Do pár dní ti připravím plán podle tvého cíle, výsledků měření a návyků. Porce i vzorová jídla máš spočítané, suroviny si ale můžeš měnit podle chuti. Plán najdeš v klientské zóně, v telefonu i na počítači. Žádné počítání kalorií, žádné odříkání.",
-      },
-      {
-        title: "Pravidelné kontrolní konzultace",
-        body: "Zhruba jednou za 3 týdny se sejdeme na kontrolní konzultaci, online, nebo osobně. Znovu se změříš na InBody a podle výsledků plán doladíme. Mezi konzultacemi jsem ti k dispozici na WhatsAppu, takže když něco neklape, stačí napsat.",
-      },
-    ],
     highlights: [
       "Plán stavím na datech z InBody měření, ne na odhadu",
       "Jídlo si skládáš podle chuti, doma, v restauraci i na cestách. Kalorie máš spočítané",
@@ -140,6 +172,98 @@ export const SERVICES_CONTENT: ServiceContent[] = [
       "Všechno v klientské zóně, v telefonu i na počítači",
       "Drobné úpravy plánu jsou v ceně",
     ],
+    catalog: [
+      {
+        kind: "offer",
+        featured: true,
+        name: "Balíček Výživa",
+        tall: true,
+        howItWorks: [STEP_ANAMNEZA, STEP_VSTUPNI, STEP_PLAN, STEP_KONTROLY],
+        price: "5 490 Kč",
+        description:
+          "Vstupní konzultace, plán na míru a pět kontrolních konzultací. Zhruba tři a půl měsíce, během kterých plán ladíme podle toho, jak tělo reaguje.",
+        includes: [
+          "InBody měření v ceně každé konzultace",
+          "Plán postavený na tvých číslech, ne na odhadu",
+          "Kontrola zhruba jednou za tři týdny",
+          "Ušetříš 800 Kč oproti jednotlivým službám",
+        ],
+        variants: [{ label: "S výživovým omezením", price: "5 990 Kč" }],
+        photo: {
+          src: "/sluzby/vyziva/aplikace.jpg",
+          alt: "Výživový plán v klientské zóně v telefonu, vedle misky s jídlem",
+        },
+      },
+      {
+        kind: "offer",
+        name: "Nutriční plán",
+        howItWorks: [
+          STEP_ANAMNEZA,
+          STEP_VSTUPNI,
+          STEP_PLAN,
+          {
+            title: "Plán zůstává tvůj",
+            body: "Plán máš v klientské zóně napořád. Drobné úpravy jsou v ceně, takže když ti něco nesedí, napiš mi.",
+          },
+        ],
+        price: "2 990 Kč",
+        unit: "+ vstupní konzultace 800 Kč",
+        description: "Plán na míru podle tvého cíle, výsledků měření a návyků. Zůstává tvůj napořád.",
+        variants: [{ label: "S výživovým omezením", price: "3 490 Kč" }],
+        sampleHref: "/ukazky/vyzivovy-plan.pdf",
+      },
+      {
+        kind: "offer",
+        name: "Vstupní konzultace",
+        howItWorks: [
+          STEP_ANAMNEZA,
+          {
+            title: "Změříš se na InBody",
+            body: "Na přístroji InBody v Brně-Modřicích. Měření máš v ceně, termín si domluvíš přímo s InBody Brno. Změřit se můžeš i jinde, takové měření si ale platíš sám.",
+          },
+          {
+            title: "Sejdeme se na 45 minut",
+            body: "Online přes Google Meet, nebo osobně. Projdeme anamnézu i výsledky měření a řekneme si, kam chceš dojít a co tě k tomu dostane.",
+          },
+        ],
+        price: "800 Kč",
+        unit: "45 min",
+        description: "Anamnéza, InBody měření v ceně a rozbor, ze kterého plán vychází. Online, nebo osobně.",
+      },
+      {
+        kind: "offer",
+        name: "Kontrolní konzultace",
+        howItWorks: [
+          {
+            title: "Změříš se na InBody",
+            body: "Před každou kontrolou se znovu změříš v Brně-Modřicích. Měření máš v ceně, termín si domluvíš přímo s InBody Brno.",
+          },
+          {
+            title: "Sejdeme se na 30 minut",
+            body: "Online, nebo osobně po domluvě. Projdeme výsledky měření a jak ti plán v běžném týdnu sedí.",
+          },
+          {
+            title: "Plán doladím",
+            body: "Podle výsledků upravím plán a novou verzi najdeš v klientské zóně. Mezi konzultacemi jsem ti k dispozici na WhatsAppu.",
+          },
+        ],
+        price: "500 Kč",
+        unit: "30 min",
+        description: "InBody měření v ceně a doladění plánu podle výsledků.",
+        variants: [
+          { label: "3 konzultace", price: "1 400 Kč" },
+          { label: "5 konzultací", price: "2 250 Kč" },
+          { label: "10 konzultací", price: "4 250 Kč" },
+        ],
+      },
+      {
+        kind: "photo",
+        photo: {
+          src: "/sluzby/vyziva/priprava.jpg",
+          alt: "Skládání jídla podle vlastní chuti z připravených surovin",
+        },
+      },
+    ],
     gallery: [
       {
         src: "/sluzby/vyziva/aplikace.jpg",
@@ -168,20 +292,6 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     ...SERVICE_PRICING.trenink,
     intro:
       "Žádné náhodné cvičení, žádné univerzální programy. Trénovat můžeš se mnou v BlackField gym na náměstí SNP, kde každý trénink navazuje na ten předchozí. Nebo můžeš cvičit sám podle plánu, který ti nachystám podle tvých zkušeností a cílů. V obou případech víš, jak správně provést daný cvik.",
-    steps: [
-      {
-        title: "Probereme tvoje cíle",
-        body: "Výchozí stav, zkušenosti, omezení a jestli chceš cvičit v posilovně, doma, nebo obojí.",
-      },
-      {
-        title: "Připravím tréninky přímo pro tebe",
-        body: "Podle tvého cíle a výchozího stavu nastavím, jak budou tréninky navazovat. Když chceš cvičit sám, dostaneš do pár dní plán v klientské zóně s cviky, sériemi a popisem techniky.",
-      },
-      {
-        title: "Trénuješ se mnou, nebo sám",
-        body: "Nejvíc z toho dostaneš na osobních trénincích v BlackField gym na náměstí SNP, kde máš každý cvik pod kontrolou. Když chceš cvičit sám, máš k tomu plán s jasnými instrukcemi.",
-      },
-    ],
     highlights: [
       "Začneme u toho, co chceš a kde jsi teď. Cíle, zkušenosti, omezení a tvůj reálný týden",
       "Osobní tréninky v BlackField gym na náměstí SNP, když chceš mít každý cvik pod kontrolou",
@@ -214,6 +324,105 @@ export const SERVICES_CONTENT: ServiceContent[] = [
       // keeps the whole phone in frame even if the tile ends up wider than 4:3
       position: "50% 18%",
     },
+    catalog: [
+      {
+        kind: "offer",
+        featured: true,
+        name: "Osobní trénink",
+        howItWorks: [
+          {
+            title: "Probereme tvoje cíle",
+            body: "Na úvodním setkání si řekneme, kde jsi teď, co chceš a jaké máš zkušenosti a omezení.",
+          },
+          {
+            title: "Trénujeme v BlackField gym",
+            body: "Na náměstí SNP, zhruba 75 minut. Každý cvik máš pod kontrolou a techniku tě naučím tak, abys věděl, co děláš.",
+          },
+          {
+            title: "Tréninky na sebe navazují",
+            body: "Každý další trénink stavím na tom předchozím, takže se posouváš, místo abys cvičil náhodně.",
+          },
+          {
+            title: "Vidíš svůj posun",
+            body: "V klientské zóně máš deník tréninků. Vidíš, co jsi odcvičil, s jakou váhou a o kolik ses zlepšil.",
+          },
+        ],
+        price: "700 Kč",
+        unit: "/ trénink cca 75 min",
+        description:
+          "Trénink 1:1 v BlackField gym na náměstí SNP. Každý trénink navazuje na ten předchozí a v klientské zóně vidíš, co jsi odcvičil.",
+        includes: [
+          "Každý cvik máš pod kontrolou",
+          "Tréninky na sebe navazují, žádné náhodné cvičení",
+          "Od začátečníků po pokročilé",
+        ],
+        photo: {
+          src: "/photo-hero-bench.jpg",
+          alt: "Martin Pavlovský při tlaku s jednoručkami na lavici",
+          position: "50% 40%",
+        },
+      },
+      {
+        kind: "offer",
+        name: "Tréninkový plán",
+        howItWorks: [
+          {
+            title: "Vstupní konzultace",
+            body: "Probereme tvůj cíl, zkušenosti, omezení a jestli chceš cvičit v posilovně, doma, nebo obojí. Konzultaci máš v ceně.",
+          },
+          {
+            title: "Do pár dní máš plán",
+            body: "V klientské zóně najdeš rozpis tréninků s cviky, sériemi, opakováním a popisem techniky.",
+          },
+          {
+            title: "Cvičíš sám podle plánu",
+            body: "Plán máš v telefonu, takže v posilovně i doma víš, co a jak cvičit. Plán zůstává tvůj napořád.",
+          },
+        ],
+        price: "1 990 Kč",
+        description:
+          "Rozpis tréninků podle tvých zkušeností a cílů, do posilovny i na doma. Vstupní konzultace v ceně.",
+        sampleHref: "/ukazky/treninkovy-plan.pdf",
+        screenshot: {
+          src: "/sluzby/trenink/telefon-plan.jpg",
+          alt: "Tréninkový plán v klientské zóně v telefonu, v posilovně nad podložkou s kettlebellem",
+          position: "50% 30%",
+        },
+      },
+      {
+        kind: "offer",
+        name: "Balíčky tréninků",
+        howItWorks: [
+          {
+            title: "Vybereš si 5, nebo 10 tréninků",
+            body: "Balíček zaplatíš jednou a jednotlivý trénink tě vyjde levněji.",
+          },
+          {
+            title: "Termíny domluvíme průběžně",
+            body: "Ideálně jeden až dva tréninky týdně, ať na sebe navazují a máš z nich co nejvíc.",
+          },
+          {
+            title: "Posun vidíš v klientské zóně",
+            body: "V deníku máš každý odcvičený trénink, s jakou váhou jsi cvičil a o kolik ses zlepšil.",
+          },
+        ],
+        wide: true,
+        price: "od 3 325 Kč",
+        description: "Pro pravidelné tréninky. Čím víc, tím výhodnější trénink.",
+        variants: [
+          { label: "5 tréninků", price: "3 325 Kč" },
+          { label: "10 tréninků", price: "6 300 Kč" },
+        ],
+      },
+      {
+        kind: "photo",
+        photo: {
+          src: "/sluzby/trenink/cinky.jpg",
+          alt: "Martin Pavlovský u stojanu s jednoručkami v BlackField gym",
+          position: "50% 30%",
+        },
+      },
+    ],
     gallery: [
       {
         src: "/sluzby/trenink/telefon-plan.jpg",
@@ -243,20 +452,6 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     ...SERVICE_PRICING.masaz,
     intro:
       "Klasická i sportovní masáž pro každého, kdo potřebuje ulevit tělu, ať po tréninku, nebo po dlouhém dni v práci. Než začnu, probereme, co tě trápí, a zaměřím se přesně tam, kde to potřebuješ. Nemusíš chodit ani na trénink, ani na výživu.",
-    steps: [
-      {
-        title: "Vybereš si termín",
-        body: "Délku masáže i volný termín si vybereš přímo v rezervaci na webu. Když tam zrovna žádný termín není, zavolej mi nebo napiš na WhatsApp a domluvíme se.",
-      },
-      {
-        title: "Na začátku probereme zdravotní stav",
-        body: "A tvoje preference, ať se zaměřím na to, co tělo zrovna potřebuje.",
-      },
-      {
-        title: "Masáž v centru Cesta integrity",
-        body: "Plně vybavené centrum. Nic si nemusíš brát s sebou, vše pro tebe nachystám.",
-      },
-    ],
     highlights: [
       "Uvolní ztuhlé svaly po tréninku i po dni u počítače",
       "Tělo se rychleji zregeneruje, takže z tréninku dostaneš víc",
@@ -272,6 +467,34 @@ export const SERVICES_CONTENT: ServiceContent[] = [
       unit: "/ 30 min",
     },
     bookingHref: "/rezervace?sluzba=masaz",
+    catalog: [
+      {
+        kind: "offer",
+        featured: true,
+        name: "Masáž 60 minut",
+        tall: true,
+        price: "900 Kč",
+        description:
+          "Klasická, nebo sportovní, podle toho, co tělo zrovna potřebuje. Dost času na záda, šíji i nohy.",
+        includes: [
+          "Na začátku probereme, co tě trápí",
+          "Plně vybavené centrum Cesta integrity v Jundrově",
+          "S sebou nic nepotřebuješ",
+        ],
+      },
+      {
+        kind: "offer",
+        name: "Masáž 30 minut",
+        price: "500 Kč",
+        description: "Na jednu konkrétní partii, třeba šíji nebo bedra.",
+      },
+      {
+        kind: "offer",
+        name: "Masáž 90 minut",
+        price: "1 200 Kč",
+        description: "Celé tělo, nebo víc času na hlubší práci.",
+      },
+    ],
     seoTitle: "Klasické a sportovní masáže Brno",
     seoDescription:
       "Klasická a sportovní masáž v Brně-Jundrově. Tělo, které se dobře regeneruje, dostane z tréninku víc.",

@@ -147,3 +147,116 @@ export async function deleteServiceType(serviceTypeId: string) {
 
   revalidatePath("/admin/services");
 }
+
+function parsePackageFields(formData: FormData) {
+  const units = Number(formData.get("units"));
+  const priceCents = parsePriceCents(formData);
+  const validMonths = Number(formData.get("validMonths"));
+
+  if (
+    !Number.isInteger(units) ||
+    units < 2 ||
+    priceCents === null ||
+    !Number.isInteger(validMonths) ||
+    validMonths < 1
+  ) {
+    return null;
+  }
+
+  return { units, priceCents, validMonths };
+}
+
+// A balíček is always tied to one service_type_id (service_packages' own
+// FK, ON DELETE CASCADE — see schema.ts) and never moves to a different
+// service after creation, so unlike updateServiceType there's no "which
+// service" field to re-validate here, only the numbers.
+export async function createServicePackage(formData: FormData) {
+  const supabase = await createClient();
+
+  const serviceTypeId = String(formData.get("serviceTypeId") ?? "");
+  const fields = parsePackageFields(formData);
+
+  if (!serviceTypeId || !fields) {
+    redirect(
+      `/admin/services?error=${encodeURIComponent(
+        "Vyplňte službu, platný počet (aspoň 2), cenu a platnost."
+      )}`
+    );
+  }
+
+  const { error } = await supabase.from("service_packages").insert({
+    service_type_id: serviceTypeId,
+    units: fields.units,
+    price_cents: fields.priceCents,
+    valid_months: fields.validMonths,
+  });
+
+  if (error) {
+    redirect(
+      `/admin/services?error=${encodeURIComponent(
+        error.code === "23505"
+          ? "Balíček s tímhle počtem u téhle služby už existuje."
+          : "Balíček se nepodařilo uložit."
+      )}`
+    );
+  }
+
+  revalidatePath("/admin/services");
+  revalidatePath("/cenik");
+}
+
+export async function updateServicePackage(packageId: string, formData: FormData) {
+  const supabase = await createClient();
+
+  const fields = parsePackageFields(formData);
+  if (!fields) {
+    redirect(
+      `/admin/services?error=${encodeURIComponent(
+        "Vyplňte platný počet (aspoň 2), cenu a platnost."
+      )}`
+    );
+  }
+
+  const { error } = await supabase
+    .from("service_packages")
+    .update({
+      units: fields.units,
+      price_cents: fields.priceCents,
+      valid_months: fields.validMonths,
+    })
+    .eq("id", packageId);
+
+  if (error) {
+    redirect(
+      `/admin/services?error=${encodeURIComponent(
+        error.code === "23505"
+          ? "Balíček s tímhle počtem u téhle služby už existuje."
+          : "Balíček se nepodařilo uložit."
+      )}`
+    );
+  }
+
+  revalidatePath("/admin/services");
+  revalidatePath("/cenik");
+}
+
+// No FK restrict to worry about here the way deleteServiceType has —
+// client_service_assignments only ever snapshots a package's price/units/
+// valid_until at the moment it's assigned (createAssignment), it never
+// references the service_packages row itself, so deleting a package
+// definition can't be blocked by (or break) any assignment already made
+// from it.
+export async function deleteServicePackage(packageId: string) {
+  const supabase = await createClient();
+
+  const { error } = await supabase.from("service_packages").delete().eq("id", packageId);
+
+  if (error) {
+    redirect(
+      `/admin/services?error=${encodeURIComponent("Balíček se nepodařilo smazat.")}`
+    );
+  }
+
+  revalidatePath("/admin/services");
+  revalidatePath("/cenik");
+}

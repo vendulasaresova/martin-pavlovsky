@@ -9,7 +9,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { getServicePackages, type ServicePackage } from "@/lib/db/queries/services";
 import { SERVICE_PRICING } from "@/lib/constants";
+import { formatValidityPeriod } from "@/lib/packages";
 import { getServiceContent } from "@/lib/services-content";
 import { cn } from "@/lib/utils";
 
@@ -63,30 +65,86 @@ type PriceEntry =
   | { group: string }
   | { name: string; price: string; description: string };
 
-const FULL_PRICE_LIST: PriceEntry[] = [
-  { name: "Úvodní setkání", price: "zdarma", description: "Cca 15 min, online" },
-  { name: "Vstupní konzultace", price: "800 Kč", description: "Anamnéza, InBody měření v ceně a 45 min konzultace online nebo osobně" },
-  { name: "Kontrolní konzultace", price: "500 Kč", description: "InBody měření v ceně a 30 min konzultace online nebo osobně" },
-  { name: "Nutriční plán", price: "2 990 Kč", description: "Plán na míru podle tvého cíle a běžného dne" },
-  { name: "Nutriční plán s výživovým omezením", price: "3 490 Kč", description: "Plán pro specifická omezení, například laktózovou intoleranci, bezlepkovou stravu nebo veganství" },
-  { name: "Analýza doplňků stravy", price: "500 Kč", description: "Analýza toho, co dává a nedává smysl v tvém případě suplementovat" },
-  { name: "Tréninkový plán", price: "1 990 Kč", description: "Plán na doma nebo do posilovny se specifickým cílem a zaměřením. Vstupní konzultace v ceně." },
-  { name: "Osobní trénink", price: "700 Kč", description: "75 minut společně v gymu" },
-  { group: "Balíčky" },
-  { name: "5 tréninků", price: "3 325 Kč", description: "665 Kč za trénink, ušetříš 5 %. Platnost 2 měsíce" },
-  { name: "10 tréninků", price: "6 300 Kč", description: "630 Kč za trénink, ušetříš 10 %. Platnost 4 měsíce" },
-  { name: "3 kontrolní konzultace", price: "1 400 Kč", description: "Cca 467 Kč za konzultaci, ušetříš 7 %. Platnost 3 měsíce" },
-  { name: "5 kontrolních konzultací", price: "2 250 Kč", description: "450 Kč za konzultaci, ušetříš 10 %. Platnost 6 měsíců" },
-  { name: "10 kontrolních konzultací", price: "4 250 Kč", description: "425 Kč za konzultaci, ušetříš 15 %. Platnost 1 rok" },
-  { name: "Balíček Výživa", price: "5 490 Kč", description: "Vstupní konzultace, nutriční plán na míru a 5 kontrolních konzultací, zhruba 3,5 měsíce spolupráce. Ušetříš 800 Kč. Platnost 6 měsíců" },
-  { name: "Balíček Výživa s omezením", price: "5 990 Kč", description: "Stejný balíček s plánem pro výživové omezení, například veganství, bezlepkovou stravu nebo laktózovou intoleranci. Ušetříš 800 Kč. Platnost 6 měsíců" },
-  { group: "Masáže" },
-  { name: "Masáž 30 minut", price: "500 Kč", description: "Klasická a sportovní masáž" },
-  { name: "Masáž 60 minut", price: "900 Kč", description: "Klasická a sportovní masáž" },
-  { name: "Masáž 90 minut", price: "1 200 Kč", description: "Klasická a sportovní masáž" },
-];
+function formatKc(cents: number) {
+  return `${(cents / 100).toLocaleString("cs-CZ")} Kč`;
+}
 
-export default function PricingPage() {
+function czechPlural(n: number, forms: [string, string, string]) {
+  if (n === 1) return forms[0];
+  if (n >= 2 && n <= 4) return forms[1];
+  return forms[2];
+}
+
+// How a balíček's size and its "X Kč za jednotku" line read in Czech differ
+// per service ("5 tréninků" vs. "3 kontrolní konzultace") — service_packages
+// (0088 migration) only stores the numbers, not the grammar, so this is
+// where that gets spelled out. A service with packages this doesn't know
+// about falls back to a plain, always-correct "N× {service name}".
+const PACKAGE_UNIT_NOUN: Record<string, [string, string, string]> = {
+  "osobni-trenink": ["trénink", "tréninky", "tréninků"],
+  "kontrolni-konzultace": ["kontrolní konzultace", "kontrolní konzultace", "kontrolních konzultací"],
+};
+const PACKAGE_UNIT_SINGULAR: Record<string, string> = {
+  "osobni-trenink": "trénink",
+  "kontrolni-konzultace": "konzultaci",
+};
+
+function packageEntry(pkg: ServicePackage): PriceEntry {
+  const nounForms = PACKAGE_UNIT_NOUN[pkg.serviceSlug];
+  const name = nounForms
+    ? `${pkg.units} ${czechPlural(pkg.units, nounForms)}`
+    : `${pkg.serviceName} · balíček ${pkg.units}×`;
+
+  const perUnitExactCents = pkg.priceCents / pkg.units;
+  const perUnitKc = Math.round(perUnitExactCents / 100);
+  // "Cca" only when the discounted price doesn't split into whole crowns
+  // per session — true for every package today except the 3×
+  // konzultace one, but computed rather than hardcoded so a future
+  // admin-edited price stays honest either way.
+  const isExactPerUnit = pkg.priceCents % (pkg.units * 100) === 0;
+  const savingsPercent = Math.round(
+    (1 - pkg.priceCents / (pkg.serviceBasePriceCents * pkg.units)) * 100
+  );
+  const unitNoun = PACKAGE_UNIT_SINGULAR[pkg.serviceSlug];
+  const perUnitText = unitNoun
+    ? `${isExactPerUnit ? "" : "Cca "}${perUnitKc.toLocaleString("cs-CZ")} Kč za ${unitNoun}, ušetříš ${savingsPercent} %. `
+    : "";
+
+  return {
+    name,
+    price: formatKc(pkg.priceCents),
+    description: `${perUnitText}Platnost ${formatValidityPeriod(pkg.validMonths)}`,
+  };
+}
+
+export default async function PricingPage() {
+  const packages = await getServicePackages().catch((error) => {
+    console.error("getServicePackages failed:", error);
+    return [];
+  });
+  const packageEntries = packages
+    .slice()
+    .sort((a, b) => a.serviceName.localeCompare(b.serviceName, "cs") || a.units - b.units)
+    .map(packageEntry);
+
+  const fullPriceList: PriceEntry[] = [
+    { name: "Úvodní setkání", price: "zdarma", description: "Cca 15 min, online" },
+    { name: "Vstupní konzultace", price: "800 Kč", description: "Anamnéza, InBody měření v ceně a 45 min konzultace online nebo osobně" },
+    { name: "Kontrolní konzultace", price: "500 Kč", description: "InBody měření v ceně a 30 min konzultace online nebo osobně" },
+    { name: "Nutriční plán", price: "2 990 Kč", description: "Plán na míru podle tvého cíle a běžného dne" },
+    { name: "Nutriční plán s výživovým omezením", price: "3 490 Kč", description: "Plán pro specifická omezení, například laktózovou intoleranci, bezlepkovou stravu nebo veganství" },
+    { name: "Tréninkový plán", price: "1 990 Kč", description: "Plán na doma nebo do posilovny se specifickým cílem a zaměřením. Vstupní konzultace v ceně." },
+    { name: "Osobní trénink", price: "700 Kč", description: "75 minut společně v gymu" },
+    { group: "Balíčky" },
+    ...packageEntries,
+    { name: "Balíček Výživa", price: "5 490 Kč", description: "Vstupní konzultace, nutriční plán na míru a 5 kontrolních konzultací, zhruba 3,5 měsíce spolupráce. Ušetříš 800 Kč. Platnost 6 měsíců" },
+    { name: "Balíček Výživa s omezením", price: "5 990 Kč", description: "Stejný balíček s plánem pro výživové omezení, například veganství, bezlepkovou stravu nebo laktózovou intoleranci. Ušetříš 800 Kč. Platnost 6 měsíců" },
+    { group: "Masáže" },
+    { name: "Masáž 30 minut", price: "500 Kč", description: "Klasická a sportovní masáž" },
+    { name: "Masáž 60 minut", price: "900 Kč", description: "Klasická a sportovní masáž" },
+    { name: "Masáž 90 minut", price: "1 200 Kč", description: "Klasická a sportovní masáž" },
+  ];
+
   return (
     <>
       <PageHero
@@ -133,7 +191,7 @@ export default function PricingPage() {
       <Section eyebrow="Přehled" title="Všechny ceny na jednom místě.">
 
         <ul className="divide-y divide-border/60">
-          {FULL_PRICE_LIST.map((entry) =>
+          {fullPriceList.map((entry) =>
             "group" in entry ? (
               <li key={entry.group} className="pt-8 pb-2">
                 <span className="text-sm font-medium text-muted-foreground">
