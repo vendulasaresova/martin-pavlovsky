@@ -31,6 +31,22 @@ export function ShowMoreToggle({
   );
 }
 
+// Content of one <td> in a table row hidden behind ShowMoreToggle. The row
+// stays in the table, just zero-height and invisible (pair it with
+// `inert` on the <tr> and `py-0` on its cells), so it still takes part in
+// column sizing — adding the rows only on expand made every column re-size
+// and the table visibly jump.
+export function ShowMoreCell({
+  collapsed,
+  children,
+}: {
+  collapsed: boolean;
+  children: ReactNode;
+}) {
+  if (!collapsed) return children;
+  return <div className="invisible h-0 overflow-hidden">{children}</div>;
+}
+
 // The most recent few items, then a button revealing the rest — for past
 // appointments (client zone's Termíny and the admin's client detail), where
 // the latest handful is what matters and older history is one click away.
