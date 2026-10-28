@@ -1,9 +1,8 @@
 import { Beef, Droplet, Wheat } from "lucide-react";
 
 // Single source of truth for "which icon means Sacharidy/Bílkoviny/Tuky" —
-// used by the macro accordion headers (meal-foods-table.tsx), the score
-// breakdown (meal-score-summary.tsx) and the plan overview's "Jídla dne"
-// cards (nutrition-plan.tsx).
+// used by the macro section headers (meal-foods-table.tsx) and the plan
+// overview's "Jídla dne" cards (nutrition-plan.tsx).
 //
 // Deliberately NOT exported from meal-foods-table.tsx even though that's
 // where the accordion using these icons lives: that file has "use client"

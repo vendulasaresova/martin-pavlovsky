@@ -102,7 +102,7 @@ export default async function ClientLayout({ children }: LayoutProps<"/client">)
 
   return (
     <div className="client-theme flex min-h-svh flex-col bg-background">
-      <header className="sticky top-0 z-40 bg-background/90 px-4 py-4 backdrop-blur-sm supports-backdrop-filter:bg-background/70 sm:px-6">
+      <header className="sticky top-0 z-40 bg-background/90 px-4 py-4 backdrop-blur-sm supports-backdrop-filter:bg-background/70 sm:px-6 print:hidden">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <AvatarMenu client={client} />
@@ -125,7 +125,9 @@ export default async function ClientLayout({ children }: LayoutProps<"/client">)
           </div>
         </div>
       </header>
-      <main className="flex flex-1 flex-col px-4 pb-20 sm:px-6 md:pb-0">{children}</main>
+      <main className="flex flex-1 flex-col px-4 pb-20 sm:px-6 md:pb-0 print:px-0 print:pb-0">
+        {children}
+      </main>
       <BottomNav
         nutritionPlanAssignmentId={nutritionPlanAssignmentId}
         hasTraining={hasTrainingAccess(trainingAccess)}

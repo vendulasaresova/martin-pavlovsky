@@ -235,3 +235,18 @@
     opacity: 0;
   }
 }
+
+/* Printing a výživový plán (nutrition-plan-print.tsx) — plain paper
+   margins and forced black-on-white, since a printed/PDF-saved page
+   doesn't carry the app's theme tokens (dark mode, tinted surfaces) into
+   a kitchen printout, and some printers render light-grey text poorly. */
+@media print {
+  @page {
+    margin: 16mm 14mm;
+  }
+
+  body {
+    background: white !important;
+    color: black !important;
+  }
+}

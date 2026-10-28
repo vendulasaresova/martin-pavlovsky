@@ -73,7 +73,8 @@ export function NutritionPlanHelp({ className }: { className?: string }) {
           <p className="text-sm text-muted-foreground">
             Každé jídlo se skládá z bílkovin, sacharidů a tuků. Jednotlivé
             zdroje najdeš rozřazené v tabulkách pod sebou — stačí si vybrat, na
-            co máš zrovna chuť.
+            co máš zrovna chuť. Gramáž je vždycky syrová váha suroviny, ne
+            hotového jídla.
           </p>
 
           <HelpStep index={1} title="Vybírej v pořadí bílkoviny → sacharidy → tuky">
@@ -97,7 +98,9 @@ export function NutritionPlanHelp({ className }: { className?: string }) {
           <HelpStep index={3} title="Porce, Gramáž a Energie">
             Porce ukazuje orientační množství v běžných jednotkách (lžíce,
             plátky, kus...), Gramáž přesnou váhu a Energie kolik to je kcal —
-            jen pro představu, nic si nemusíš sám(a) počítat.
+            jen pro představu, nic si nemusíš sám(a) počítat. Gramáž je vždy
+            syrová váha, před vařením nebo pečením — maso, rýže, těstoviny i
+            luštěniny po uvaření naváží víc, než vidíš v tabulce.
             <ImagePlaceholder label="Sem přijde obrázek s popiskem tabulky" />
           </HelpStep>
 

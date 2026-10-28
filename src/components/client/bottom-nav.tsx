@@ -25,7 +25,7 @@ export function BottomNav({
   const activeIndex = tabs.findIndex((tab) => tab.active);
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-6 pb-[calc(env(safe-area-inset-bottom)+1rem)] md:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-6 pb-[calc(env(safe-area-inset-bottom)+1rem)] md:hidden print:hidden">
       {/* Solid-ish floating pill, not a content-blending gradient — needs to
           stay legible over whatever scrolls underneath it (photos, the dark
           hero card, coloured badges), so bg-background/90 + a ring/shadow do

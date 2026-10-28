@@ -22,13 +22,12 @@ export type NutritionPlanFoodItem = {
   portionNote: string | null;
   // The client's own override note — see nutritionPlanFoodItems.
   // clientPortionNote in schema.ts. Shown INSTEAD of portionNote when set
-  // (never both), see MealFoodsAccordion.
+  // (never both), see meal-foods-table.tsx's PortionCell.
   clientPortionNote: string | null;
   grams: number;
   energyKcal: number;
-  // The client's own "I'm using this today" pick — see
-  // toggleMealFoodItemSelection (client/actions.ts) and
-  // nutritionPlanFoodItems.selectedByClient in schema.ts.
+  // Retired — see nutritionPlanFoodItems.selectedByClient in schema.ts.
+  // Still selected/mapped since the column exists, just unused by the UI.
   selectedByClient: boolean;
 };
 
@@ -532,40 +531,3 @@ export async function getNutritionPlanMacroHistory(
 // A snapshot of the exact foods a client once had selectedByClient for one
 // meal — see schema.ts's comment on clientNutritionFavorites for why this
 // is a jsonb snapshot and not live FKs.
-export type FavoriteComboItem = {
-  foodId: string;
-  name: string;
-  macro: string;
-  grams: number;
-  energyKcal: number;
-  tier: number | "D" | null;
-};
-
-export type FavoriteCombo = {
-  id: string;
-  mealType: string;
-  name: string;
-  // Optional "jak si to připravuju" aside — see schema.ts's comment on
-  // clientNutritionFavorites.note.
-  note: string | null;
-  items: FavoriteComboItem[];
-  createdAt: string;
-};
-
-export async function getFavoriteCombosForMeal(
-  assignmentId: string,
-  mealType: string
-): Promise<FavoriteCombo[]> {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("client_nutrition_favorites")
-    .select("id, mealType:meal_type, name, note, items, createdAt:created_at")
-    .eq("assignment_id", assignmentId)
-    .eq("meal_type", mealType)
-    .order("created_at", { ascending: false })
-    .returns<FavoriteCombo[]>();
-
-  if (error) throw error;
-  return data ?? [];
-}

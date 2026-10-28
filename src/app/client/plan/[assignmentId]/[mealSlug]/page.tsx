@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Printer } from "lucide-react";
 
-import { MealSelectionPanel } from "@/components/client/meal-selection-panel";
+import { MealFoodsTable } from "@/components/client/meal-foods-table";
 import { NutritionPlanHelp } from "@/components/client/nutrition-plan-help";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -14,7 +14,6 @@ import {
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { backfillMissingMealFoodItems } from "@/lib/db/mutations/nutrition";
 import {
-  getFavoriteCombosForMeal,
   getNutritionFoods,
   getNutritionPlan,
   getNutritionRecipes,
@@ -50,11 +49,10 @@ export default async function ClientMealPage({
     mealType,
   });
 
-  const [freshData, foods, recipes, favorites] = await Promise.all([
+  const [freshData, foods, recipes] = await Promise.all([
     getNutritionPlan(assignmentId).then((d) => d ?? data),
     getNutritionFoods(),
     getNutritionRecipes([mealType]),
-    getFavoriteCombosForMeal(assignmentId, mealType),
   ]);
   const items = freshData.foodItems.filter(
     (item) => item.mealTargetId === target.id
@@ -77,19 +75,25 @@ export default async function ClientMealPage({
         {target.requiredScore !== null && (
           <Badge variant="outline">skóre {target.requiredScore}</Badge>
         )}
-        <NutritionPlanHelp className="ml-auto" />
+        <div className="ml-auto flex items-center gap-4">
+          {/* Same destination as the overview's own print link — the
+              printed document is always the whole plan (see
+              nutrition-plan-print.tsx), not just this one chod, so there's
+              nothing meal-specific to generate here. */}
+          <Link
+            href={`/client/plan/${assignmentId}/tisk`}
+            target="_blank"
+            className="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground underline decoration-dotted hover:text-foreground"
+          >
+            <Printer className="size-4" strokeWidth={1.75} />
+            Vytisknout / PDF
+          </Link>
+          <NutritionPlanHelp />
+        </div>
       </div>
 
       {items.length > 0 ? (
-        <MealSelectionPanel
-          assignmentId={assignmentId}
-          mealTargetId={target.id}
-          mealType={mealType}
-          requiredScore={target.requiredScore ?? DEFAULT_REQUIRED_SCORE}
-          items={items}
-          foods={foods}
-          favorites={favorites}
-        />
+        <MealFoodsTable assignmentId={assignmentId} items={items} foods={foods} />
       ) : (
         <Card elevated>
           <CardContent className="py-8 text-center text-sm text-muted-foreground">

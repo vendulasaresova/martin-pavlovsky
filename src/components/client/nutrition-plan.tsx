@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Printer } from "lucide-react";
 
 import {
   Accordion,
@@ -89,7 +89,17 @@ export function NutritionPlanView({
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-3xl font-semibold tracking-tight text-foreground">Výživový plán</h2>
-        <NutritionPlanHelp />
+        <div className="flex items-center gap-4">
+          <Link
+            href={`/client/plan/${assignmentId}/tisk`}
+            target="_blank"
+            className="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground underline decoration-dotted hover:text-foreground"
+          >
+            <Printer className="size-4" strokeWidth={1.75} />
+            Vytisknout / PDF
+          </Link>
+          <NutritionPlanHelp />
+        </div>
       </div>
 
       <Card elevated>
