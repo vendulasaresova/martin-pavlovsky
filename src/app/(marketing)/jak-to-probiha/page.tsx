@@ -14,15 +14,15 @@ export const metadata: Metadata = {
 const STEPS: { title: string; body: string; tag?: string }[] = [
   {
     title: "Úvodní setkání",
-    body: "Krátký online hovor, cca 15 minut. Řekneme si, co od spolupráce čekáš, jaké služby nabízím a co by ti dávalo smysl. Když to sedne, rovnou domluvíme vstupní konzultaci.",
+    body: "Krátký online hovor, cca 15 minut. Řekneme si, co od spolupráce čekáš, jaké služby nabízím a co by ti dávalo smysl. Když to sedne, rovnou domluvíme konzultaci.",
     tag: "Zdarma, nepovinné",
   },
   {
     title: "Anamnéza",
-    body: "U výživy nejdřív podrobná anamnéza, ať vstupní konzultace jde rovnou k věci.",
+    body: "U výživy nejdřív podrobná anamnéza, ať konzultace jde rovnou k věci.",
   },
   {
-    title: "Vstupní konzultace",
+    title: "Konzultace",
     body: "Tady už jdeme do hloubky: cíle, výchozí stav, omezení a tvůj reálný týden. U výživy k tomu měření složení těla na InBody.",
   },
   {

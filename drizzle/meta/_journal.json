@@ -659,6 +659,13 @@
       "when": 1792689647209,
       "tag": "0094_client_anamnesis_intake_acknowledged",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1792689648209,
+      "tag": "0095_merge_consultations",
+      "breakpoints": true
     }
   ]
 }

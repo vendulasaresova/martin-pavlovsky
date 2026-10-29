@@ -39,7 +39,7 @@ export const BOOKING_CATEGORY_LABELS: Record<
 // so a plain hand-maintained constant is enough.
 export const SERVICE_PRICING = {
   trenink: { price: "700 Kč", unit: "/ trénink cca 75 min" },
-  vyziva: { price: "2 990 Kč", unit: "+ vstupní konzultace 800 Kč" },
+  vyziva: { price: "2 990 Kč", unit: "+ konzultace 500 Kč" },
   masaz: { price: "500 Kč", unit: "/ 30 min · 900 Kč / 60 min · 1 200 Kč / 90 min" },
 } as const;
 

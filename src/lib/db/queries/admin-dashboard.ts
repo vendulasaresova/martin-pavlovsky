@@ -26,8 +26,8 @@ export type ProviderAssignmentOverview = {
   // effective-mode rule the client page already uses to split
   // vyzivaAssignments (admin/clients/[id]/page.tsx). Only a cyclic vyziva
   // service (Nutriční plán) is meant to carry a jídelníček; a reactive one
-  // (Vstupní/Kontrolní konzultace) is a one-off meeting and never will —
-  // attention.ts needs this to not flag those as "paid bez jídelníčku".
+  // (Konzultace) is a one-off meeting and never will — attention.ts needs
+  // this to not flag those as "paid bez jídelníčku".
   isCyclic: boolean;
 };
 

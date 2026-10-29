@@ -247,8 +247,8 @@ export type PendingAssignmentOrder = {
 // deposit_amount_cents set, and getBookingOrdersForProvider already shows
 // it (with the actual date/time and the 24h countdown, which this plain
 // assignment view can't). Without this exclusion the exact same unpaid
-// 500 Kč shows up twice: once as "Kontrolní konzultace · 13. listopadu" and
-// again as a contextless "Kontrolní konzultace · balíček 1×".
+// 500 Kč shows up twice: once as "Konzultace · 13. listopadu" and
+// again as a contextless "Konzultace · balíček 1×".
 export async function getPendingAssignmentOrders(
   providerId: string
 ): Promise<PendingAssignmentOrder[]> {

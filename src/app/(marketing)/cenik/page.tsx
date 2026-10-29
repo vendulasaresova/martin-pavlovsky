@@ -82,7 +82,7 @@ function czechPlural(n: number, forms: [string, string, string]) {
 // about falls back to a plain, always-correct "N× {service name}".
 const PACKAGE_UNIT_NOUN: Record<string, [string, string, string]> = {
   "osobni-trenink": ["trénink", "tréninky", "tréninků"],
-  "kontrolni-konzultace": ["kontrolní konzultace", "kontrolní konzultace", "kontrolních konzultací"],
+  "kontrolni-konzultace": ["konzultace", "konzultace", "konzultací"],
 };
 const PACKAGE_UNIT_SINGULAR: Record<string, string> = {
   "osobni-trenink": "trénink",
@@ -129,16 +129,15 @@ export default async function PricingPage() {
 
   const fullPriceList: PriceEntry[] = [
     { name: "Úvodní setkání", price: "zdarma", description: "Cca 15 min, online" },
-    { name: "Vstupní konzultace", price: "800 Kč", description: "Anamnéza, InBody měření v ceně a 45 min konzultace online nebo osobně" },
-    { name: "Kontrolní konzultace", price: "500 Kč", description: "InBody měření v ceně a 30 min konzultace online nebo osobně" },
+    { name: "Konzultace", price: "500 Kč", description: "Anamnéza a InBody měření v ceně, 30 min online nebo osobně. První konzultace nastaví směr, další ho průběžně ladí." },
     { name: "Nutriční plán", price: "2 990 Kč", description: "Plán na míru podle tvého cíle a běžného dne" },
     { name: "Nutriční plán s výživovým omezením", price: "3 490 Kč", description: "Plán pro specifická omezení, například laktózovou intoleranci, bezlepkovou stravu nebo veganství" },
-    { name: "Tréninkový plán", price: "1 990 Kč", description: "Plán na doma nebo do posilovny se specifickým cílem a zaměřením. Vstupní konzultace v ceně." },
+    { name: "Tréninkový plán", price: "1 990 Kč", description: "Plán na doma nebo do posilovny se specifickým cílem a zaměřením. Konzultace v ceně." },
     { name: "Osobní trénink", price: "700 Kč", description: "75 minut společně v gymu" },
     { group: "Balíčky" },
     ...packageEntries,
-    { name: "Balíček Výživa", price: "5 490 Kč", description: "Vstupní konzultace, nutriční plán na míru a 5 kontrolních konzultací, zhruba 3,5 měsíce spolupráce. Ušetříš 800 Kč. Platnost 6 měsíců" },
-    { name: "Balíček Výživa s omezením", price: "5 990 Kč", description: "Stejný balíček s plánem pro výživové omezení, například veganství, bezlepkovou stravu nebo laktózovou intoleranci. Ušetříš 800 Kč. Platnost 6 měsíců" },
+    { name: "Balíček Výživa", price: "5 230 Kč", description: "Úvodní konzultace, nutriční plán na míru a 5 dalších konzultací, zhruba 3,5 měsíce spolupráce. Ušetříš 760 Kč. Platnost 6 měsíců" },
+    { name: "Balíček Výživa s omezením", price: "5 730 Kč", description: "Stejný balíček s plánem pro výživové omezení, například veganství, bezlepkovou stravu nebo laktózovou intoleranci. Ušetříš 760 Kč. Platnost 6 měsíců" },
     { group: "Masáže" },
     { name: "Masáž 30 minut", price: "500 Kč", description: "Klasická a sportovní masáž" },
     { name: "Masáž 60 minut", price: "900 Kč", description: "Klasická a sportovní masáž" },

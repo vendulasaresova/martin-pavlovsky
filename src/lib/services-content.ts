@@ -120,7 +120,7 @@ const STEP_ANAMNEZA: ServiceStep = {
   body: "Před konzultací ti pošlu online anamnézu. Vyplníš ji v klidu doma, zabere ti pár minut a zjistím z ní tvůj zdravotní stav, jídelní návyky, pohyb, spánek a co od spolupráce čekáš. Na konzultaci vše projdeme a půjdeme rovnou k věci.",
 };
 const STEP_VSTUPNI: ServiceStep = {
-  title: "InBody měření a vstupní konzultace",
+  title: "InBody měření a konzultace",
   body: "Nejdřív se změříš na přístroji InBody v Brně-Modřicích. Měření máš v ceně, termín si domluvíš přímo s InBody Brno. Změřit se můžeš i jinde, takové měření si ale platíš sám. Pak se sejdeme online přes Google Meet, nebo osobně.",
 };
 const STEP_PLAN: ServiceStep = {
@@ -128,8 +128,8 @@ const STEP_PLAN: ServiceStep = {
   body: "Do pár dní ti připravím plán podle tvého cíle, výsledků měření a návyků. Porce i vzorová jídla máš spočítané, suroviny si ale můžeš měnit podle chuti. Plán najdeš v klientské zóně, v telefonu i na počítači. Žádné počítání kalorií, žádné odříkání.",
 };
 const STEP_KONTROLY: ServiceStep = {
-  title: "Pravidelné kontrolní konzultace",
-  body: "Zhruba jednou za 3 týdny se sejdeme na kontrolní konzultaci, online, nebo osobně. Znovu se změříš na InBody a podle výsledků plán doladíme. Mezi konzultacemi jsem ti k dispozici na WhatsAppu, takže když něco neklape, stačí napsat.",
+  title: "Pravidelné konzultace",
+  body: "Zhruba jednou za 3 týdny se sejdeme na konzultaci, online, nebo osobně. Znovu se změříš na InBody a podle výsledků plán doladíme. Mezi konzultacemi jsem ti k dispozici na WhatsAppu, takže když něco neklape, stačí napsat.",
 };
 
 export const SERVICES_CONTENT: ServiceContent[] = [
@@ -155,11 +155,11 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         "Pomůžu ti nastavit stravování, které sedí tvému cíli i běžnému dni. Od plánu na míru po dlouhodobou spolupráci s pravidelnými kontrolami.",
       pillarOffers: [
         "Nutriční plán na míru",
-        "Vstupní a kontrolní konzultace",
+        "Konzultace",
         "Balíček Výživa",
       ],
-      price: "800 Kč",
-      unit: "/ vstupní konzultace",
+      price: "500 Kč",
+      unit: "/ konzultace",
     },
     seoTitle: "Výživový poradce Brno i online",
     seoDescription:
@@ -179,16 +179,16 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         name: "Balíček Výživa",
         tall: true,
         howItWorks: [STEP_ANAMNEZA, STEP_VSTUPNI, STEP_PLAN, STEP_KONTROLY],
-        price: "5 490 Kč",
+        price: "5 230 Kč",
         description:
-          "Vstupní konzultace, plán na míru a pět kontrolních konzultací. Zhruba tři a půl měsíce, během kterých plán ladíme podle toho, jak tělo reaguje.",
+          "Úvodní konzultace, plán na míru a pět dalších konzultací. Zhruba tři a půl měsíce, během kterých plán ladíme podle toho, jak tělo reaguje.",
         includes: [
           "InBody měření v ceně každé konzultace",
           "Plán postavený na tvých číslech, ne na odhadu",
           "Kontrola zhruba jednou za tři týdny",
-          "Ušetříš 800 Kč oproti jednotlivým službám",
+          "Ušetříš 760 Kč oproti jednotlivým službám",
         ],
-        variants: [{ label: "S výživovým omezením", price: "5 990 Kč" }],
+        variants: [{ label: "S výživovým omezením", price: "5 730 Kč" }],
         photo: {
           src: "/sluzby/vyziva/aplikace.jpg",
           alt: "Výživový plán v klientské zóně v telefonu, vedle misky s jídlem",
@@ -207,49 +207,28 @@ export const SERVICES_CONTENT: ServiceContent[] = [
           },
         ],
         price: "2 990 Kč",
-        unit: "+ vstupní konzultace 800 Kč",
+        unit: "+ konzultace 500 Kč",
         description: "Plán na míru podle tvého cíle, výsledků měření a návyků. Zůstává tvůj napořád.",
         variants: [{ label: "S výživovým omezením", price: "3 490 Kč" }],
         sampleHref: "/ukazky/vyzivovy-plan.pdf",
       },
       {
         kind: "offer",
-        name: "Vstupní konzultace",
+        name: "Konzultace",
         howItWorks: [
           STEP_ANAMNEZA,
           {
             title: "Změříš se na InBody",
-            body: "Na přístroji InBody v Brně-Modřicích. Měření máš v ceně, termín si domluvíš přímo s InBody Brno. Změřit se můžeš i jinde, takové měření si ale platíš sám.",
-          },
-          {
-            title: "Sejdeme se na 45 minut",
-            body: "Online přes Google Meet, nebo osobně. Projdeme anamnézu i výsledky měření a řekneme si, kam chceš dojít a co tě k tomu dostane.",
-          },
-        ],
-        price: "800 Kč",
-        unit: "45 min",
-        description: "Anamnéza, InBody měření v ceně a rozbor, ze kterého plán vychází. Online, nebo osobně.",
-      },
-      {
-        kind: "offer",
-        name: "Kontrolní konzultace",
-        howItWorks: [
-          {
-            title: "Změříš se na InBody",
-            body: "Před každou kontrolou se znovu změříš v Brně-Modřicích. Měření máš v ceně, termín si domluvíš přímo s InBody Brno.",
+            body: "Na přístroji InBody v Brně-Modřicích, před každou konzultací. Měření máš v ceně, termín si domluvíš přímo s InBody Brno. Změřit se můžeš i jinde, takové měření si ale platíš sám.",
           },
           {
             title: "Sejdeme se na 30 minut",
-            body: "Online, nebo osobně po domluvě. Projdeme výsledky měření a jak ti plán v běžném týdnu sedí.",
-          },
-          {
-            title: "Plán doladím",
-            body: "Podle výsledků upravím plán a novou verzi najdeš v klientské zóně. Mezi konzultacemi jsem ti k dispozici na WhatsAppu.",
+            body: "Online přes Google Meet, nebo osobně. Poprvé projdeme anamnézu, výsledky měření a řekneme si, kam chceš dojít. Při dalších konzultacích projdeme, jak ti plán v běžném týdnu sedí, a podle výsledků ho doladím.",
           },
         ],
         price: "500 Kč",
         unit: "30 min",
-        description: "InBody měření v ceně a doladění plánu podle výsledků.",
+        description: "Anamnéza a InBody měření v ceně. První konzultace nastaví směr, další ho průběžně ladí.",
         variants: [
           { label: "3 konzultace", price: "1 400 Kč" },
           { label: "5 konzultací", price: "2 250 Kč" },
@@ -367,7 +346,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         name: "Tréninkový plán",
         howItWorks: [
           {
-            title: "Vstupní konzultace",
+            title: "Konzultace",
             body: "Probereme tvůj cíl, zkušenosti, omezení a jestli chceš cvičit v posilovně, doma, nebo obojí. Konzultaci máš v ceně.",
           },
           {
@@ -381,7 +360,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         ],
         price: "1 990 Kč",
         description:
-          "Rozpis tréninků podle tvých zkušeností a cílů, do posilovny i na doma. Vstupní konzultace v ceně.",
+          "Rozpis tréninků podle tvých zkušeností a cílů, do posilovny i na doma. Konzultace v ceně.",
         sampleHref: "/ukazky/treninkovy-plan.pdf",
         screenshot: {
           src: "/sluzby/trenink/telefon-plan.jpg",

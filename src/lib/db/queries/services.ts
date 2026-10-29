@@ -35,10 +35,10 @@ export async function getBookableServices(): Promise<BookableService[]> {
 
 // The one thing a signed-out visitor can book on the public /rezervace page
 // — a free, ~15 min "get acquainted" call. Deliberately not the same
-// service as "Vstupní konzultace" (paid, 45 min, anamnéza + InBody — the
-// real intake, booked once someone's already a client-in-progress): the two
-// used to blur together under one name, which is how the site ended up
-// promising a free consultation while the only bookable one cost 800 Kč.
+// service as "Konzultace" (paid, 30 min, anamnéza + InBody — the real
+// intake/check-in, booked once someone's already a client-in-progress): the
+// two used to blur together under one name, which is how the site ended up
+// promising a free consultation while the only bookable one cost money.
 // Matched by slug, not name — slugs are the table's actual unique key,
 // names are just display text an admin could edit later.
 export async function getIntroConsultationService(): Promise<BookableService | null> {
