@@ -217,7 +217,6 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         kind: "offer",
         name: "Konzultace",
         howItWorks: [
-          STEP_ANAMNEZA,
           {
             title: "Změříš se na InBody",
             body: "Na přístroji InBody v Brně-Modřicích, před každou konzultací. Měření máš v ceně, termín si domluvíš přímo s InBody Brno. Změřit se můžeš i jinde, takové měření si ale platíš sám.",
@@ -229,7 +228,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         ],
         price: "500 Kč",
         unit: "30 min",
-        description: "Anamnéza a InBody měření v ceně. První konzultace nastaví směr, další ho průběžně ladí.",
+        description: "InBody měření v ceně. První konzultace nastaví směr podle anamnézy, další ho průběžně ladí.",
         variants: [
           { label: "3 konzultace", price: "1 400 Kč" },
           { label: "5 konzultací", price: "2 250 Kč" },
@@ -348,7 +347,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         howItWorks: [
           {
             title: "Konzultace",
-            body: "Probereme tvůj cíl, zkušenosti, omezení a jestli chceš cvičit v posilovně, doma, nebo obojí. Stejně jako u nutričního plánu je potřeba absolvovat jednu konzultaci, 500 Kč navíc.",
+            body: "Probereme tvůj cíl, zkušenosti, omezení a jestli chceš cvičit v posilovně, doma, nebo obojí. Součástí je i měření složení těla na InBody, ať víš, odkud startuješ — časem se můžeš znovu změřit a zjistit, jak ti plán funguje. Stejně jako u nutričního plánu je potřeba absolvovat jednu konzultaci, 500 Kč navíc.",
           },
           {
             title: "Do pár dní máš plán",
