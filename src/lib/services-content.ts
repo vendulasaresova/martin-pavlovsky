@@ -183,6 +183,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         description:
           "Úvodní konzultace, plán na míru a pět dalších konzultací. Zhruba tři a půl měsíce, během kterých plán ladíme podle toho, jak tělo reaguje.",
         includes: [
+          "6 konzultací celkem — úvodní a pět dalších",
           "InBody měření v ceně každé konzultace",
           "Plán postavený na tvých číslech, ne na odhadu",
           "Kontrola zhruba jednou za tři týdny",
@@ -347,7 +348,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         howItWorks: [
           {
             title: "Konzultace",
-            body: "Probereme tvůj cíl, zkušenosti, omezení a jestli chceš cvičit v posilovně, doma, nebo obojí. Konzultaci máš v ceně.",
+            body: "Probereme tvůj cíl, zkušenosti, omezení a jestli chceš cvičit v posilovně, doma, nebo obojí. Stejně jako u nutričního plánu je potřeba absolvovat jednu konzultaci, 500 Kč navíc.",
           },
           {
             title: "Do pár dní máš plán",
@@ -359,8 +360,9 @@ export const SERVICES_CONTENT: ServiceContent[] = [
           },
         ],
         price: "1 990 Kč",
+        unit: "+ konzultace 500 Kč",
         description:
-          "Rozpis tréninků podle tvých zkušeností a cílů, do posilovny i na doma. Konzultace v ceně.",
+          "Rozpis tréninků podle tvých zkušeností a cílů, do posilovny i na doma.",
         sampleHref: "/ukazky/treninkovy-plan.pdf",
         screenshot: {
           src: "/sluzby/trenink/telefon-plan.jpg",

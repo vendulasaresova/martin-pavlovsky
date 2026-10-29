@@ -132,7 +132,7 @@ export default async function PricingPage() {
     { name: "Konzultace", price: "500 Kč", description: "Anamnéza a InBody měření v ceně, 30 min online nebo osobně. První konzultace nastaví směr, další ho průběžně ladí." },
     { name: "Nutriční plán", price: "2 990 Kč", description: "Plán na míru podle tvého cíle a běžného dne" },
     { name: "Nutriční plán s výživovým omezením", price: "3 490 Kč", description: "Plán pro specifická omezení, například laktózovou intoleranci, bezlepkovou stravu nebo veganství" },
-    { name: "Tréninkový plán", price: "1 990 Kč", description: "Plán na doma nebo do posilovny se specifickým cílem a zaměřením. Konzultace v ceně." },
+    { name: "Tréninkový plán", price: "1 990 Kč", description: "Plán na doma nebo do posilovny se specifickým cílem a zaměřením. + konzultace 500 Kč, stejně jako u nutričního plánu." },
     { name: "Osobní trénink", price: "700 Kč", description: "75 minut společně v gymu" },
     { group: "Balíčky" },
     ...packageEntries,
