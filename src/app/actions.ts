@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { getPublicAvailableSlots } from "@/lib/db/queries/availability";
 import { getIntroConsultationService } from "@/lib/db/queries/services";
+import { paymentQrDataUrl } from "@/lib/payment-qr";
 import { createClient } from "@/lib/supabase/server";
 
 // Client-callable wrapper so BookingSheet (client zone) can refetch slots
@@ -67,6 +68,70 @@ export async function createPublicBooking(input: {
   }
 
   return { ok: true as const };
+}
+
+// Public — no session required. Backed by create_public_order() (0096
+// migration), which does all the real work: finds-or-creates the client by
+// e-mail, prices the order server-side (never trusts a client-sent amount),
+// and — for a plan (Nutriční/Tréninkový) — also books the required
+// Konzultace slot alongside it. Returns null (and the UI shows "už máš
+// zaplaceno") when an existing paid balíček already covers what was just
+// booked, which is the one case with nothing left to pay.
+export async function createPublicOrder(input: {
+  name: string;
+  email: string;
+  phone: string;
+  serviceTypeId: string;
+  units: number | null;
+  bundle: boolean;
+  startsAtISO: string | null;
+}) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .rpc("create_public_order", {
+      p_name: input.name,
+      p_email: input.email,
+      p_phone: input.phone || null,
+      p_service_type_id: input.serviceTypeId,
+      p_units: input.units,
+      p_bundle: input.bundle,
+      p_starts_at: input.startsAtISO,
+    })
+    .single<{
+      out_assignment_id: string;
+      out_linked_assignment_id: string | null;
+      out_event_id: string | null;
+      out_total_price_cents: number | null;
+      out_currency: string;
+    }>();
+
+  if (error || !data) {
+    return {
+      ok: false as const,
+      error:
+        error?.message?.includes("no longer available") ||
+        error?.message?.includes("outside availability")
+          ? "Tento termín už bohužel není volný. Zkus prosím jiný."
+          : "Objednávku se nepodařilo vytvořit. Zkus to prosím znovu.",
+    };
+  }
+
+  if (data.out_total_price_cents === null) {
+    return { ok: true as const, qrDataUrl: null, amountCents: null };
+  }
+
+  const qrDataUrl = await paymentQrDataUrl({
+    amountCents: data.out_total_price_cents,
+    message: `${input.name} - objednávka z webu`,
+  });
+
+  return {
+    ok: true as const,
+    qrDataUrl,
+    amountCents: data.out_total_price_cents,
+    currency: data.out_currency,
+  };
 }
 
 // Public — no session required. Backed by register_for_lecture() (0035

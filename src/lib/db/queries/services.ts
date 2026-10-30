@@ -68,6 +68,12 @@ export type ServicePackage = {
   units: number;
   priceCents: number;
   validMonths: number;
+  // Set only for the "Balíček Výživa" kind of row (0097 migration) — units
+  // of Konzultace bundled with one purchase of this plan for a single
+  // combined price. Null for every regular same-service package.
+  bundledPlanServiceTypeId: string | null;
+  bundledPlanServiceName: string | null;
+  bundledPlanBasePriceCents: number | null;
 };
 
 // Every discounted multi-session package on offer (service_packages table,
@@ -82,7 +88,8 @@ export async function getServicePackages(): Promise<ServicePackage[]> {
     .from("service_packages")
     .select(
       `id, serviceTypeId:service_type_id, units, priceCents:price_cents, validMonths:valid_months,
-       serviceType:service_types ( slug, name, category, priceCents:price_cents )`
+       serviceType:service_types!service_packages_service_type_id_service_types_id_fk ( slug, name, category, priceCents:price_cents ),
+       bundledPlan:service_types!service_packages_bundled_plan_service_type_id_fkey ( id, name, priceCents:price_cents )`
     )
     .order("units")
     .returns<
@@ -93,6 +100,7 @@ export async function getServicePackages(): Promise<ServicePackage[]> {
         priceCents: number;
         validMonths: number;
         serviceType: { slug: string; name: string; category: string; priceCents: number } | null;
+        bundledPlan: { id: string; name: string; priceCents: number } | null;
       }[]
     >();
 
@@ -110,6 +118,9 @@ export async function getServicePackages(): Promise<ServicePackage[]> {
       units: row.units,
       priceCents: row.priceCents,
       validMonths: row.validMonths,
+      bundledPlanServiceTypeId: row.bundledPlan?.id ?? null,
+      bundledPlanServiceName: row.bundledPlan?.name ?? null,
+      bundledPlanBasePriceCents: row.bundledPlan?.priceCents ?? null,
     }));
 }
 
@@ -176,14 +187,21 @@ export async function getOrderableCatalog(): Promise<OrderableOption[]> {
       priceNote: s.priceNote,
     }));
 
-  const packageOptions: OrderableOption[] = packages.map((pkg) => ({
-    kind: "package" as const,
-    serviceTypeId: pkg.serviceTypeId,
-    serviceName: pkg.serviceName,
-    units: pkg.units,
-    priceCents: pkg.priceCents,
-    validMonths: pkg.validMonths,
-  }));
+  // Excludes a "Balíček Výživa" bundle row (bundledPlanServiceTypeId set,
+  // 0097 migration) — that one needs a plan + a konzultace slot together
+  // (create_public_order's own branch), not a plain "buy N units" package
+  // this self-service picker (OrderPackageSheet, client zone) only ever
+  // creates.
+  const packageOptions: OrderableOption[] = packages
+    .filter((pkg) => !pkg.bundledPlanServiceTypeId)
+    .map((pkg) => ({
+      kind: "package" as const,
+      serviceTypeId: pkg.serviceTypeId,
+      serviceName: pkg.serviceName,
+      units: pkg.units,
+      priceCents: pkg.priceCents,
+      validMonths: pkg.validMonths,
+    }));
 
   return [...plans, ...packageOptions];
 }

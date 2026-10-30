@@ -9,6 +9,8 @@ import { ServiceOffers } from "@/components/site/service-offers";
 import { JsonLd } from "@/components/site/json-ld";
 import { PageHero, Section } from "@/components/site/page-section";
 import { FAQ_CONTENT } from "@/lib/faq-content";
+import { getBookableServices, getOrderableCatalog, getServicePackages } from "@/lib/db/queries/services";
+import { buildPublicOrderMap } from "@/lib/public-order-map";
 import { getServiceContent, SERVICES_CONTENT } from "@/lib/services-content";
 import { serviceJsonLd } from "@/lib/structured-data";
 
@@ -46,8 +48,12 @@ const FAQ_TITLE: Record<string, string> = {
 // panel, then a "what's included" section below): a photo-forward overview
 // card on /sluzby isn't enough room for the full breakdown, and it gives
 // each service a linkable URL instead of a tab that resets on reload.
-// Booking itself only ever offers the free intro call, same boundary
-// /rezervace already draws — see getIntroConsultationService.
+// A signed-out visitor can now order most of what's on this page directly
+// (Martin, 2026-10 — create_public_order, 0096 migration) instead of only
+// ever being offered the free úvodní setkání; buildPublicOrderMap resolves
+// each card/variant to what it actually is in the database. Anything with
+// no match there (because it isn't really a separate purchasable thing, or
+// the lookup failed) falls back to the old "Domluvit"/bookingHref link.
 export default async function ServiceDetailPage({
   params,
 }: PageProps<"/sluzby/[id]">) {
@@ -68,6 +74,13 @@ export default async function ServiceDetailPage({
 
   const faqItems = FAQ_CONTENT.filter((item) => item.services.includes(service.id));
 
+  const [bookable, orderable, packages] = await Promise.all([
+    getBookableServices().catch(() => []),
+    getOrderableCatalog().catch(() => []),
+    getServicePackages().catch(() => []),
+  ]);
+  const orderMap = buildPublicOrderMap(bookable, orderable, packages);
+
   return (
     <>
       <JsonLd data={serviceJsonLd(service)} />
@@ -82,6 +95,7 @@ export default async function ServiceDetailPage({
           catalog={catalog}
           bookingHref={service.bookingHref ?? "/rezervace"}
           ctaLabel={service.bookingHref ? "Objednat masáž" : "Domluvit úvodní setkání"}
+          orderMap={orderMap}
         />
       </Section>
 

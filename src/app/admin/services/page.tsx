@@ -99,9 +99,13 @@ export default async function AdminServicesPage() {
                         <div className="flex flex-col gap-0.5">
                           <div className="flex items-center gap-2">
                             <span className="font-medium">
-                              {service.name} · balíček {pkg.units}×
+                              {pkg.bundledPlanServiceName
+                                ? `${pkg.bundledPlanServiceName} + ${pkg.units}× ${service.name}`
+                                : `${service.name} · balíček ${pkg.units}×`}
                             </span>
-                            <Badge variant="outline">Balíček</Badge>
+                            <Badge variant="outline">
+                              {pkg.bundledPlanServiceName ? "Balíček Výživa" : "Balíček"}
+                            </Badge>
                           </div>
                           <span className="text-sm text-muted-foreground">
                             platí {formatValidityPeriod(pkg.validMonths)} od zaplacení

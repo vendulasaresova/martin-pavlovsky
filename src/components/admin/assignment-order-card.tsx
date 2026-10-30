@@ -1,8 +1,10 @@
 import Link from "next/link";
 
+import { confirmPublicOrder } from "@/app/admin/clients/actions";
 import { RecordPaymentDialog } from "@/components/admin/record-payment-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
 import type { PendingAssignmentOrder } from "@/lib/db/queries/payments";
 import { formatValidity } from "@/lib/packages";
 
@@ -19,6 +21,10 @@ function formatPrice(cents: number, currency: string) {
 // deposit is, and the date matters when a payment arrives near a month
 // boundary.
 export function AssignmentOrderCard({ order }: { order: PendingAssignmentOrder }) {
+  const linkedStartsAt = order.linkedKonzultaceStartsAt
+    ? new Date(order.linkedKonzultaceStartsAt)
+    : null;
+
   return (
     <Card elevated>
       <CardContent className="flex flex-wrap items-center justify-between gap-3">
@@ -36,8 +42,23 @@ export function AssignmentOrderCard({ order }: { order: PendingAssignmentOrder }
             {formatPrice(order.priceCents, order.currency)}
             {order.validUntil && ` · ${formatValidity(order.validUntil).label}`}
           </span>
+          {linkedStartsAt && (
+            <span className="text-sm text-muted-foreground">
+              + konzultace {formatCzechDayMonth(linkedStartsAt)} {formatCzechTime(linkedStartsAt)}{" "}
+              (objednávka z webu)
+            </span>
+          )}
         </div>
-        <RecordPaymentDialog assignmentId={order.id} defaultAmountKc={order.priceCents / 100} />
+        {linkedStartsAt ? (
+          <RecordPaymentDialog
+            assignmentId={order.id}
+            defaultAmountKc={order.priceCents / 100}
+            action={confirmPublicOrder}
+            triggerLabel="Potvrdit celou objednávku"
+          />
+        ) : (
+          <RecordPaymentDialog assignmentId={order.id} defaultAmountKc={order.priceCents / 100} />
+        )}
       </CardContent>
     </Card>
   );

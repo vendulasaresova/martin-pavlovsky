@@ -2,6 +2,7 @@
 
 import { Info } from "lucide-react";
 
+import { PublicOrderSheet, type PublicOrderConfig } from "@/components/site/public-order-sheet";
 import { ServiceSteps } from "@/components/site/service-steps";
 import { SiteButton } from "@/components/site/site-button";
 import { Eyebrow } from "@/components/ui/eyebrow";
@@ -18,16 +19,21 @@ import type { ServiceStep } from "@/lib/services-content";
 // icon button in the card's title row opening a drawer (right on desktop,
 // from the bottom on a phone) with that offer's own steps, so each card
 // explains just its one thing instead of a page-wide steps section.
+// Its own CTA at the bottom mirrors the card's main one exactly: when the
+// offer is orderable (orderConfig set), it opens the same QR-payment sheet
+// instead of falling back to the old "Domluvit"/bookingHref link.
 export function HowItWorksDrawer({
   name,
   steps,
   bookingHref,
   ctaLabel,
+  orderConfig,
 }: {
   name: string;
   steps: ServiceStep[];
   bookingHref: string;
   ctaLabel: string;
+  orderConfig?: PublicOrderConfig;
 }) {
   return (
     <Dialog>
@@ -44,9 +50,20 @@ export function HowItWorksDrawer({
           <DialogTitle className="text-2xl font-medium tracking-tight">{name}</DialogTitle>
         </DialogHeader>
         <ServiceSteps steps={steps} />
-        <SiteButton href={bookingHref} className="w-full sm:w-fit">
-          {ctaLabel}
-        </SiteButton>
+        {orderConfig ? (
+          <PublicOrderSheet
+            trigger="Objednat"
+            title={name}
+            config={orderConfig}
+            triggerVariant="default"
+            triggerSize="xl"
+            triggerClassName="w-full justify-center sm:w-fit"
+          />
+        ) : (
+          <SiteButton href={bookingHref} className="w-full sm:w-fit">
+            {ctaLabel}
+          </SiteButton>
+        )}
       </DialogContent>
     </Dialog>
   );

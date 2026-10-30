@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Check, ChevronRight } from "lucide-react";
 
 import { HowItWorksDrawer } from "@/components/site/how-it-works-drawer";
+import { PublicOrderSheet, type PublicOrderConfig } from "@/components/site/public-order-sheet";
 import { SiteButton } from "@/components/site/site-button";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import type { CollagePhoto, ServiceCatalogItem, ServiceOfferItem } from "@/lib/services-content";
@@ -10,16 +11,38 @@ import { cn } from "@/lib/utils";
 
 // Extra price lines of an offer (packages, a variant): label left, price
 // right, hairline-divided like the /cenik list, so a card can carry its
-// variants instead of each becoming a card of its own.
-function Variants({ variants }: { variants: NonNullable<ServiceOfferItem["variants"]> }) {
+// variants instead of each becoming a card of its own. A variant resolved
+// in orderMap (buildPublicOrderMap) becomes its own small "Objednat"
+// trigger instead of a plain price row.
+function Variants({
+  offerName,
+  variants,
+  orderMap,
+}: {
+  offerName: string;
+  variants: NonNullable<ServiceOfferItem["variants"]>;
+  orderMap?: Map<string, PublicOrderConfig>;
+}) {
   return (
     <ul className="divide-y divide-border/60 border-y border-border/60 text-sm">
-      {variants.map((variant) => (
-        <li key={variant.label} className="flex items-baseline justify-between gap-4 py-2">
-          <span className="text-muted-foreground">{variant.label}</span>
-          <span className="shrink-0 font-medium tabular-nums">{variant.price}</span>
-        </li>
-      ))}
+      {variants.map((variant) => {
+        const config = orderMap?.get(`${offerName}::${variant.label}`);
+        return (
+          <li key={variant.label} className="flex items-baseline justify-between gap-4 py-2">
+            <span className="text-muted-foreground">{variant.label}</span>
+            {config ? (
+              <PublicOrderSheet
+                trigger={variant.price}
+                title={`${offerName} — ${variant.label}`}
+                config={config}
+                triggerClassName="h-auto shrink-0 rounded-full px-2.5 py-1 text-xs font-medium tabular-nums"
+              />
+            ) : (
+              <span className="shrink-0 font-medium tabular-nums">{variant.price}</span>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -56,11 +79,14 @@ function FeaturedOffer({
   offer,
   bookingHref,
   ctaLabel,
+  orderMap,
 }: {
   offer: ServiceOfferItem;
   bookingHref: string;
   ctaLabel: string;
+  orderMap?: Map<string, PublicOrderConfig>;
 }) {
+  const orderConfig = orderMap?.get(offer.name);
   return (
     <div
       className={cn(
@@ -84,6 +110,7 @@ function FeaturedOffer({
               steps={offer.howItWorks}
               bookingHref={bookingHref}
               ctaLabel={ctaLabel}
+              orderConfig={orderConfig}
             />
           )}
         </div>
@@ -99,10 +126,23 @@ function FeaturedOffer({
         )}
         <div className="mt-auto flex flex-col gap-4 pt-2">
           <Price offer={offer} large />
-          {offer.variants && <Variants variants={offer.variants} />}
-          <SiteButton href={bookingHref} className="w-full sm:w-fit">
-            {ctaLabel}
-          </SiteButton>
+          {offer.variants && (
+            <Variants offerName={offer.name} variants={offer.variants} orderMap={orderMap} />
+          )}
+          {orderConfig ? (
+            <PublicOrderSheet
+              trigger="Objednat"
+              title={offer.name}
+              config={orderConfig}
+              triggerVariant="default"
+              triggerSize="xl"
+              triggerClassName="w-full justify-center sm:w-fit"
+            />
+          ) : (
+            <SiteButton href={bookingHref} className="w-full sm:w-fit">
+              {ctaLabel}
+            </SiteButton>
+          )}
         </div>
       </div>
       {offer.photo && (
@@ -118,11 +158,14 @@ function Offer({
   offer,
   bookingHref,
   ctaLabel,
+  orderMap,
 }: {
   offer: ServiceOfferItem;
   bookingHref: string;
   ctaLabel: string;
+  orderMap?: Map<string, PublicOrderConfig>;
 }) {
+  const orderConfig = orderMap?.get(offer.name);
   return (
     <div
       className={cn(
@@ -157,6 +200,7 @@ function Offer({
             steps={offer.howItWorks}
             bookingHref={bookingHref}
             ctaLabel={ctaLabel}
+            orderConfig={orderConfig}
           />
         )}
       </div>
@@ -176,19 +220,25 @@ function Offer({
           offer.wide && "lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:self-center"
         )}
       >
-        {offer.variants && <Variants variants={offer.variants} />}
+        {offer.variants && (
+          <Variants offerName={offer.name} variants={offer.variants} orderMap={orderMap} />
+        )}
         <div className="flex items-end justify-between gap-3">
           <Price offer={offer} />
-          <Link
-            href={bookingHref}
-            className="group inline-flex shrink-0 items-center gap-1 text-[15px]"
-          >
-            {/* The underline draws in from the left on hover, as thick as the letters. */}
-            <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_0.09em] bg-[position:0_100%] bg-no-repeat pb-0.5 transition-[background-size] duration-300 ease-out group-hover:bg-[length:100%_0.09em] group-focus-visible:bg-[length:100%_0.09em]">
-              Domluvit
-            </span>
-            <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
+          {orderConfig ? (
+            <PublicOrderSheet trigger="Objednat" title={offer.name} config={orderConfig} />
+          ) : (
+            <Link
+              href={bookingHref}
+              className="group inline-flex shrink-0 items-center gap-1 text-[15px]"
+            >
+              {/* The underline draws in from the left on hover, as thick as the letters. */}
+              <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_0.09em] bg-[position:0_100%] bg-no-repeat pb-0.5 transition-[background-size] duration-300 ease-out group-hover:bg-[length:100%_0.09em] group-focus-visible:bg-[length:100%_0.09em]">
+                Domluvit
+              </span>
+              <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          )}
         </div>
       </div>
     </div>
@@ -203,10 +253,12 @@ export function ServiceOffers({
   catalog,
   bookingHref,
   ctaLabel,
+  orderMap,
 }: {
   catalog: ServiceCatalogItem[];
   bookingHref: string;
   ctaLabel: string;
+  orderMap?: Map<string, PublicOrderConfig>;
 }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -235,6 +287,7 @@ export function ServiceOffers({
             offer={item}
             bookingHref={bookingHref}
             ctaLabel={ctaLabel}
+            orderMap={orderMap}
           />
         ) : (
           <Offer
@@ -242,6 +295,7 @@ export function ServiceOffers({
             offer={item}
             bookingHref={bookingHref}
             ctaLabel={ctaLabel}
+            orderMap={orderMap}
           />
         );
       })}

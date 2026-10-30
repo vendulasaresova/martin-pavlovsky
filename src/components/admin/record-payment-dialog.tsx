@@ -20,24 +20,32 @@ import { todayDateString } from "@/lib/date";
 // counterpart to the client zone's own Stripe(-mock) checkout, for services
 // the client paid for outside the app. Amount defaults to the assignment's
 // price but stays editable (a discount, a partial payment, ...).
+// `action`/`triggerLabel` are overridable so AssignmentOrderCard can reuse
+// this same dialog for a public-website plán+konzultace pair
+// (confirmPublicOrder settles both, see that action's own comment) without
+// a near-duplicate dialog component.
 export function RecordPaymentDialog({
   assignmentId,
   defaultAmountKc,
+  action: actionProp = recordManualPayment,
+  triggerLabel = "Zaznamenat platbu",
 }: {
   assignmentId: string;
   defaultAmountKc: number | null;
+  action?: (assignmentId: string, formData: FormData) => Promise<void>;
+  triggerLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const action = recordManualPayment.bind(null, assignmentId);
+  const action = actionProp.bind(null, assignmentId);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button size="sm" variant="outline" />}>
-        Zaznamenat platbu
+        {triggerLabel}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Zaznamenat platbu</DialogTitle>
+          <DialogTitle>{triggerLabel}</DialogTitle>
         </DialogHeader>
         <form
           action={async (formData) => {

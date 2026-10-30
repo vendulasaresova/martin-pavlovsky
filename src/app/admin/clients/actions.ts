@@ -1035,6 +1035,77 @@ export async function confirmBookingPayment(clientId: string, eventId: string) {
   revalidatePath("/client", "layout");
 }
 
+// A plán bought from the public website (create_public_order, 0096
+// migration) is really two rows — the plan assignment itself, and the
+// Konzultace assignment+event it needed, linked via linked_order_id (points
+// from the Konzultace side back to the plan) — but one payment, since the
+// website showed one combined QR for the whole thing. Same ledger write as
+// recordManualPayment above, plus settling the linked pair so neither the
+// Konzultace assignment nor its calendar_event is left looking unpaid for
+// something nobody owes anything more on.
+export async function confirmPublicOrder(assignmentId: string, formData: FormData) {
+  const { provider, supabase } = await getProviderContext();
+
+  const { data: assignment } = await supabase
+    .from("client_service_assignments")
+    .select("clientId:client_id, currency")
+    .eq("id", assignmentId)
+    .eq("provider_id", provider.id)
+    .maybeSingle();
+
+  if (!assignment) redirect("/admin/clients");
+
+  const amountKc = Number(formData.get("amountKc"));
+  if (!Number.isFinite(amountKc) || amountKc <= 0) {
+    redirectWithError(`/admin/clients/${assignment.clientId}`, "Vyplňte platnou částku.");
+  }
+  const amountCents = Math.round(amountKc * 100);
+
+  const paidAtDateRaw = String(formData.get("paidAtDate") ?? "");
+  const paidAtDate = isValidDateString(paidAtDateRaw) ? paidAtDateRaw : todayDateString();
+  const paidAt = new Date(`${paidAtDate}T12:00:00`).toISOString();
+
+  const { error } = await supabase.from("payments").insert({
+    assignment_id: assignmentId,
+    amount_cents: amountCents,
+    currency: assignment.currency,
+    status: "succeeded",
+    is_mock: false,
+    paid_at: paidAt,
+  });
+
+  if (error) {
+    redirectWithError(`/admin/clients/${assignment.clientId}`, "Platbu se nepodařilo zaznamenat.");
+  }
+
+  await supabase
+    .from("client_service_assignments")
+    .update({ paid_at: paidAt })
+    .eq("id", assignmentId);
+
+  const { data: linked } = await supabase
+    .from("client_service_assignments")
+    .select("id")
+    .eq("linked_order_id", assignmentId)
+    .maybeSingle<{ id: string }>();
+
+  if (linked) {
+    await supabase
+      .from("client_service_assignments")
+      .update({ paid_at: paidAt })
+      .eq("id", linked.id);
+    await supabase
+      .from("calendar_events")
+      .update({ paid_at: paidAt })
+      .eq("assignment_id", linked.id);
+  }
+
+  revalidatePath(`/admin/clients/${assignment.clientId}`);
+  revalidatePath("/admin/payments");
+  revalidatePath("/admin");
+  revalidatePath("/client", "layout");
+}
+
 // Ticked once the trainer has actually sent the money back for a cancelled
 // booking (refund_cents set by cancelMyBooking, client/actions.ts) — the
 // transfer itself stays manual (no payment gateway to automate it), this is

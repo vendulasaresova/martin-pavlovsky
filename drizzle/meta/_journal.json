@@ -666,6 +666,20 @@
       "when": 1792689648209,
       "tag": "0095_merge_consultations",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1792689649209,
+      "tag": "0096_public_order_rpc",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1792689650209,
+      "tag": "0097_plan_bundle_packages",
+      "breakpoints": true
     }
   ]
 }

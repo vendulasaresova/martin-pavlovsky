@@ -56,10 +56,25 @@ export function EditPackageDialog({
     priceCents: number;
     validMonths: number;
     serviceBasePriceCents: number;
+    // Set only for a "Balíček Výživa" kind of row (0097 migration) — N
+    // units of this service bundled with one purchase of this OTHER
+    // (plán) service for one combined price.
+    bundledPlanServiceName?: string | null;
+    bundledPlanBasePriceCents?: number | null;
   };
 }) {
   const [open, setOpen] = useState(false);
   const action = updateServicePackage.bind(null, pkg.id);
+
+  // PackagePriceFields' own calculator assumes "plná cena" = základní cena
+  // × počet — correct for a regular same-service package, but a bundle
+  // row's real full price is the plán's own price PLUS that, so a
+  // synthetic effective per-unit price (one that × units reproduces the
+  // real full price) keeps the shared component's math honest without
+  // teaching it a second formula.
+  const effectiveBasePriceCents = pkg.bundledPlanBasePriceCents
+    ? pkg.serviceBasePriceCents + Math.round(pkg.bundledPlanBasePriceCents / pkg.units)
+    : pkg.serviceBasePriceCents;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -77,11 +92,19 @@ export function EditPackageDialog({
           }}
           className="flex flex-col gap-4"
         >
+          {pkg.bundledPlanServiceName && (
+            <p className="text-sm text-muted-foreground">
+              Zahrnuje {pkg.bundledPlanServiceName} (
+              {(pkg.bundledPlanBasePriceCents! / 100).toLocaleString("cs-CZ")} Kč) + {pkg.units}×
+              konzultaci. Počet nastavuje, kolik konzultací je v balíčku celkem.
+            </p>
+          )}
           <PackagePriceFields
             idPrefix={`edit-package-${pkg.id}`}
-            basePriceCents={pkg.serviceBasePriceCents}
+            basePriceCents={effectiveBasePriceCents}
             initialUnits={pkg.units}
             initialPriceCents={pkg.priceCents}
+            hideFullPriceLine={!!pkg.bundledPlanServiceName}
           />
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`edit-package-valid-${pkg.id}`}>Platnost (měsíců)</Label>

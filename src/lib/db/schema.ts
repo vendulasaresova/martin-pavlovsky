@@ -257,16 +257,29 @@ export const servicePackages = pgTable(
     units: integer("units").notNull(),
     priceCents: integer("price_cents").notNull(),
     validMonths: integer("valid_months").notNull(),
+    // Set only for the "Balíček Výživa" kind of package: units of Konzultace
+    // (above) bundled together with one purchase of this plan (Nutriční
+    // plán / Nutriční plán s výživovým omezením) for one combined price —
+    // not a second, separate charge. create_public_order (0096/0097
+    // migrations) looks this up by (service_type_id = Konzultace,
+    // bundled_plan_service_type_id = the plan being ordered). Null for
+    // every regular same-service package.
+    bundledPlanServiceTypeId: uuid("bundled_plan_service_type_id").references(
+      () => serviceTypes.id,
+      { onDelete: "set null" }
+    ),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
   (table) => [
-    // At most one package of a given size per service — order_client_package
-    // expects .eq("units", ...) to match at most one row.
+    // At most one package of a given size (and bundled plan, if any) per
+    // service — order_client_package/create_public_order expect a lookup
+    // keyed this way to match at most one row.
     unique("service_packages_service_type_id_units_unique").on(
       table.serviceTypeId,
-      table.units
+      table.units,
+      table.bundledPlanServiceTypeId
     ),
     // Same shape as service_types' own policies — a global catalog, not
     // owner-scoped, readable by anyone (including anon, for the public
@@ -336,6 +349,16 @@ export const clientServiceAssignments = pgTable(
     // plan isn't enough on its own, the assignment has to be paid too (see
     // getClientNutritionPlanAssignmentId / getClientTrainingPlanAssignmentId).
     paidAt: timestamp("paid_at", { withTimezone: true }),
+    // Pairs a plan assignment with its required Konzultace assignment when
+    // both were created together by create_public_order (0096 migration,
+    // a public website order) — points from the Konzultace side to the
+    // plan side. Lets the admin side settle both with one "Potvrdit celou
+    // objednávku" action instead of two separate confirmations. Null for
+    // every other assignment (the vast majority).
+    linkedOrderId: uuid("linked_order_id").references(
+      (): AnyPgColumn => clientServiceAssignments.id,
+      { onDelete: "set null" }
+    ),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

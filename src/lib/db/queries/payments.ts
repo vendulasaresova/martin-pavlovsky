@@ -229,6 +229,12 @@ export type PendingAssignmentOrder = {
   units: number | null;
   validUntil: string | null;
   createdAt: string;
+  // Set only for a plán bought from the public website along with its
+  // required Konzultace (create_public_order, 0096 migration) — when a
+  // record_service_assignments row has another row pointing at it via
+  // linked_order_id, that's the Konzultace slot that came bundled with
+  // this order. Null for every other kind of pending order.
+  linkedKonzultaceStartsAt: string | null;
 };
 
 // Unpaid, priced assignments — a balíček/plán a client requested themselves
@@ -281,6 +287,20 @@ export async function getPendingAssignmentOrders(
 
   if (error) throw error;
 
+  const planIds = (data ?? []).map((row) => row.id);
+  const linkedStartsAtByPlanId = new Map<string, string>();
+  if (planIds.length > 0) {
+    const { data: linkedRows } = await supabase
+      .from("client_service_assignments")
+      .select("linkedOrderId:linked_order_id, calendarEvents:calendar_events(startsAt:starts_at)")
+      .in("linked_order_id", planIds)
+      .returns<{ linkedOrderId: string; calendarEvents: { startsAt: string }[] }[]>();
+    for (const row of linkedRows ?? []) {
+      const startsAt = row.calendarEvents[0]?.startsAt;
+      if (startsAt) linkedStartsAtByPlanId.set(row.linkedOrderId, startsAt);
+    }
+  }
+
   return (data ?? [])
     .filter((row) => row.client && !bookingAssignmentIds.has(row.id))
     .map((row) => ({
@@ -289,6 +309,7 @@ export async function getPendingAssignmentOrders(
       clientName: row.client!.name,
       serviceName: row.serviceType?.name ?? "Služba",
       priceCents: row.priceCents,
+      linkedKonzultaceStartsAt: linkedStartsAtByPlanId.get(row.id) ?? null,
       currency: row.currency,
       units: row.units,
       validUntil: row.validUntil,

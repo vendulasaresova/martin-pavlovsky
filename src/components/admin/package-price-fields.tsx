@@ -19,6 +19,7 @@ export function PackagePriceFields({
   basePriceCents,
   initialUnits,
   initialPriceCents,
+  hideFullPriceLine = false,
 }: {
   idPrefix: string;
   // null before a service is picked (AddPackageDialog, before the Select
@@ -26,6 +27,11 @@ export function PackagePriceFields({
   basePriceCents: number | null;
   initialUnits?: number;
   initialPriceCents?: number;
+  // A "Balíček Výživa" bundle row (0097 migration) passes a synthetic
+  // basePriceCents so the Sleva % dial still works, but "základní × počet"
+  // as its own line would show a fake per-unit price that doesn't exist —
+  // EditPackageDialog explains that row's real breakdown separately instead.
+  hideFullPriceLine?: boolean;
 }) {
   const [units, setUnits] = useState<number | "">(initialUnits ?? "");
   const [priceKc, setPriceKc] = useState<number | "">(
@@ -93,7 +99,7 @@ export function PackagePriceFields({
         </div>
       </div>
 
-      {fullPriceCents != null && (
+      {fullPriceCents != null && !hideFullPriceLine && (
         <p className="text-xs text-muted-foreground">
           {formatKc(basePriceCents!)} × {unitsNum} = {formatKc(fullPriceCents)} bez slevy
         </p>

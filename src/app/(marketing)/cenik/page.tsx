@@ -117,15 +117,35 @@ function packageEntry(pkg: ServicePackage): PriceEntry {
   };
 }
 
+// "Balíček Výživa" (bundledPlanServiceTypeId set, 0097 migration) — full
+// price is the plán's own price plus units × the konzultace's own price,
+// not serviceBasePriceCents × units like a regular package above (this one
+// combines two different services' prices, not N of the same one).
+function planBundleEntry(pkg: ServicePackage, label: string): PriceEntry {
+  const fullPriceCents = pkg.bundledPlanBasePriceCents! + pkg.serviceBasePriceCents * pkg.units;
+  const savedCents = fullPriceCents - pkg.priceCents;
+  return {
+    name: label,
+    price: formatKc(pkg.priceCents),
+    description: `Úvodní konzultace, nutriční plán na míru a ${pkg.units - 1} dalších konzultací. Ušetříš ${formatKc(savedCents)}. Platnost ${formatValidityPeriod(pkg.validMonths)}`,
+  };
+}
+
 export default async function PricingPage() {
   const packages = await getServicePackages().catch((error) => {
     console.error("getServicePackages failed:", error);
     return [];
   });
   const packageEntries = packages
+    .filter((pkg) => !pkg.bundledPlanServiceTypeId)
     .slice()
     .sort((a, b) => a.serviceName.localeCompare(b.serviceName, "cs") || a.units - b.units)
     .map(packageEntry);
+
+  const bundlePackage = packages.find((pkg) => pkg.bundledPlanServiceName === "Nutriční plán");
+  const bundlePackageOmezeni = packages.find(
+    (pkg) => pkg.bundledPlanServiceName === "Nutriční plán s výživovým omezením"
+  );
 
   const fullPriceList: PriceEntry[] = [
     { name: "Úvodní setkání", price: "zdarma", description: "Cca 15 min, online" },
@@ -136,8 +156,10 @@ export default async function PricingPage() {
     { name: "Osobní trénink", price: "700 Kč", description: "75 minut společně v gymu" },
     { group: "Balíčky" },
     ...packageEntries,
-    { name: "Balíček Výživa", price: "5 230 Kč", description: "Úvodní konzultace, nutriční plán na míru a 5 dalších konzultací, zhruba 3,5 měsíce spolupráce. Ušetříš 760 Kč. Platnost 6 měsíců" },
-    { name: "Balíček Výživa s omezením", price: "5 730 Kč", description: "Stejný balíček s plánem pro výživové omezení, například veganství, bezlepkovou stravu nebo laktózovou intoleranci. Ušetříš 760 Kč. Platnost 6 měsíců" },
+    ...(bundlePackage ? [planBundleEntry(bundlePackage, "Balíček Výživa")] : []),
+    ...(bundlePackageOmezeni
+      ? [planBundleEntry(bundlePackageOmezeni, "Balíček Výživa s omezením")]
+      : []),
     { group: "Masáže" },
     { name: "Masáž 30 minut", price: "500 Kč", description: "Klasická a sportovní masáž" },
     { name: "Masáž 60 minut", price: "900 Kč", description: "Klasická a sportovní masáž" },
