@@ -187,7 +187,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
           "InBody měření v ceně každé konzultace",
           "Plán postavený na tvých číslech, ne na odhadu",
           "Kontrola zhruba jednou za tři týdny",
-          "Ušetříš 760 Kč oproti jednotlivým službám",
+          "O 760 Kč levněji než při platbě zvlášť",
         ],
         variants: [{ label: "S výživovým omezením", price: "5 730 Kč" }],
         photo: {

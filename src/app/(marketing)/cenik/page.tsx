@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { CtaBanner, FeatureList, PageHero, Section } from "@/components/site/page-section";
+import { PublicOrderSheet, type PublicOrderConfig } from "@/components/site/public-order-sheet";
 import {
   Card,
   CardContent,
@@ -9,9 +10,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { getServicePackages, type ServicePackage } from "@/lib/db/queries/services";
+import {
+  getBookableServices,
+  getOrderableCatalog,
+  getServicePackages,
+  type ServicePackage,
+} from "@/lib/db/queries/services";
 import { SERVICE_PRICING } from "@/lib/constants";
 import { formatValidityPeriod } from "@/lib/packages";
+import { buildPublicOrderMap } from "@/lib/public-order-map";
 import { getServiceContent } from "@/lib/services-content";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +31,10 @@ export const metadata: Metadata = {
 
 type Plan = {
   name: string;
+  // orderMap's own key for this card (buildPublicOrderMap, public-order-map.ts)
+  // — the DB-matching service/bundle name, not necessarily this card's own
+  // display `name` (e.g. "Trénink" card orders as "Osobní trénink").
+  orderKey: string;
   price: string;
   unit: string;
   description: string;
@@ -31,9 +42,14 @@ type Plan = {
   highlight?: boolean;
 };
 
-const PLANS: Plan[] = [
+// Static two (Trénink, Masáž); Výživa's card is built from the live
+// Balíček Výživa price below instead — this is what Martin actually wants
+// to sell most, so it gets the DB-driven card and the highlighted button,
+// not a static "Nutriční plán" headline price.
+const STATIC_PLANS: Plan[] = [
   {
     name: "Trénink",
+    orderKey: "Osobní trénink",
     ...SERVICE_PRICING.trenink,
     description: "Osobní vedený trénink 1:1.",
     // Own list, not the service's highlights: those also describe the
@@ -43,16 +59,10 @@ const PLANS: Plan[] = [
       "Tréninky na sebe navazují. Každý vychází z plánu postaveného na tvém cíli, žádné náhodné cvičení",
       "Hlídám techniku, abys cvičil bezpečně a věděl, co děláš",
     ],
-    highlight: true,
-  },
-  {
-    name: "Výživa",
-    ...SERVICE_PRICING.vyziva,
-    description: "Plán na míru, který si spolu nastavíme.",
-    includes: getServiceContent("vyziva")?.highlights ?? [],
   },
   {
     name: "Masáž",
+    orderKey: "Masáž 30 minut",
     ...SERVICE_PRICING.masaz,
     description: "Klasická a sportovní.",
     includes: getServiceContent("masaz")?.highlights ?? [],
@@ -147,6 +157,50 @@ export default async function PricingPage() {
     (pkg) => pkg.bundledPlanServiceName === "Nutriční plán s výživovým omezením"
   );
 
+  const [bookable, orderable] = await Promise.all([
+    getBookableServices().catch(() => []),
+    getOrderableCatalog().catch(() => []),
+  ]);
+  const orderMap = buildPublicOrderMap(bookable, orderable, packages);
+
+  // Same bullet list as the "Balíček Výživa" card on /sluzby/vyziva
+  // (services-content.ts) — identical on purpose, not independently
+  // written, so the two never drift apart.
+  const bundleIncludes =
+    getServiceContent("vyziva")
+      ?.catalog?.find(
+        (item): item is Extract<typeof item, { kind: "offer" }> =>
+          item.kind === "offer" && item.name === "Balíček Výživa"
+      )?.includes ?? [];
+
+  const bundlePlan: Plan | null = bundlePackage
+    ? {
+        name: "Balíček Výživa",
+        orderKey: "Balíček Výživa",
+        price: formatKc(bundlePackage.priceCents),
+        unit: `Platnost ${formatValidityPeriod(bundlePackage.validMonths)}`,
+        description: "Nejčastěji doporučuju, plán i dohled pohromadě.",
+        includes: bundleIncludes,
+        highlight: true,
+      }
+    : null;
+
+  // Falls back to the plain "Výživa" static card (no live order button)
+  // only if the bundle somehow isn't in service_packages yet — shouldn't
+  // happen in practice, but a pricing page with a missing middle card
+  // would be worse than one with a stale non-orderable price.
+  const PLANS: Plan[] = [
+    STATIC_PLANS[0],
+    bundlePlan ?? {
+      name: "Výživa",
+      orderKey: "Nutriční plán",
+      ...SERVICE_PRICING.vyziva,
+      description: "Plán na míru, který si spolu nastavíme.",
+      includes: getServiceContent("vyziva")?.highlights ?? [],
+    },
+    STATIC_PLANS[1],
+  ];
+
   const fullPriceList: PriceEntry[] = [
     { name: "Úvodní setkání", price: "zdarma", description: "Cca 15 min, online" },
     { name: "Konzultace", price: "500 Kč", description: "Anamnéza a InBody měření v ceně, 30 min online nebo osobně. První konzultace nastaví směr, další ho průběžně ladí." },
@@ -197,12 +251,23 @@ export default async function PricingPage() {
                   </span>
                 </div>
                 <FeatureList items={plan.includes} className="text-sm" />
-                <InlineBookingCta
-                  variant={plan.highlight ? "primary" : "outline"}
-                  className="mt-auto"
-                >
-                  Domluvit úvodní setkání
-                </InlineBookingCta>
+                {orderMap.get(plan.orderKey) ? (
+                  <PublicOrderSheet
+                    trigger="Objednat"
+                    title={plan.name}
+                    config={orderMap.get(plan.orderKey) as PublicOrderConfig}
+                    triggerVariant={plan.highlight ? "default" : "outline"}
+                    triggerSize="xl"
+                    triggerClassName="mt-auto w-full justify-center"
+                  />
+                ) : (
+                  <InlineBookingCta
+                    variant={plan.highlight ? "primary" : "outline"}
+                    className="mt-auto"
+                  >
+                    Domluvit úvodní setkání
+                  </InlineBookingCta>
+                )}
               </CardContent>
             </Card>
           ))}
