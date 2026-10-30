@@ -147,9 +147,17 @@ export default async function LoginPage({
                   </div>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="password" className="text-sm font-medium">
-                    Heslo
-                  </label>
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="password" className="text-sm font-medium">
+                      Heslo
+                    </label>
+                    <Link
+                      href="/zapomenute-heslo"
+                      className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+                    >
+                      Zapomenuté heslo?
+                    </Link>
+                  </div>
                   <div className="relative">
                     <Lock className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                     <input
