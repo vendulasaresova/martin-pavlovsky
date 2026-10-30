@@ -46,3 +46,9 @@ export const SERVICE_PRICING = {
 // Homepage hero capacity badge — manual, same as AvailabilityBadge's
 // accepting flag, just a specific headcount instead of a generic status.
 export const HERO_AVAILABILITY_LABEL = "Nabírám nové klienty";
+
+// Cookie set by the dashboard's "Nejbližší volné termíny" card "Teď ne"
+// button (slot-reminder-card.tsx); while present, client/page.tsx shows the
+// plain empty-schedule card instead. Lives here, not in that client
+// component, so the server page can read the plain string.
+export const SLOT_REMINDER_SNOOZE_COOKIE = "slot_reminder_snoozed";

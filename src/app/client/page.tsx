@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { EmptyScheduleCard } from "@/components/client/empty-schedule-card";
@@ -6,12 +7,18 @@ import { EventList } from "@/components/client/event-row";
 import { FormScoreOverview } from "@/components/client/form-score-overview";
 import { IntakePromptCard } from "@/components/client/intake-prompt-card";
 import { NextAvailableSlotCard } from "@/components/client/next-available-slot-card";
+import { SlotReminderCard } from "@/components/client/slot-reminder-card";
 import { ProgressLineChart } from "@/components/client/progress-line-chart";
 import { LectureCard } from "@/components/lecture-card";
 import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
-import { getSoonestAvailableSlot } from "@/lib/db/queries/availability";
+import {
+  getClientServiceTypeIds,
+  getFreedSlotForClient,
+  getSlotReminderForClient,
+} from "@/lib/db/queries/availability";
+import { SLOT_REMINDER_SNOOZE_COOKIE } from "@/lib/constants";
 import { getClientInbodyMeasurements } from "@/lib/db/queries/inbody";
 import {
   getClientStats,
@@ -67,7 +74,11 @@ function HeroStat({
 
 export default async function ClientTodayPage() {
   const client = await getCurrentClient();
-  const bookableServices = await getBookableServices();
+  const [bookableServices, clientServiceTypeIds] = await Promise.all([
+    getBookableServices(),
+    getClientServiceTypeIds(client.id),
+  ]);
+  const clientBookableServices = bookableServices.filter((s) => clientServiceTypeIds.has(s.id));
 
   const [
     upcomingEvents,
@@ -89,7 +100,7 @@ export default async function ClientTodayPage() {
     getMyAnamnesis(client.id),
     getClientNutritionPlanAssignmentId(),
     getMyTrainingAccess(),
-    getSoonestAvailableSlot(bookableServices),
+    getFreedSlotForClient(clientBookableServices),
     getClientInbodyMeasurements(client.id),
   ]);
 
@@ -107,6 +118,19 @@ export default async function ClientTodayPage() {
   // lecture/workshop is a different kind of thing (group, not 1:1), so it
   // gets its own dedicated spot instead (NextLectureCard, beside this).
   const nearestEvents = upcomingEvents.slice(0, 3);
+
+  // "Nejbližší volné termíny" replaces the empty-schedule card for a client
+  // with nothing booked — unless a freed-up last-minute slot is already on
+  // offer (one offer at a time; that one is the more specific) or they hit
+  // "Teď ne" recently (snooze cookie, see SlotReminderCard).
+  const reminderSnoozed = (await cookies()).has(SLOT_REMINDER_SNOOZE_COOKIE);
+  const slotReminder =
+    nearestEvents.length === 0 && !soonestSlot && !reminderSnoozed
+      ? await getSlotReminderForClient(client.id, clientBookableServices)
+      : null;
+  const reminderService = slotReminder
+    ? clientBookableServices.find((s) => s.id === slotReminder.serviceTypeId)
+    : undefined;
 
   // Powers EmptyScheduleCard below — only rendered when nearestEvents
   // (personal bookings) is empty. A registered lecture doesn't suppress it;
@@ -200,6 +224,17 @@ export default async function ClientTodayPage() {
           </div>
           {nearestEvents.length > 0 ? (
             <EventList events={nearestEvents} />
+          ) : slotReminder && reminderService ? (
+            <SlotReminderCard
+              service={{
+                id: reminderService.id,
+                name: reminderService.name,
+                priceCents: reminderService.priceCents,
+                currency: "CZK",
+                durationMinutes: reminderService.durationMinutes,
+              }}
+              slots={slotReminder.slots}
+            />
           ) : (
             <EmptyScheduleCard context={emptyScheduleContext} />
           )}

@@ -12,7 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
 import { TRAINER_ACCOUNT_DISPLAY } from "@/lib/payment-qr";
 
-// A short-notice opening (see getSoonestAvailableSlot) — one click books it
+// A slot freed up by a cancellation (see getFreedSlotForClient) — one click books it
 // directly with createClientBooking, same action BookingSheet's full picker
 // uses, just skipping straight to a slot we already know about instead of
 // making the client re-pick a service/date/time they'd otherwise pick
