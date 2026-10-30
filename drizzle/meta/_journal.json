@@ -680,6 +680,20 @@
       "when": 1792689650209,
       "tag": "0097_plan_bundle_packages",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1793351905033,
+      "tag": "0098_freed_slots_rpc",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1793370000000,
+      "tag": "0099_lecture_payment_provider_policies",
+      "breakpoints": true
     }
   ]
 }

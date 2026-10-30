@@ -1,16 +1,22 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { unregisterClientFromLecture, updateLecture } from "@/app/admin/lectures/actions";
+import {
+  recordLecturePayment,
+  unregisterClientFromLecture,
+  updateLecture,
+} from "@/app/admin/lectures/actions";
 import { AddLectureRegistrationDialog } from "@/components/admin/add-lecture-registration-dialog";
 import { DeleteIconButton } from "@/components/admin/training-plan-days-editor";
 import { DeleteLectureButton } from "@/components/admin/delete-lecture-button";
 import { ErrorBanner } from "@/components/admin/error-banner";
 import { LectureFormFields } from "@/components/admin/lecture-form-fields";
+import { RecordPaymentDialog } from "@/components/admin/record-payment-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { listClientsForProvider } from "@/lib/db/queries/clients";
+import { formatCzechDayMonth } from "@/lib/date";
 import { getLectureById, getRegistrationsForLecture } from "@/lib/db/queries/lectures";
 
 export default async function EditLecturePage({
@@ -77,16 +83,32 @@ export default async function EditLecturePage({
                       <span className="text-xs text-muted-foreground">
                         {registration.email}
                       </span>
-                    </div>
-                    <DeleteIconButton
-                      label={`Odhlásit ${registration.name}`}
-                      confirmMessage={`Opravdu odhlásit ${registration.name}?`}
-                      onDelete={unregisterClientFromLecture.bind(
-                        null,
-                        lecture.id,
-                        registration.clientId
+                      {lecture.priceCents !== null && (
+                        <span className="text-xs text-muted-foreground">
+                          {registration.paidAt
+                            ? `Zaplaceno ${formatCzechDayMonth(new Date(registration.paidAt))}`
+                            : "Nezaplaceno"}
+                        </span>
                       )}
-                    />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {lecture.priceCents !== null && !registration.paidAt && (
+                        <RecordPaymentDialog
+                          assignmentId={registration.registrationId}
+                          defaultAmountKc={lecture.priceCents / 100}
+                          action={recordLecturePayment}
+                        />
+                      )}
+                      <DeleteIconButton
+                        label={`Odhlásit ${registration.name}`}
+                        confirmMessage={`Opravdu odhlásit ${registration.name}?`}
+                        onDelete={unregisterClientFromLecture.bind(
+                          null,
+                          lecture.id,
+                          registration.clientId
+                        )}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>

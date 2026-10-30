@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getProviderContext } from "@/lib/auth/get-current-provider";
+import { isValidDateString, todayDateString } from "@/lib/date";
 import { redirectWithError } from "@/lib/redirect-with-error";
 import { createClient } from "@/lib/supabase/server";
 
@@ -248,6 +249,66 @@ export async function registerClientForLecture(
   }
 
   revalidatePath(`/admin/lectures/${lectureId}`);
+}
+
+// Real bank-transfer confirmation (RecordPaymentDialog, reused as-is) for
+// a paid lecture — mirrors recordManualPayment (admin/clients/actions.ts)
+// exactly, just against lecture_registrations instead of
+// client_service_assignments. See 0099's own comment for why there's no
+// RPC here: the client side only ever displayed a QR, never wrote
+// anything, so the provider's own insert/update is the entire flow.
+export async function recordLecturePayment(
+  registrationId: string,
+  formData: FormData
+) {
+  const { provider, supabase } = await getProviderContext();
+
+  const { data: registration } = await supabase
+    .from("lecture_registrations")
+    .select("lectureId:lecture_id, lecture:lectures!inner ( providerId:provider_id )")
+    .eq("id", registrationId)
+    .maybeSingle<{ lectureId: string; lecture: { providerId: string } }>();
+
+  if (!registration || registration.lecture.providerId !== provider.id) {
+    redirect("/admin/lectures");
+  }
+
+  const amountKc = Number(formData.get("amountKc"));
+  if (!Number.isFinite(amountKc) || amountKc <= 0) {
+    redirectWithError(`/admin/lectures/${registration.lectureId}`, "Vyplňte platnou částku.");
+  }
+  const amountCents = Math.round(amountKc * 100);
+
+  const paidAtDateRaw = String(formData.get("paidAtDate") ?? "");
+  const paidAtDate = isValidDateString(paidAtDateRaw) ? paidAtDateRaw : todayDateString();
+  const paidAt = new Date(`${paidAtDate}T12:00:00`).toISOString();
+
+  const { error } = await supabase.from("payments").insert({
+    lecture_registration_id: registrationId,
+    amount_cents: amountCents,
+    currency: "CZK",
+    status: "succeeded",
+    is_mock: false,
+    paid_at: paidAt,
+  });
+
+  if (error) {
+    redirectWithError(`/admin/lectures/${registration.lectureId}`, "Platbu se nepodařilo zaznamenat.");
+  }
+
+  const { error: updateError } = await supabase
+    .from("lecture_registrations")
+    .update({ paid_at: paidAt })
+    .eq("id", registrationId);
+
+  if (updateError) {
+    redirectWithError(
+      `/admin/lectures/${registration.lectureId}`,
+      "Platba byla zaznamenána, ale stav se nepodařilo aktualizovat."
+    );
+  }
+
+  revalidatePath(`/admin/lectures/${registration.lectureId}`);
 }
 
 export async function unregisterClientFromLecture(

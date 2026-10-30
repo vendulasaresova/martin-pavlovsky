@@ -5,11 +5,8 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 
 import { registerForLecturePublic } from "@/app/actions";
-import {
-  confirmMockLecturePayment,
-  payForLectureRegistration,
-  registerForLecture,
-} from "@/app/client/actions";
+import { registerForLecture } from "@/app/client/actions";
+import { PaymentSheet } from "@/components/client/payment-sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,37 +20,43 @@ import { track } from "@/lib/analytics";
 // click (registerForLecture, session-scoped), everyone else leaves
 // name/email/phone (registerForLecturePublic, finds-or-creates the client
 // by email). Paying online is a client-zone perk, same boundary every other
-// payment in this app already draws (mock Stripe checkout, see
-// client/platby/actions.ts) — a signed-out registrant sees a "pay at the
-// venue or sign in" note instead of a payment form, rather than this
-// inventing a separate anonymous-payment path.
+// payment in this app already draws — real bank QR + the provider
+// confirming it by hand (PaymentSheet/RecordPaymentDialog, 0099 migration),
+// same as every other service, not a separate mock checkout just for
+// lectures. A signed-out registrant sees a "pay at the venue or sign in"
+// note instead of a payment form, rather than this inventing a separate
+// anonymous-payment path.
 export function LectureRegistrationPanel({
   lectureId,
+  lectureTitle,
   isPaidLecture,
-  priceLabel,
+  priceCents,
   isLoggedIn,
   initialRegistered,
   initialPaid,
   registrationClosed,
+  qrDataUrl,
 }: {
   lectureId: string;
-  // Pre-formatted (not raw priceCents) so this client component never has
-  // to import formatLecturePrice from lib/db/queries/lectures — that module
-  // pulls in next/headers via lib/supabase/server, which can't be bundled
-  // for the browser (see NextLecture/LecturesGrid for the same split).
+  lectureTitle: string;
   isPaidLecture: boolean;
-  priceLabel: string;
+  // Raw cents, not pre-formatted — PaymentSheet formats it itself, same
+  // as every other service's payment sheet.
+  priceCents: number | null;
   isLoggedIn: boolean;
   initialRegistered: boolean;
   initialPaid: boolean;
   registrationClosed: boolean;
+  // Pre-rendered server-side (paymentQrDataUrl, same as ClientPaymentsSection)
+  // — set only when there's actually something to pay: registered, paid
+  // lecture, logged in, not already paid. Null otherwise, including every
+  // case where the panel never reaches the payment branch below.
+  qrDataUrl: string | null;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [registered, setRegistered] = useState(initialRegistered);
-  const [paid, setPaid] = useState(initialPaid);
-  const [paymentId, setPaymentId] = useState<string | null>(null);
 
   function handleOneClickRegister() {
     setError(null);
@@ -94,33 +97,6 @@ export function LectureRegistrationPanel({
       }
       track("lecture_register", { lecture_id: lectureId, logged_in: false });
       setRegistered(true);
-    });
-  }
-
-  function handleStartPayment() {
-    setError(null);
-    startTransition(async () => {
-      const result = await payForLectureRegistration(lectureId);
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      setPaymentId(result.paymentId);
-    });
-  }
-
-  function handleConfirmPayment() {
-    if (!paymentId) return;
-    setError(null);
-    startTransition(async () => {
-      const result = await confirmMockLecturePayment(lectureId, paymentId);
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      setPaid(true);
-      setPaymentId(null);
-      router.refresh();
     });
   }
 
@@ -188,7 +164,7 @@ export function LectureRegistrationPanel({
   }
 
   // Registered, paid lecture, already settled.
-  if (paid) {
+  if (initialPaid) {
     return (
       <Badge variant="wine" className="w-fit">
         <CheckCircle2 className="size-3.5" strokeWidth={1.75} />
@@ -213,43 +189,23 @@ export function LectureRegistrationPanel({
     );
   }
 
-  // Registered, paid lecture, unpaid, logged in — mock checkout.
+  // Registered, paid lecture, unpaid, logged in — same real bank QR every
+  // other service uses (PaymentSheet handles the "jakmile platbu uvidíme,
+  // potvrdíme ji" messaging itself).
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-dashed border-border p-4">
       <Badge variant="wine" className="w-fit">
         <CheckCircle2 className="size-3.5" strokeWidth={1.75} />
         Registrace přijata
       </Badge>
-      <p className="rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">
-        Testovací platba — Stripe účet zatím není napojený, tohle je
-        simulace.
-      </p>
-      <div className="flex items-center justify-between border-b border-border pb-3">
-        <span className="text-sm text-muted-foreground">Částka</span>
-        <span className="text-lg font-medium tracking-tight">
-          {priceLabel}
-        </span>
-      </div>
-      {!paymentId ? (
-        <Button
-          type="button"
-          size="xl"
-          className="w-full"
-          disabled={isPending}
-          onClick={handleStartPayment}
-        >
-          {isPending ? "Připravuji…" : "Zaplatit"}
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          size="xl"
-          className="w-full"
-          disabled={isPending}
-          onClick={handleConfirmPayment}
-        >
-          {isPending ? "Zpracovávám…" : "Zaplatit (mock)"}
-        </Button>
+      {qrDataUrl && priceCents != null && (
+        <PaymentSheet
+          serviceName={lectureTitle}
+          priceCents={priceCents}
+          currency="CZK"
+          qrDataUrl={qrDataUrl}
+          triggerClassName="w-full"
+        />
       )}
       {error && <p className="text-sm text-destructive">{error}</p>}
     </div>

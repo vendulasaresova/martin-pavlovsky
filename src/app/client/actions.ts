@@ -608,51 +608,6 @@ export async function registerForLecture(lectureId: string) {
   return { ok: true as const };
 }
 
-// Still the mock Stripe flow (self-confirm, no real transfer) — unlike
-// assignment payments (PaymentSheet, payment-qr.ts), which now use a real
-// bank QR instead. Lectures haven't been moved over yet: that needs an
-// admin-side confirmation UI of their own first (assignments already had
-// RecordPaymentDialog to reuse; lecture payments don't have an equivalent).
-export async function payForLectureRegistration(lectureId: string) {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase.rpc("create_lecture_payment", {
-    p_lecture_id: lectureId,
-  });
-
-  if (error) {
-    return {
-      ok: false as const,
-      error: "Platbu se nepodařilo založit. Zkus to prosím znovu.",
-    };
-  }
-
-  return { ok: true as const, paymentId: data as string };
-}
-
-export async function confirmMockLecturePayment(
-  lectureId: string,
-  paymentId: string
-) {
-  const supabase = await createClient();
-
-  const { error } = await supabase.rpc("confirm_mock_lecture_payment", {
-    p_payment_id: paymentId,
-  });
-
-  if (error) {
-    return {
-      ok: false as const,
-      error: "Platbu se nepodařilo potvrdit. Zkus to prosím znovu.",
-    };
-  }
-
-  revalidatePath(`/prednasky/${lectureId}`);
-  revalidatePath("/client/prednasky");
-  revalidatePath("/client");
-  return { ok: true as const };
-}
-
 // Same "fresh random key, never the original filename" approach as the
 // admin lecture-photo upload (src/app/admin/lectures/actions.ts) — keyed
 // under "<clientId>/..." because, unlike lecture photos (every provider can

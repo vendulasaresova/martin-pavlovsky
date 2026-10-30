@@ -13,6 +13,7 @@ import {
   getMyLectureRegistration,
   getPublishedLectureById,
 } from "@/lib/db/queries/lectures";
+import { paymentQrDataUrl } from "@/lib/payment-qr";
 
 const TYPE_LABEL = {
   prednaska: "Přednáška",
@@ -37,6 +38,14 @@ export default async function ClientLecturePage({
 
   const registration = await getMyLectureRegistration(lecture.id, client.id);
   const registrationClosed = lecture.startsAt.getTime() <= new Date().getTime();
+
+  const qrDataUrl =
+    registration && !registration.paidAt && lecture.priceCents !== null
+      ? await paymentQrDataUrl({
+          amountCents: lecture.priceCents,
+          message: `${client.name} - ${lecture.title}`,
+        })
+      : null;
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-6 sm:py-10">
@@ -104,12 +113,14 @@ export default async function ClientLecturePage({
 
             <LectureRegistrationPanel
               lectureId={lecture.id}
+              lectureTitle={lecture.title}
               isPaidLecture={lecture.priceCents !== null}
-              priceLabel={formatLecturePrice(lecture.priceCents)}
+              priceCents={lecture.priceCents}
               isLoggedIn
               initialRegistered={!!registration}
               initialPaid={!!registration?.paidAt}
               registrationClosed={registrationClosed}
+              qrDataUrl={qrDataUrl}
             />
           </CardContent>
         </Card>

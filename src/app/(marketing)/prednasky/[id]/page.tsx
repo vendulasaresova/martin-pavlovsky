@@ -13,6 +13,7 @@ import {
   getMyLectureRegistration,
   getPublishedLectureById,
 } from "@/lib/db/queries/lectures";
+import { paymentQrDataUrl } from "@/lib/payment-qr";
 import { breadcrumbJsonLd, lectureJsonLd } from "@/lib/structured-data";
 
 const TYPE_LABEL = {
@@ -68,6 +69,17 @@ export default async function LecturePage({
     : null;
 
   const registrationClosed = lecture.startsAt.getTime() <= new Date().getTime();
+
+  // Same server-rendered QR every other service's payment sheet uses (see
+  // ClientPaymentsSection) — only when there's actually something to show:
+  // registered, paid lecture, logged in, not already settled.
+  const qrDataUrl =
+    client && registration && !registration.paidAt && lecture.priceCents !== null
+      ? await paymentQrDataUrl({
+          amountCents: lecture.priceCents,
+          message: `${client.name} - ${lecture.title}`,
+        })
+      : null;
 
   return (
     <>
@@ -131,12 +143,14 @@ export default async function LecturePage({
 
             <LectureRegistrationPanel
               lectureId={lecture.id}
+              lectureTitle={lecture.title}
               isPaidLecture={lecture.priceCents !== null}
-              priceLabel={formatLecturePrice(lecture.priceCents)}
+              priceCents={lecture.priceCents}
               isLoggedIn={!!client}
               initialRegistered={!!registration}
               initialPaid={!!registration?.paidAt}
               registrationClosed={registrationClosed}
+              qrDataUrl={qrDataUrl}
             />
           </div>
         </div>

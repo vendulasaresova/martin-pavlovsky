@@ -193,7 +193,9 @@ export async function getRegistrationCountsForLectures(
   return counts;
 }
 
-// Admin edit page — who specifically signed up for one lecture.
+// Admin edit page — who specifically signed up for one lecture. paidAt
+// mirrors client_service_assignments.paidAt for a paid lecture (null for a
+// free one, where the admin payment UI never shows at all).
 export type LectureRegistration = {
   registrationId: string;
   clientId: string;
@@ -201,6 +203,7 @@ export type LectureRegistration = {
   email: string;
   phone: string | null;
   registeredAt: string;
+  paidAt: string | null;
 };
 
 export async function getRegistrationsForLecture(
@@ -211,7 +214,7 @@ export async function getRegistrationsForLecture(
   const { data, error } = await supabase
     .from("lecture_registrations")
     .select(
-      "id, registeredAt:created_at, client:clients ( id, name, email, phone )"
+      "id, registeredAt:created_at, paidAt:paid_at, client:clients ( id, name, email, phone )"
     )
     .eq("lecture_id", lectureId)
     .order("created_at", { ascending: true })
@@ -219,6 +222,7 @@ export async function getRegistrationsForLecture(
       {
         id: string;
         registeredAt: string;
+        paidAt: string | null;
         client: { id: string; name: string; email: string; phone: string | null } | null;
       }[]
     >();
@@ -233,5 +237,6 @@ export async function getRegistrationsForLecture(
       email: row.client!.email,
       phone: row.client!.phone,
       registeredAt: row.registeredAt,
+      paidAt: row.paidAt,
     }));
 }
