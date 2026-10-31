@@ -12,7 +12,7 @@ import {
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tile } from "@/components/ui/tile";
-import { acknowledgeClientIntake } from "@/app/admin/clients/actions";
+import { acknowledgeClientIntake, acknowledgeSelfClaim } from "@/app/admin/clients/actions";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getEventsInRange } from "@/lib/db/queries/calendar";
 import { listClientsForProvider } from "@/lib/db/queries/clients";
@@ -28,6 +28,7 @@ import {
   getPendingBookingRefunds,
   getProviderAssignmentsOverview,
   getRecentClientIntakes,
+  getRecentSelfClaims,
 } from "@/lib/db/queries/admin-dashboard";
 import { buildAttentionItems } from "@/lib/db/queries/attention";
 import {
@@ -77,6 +78,7 @@ export default async function AdminDashboardPage() {
     payments,
     assignments,
     intakes,
+    selfClaims,
     lectures,
     nearGoal,
     pendingBookingPayments,
@@ -87,6 +89,7 @@ export default async function AdminDashboardPage() {
     getPaymentsForProvider(provider.id),
     getProviderAssignmentsOverview(provider.id),
     getRecentClientIntakes(provider.id),
+    getRecentSelfClaims(provider.id),
     getLecturesForProvider(provider.id),
     getClientsNearGoalWeight(provider.id),
     getPendingBookingPayments(provider.id),
@@ -135,6 +138,7 @@ export default async function AdminDashboardPage() {
   // separate copies of this logic.
   const attention = buildAttentionItems({
     intakes,
+    selfClaims,
     assignments,
     nearGoal,
     lectures,
@@ -306,12 +310,13 @@ export default async function AdminDashboardPage() {
             <Card elevated>
               <CardContent className="divide-y divide-border">
                 {shownAttention.map((item) =>
-                  item.intakeClientId ? (
-                    // The one kind of attention item with no state change
-                    // that naturally resolves it — an unpaid booking
-                    // clears itself once it's paid, this one needs an
-                    // explicit "Hotovo" (acknowledgeClientIntake), so it's
-                    // not just a plain row-is-a-Link like the rest.
+                  item.intakeClientId || item.selfClaimClientId ? (
+                    // The kinds of attention item with no state change
+                    // that naturally resolves them — an unpaid booking
+                    // clears itself once it's paid, these need an
+                    // explicit "Hotovo" (acknowledgeClientIntake /
+                    // acknowledgeSelfClaim), so they're not just a plain
+                    // row-is-a-Link like the rest.
                     <div
                       key={item.key}
                       className="group flex items-start gap-3 py-2.5 first:pt-0 last:pb-0"
@@ -332,11 +337,21 @@ export default async function AdminDashboardPage() {
                           </span>
                         </span>
                       </Link>
-                      <form action={acknowledgeClientIntake.bind(null, item.intakeClientId)}>
+                      <form
+                        action={(
+                          item.intakeClientId
+                            ? acknowledgeClientIntake
+                            : acknowledgeSelfClaim
+                        ).bind(null, (item.intakeClientId ?? item.selfClaimClientId)!)}
+                      >
                         <button
                           type="submit"
                           title="Hotovo"
-                          aria-label="Označit dotazník jako vyřízený"
+                          aria-label={
+                            item.intakeClientId
+                              ? "Označit dotazník jako vyřízený"
+                              : "Odkliknout nový přístup"
+                          }
                           className="flex size-7 shrink-0 items-center justify-center self-center rounded-full text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground"
                         >
                           <Check className="size-4" strokeWidth={2} />

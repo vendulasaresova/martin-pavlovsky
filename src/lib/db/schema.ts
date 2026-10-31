@@ -104,6 +104,19 @@ export const clients = pgTable(
     // own "Pozvat" button had no memory of having already been clicked and
     // nothing stopped a second (or third) invite going out by accident.
     invitedAt: timestamp("invited_at", { withTimezone: true }),
+    // Set by requestClientAccess (zalozit-pristup/actions.ts) instead of
+    // inviteClient when the CLIENT asked for their own access, not the
+    // admin — the dashboard's "Vyžaduje pozornost" feed uses this (plus
+    // authUserId actually being set, meaning they finished claiming it) to
+    // surface "someone signed themselves up" as a one-shot notice, same
+    // shape as the intake-submitted item. Null for every admin-invited
+    // client, which is most of them.
+    selfRequestedAt: timestamp("self_requested_at", { withTimezone: true }),
+    // Dismisses that notice (acknowledgeSelfClaim, admin/clients/actions.ts)
+    // — unlike the intake item, this can't fire again (claiming an account
+    // only happens once), so a plain null check is enough, no "newer than"
+    // comparison needed.
+    selfClaimAcknowledgedAt: timestamp("self_claim_acknowledged_at", { withTimezone: true }),
     // How the invite e-mail greets the client ("paní Nováková", "pane
     // Nováku") — Czech vocative, confirmed by the admin before sending (see
     // suggestSalutation in lib/salutation.ts for the prefilled guess) and

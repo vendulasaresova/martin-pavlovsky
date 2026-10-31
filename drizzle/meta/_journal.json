@@ -694,6 +694,13 @@
       "when": 1793370000000,
       "tag": "0099_lecture_payment_provider_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1793375000000,
+      "tag": "0100_client_self_invite",
+      "breakpoints": true
     }
   ]
 }

@@ -177,11 +177,12 @@ export default async function LoginPage({
             </CardContent>
           </Card>
 
-          {/* No self-serve signup in this app — every client account starts
-              as a row the admin creates, only "claimed" (password set)
-              later (see /client/set-password). So a visitor with no account
-              yet doesn't need a signup form, just a nudge toward the one
-              real entry point: booking a first consultation. */}
+          {/* Still no OPEN signup — a visitor with no relationship here yet
+              gets nudged toward booking, not a signup form (see
+              zalozit-pristup/actions.ts's own comment on the line it draws).
+              Someone who already exists as a clients row (ordered, booked,
+              or the admin typed them in) but never claimed it gets a real
+              self-serve path instead, right below. */}
           <Card elevated size="sm" className="w-full">
             <CardContent className="flex items-center justify-between gap-4">
               <div className="flex flex-col gap-0.5">
@@ -200,6 +201,13 @@ export default async function LoginPage({
               </Button>
             </CardContent>
           </Card>
+
+          <Link
+            href="/zalozit-pristup"
+            className="text-center text-xs text-muted-foreground hover:text-foreground hover:underline"
+          >
+            Něco jsi už u mě objednal/a a nemáš ještě heslo? Založit přístup
+          </Link>
 
           <Link
             href="/"

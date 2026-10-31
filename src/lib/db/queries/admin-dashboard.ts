@@ -256,6 +256,57 @@ export async function getRecentClientIntakes(
     }));
 }
 
+export type RecentSelfClaim = {
+  clientId: string;
+  clientName: string;
+  requestedAt: string;
+};
+
+// Clients who used /zalozit-pristup themselves instead of waiting for the
+// admin's own "Pozvat" — the dashboard's "someone signed themselves up"
+// signal. Only counts once they've actually finished claiming it
+// (authUserId set), not merely requested the e-mail — requesting one that
+// never gets clicked isn't worth an attention item. Unlike the intake
+// item, this can't fire a second time for the same client (claiming an
+// account is a one-time thing), so a plain acknowledged-at null check is
+// enough — no "newer than" comparison needed.
+export async function getRecentSelfClaims(
+  providerId: string
+): Promise<RecentSelfClaim[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("clients")
+    .select(
+      `id, name, providerId:provider_id,
+       selfRequestedAt:self_requested_at,
+       selfClaimAcknowledgedAt:self_claim_acknowledged_at,
+       authUserId:auth_user_id`
+    )
+    .eq("provider_id", providerId)
+    .not("self_requested_at", "is", null)
+    .not("auth_user_id", "is", null)
+    .is("self_claim_acknowledged_at", null)
+    .returns<
+      {
+        id: string;
+        name: string;
+        providerId: string;
+        selfRequestedAt: string;
+        selfClaimAcknowledgedAt: string | null;
+        authUserId: string | null;
+      }[]
+    >();
+
+  if (error) throw error;
+
+  return (data ?? []).map((row) => ({
+    clientId: row.id,
+    clientName: row.name,
+    requestedAt: row.selfRequestedAt,
+  }));
+}
+
 export type ClientNearGoalWeight = {
   clientId: string;
   clientName: string;

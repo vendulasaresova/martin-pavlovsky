@@ -1157,6 +1157,26 @@ export async function acknowledgeClientIntake(clientId: string) {
   revalidatePath("/admin", "layout");
 }
 
+// Dismisses the dashboard's "Založil/a si přístup" item — same shape as
+// acknowledgeClientIntake just above, but on clients.self_claim_acknowledged_at
+// directly (getRecentSelfClaims, admin-dashboard.ts) instead of a separate
+// child table, since the signal itself lives on the client row already.
+export async function acknowledgeSelfClaim(clientId: string) {
+  const { provider, supabase } = await getProviderContext();
+  await assertOwnsClient(supabase, clientId, provider.id);
+
+  const { error } = await supabase
+    .from("clients")
+    .update({ self_claim_acknowledged_at: new Date().toISOString() })
+    .eq("id", clientId);
+
+  if (error) {
+    redirectWithError("/admin", "Nepodařilo se odkliknout.");
+  }
+
+  revalidatePath("/admin", "layout");
+}
+
 // A "setkání" (meeting) is any calendar_event tied to a client — a
 // consultation, a training session, a massage, whatever service it's for.
 // It always happens at a real time, so it lives in the booking calendar

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { cs } from "date-fns/locale";
 
 import { createPublicOrder, getAvailableSlotsForService } from "@/app/actions";
@@ -100,6 +101,7 @@ export function PublicOrderSheet({
   const [result, setResult] = useState<{
     qrDataUrl: string | null;
     amountCents: number | null;
+    email: string;
   } | null>(null);
 
   const needsSlot = config.kind === "direct" || config.kind === "plan";
@@ -142,11 +144,12 @@ export function PublicOrderSheet({
 
   function handleSubmit(formData: FormData) {
     if (needsSlot && !selectedSlot) return;
+    const email = String(formData.get("email") ?? "");
     setError(null);
     startTransition(async () => {
       const res = await createPublicOrder({
         name: String(formData.get("name") ?? ""),
-        email: String(formData.get("email") ?? ""),
+        email,
         phone: String(formData.get("phone") ?? ""),
         serviceTypeId: config.serviceTypeId,
         units: config.kind === "package" ? config.units : null,
@@ -157,7 +160,7 @@ export function PublicOrderSheet({
         setError(res.error);
         return;
       }
-      setResult({ qrDataUrl: res.qrDataUrl, amountCents: res.amountCents ?? null });
+      setResult({ qrDataUrl: res.qrDataUrl, amountCents: res.amountCents ?? null, email });
     });
   }
 
@@ -222,6 +225,12 @@ export function PublicOrderSheet({
                       </p>
                     </>
                   )}
+                  <Link
+                    href={`/zalozit-pristup?email=${encodeURIComponent(result.email)}`}
+                    className="text-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                  >
+                    Chceš mít objednávku na očích? Založ si přístup do klientské zóny.
+                  </Link>
                 </div>
               </div>
               <div className="flex shrink-0 justify-end border-t px-6 py-4">

@@ -5,6 +5,7 @@ import {
   Dumbbell,
   GraduationCap,
   Target,
+  UserPlus,
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
@@ -16,6 +17,7 @@ import type {
   PendingBookingRefund,
   ProviderAssignmentOverview,
   RecentClientIntake,
+  RecentSelfClaim,
 } from "@/lib/db/queries/admin-dashboard";
 import {
   getClientsNearGoalWeight,
@@ -23,6 +25,7 @@ import {
   getPendingBookingRefunds,
   getProviderAssignmentsOverview,
   getRecentClientIntakes,
+  getRecentSelfClaims,
 } from "@/lib/db/queries/admin-dashboard";
 import {
   getLecturesForProvider,
@@ -36,12 +39,13 @@ export type AttentionItem = {
   title: string;
   detail: string;
   href: string;
-  // Only set on intake items — the one kind here with no natural
-  // resolution (an unpaid booking clears itself once it's paid; a
-  // submitted intake just stays submitted), so it's the one kind the
-  // dashboard renders with a dismiss button alongside it
-  // (acknowledgeClientIntake, admin/clients/actions.ts).
+  // Set on the two kinds with no natural resolution of their own (an
+  // unpaid booking clears itself once it's paid; a submitted intake just
+  // stays submitted, a self-claimed account just stays claimed) — the
+  // dashboard renders a dismiss button next to either one, pointed at
+  // acknowledgeClientIntake or acknowledgeSelfClaim respectively.
   intakeClientId?: string;
+  selfClaimClientId?: string;
 };
 
 function relativeDays(iso: string) {
@@ -67,6 +71,7 @@ function formatWeight(kg: number) {
 // to would be worse than no badge at all.
 type AttentionInputs = {
   intakes: RecentClientIntake[];
+  selfClaims: RecentSelfClaim[];
   assignments: ProviderAssignmentOverview[];
   nearGoal: ClientNearGoalWeight[];
   lectures: Lecture[];
@@ -84,7 +89,7 @@ type AttentionInputs = {
 // second time). getAttentionItems below is the fetch-it-yourself version,
 // for a caller — the sidebar badge — that has none of this on hand.
 export function buildAttentionItems(inputs: AttentionInputs): AttentionItem[] {
-  const { intakes, assignments, nearGoal, lectures, registrationCounts, now, rangeEnd } =
+  const { intakes, selfClaims, assignments, nearGoal, lectures, registrationCounts, now, rangeEnd } =
     inputs;
   const attention: AttentionItem[] = [];
 
@@ -96,6 +101,17 @@ export function buildAttentionItems(inputs: AttentionInputs): AttentionItem[] {
       detail: `Vstupní dotazník odeslán · ${relativeDays(intake.submittedAt)}`,
       href: `/admin/clients/${intake.clientId}/anamneza`,
       intakeClientId: intake.clientId,
+    });
+  }
+
+  for (const claim of selfClaims) {
+    attention.push({
+      key: `self-claim-${claim.clientId}`,
+      icon: UserPlus,
+      title: claim.clientName,
+      detail: `Založil/a si přístup sám/sama · ${relativeDays(claim.requestedAt)}`,
+      href: `/admin/clients/${claim.clientId}`,
+      selfClaimClientId: claim.clientId,
     });
   }
 
@@ -228,6 +244,7 @@ export async function getAttentionItems(providerId: string): Promise<AttentionIt
 
   const [
     intakes,
+    selfClaims,
     assignments,
     nearGoal,
     lectures,
@@ -235,6 +252,7 @@ export async function getAttentionItems(providerId: string): Promise<AttentionIt
     pendingBookingRefunds,
   ] = await Promise.all([
     getRecentClientIntakes(providerId),
+    getRecentSelfClaims(providerId),
     getProviderAssignmentsOverview(providerId),
     getClientsNearGoalWeight(providerId),
     getLecturesForProvider(providerId),
@@ -247,6 +265,7 @@ export async function getAttentionItems(providerId: string): Promise<AttentionIt
 
   return buildAttentionItems({
     intakes,
+    selfClaims,
     assignments,
     nearGoal,
     lectures,
