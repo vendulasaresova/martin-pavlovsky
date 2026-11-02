@@ -145,6 +145,57 @@ export async function getPendingBookingPayments(
     }));
 }
 
+export type FreeBooking = {
+  id: string;
+  clientId: string;
+  clientName: string;
+  startsAt: string;
+};
+
+// A newly booked Úvodní setkání (price_cents 0 on its assignment) — the
+// one bookable service with nothing to collect, so it never shows up via
+// the unpaid-assignment feed the way every paid booking already does
+// (correctly so, after today's fix: there's genuinely nothing to pay).
+// Without its own signal a free booking could land unnoticed, so this is
+// its own one-shot notice instead, dismissed by acknowledgeFreeBooking
+// (admin/clients/actions.ts) — only still-upcoming ones, so a booking that
+// already happened without being ticked off doesn't linger forever.
+export async function getFreeBookings(providerId: string): Promise<FreeBooking[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("calendar_events")
+    .select(
+      `id, startsAt:starts_at,
+       client:clients ( id, name ),
+       assignment:client_service_assignments ( priceCents:price_cents )`
+    )
+    .eq("provider_id", providerId)
+    .gt("starts_at", new Date().toISOString())
+    .neq("status", "cancelled")
+    .is("free_booking_acked_at", null)
+    .order("starts_at", { ascending: true })
+    .returns<
+      {
+        id: string;
+        startsAt: string;
+        client: { id: string; name: string } | null;
+        assignment: { priceCents: number | null } | null;
+      }[]
+    >();
+
+  if (error) throw error;
+
+  return (data ?? [])
+    .filter((row) => row.client && row.assignment?.priceCents === 0)
+    .map((row) => ({
+      id: row.id,
+      clientId: row.client!.id,
+      clientName: row.client!.name,
+      startsAt: row.startsAt,
+    }));
+}
+
 export type PendingBookingRefund = {
   id: string;
   clientId: string;

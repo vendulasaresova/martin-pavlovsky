@@ -1,5 +1,6 @@
 import {
   Banknote,
+  CalendarHeart,
   ClipboardCheck,
   CreditCard,
   Dumbbell,
@@ -13,6 +14,7 @@ import {
 import type { Lecture } from "@/lib/db/queries/lectures";
 import type {
   ClientNearGoalWeight,
+  FreeBooking,
   PendingBookingPayment,
   PendingBookingRefund,
   ProviderAssignmentOverview,
@@ -21,6 +23,7 @@ import type {
 } from "@/lib/db/queries/admin-dashboard";
 import {
   getClientsNearGoalWeight,
+  getFreeBookings,
   getPendingBookingPayments,
   getPendingBookingRefunds,
   getProviderAssignmentsOverview,
@@ -31,7 +34,13 @@ import {
   getLecturesForProvider,
   getRegistrationCountsForLectures,
 } from "@/lib/db/queries/lectures";
-import { formatLectureWhen, shiftDateString, todayDateString } from "@/lib/date";
+import {
+  formatCzechDayMonth,
+  formatCzechTime,
+  formatLectureWhen,
+  shiftDateString,
+  todayDateString,
+} from "@/lib/date";
 
 export type AttentionItem = {
   key: string;
@@ -39,13 +48,15 @@ export type AttentionItem = {
   title: string;
   detail: string;
   href: string;
-  // Set on the two kinds with no natural resolution of their own (an
-  // unpaid booking clears itself once it's paid; a submitted intake just
-  // stays submitted, a self-claimed account just stays claimed) — the
-  // dashboard renders a dismiss button next to either one, pointed at
-  // acknowledgeClientIntake or acknowledgeSelfClaim respectively.
+  // Set on the kinds with no natural resolution of their own (a paid
+  // booking clears itself once it's paid; a submitted intake just stays
+  // submitted, a self-claimed account just stays claimed, a free booking
+  // just stays booked) — the dashboard renders a dismiss button next to
+  // whichever one is set, pointed at acknowledgeClientIntake /
+  // acknowledgeSelfClaim / acknowledgeFreeBooking respectively.
   intakeClientId?: string;
   selfClaimClientId?: string;
+  freeBookingEventId?: string;
 };
 
 function relativeDays(iso: string) {
@@ -72,6 +83,7 @@ function formatWeight(kg: number) {
 type AttentionInputs = {
   intakes: RecentClientIntake[];
   selfClaims: RecentSelfClaim[];
+  freeBookings: FreeBooking[];
   assignments: ProviderAssignmentOverview[];
   nearGoal: ClientNearGoalWeight[];
   lectures: Lecture[];
@@ -89,7 +101,7 @@ type AttentionInputs = {
 // second time). getAttentionItems below is the fetch-it-yourself version,
 // for a caller — the sidebar badge — that has none of this on hand.
 export function buildAttentionItems(inputs: AttentionInputs): AttentionItem[] {
-  const { intakes, selfClaims, assignments, nearGoal, lectures, registrationCounts, now, rangeEnd } =
+  const { intakes, selfClaims, freeBookings, assignments, nearGoal, lectures, registrationCounts, now, rangeEnd } =
     inputs;
   const attention: AttentionItem[] = [];
 
@@ -101,6 +113,18 @@ export function buildAttentionItems(inputs: AttentionInputs): AttentionItem[] {
       detail: `Vstupní dotazník odeslán · ${relativeDays(intake.submittedAt)}`,
       href: `/admin/clients/${intake.clientId}/anamneza`,
       intakeClientId: intake.clientId,
+    });
+  }
+
+  for (const booking of freeBookings) {
+    const startsAt = new Date(booking.startsAt);
+    attention.push({
+      key: `free-booking-${booking.id}`,
+      icon: CalendarHeart,
+      title: booking.clientName,
+      detail: `Nová rezervace zdarma · ${formatCzechDayMonth(startsAt)} ${formatCzechTime(startsAt)}`,
+      href: `/admin/clients/${booking.clientId}`,
+      freeBookingEventId: booking.id,
     });
   }
 
@@ -193,8 +217,11 @@ export function buildAttentionItems(inputs: AttentionInputs): AttentionItem[] {
     }
   }
 
+  // > 0, not just != null — a free service (Úvodní setkání, price_cents 0)
+  // is real money owed to nobody, and RecordPaymentDialog refuses an amount
+  // of 0 anyway, so this item could never be resolved if it showed up here.
   const unpaidAssignments = assignments.filter(
-    (a) => a.priceCents != null && !a.paidAt
+    (a) => a.priceCents != null && a.priceCents > 0 && !a.paidAt
   );
   for (const a of [...unpaidAssignments].sort((x, y) =>
     x.status === y.status ? 0 : x.status === "active" ? -1 : 1
@@ -245,6 +272,7 @@ export async function getAttentionItems(providerId: string): Promise<AttentionIt
   const [
     intakes,
     selfClaims,
+    freeBookings,
     assignments,
     nearGoal,
     lectures,
@@ -253,6 +281,7 @@ export async function getAttentionItems(providerId: string): Promise<AttentionIt
   ] = await Promise.all([
     getRecentClientIntakes(providerId),
     getRecentSelfClaims(providerId),
+    getFreeBookings(providerId),
     getProviderAssignmentsOverview(providerId),
     getClientsNearGoalWeight(providerId),
     getLecturesForProvider(providerId),
@@ -266,6 +295,7 @@ export async function getAttentionItems(providerId: string): Promise<AttentionIt
   return buildAttentionItems({
     intakes,
     selfClaims,
+    freeBookings,
     assignments,
     nearGoal,
     lectures,

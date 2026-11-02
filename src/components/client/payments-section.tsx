@@ -35,7 +35,9 @@ export async function ClientPaymentsSection({ clientId }: { clientId: string }) 
     getClientAssignments(clientId),
     getOrderableCatalog(),
   ]);
-  const payable = assignments.filter((a) => a.priceCents !== null);
+  // > 0, not just !== null — a free service (Úvodní setkání, price_cents 0)
+  // has nothing to pay or track here, and a 0 Kč QR code would be nonsense.
+  const payable = assignments.filter((a) => a.priceCents !== null && a.priceCents > 0);
   // One QR per still-unpaid service — cheap to generate (no network call,
   // just a local encode), and means the drawer below doesn't need its own
   // server round-trip to show one.

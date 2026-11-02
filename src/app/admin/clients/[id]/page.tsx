@@ -369,6 +369,8 @@ export default async function ClientDetailPage({
                             <span className="text-foreground">
                               Zaplaceno {formatCzechDayMonth(new Date(assignment.paidAt))}
                             </span>
+                          ) : assignment.priceCents === 0 ? (
+                            <span>Zdarma</span>
                           ) : (
                             <span>Nezaplaceno</span>
                           )}
@@ -385,7 +387,7 @@ export default async function ClientDetailPage({
                               Zrušit zaplacení
                             </Button>
                           </form>
-                        ) : (
+                        ) : assignment.priceCents === 0 ? null : (
                           <RecordPaymentDialog
                             assignmentId={assignment.id}
                             defaultAmountKc={
@@ -407,8 +409,11 @@ export default async function ClientDetailPage({
     </>
   );
 
+  // > 0, not just !== null — a free service (Úvodní setkání, price_cents 0)
+  // is nothing owed, and RecordPaymentDialog refuses an amount of 0 anyway,
+  // so it could never actually be settled if counted as unpaid here.
   const unpaidAssignments = assignments.filter(
-    (a) => a.priceCents !== null && !a.paidAt
+    (a) => a.priceCents !== null && a.priceCents > 0 && !a.paidAt
   );
   const unpaidTotalCents = unpaidAssignments.reduce(
     (sum, a) => sum + (a.priceCents ?? 0),
@@ -447,6 +452,8 @@ export default async function ClientDetailPage({
                               <ArrowDownToLine className="size-3.5" strokeWidth={1.75} />
                               Zaplaceno
                             </Badge>
+                          ) : assignment.priceCents === 0 ? (
+                            <Badge variant="outline">Zdarma</Badge>
                           ) : (
                             <Badge variant="outline">
                               <Clock className="size-3.5" strokeWidth={1.75} />
@@ -467,7 +474,7 @@ export default async function ClientDetailPage({
                               : undefined
                           }
                         />
-                      ) : (
+                      ) : assignment.priceCents === 0 ? null : (
                         <RecordPaymentDialog
                           assignmentId={assignment.id}
                           defaultAmountKc={

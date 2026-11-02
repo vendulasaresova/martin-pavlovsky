@@ -557,6 +557,13 @@ export const calendarEvents = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // Dismisses the dashboard's "Nová rezervace zdarma" item (Úvodní
+    // setkání — the one bookable service with price_cents 0, so it never
+    // surfaces via the unpaid-assignment feed the way every paid booking
+    // already does) — see getRecentFreeBookings/acknowledgeFreeBooking.
+    // Null for every other event; a free booking starts null too, until
+    // the admin ticks it off.
+    freeBookingAckedAt: timestamp("free_booking_acked_at", { withTimezone: true }),
   },
   () => [
     pgPolicy("events_select_provider", {

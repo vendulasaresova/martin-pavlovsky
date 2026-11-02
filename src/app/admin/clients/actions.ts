@@ -1177,6 +1177,26 @@ export async function acknowledgeSelfClaim(clientId: string) {
   revalidatePath("/admin", "layout");
 }
 
+// Dismisses the dashboard's "Nová rezervace zdarma" item (getFreeBookings,
+// admin-dashboard.ts) — scoped by provider_id directly (not
+// assertOwnsClient, which needs a clientId this action never takes) since
+// the row itself already carries that ownership.
+export async function acknowledgeFreeBooking(eventId: string) {
+  const { provider, supabase } = await getProviderContext();
+
+  const { error } = await supabase
+    .from("calendar_events")
+    .update({ free_booking_acked_at: new Date().toISOString() })
+    .eq("id", eventId)
+    .eq("provider_id", provider.id);
+
+  if (error) {
+    redirectWithError("/admin", "Nepodařilo se odkliknout.");
+  }
+
+  revalidatePath("/admin", "layout");
+}
+
 // A "setkání" (meeting) is any calendar_event tied to a client — a
 // consultation, a training session, a massage, whatever service it's for.
 // It always happens at a real time, so it lives in the booking calendar

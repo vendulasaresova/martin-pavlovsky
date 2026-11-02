@@ -12,7 +12,11 @@ import {
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tile } from "@/components/ui/tile";
-import { acknowledgeClientIntake, acknowledgeSelfClaim } from "@/app/admin/clients/actions";
+import {
+  acknowledgeClientIntake,
+  acknowledgeFreeBooking,
+  acknowledgeSelfClaim,
+} from "@/app/admin/clients/actions";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getEventsInRange } from "@/lib/db/queries/calendar";
 import { listClientsForProvider } from "@/lib/db/queries/clients";
@@ -24,6 +28,7 @@ import {
 } from "@/lib/db/queries/lectures";
 import {
   getClientsNearGoalWeight,
+  getFreeBookings,
   getPendingBookingPayments,
   getPendingBookingRefunds,
   getProviderAssignmentsOverview,
@@ -79,6 +84,7 @@ export default async function AdminDashboardPage() {
     assignments,
     intakes,
     selfClaims,
+    freeBookings,
     lectures,
     nearGoal,
     pendingBookingPayments,
@@ -90,6 +96,7 @@ export default async function AdminDashboardPage() {
     getProviderAssignmentsOverview(provider.id),
     getRecentClientIntakes(provider.id),
     getRecentSelfClaims(provider.id),
+    getFreeBookings(provider.id),
     getLecturesForProvider(provider.id),
     getClientsNearGoalWeight(provider.id),
     getPendingBookingPayments(provider.id),
@@ -139,6 +146,7 @@ export default async function AdminDashboardPage() {
   const attention = buildAttentionItems({
     intakes,
     selfClaims,
+    freeBookings,
     assignments,
     nearGoal,
     lectures,
@@ -309,14 +317,32 @@ export default async function AdminDashboardPage() {
           {shownAttention.length > 0 ? (
             <Card elevated>
               <CardContent className="divide-y divide-border">
-                {shownAttention.map((item) =>
-                  item.intakeClientId || item.selfClaimClientId ? (
-                    // The kinds of attention item with no state change
-                    // that naturally resolves them — an unpaid booking
-                    // clears itself once it's paid, these need an
-                    // explicit "Hotovo" (acknowledgeClientIntake /
-                    // acknowledgeSelfClaim), so they're not just a plain
-                    // row-is-a-Link like the rest.
+                {shownAttention.map((item) => {
+                  // The kinds of attention item with no state change that
+                  // naturally resolves them — a paid booking clears itself
+                  // once it's paid, these need an explicit "Hotovo", so
+                  // they're not just a plain row-is-a-Link like the rest.
+                  const dismiss = item.intakeClientId
+                    ? {
+                        id: item.intakeClientId,
+                        action: acknowledgeClientIntake,
+                        label: "Označit dotazník jako vyřízený",
+                      }
+                    : item.selfClaimClientId
+                      ? {
+                          id: item.selfClaimClientId,
+                          action: acknowledgeSelfClaim,
+                          label: "Odkliknout nový přístup",
+                        }
+                      : item.freeBookingEventId
+                        ? {
+                            id: item.freeBookingEventId,
+                            action: acknowledgeFreeBooking,
+                            label: "Odkliknout rezervaci zdarma",
+                          }
+                        : null;
+
+                  return dismiss ? (
                     <div
                       key={item.key}
                       className="group flex items-start gap-3 py-2.5 first:pt-0 last:pb-0"
@@ -337,21 +363,11 @@ export default async function AdminDashboardPage() {
                           </span>
                         </span>
                       </Link>
-                      <form
-                        action={(
-                          item.intakeClientId
-                            ? acknowledgeClientIntake
-                            : acknowledgeSelfClaim
-                        ).bind(null, (item.intakeClientId ?? item.selfClaimClientId)!)}
-                      >
+                      <form action={dismiss.action.bind(null, dismiss.id)}>
                         <button
                           type="submit"
                           title="Hotovo"
-                          aria-label={
-                            item.intakeClientId
-                              ? "Označit dotazník jako vyřízený"
-                              : "Odkliknout nový přístup"
-                          }
+                          aria-label={dismiss.label}
                           className="flex size-7 shrink-0 items-center justify-center self-center rounded-full text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground"
                         >
                           <Check className="size-4" strokeWidth={2} />
@@ -377,8 +393,8 @@ export default async function AdminDashboardPage() {
                       </span>
                       <ChevronRight className="ml-auto size-4 shrink-0 self-center text-muted-foreground/50" />
                     </Link>
-                  )
-                )}
+                  );
+                })}
                 {hiddenAttention > 0 && (
                   <p className="py-2.5 text-xs text-muted-foreground last:pb-0">
                     + {hiddenAttention} {plural(hiddenAttention, ["další", "další", "dalších"])}
