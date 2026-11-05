@@ -24,6 +24,24 @@ export async function requestClientAccess(formData: FormData) {
     redirect(`/zalozit-pristup?error=${encodeURIComponent("Vyplňte e-mail.")}`);
   }
 
+  await sendClientAccessInvite(email);
+  redirect("/zalozit-pristup?sent=1");
+}
+
+// The same request straight from the public order confirmation
+// (PublicOrderSheet's "Poslat odkaz" button) — the e-mail was just typed
+// into the order, so there's no form to re-fill and no page to go to; the
+// sheet just swaps the button for a "check your inbox" note. Same
+// non-disclosure: resolves the same way whether or not anything was sent.
+// The password itself still can't be set right there — the e-mail link is
+// the only proof the address is really the orderer's (anyone can place an
+// order under someone else's e-mail).
+export async function sendAccessLinkAfterOrder(email: string) {
+  const trimmed = email.trim();
+  if (trimmed) await sendClientAccessInvite(trimmed);
+}
+
+async function sendClientAccessInvite(email: string) {
   const admin = createAdminClient();
 
   const { data: client } = await admin
@@ -32,24 +50,22 @@ export async function requestClientAccess(formData: FormData) {
     .eq("email", email)
     .maybeSingle<{ id: string; salutation: string | null; authUserId: string | null }>();
 
-  if (client && !client.authUserId) {
-    const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-      data: { salutation: client.salutation },
-    });
+  if (!client || client.authUserId) return;
 
-    // Already has an auth account under this e-mail from some other role,
-    // or a fluke — either way, nothing left to do but still show the same
-    // generic confirmation below.
-    if (!inviteError) {
-      await admin
-        .from("clients")
-        .update({
-          invited_at: new Date().toISOString(),
-          self_requested_at: new Date().toISOString(),
-        })
-        .eq("id", client.id);
-    }
-  }
+  const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+    data: { salutation: client.salutation },
+  });
 
-  redirect("/zalozit-pristup?sent=1");
+  // Already has an auth account under this e-mail from some other role,
+  // or a fluke — either way, nothing left to do; the caller still shows
+  // its usual generic confirmation.
+  if (inviteError) return;
+
+  await admin
+    .from("clients")
+    .update({
+      invited_at: new Date().toISOString(),
+      self_requested_at: new Date().toISOString(),
+    })
+    .eq("id", client.id);
 }

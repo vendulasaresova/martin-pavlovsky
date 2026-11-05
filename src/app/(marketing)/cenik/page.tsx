@@ -255,7 +255,9 @@ export default async function PricingPage() {
                   <PublicOrderSheet
                     trigger="Objednat"
                     title={plan.name}
-                    config={orderMap.get(plan.orderKey) as PublicOrderConfig}
+                    options={[
+                      { label: plan.name, config: orderMap.get(plan.orderKey) as PublicOrderConfig },
+                    ]}
                     triggerVariant={plan.highlight ? "default" : "outline"}
                     triggerSize="xl"
                     triggerClassName="mt-auto w-full justify-center"

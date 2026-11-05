@@ -6,10 +6,18 @@ import Link from "next/link";
 import { cs } from "date-fns/locale";
 
 import { createPublicOrder, getAvailableSlotsForService } from "@/app/actions";
+import { sendAccessLinkAfterOrder } from "@/app/zalozit-pristup/actions";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -22,6 +30,57 @@ type DaySlots = {
   label: string;
   slots: { startsAtISO: string; endsAtISO: string; timeLabel: string }[];
 };
+
+// "Chceš mít objednávku na očích?" under the order confirmation — sends the
+// client-zone access link to the e-mail just used for the order in one
+// click, instead of a detour through /zalozit-pristup to retype it. The
+// password is then set from that e-mail's link (see sendAccessLinkAfterOrder
+// for why it can't be set right here).
+function AccessLinkOffer({ email }: { email: string }) {
+  const [isPending, startTransition] = useTransition();
+  const [sent, setSent] = useState(false);
+
+  if (sent) {
+    return (
+      <div className="flex w-full flex-col gap-1 rounded-xl bg-muted px-4 py-3 text-center text-sm">
+        <span className="font-medium text-foreground">Hotovo, odkaz je na cestě.</span>
+        <span className="text-muted-foreground">
+          Najdeš ho v e-mailu {email}, mrkni případně i do spamu. Už přístup máš?{" "}
+          <Link href="/login" className="underline underline-offset-4 hover:text-foreground">
+            Přihlas se
+          </Link>
+          .
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex w-full flex-col items-center gap-3 rounded-xl border px-4 py-4 text-center">
+      <div className="flex flex-col gap-1">
+        <span className="text-sm font-medium text-foreground">Chceš mít objednávku na očích?</span>
+        <span className="text-sm text-muted-foreground">
+          Pošlu ti odkaz na nastavení hesla do klientské zóny.
+        </span>
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="xl"
+        disabled={isPending}
+        className="max-w-full"
+        onClick={() =>
+          startTransition(async () => {
+            await sendAccessLinkAfterOrder(email);
+            setSent(true);
+          })
+        }
+      >
+        <span className="truncate">{isPending ? "Posílám…" : `Poslat odkaz na ${email}`}</span>
+      </Button>
+    </div>
+  );
+}
 
 // Groups a flat slot list the same way BookingWidget's server-rendered
 // daySlots already arrive — this component fetches its own, client-side,
@@ -59,13 +118,15 @@ export type PublicOrderConfig =
       serviceTypeId: string;
       konzultaceServiceTypeId: string;
       priceCents: number;
-      // Only set for Nutriční plán (not Tréninkový) — lets the visitor swap
-      // to the 6-konzultace "Balíček Výživa" price instead of plán + 1.
-      bundlePriceCents?: number;
-      // The "Balíček Výživa" card itself: always the bundle, no toggle —
-      // priceCents is already the bundle price in this case.
+      // The "Balíček Výživa" card: the 6-konzultace bundle — priceCents is
+      // already the bundle price in this case.
       lockedBundle?: boolean;
     };
+
+// One orderable variant of a card ("3 konzultace", "S výživovým omezením").
+// A card with several gets a variant select in the sheet; with just one the
+// select is skipped.
+export type PublicOrderOption = { label: string; config: PublicOrderConfig };
 
 // One sheet for every way a signed-out visitor can now buy something
 // directly from the website (Martin, 2026-10) — previously the only public
@@ -73,27 +134,36 @@ export type PublicOrderConfig =
 // creates the client and prices everything server-side via
 // create_public_order (0096 migration); this component only collects
 // input and renders the result.
+//
+// A card's only clickable thing is its "Objednat" button (Martin, 2026-11:
+// not every price row). The sheet then goes contact details → variant
+// (when the card has more than one, nothing preselected) → the calendar
+// when the variant needs a slot (single konzultace/trénink/masáž, or a
+// plán's úvodní konzultace; a balíček has none) → the price, always last.
 export function PublicOrderSheet({
   trigger,
   title,
-  config,
+  options,
   triggerClassName,
   triggerVariant = "outline",
   triggerSize = "sm",
 }: {
   trigger: React.ReactNode;
   title: string;
-  config: PublicOrderConfig;
+  options: PublicOrderOption[];
   triggerClassName?: string;
-  // "default" (filled) for a card's main CTA, the "outline"/"sm" default
-  // for a small inline Variants row trigger.
   triggerVariant?: "default" | "outline";
   triggerSize?: "sm" | "xl";
 }) {
   const isDesktop = useMediaQuery("(min-width: 768px)");
+  const hasChoice = options.length > 1;
   const [open, setOpen] = useState(false);
-  const [bundle, setBundle] = useState(config.kind === "plan" && !!config.lockedBundle);
-  const [daySlots, setDaySlots] = useState<DaySlots[] | null>(null);
+  const [optionIndex, setOptionIndex] = useState<number | null>(hasChoice ? null : 0);
+  // Tagged with the service they were fetched for — switching variant can
+  // switch the service (konzultace ↔ balíček, plán ↔ plán s omezením).
+  const [slotData, setSlotData] = useState<{ serviceTypeId: string; days: DaySlots[] } | null>(
+    null
+  );
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
   const [selectedSlot, setSelectedSlot] = useState<DaySlots["slots"][number] | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -104,22 +174,30 @@ export function PublicOrderSheet({
     email: string;
   } | null>(null);
 
-  const needsSlot = config.kind === "direct" || config.kind === "plan";
+  const config = optionIndex === null ? null : options[optionIndex].config;
+  const needsSlot = config?.kind === "direct" || config?.kind === "plan";
   const slotServiceTypeId =
-    config.kind === "direct"
+    config?.kind === "direct"
       ? config.serviceTypeId
-      : config.kind === "plan"
+      : config?.kind === "plan"
         ? config.konzultaceServiceTypeId
         : null;
+  const daySlots =
+    slotData && slotData.serviceTypeId === slotServiceTypeId ? slotData.days : null;
 
   useEffect(() => {
-    if (!open || !needsSlot || !slotServiceTypeId || daySlots !== null) return;
+    if (!open || !slotServiceTypeId || slotData?.serviceTypeId === slotServiceTypeId) return;
+    let cancelled = false;
     getAvailableSlotsForService(slotServiceTypeId).then((slots) => {
+      if (cancelled) return;
       const grouped = groupByDay(slots);
-      setDaySlots(grouped);
+      setSlotData({ serviceTypeId: slotServiceTypeId, days: grouped });
       setSelectedDate(grouped[0] ? new Date(`${grouped[0].dateKey}T00:00:00`) : undefined);
     });
-  }, [open, needsSlot, slotServiceTypeId, daySlots]);
+    return () => {
+      cancelled = true;
+    };
+  }, [open, slotServiceTypeId, slotData]);
 
   function handleOpenChange(next: boolean) {
     if (!next) {
@@ -127,9 +205,15 @@ export function PublicOrderSheet({
       setResult(null);
       setError(null);
       setSelectedSlot(null);
-      setBundle(config.kind === "plan" && !!config.lockedBundle);
+      setOptionIndex(hasChoice ? null : 0);
     }
     setOpen(next);
+  }
+
+  function selectOption(index: number) {
+    setOptionIndex(index);
+    setSelectedSlot(null);
+    setError(null);
   }
 
   const availableDates = (daySlots ?? []).map((d) => new Date(`${d.dateKey}T00:00:00`));
@@ -137,13 +221,8 @@ export function PublicOrderSheet({
   const selectedDay = selectedDate ? slotsByDateKey.get(dateKeyLocal(selectedDate)) : undefined;
   const maxSlots = Math.max(6, ...(daySlots ?? []).map((d) => d.slots.length));
 
-  const priceCents =
-    config.kind === "plan" && bundle && config.bundlePriceCents != null
-      ? config.bundlePriceCents
-      : config.priceCents;
-
   function handleSubmit(formData: FormData) {
-    if (needsSlot && !selectedSlot) return;
+    if (!config || (needsSlot && !selectedSlot)) return;
     const email = String(formData.get("email") ?? "");
     setError(null);
     startTransition(async () => {
@@ -153,7 +232,7 @@ export function PublicOrderSheet({
         phone: String(formData.get("phone") ?? ""),
         serviceTypeId: config.serviceTypeId,
         units: config.kind === "package" ? config.units : null,
-        bundle: config.kind === "plan" && bundle,
+        bundle: config.kind === "plan" && !!config.lockedBundle,
         startsAtISO: needsSlot ? (selectedSlot?.startsAtISO ?? null) : null,
       });
       if (!res.ok) {
@@ -163,6 +242,14 @@ export function PublicOrderSheet({
       setResult({ qrDataUrl: res.qrDataUrl, amountCents: res.amountCents ?? null, email });
     });
   }
+
+  const submitLabel = isPending
+    ? "Odesílám…"
+    : !config
+      ? "Nejdřív vyber variantu"
+      : needsSlot && !selectedSlot
+        ? "Nejdřív vyber termín"
+        : "Objednat";
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
@@ -225,12 +312,7 @@ export function PublicOrderSheet({
                       </p>
                     </>
                   )}
-                  <Link
-                    href={`/zalozit-pristup?email=${encodeURIComponent(result.email)}`}
-                    className="text-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-                  >
-                    Chceš mít objednávku na očích? Založ si přístup do klientské zóny.
-                  </Link>
+                  <AccessLinkOffer email={result.email} />
                 </div>
               </div>
               <div className="flex shrink-0 justify-end border-t px-6 py-4">
@@ -249,49 +331,57 @@ export function PublicOrderSheet({
                 <h1 className="text-lg font-medium tracking-tight text-foreground">{title}</h1>
               </div>
 
-              <div className="flex-1 overflow-y-auto px-6 py-6">
+              <form
+                action={handleSubmit}
+                data-clarity-mask="true"
+                className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-6"
+              >
                 <div className="flex flex-col gap-6">
-                  {config.kind === "plan" && config.bundlePriceCents != null && (
+                  <div className="flex flex-col gap-3">
                     <div className="flex flex-col gap-1.5">
-                      <Label>Varianta</Label>
-                      <div role="radiogroup" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={!bundle}
-                          onClick={() => setBundle(false)}
-                          className={cn(
-                            "rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
-                            !bundle ? "border-foreground bg-muted" : "border-input hover:bg-muted/50"
-                          )}
-                        >
-                          <span className="block font-medium">Jen plán</span>
-                          <span className="text-muted-foreground">
-                            {formatPrice(config.priceCents)} + 1 konzultace
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={bundle}
-                          onClick={() => setBundle(true)}
-                          className={cn(
-                            "rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
-                            bundle ? "border-foreground bg-muted" : "border-input hover:bg-muted/50"
-                          )}
-                        >
-                          <span className="block font-medium">Balíček Výživa</span>
-                          <span className="text-muted-foreground">
-                            {formatPrice(config.bundlePriceCents)} · 6 konzultací
-                          </span>
-                        </button>
-                      </div>
+                      <Label htmlFor="order-name">Jméno</Label>
+                      <Input id="order-name" name="name" autoComplete="name" required />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="order-email">E-mail</Label>
+                      <Input id="order-email" name="email" type="email" autoComplete="email" required />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="order-phone">Telefon (nepovinné)</Label>
+                      <Input id="order-phone" name="phone" type="tel" autoComplete="tel" />
+                    </div>
+                  </div>
+
+                  {hasChoice && (
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="order-variant">Varianta</Label>
+                      <Select
+                        items={options.map((option, i) => ({ value: String(i), label: option.label }))}
+                        value={optionIndex === null ? null : String(optionIndex)}
+                        onValueChange={(v) => v != null && selectOption(Number(v))}
+                      >
+                        <SelectTrigger id="order-variant" className="w-full">
+                          <SelectValue placeholder="Vyber variantu" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {options.map((option, i) => (
+                            <SelectItem key={option.label} value={String(i)}>
+                              <span className="flex w-full items-baseline justify-between gap-4">
+                                <span>{option.label}</span>
+                                <span className="text-muted-foreground tabular-nums">
+                                  {formatPrice(option.config.priceCents)}
+                                </span>
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   )}
 
                   {needsSlot && (
                     <div className="flex flex-col gap-1.5">
-                      <Label>{config.kind === "plan" ? "Termín úvodní konzultace" : "Termín"}</Label>
+                      <Label>{config?.kind === "plan" ? "Termín úvodní konzultace" : "Termín"}</Label>
                       {daySlots === null ? (
                         <p className="text-sm text-muted-foreground">Načítám volné termíny…</p>
                       ) : daySlots.length === 0 ? (
@@ -343,24 +433,15 @@ export function PublicOrderSheet({
                     </div>
                   )}
 
-                  <form action={handleSubmit} data-clarity-mask="true" className="flex flex-col gap-3">
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="order-name">Jméno</Label>
-                      <Input id="order-name" name="name" required />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="order-email">E-mail</Label>
-                      <Input id="order-email" name="email" type="email" required />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="order-phone">Telefon (nepovinné)</Label>
-                      <Input id="order-phone" name="phone" type="tel" />
-                    </div>
-
-                    <div className="flex items-center justify-between rounded-xl border border-dashed p-3">
-                      <span className="text-sm text-muted-foreground">Celkem</span>
-                      <span className="font-medium tracking-tight">{formatPrice(priceCents)}</span>
-                    </div>
+                  <div className="flex flex-col gap-3">
+                    {config && (
+                      <div className="flex items-center justify-between rounded-xl border border-dashed p-3">
+                        <span className="text-sm text-muted-foreground">Celkem</span>
+                        <span className="font-medium tracking-tight">
+                          {formatPrice(config.priceCents)}
+                        </span>
+                      </div>
+                    )}
 
                     {error && (
                       <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -371,18 +452,14 @@ export function PublicOrderSheet({
                     <Button
                       type="submit"
                       size="xl"
-                      disabled={isPending || (needsSlot && !selectedSlot)}
+                      disabled={isPending || !config || (needsSlot && !selectedSlot)}
                       className="mt-1"
                     >
-                      {isPending
-                        ? "Odesílám…"
-                        : needsSlot && !selectedSlot
-                          ? "Nejdřív vyber termín"
-                          : "Objednat"}
+                      {submitLabel}
                     </Button>
-                  </form>
+                  </div>
                 </div>
-              </div>
+              </form>
             </div>
           </>
         )}

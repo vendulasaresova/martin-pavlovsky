@@ -3,7 +3,11 @@ import Link from "next/link";
 import { Check, ChevronRight } from "lucide-react";
 
 import { HowItWorksDrawer } from "@/components/site/how-it-works-drawer";
-import { PublicOrderSheet, type PublicOrderConfig } from "@/components/site/public-order-sheet";
+import {
+  PublicOrderSheet,
+  type PublicOrderConfig,
+  type PublicOrderOption,
+} from "@/components/site/public-order-sheet";
 import { SiteButton } from "@/components/site/site-button";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import type { CollagePhoto, ServiceCatalogItem, ServiceOfferItem } from "@/lib/services-content";
@@ -11,40 +15,38 @@ import { cn } from "@/lib/utils";
 
 // Extra price lines of an offer (packages, a variant): label left, price
 // right, hairline-divided like the /cenik list, so a card can carry its
-// variants instead of each becoming a card of its own. A variant resolved
-// in orderMap (buildPublicOrderMap) becomes its own small "Objednat"
-// trigger instead of a plain price row.
-function Variants({
-  offerName,
-  variants,
-  orderMap,
-}: {
-  offerName: string;
-  variants: NonNullable<ServiceOfferItem["variants"]>;
-  orderMap?: Map<string, PublicOrderConfig>;
-}) {
+// variants instead of each becoming a card of its own. Plain text only —
+// the card's "Objednat" button is its one clickable thing, and the variant
+// is picked inside the order sheet (orderOptions below).
+function Variants({ variants }: { variants: NonNullable<ServiceOfferItem["variants"]> }) {
   return (
     <ul className="divide-y divide-border/60 border-y border-border/60 text-sm">
-      {variants.map((variant) => {
-        const config = orderMap?.get(`${offerName}::${variant.label}`);
-        return (
-          <li key={variant.label} className="flex items-baseline justify-between gap-4 py-2">
-            <span className="text-muted-foreground">{variant.label}</span>
-            {config ? (
-              <PublicOrderSheet
-                trigger={variant.price}
-                title={`${offerName} — ${variant.label}`}
-                config={config}
-                triggerClassName="h-auto shrink-0 rounded-full px-2.5 py-1 text-xs font-medium tabular-nums"
-              />
-            ) : (
-              <span className="shrink-0 font-medium tabular-nums">{variant.price}</span>
-            )}
-          </li>
-        );
-      })}
+      {variants.map((variant) => (
+        <li key={variant.label} className="flex items-baseline justify-between gap-4 py-2">
+          <span className="text-muted-foreground">{variant.label}</span>
+          <span className="shrink-0 font-medium tabular-nums">{variant.price}</span>
+        </li>
+      ))}
     </ul>
   );
+}
+
+// Everything a card can be ordered as, for the sheet's variant select: the
+// card's own headline offer first (if orderable), then each orderable
+// variant row, looked up in orderMap (buildPublicOrderMap) by name.
+function orderOptions(
+  offer: ServiceOfferItem,
+  orderMap?: Map<string, PublicOrderConfig>
+): PublicOrderOption[] {
+  if (!orderMap) return [];
+  const options: PublicOrderOption[] = [];
+  const main = orderMap.get(offer.name);
+  if (main) options.push({ label: offer.orderLabel ?? offer.name, config: main });
+  for (const variant of offer.variants ?? []) {
+    const config = orderMap.get(`${offer.name}::${variant.label}`);
+    if (config) options.push({ label: variant.label, config });
+  }
+  return options;
 }
 
 function Price({ offer, large = false }: { offer: ServiceOfferItem; large?: boolean }) {
@@ -86,7 +88,7 @@ function FeaturedOffer({
   ctaLabel: string;
   orderMap?: Map<string, PublicOrderConfig>;
 }) {
-  const orderConfig = orderMap?.get(offer.name);
+  const options = orderOptions(offer, orderMap);
   return (
     <div
       className={cn(
@@ -110,7 +112,7 @@ function FeaturedOffer({
               steps={offer.howItWorks}
               bookingHref={bookingHref}
               ctaLabel={ctaLabel}
-              orderConfig={orderConfig}
+              orderOptions={options}
             />
           )}
         </div>
@@ -127,13 +129,13 @@ function FeaturedOffer({
         <div className="mt-auto flex flex-col gap-4 pt-2">
           <Price offer={offer} large />
           {offer.variants && (
-            <Variants offerName={offer.name} variants={offer.variants} orderMap={orderMap} />
+            <Variants variants={offer.variants} />
           )}
-          {orderConfig ? (
+          {options.length > 0 ? (
             <PublicOrderSheet
               trigger="Objednat"
               title={offer.name}
-              config={orderConfig}
+              options={options}
               triggerVariant="default"
               triggerSize="xl"
               triggerClassName="w-full justify-center sm:w-fit"
@@ -165,7 +167,7 @@ function Offer({
   ctaLabel: string;
   orderMap?: Map<string, PublicOrderConfig>;
 }) {
-  const orderConfig = orderMap?.get(offer.name);
+  const options = orderOptions(offer, orderMap);
   return (
     <div
       className={cn(
@@ -200,7 +202,7 @@ function Offer({
             steps={offer.howItWorks}
             bookingHref={bookingHref}
             ctaLabel={ctaLabel}
-            orderConfig={orderConfig}
+            orderOptions={options}
           />
         )}
       </div>
@@ -221,12 +223,12 @@ function Offer({
         )}
       >
         {offer.variants && (
-          <Variants offerName={offer.name} variants={offer.variants} orderMap={orderMap} />
+          <Variants variants={offer.variants} />
         )}
         <div className="flex items-end justify-between gap-3">
           <Price offer={offer} />
-          {orderConfig ? (
-            <PublicOrderSheet trigger="Objednat" title={offer.name} config={orderConfig} />
+          {options.length > 0 ? (
+            <PublicOrderSheet trigger="Objednat" title={offer.name} options={options} />
           ) : (
             <Link
               href={bookingHref}

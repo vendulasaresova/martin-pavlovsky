@@ -30,6 +30,10 @@ export type ServiceOfferItem = {
   description: string;
   // Extra price lines inside the card ("10 tréninků · 6 300 Kč").
   variants?: { label: string; price: string }[];
+  // How the card's own headline price is called in the order sheet's
+  // variant select, next to the variants ("1 konzultace" beside
+  // "3 konzultace"…) — only needed on a card that has variants.
+  orderLabel?: string;
   includes?: string[];
   featured?: boolean;
   photo?: CollagePhoto;
@@ -189,6 +193,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
           "Kontrola zhruba jednou za tři týdny",
           "O 760 Kč levněji než při platbě zvlášť",
         ],
+        orderLabel: "Klasický",
         variants: [{ label: "S výživovým omezením", price: "5 730 Kč" }],
         photo: {
           src: "/sluzby/vyziva/aplikace.jpg",
@@ -210,6 +215,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         price: "2 990 Kč",
         unit: "+ konzultace 500 Kč",
         description: "Plán na míru podle tvého cíle, výsledků měření a návyků. Zůstává tvůj napořád.",
+        orderLabel: "Klasický",
         variants: [{ label: "S výživovým omezením", price: "3 490 Kč" }],
         sampleHref: "/ukazky/vyzivovy-plan.pdf",
       },
@@ -229,6 +235,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         price: "500 Kč",
         unit: "30 min",
         description: "InBody měření v ceně. První konzultace nastaví směr podle anamnézy, další ho průběžně ladí.",
+        orderLabel: "1 konzultace",
         variants: [
           { label: "3 konzultace", price: "1 400 Kč" },
           { label: "5 konzultací", price: "2 250 Kč" },

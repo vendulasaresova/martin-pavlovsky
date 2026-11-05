@@ -63,13 +63,13 @@ export function buildPublicOrderMap(
     }
 
     if (!konzultaceServiceTypeId) continue; // shouldn't happen, but a plan with no konzultace to attach isn't orderable here
-    const bundle = packages.find((pkg) => pkg.bundledPlanServiceTypeId === option.serviceTypeId);
+    // The bundle is ordered from its own "Balíček Výživa" card (below), not
+    // as a toggle on the plain plán.
     map.set(option.serviceName, {
       kind: "plan",
       serviceTypeId: option.serviceTypeId,
       konzultaceServiceTypeId,
       priceCents: option.priceCents,
-      bundlePriceCents: bundle?.priceCents,
     });
   }
 
