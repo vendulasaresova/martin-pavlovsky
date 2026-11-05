@@ -1,8 +1,9 @@
 import Link from "next/link";
 
-import { confirmPublicOrder } from "@/app/admin/clients/actions";
+import { confirmFreeOrder, confirmPublicOrder } from "@/app/admin/clients/actions";
 import { RecordPaymentDialog } from "@/components/admin/record-payment-dialog";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
 import type { PendingAssignmentOrder } from "@/lib/db/queries/payments";
@@ -49,7 +50,15 @@ export function AssignmentOrderCard({ order }: { order: PendingAssignmentOrder }
             </span>
           )}
         </div>
-        {linkedStartsAt ? (
+        {order.priceCents === 0 ? (
+          // Zdarma (e.g. Úvodní setkání) — nothing to record a payment
+          // for, and RecordPaymentDialog refuses an amount of 0 anyway.
+          <form action={confirmFreeOrder.bind(null, order.id)}>
+            <Button type="submit" size="sm" variant="outline">
+              Potvrdit
+            </Button>
+          </form>
+        ) : linkedStartsAt ? (
           <RecordPaymentDialog
             assignmentId={order.id}
             defaultAmountKc={order.priceCents / 100}

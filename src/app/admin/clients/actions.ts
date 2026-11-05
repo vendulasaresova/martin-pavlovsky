@@ -965,6 +965,35 @@ export async function recordManualPayment(
   revalidatePath("/client", "layout");
 }
 
+// The free-assignment counterpart to recordManualPayment above — a 0 Kč
+// service (e.g. "Úvodní setkání") still shows up in Objednávky as pending
+// (price_cents isn't null, just 0) until something clears paid_at, but
+// there's no real payment to log and RecordPaymentDialog refuses an amount
+// of 0 anyway. One click, no amount/date to fill in.
+export async function confirmFreeOrder(assignmentId: string) {
+  const { provider, supabase } = await getProviderContext();
+
+  const { data: assignment } = await supabase
+    .from("client_service_assignments")
+    .select("clientId:client_id")
+    .eq("id", assignmentId)
+    .eq("provider_id", provider.id)
+    .maybeSingle();
+
+  if (!assignment) redirect("/admin/clients");
+
+  const { error } = await supabase
+    .from("client_service_assignments")
+    .update({ paid_at: new Date().toISOString() })
+    .eq("id", assignmentId);
+
+  if (error) redirectWithError(`/admin/clients/${assignment.clientId}`, "Nepodařilo se potvrdit.");
+
+  revalidatePath(`/admin/clients/${assignment.clientId}`);
+  revalidatePath("/admin/payments");
+  revalidatePath("/admin", "layout");
+}
+
 // Confirms a booking made through createClientBooking (client/actions.ts)
 // once the trainer actually sees the QR transfer land — the deposit/full
 // price flagged on calendar_events.deposit_amount_cents, same manual
