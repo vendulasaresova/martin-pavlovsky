@@ -37,6 +37,7 @@ export function FormDialog({
   // navigation. See add-training-plan-dialog.tsx for the case this exists for.
   autoClose = true,
   hideFooterSubmit = false,
+  confirmUnpaid,
   children,
 }: {
   trigger: ReactNode;
@@ -62,15 +63,26 @@ export function FormDialog({
   // not stranded at the very bottom of an otherwise unrelated form). See
   // add-nutrition-plan-dialog.tsx.
   hideFooterSubmit?: boolean;
+  // When set, the dialog opens on a one-time "tahle služba ještě není
+  // zaplacená" screen instead of the real form — "Ano, pokračovat" reveals
+  // the form below it (same dialog, no extra click to reopen anything),
+  // "Zrušit" just closes. Martin's own call (2026-10): a plan is cheap to
+  // create by mistake for someone who hasn't paid, so ask once up front
+  // instead of expecting him to check the payment tab first every time.
+  // Re-asks on next open — this isn't a one-time-ever acknowledgement, the
+  // assignment could still be unpaid next time too.
+  confirmUnpaid?: { description: string };
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
+        if (!next) setConfirmed(false);
         onOpenChange?.(next);
       }}
     >
@@ -79,46 +91,63 @@ export function FormDialog({
       >
         {trigger}
       </DialogTrigger>
-      <DialogContent className={contentClassName}>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
-        {description && (
-          <p className="text-sm text-muted-foreground">{description}</p>
-        )}
-        <form
-          action={
-            autoClose
-              ? async (formData: FormData) => {
-                  await action(formData);
-                  setOpen(false);
-                  onSubmitted?.();
-                }
-              : action
-          }
-          className="flex flex-col gap-4"
-          // Browsers implicitly submit a form when Enter is pressed inside
-          // any single-line <input>, using whatever the first submit button
-          // happens to be — with only one real "Přidat" button per dialog,
-          // that fires it even for a dialog full of calculator-style number
-          // fields where Enter is just "confirm this one value, not the
-          // whole form" (see macro-calculator.tsx). Only <input> elements
-          // trigger that browser default, so this leaves Enter/Space on the
-          // submit button itself, and Enter inside a <textarea>, alone.
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
-              e.preventDefault();
-            }
-          }}
-        >
-          {children}
-          {!hideFooterSubmit && (
-            <DialogFooter>
-              <Button type="submit" size="sm">{submitLabel}</Button>
-            </DialogFooter>
+      {confirmUnpaid && !confirmed ? (
+        <DialogContent className={contentClassName}>
+          <DialogHeader>
+            <DialogTitle>Tahle služba ještě není zaplacená</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">{confirmUnpaid.description}</p>
+          <DialogFooter>
+            <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
+              Zrušit
+            </Button>
+            <Button type="button" size="sm" onClick={() => setConfirmed(true)}>
+              Ano, pokračovat
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      ) : (
+        <DialogContent className={contentClassName}>
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+          </DialogHeader>
+          {description && (
+            <p className="text-sm text-muted-foreground">{description}</p>
           )}
-        </form>
-      </DialogContent>
+          <form
+            action={
+              autoClose
+                ? async (formData: FormData) => {
+                    await action(formData);
+                    setOpen(false);
+                    onSubmitted?.();
+                  }
+                : action
+            }
+            className="flex flex-col gap-4"
+            // Browsers implicitly submit a form when Enter is pressed inside
+            // any single-line <input>, using whatever the first submit button
+            // happens to be — with only one real "Přidat" button per dialog,
+            // that fires it even for a dialog full of calculator-style number
+            // fields where Enter is just "confirm this one value, not the
+            // whole form" (see macro-calculator.tsx). Only <input> elements
+            // trigger that browser default, so this leaves Enter/Space on the
+            // submit button itself, and Enter inside a <textarea>, alone.
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
+                e.preventDefault();
+              }
+            }}
+          >
+            {children}
+            {!hideFooterSubmit && (
+              <DialogFooter>
+                <Button type="submit" size="sm">{submitLabel}</Button>
+              </DialogFooter>
+            )}
+          </form>
+        </DialogContent>
+      )}
     </Dialog>
   );
 }

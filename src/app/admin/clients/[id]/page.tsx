@@ -518,6 +518,10 @@ export default async function ClientDetailPage({
                   serviceTypeId: nutritionPlanService.id,
                 }}
                 macroPrefill={macroPrefill}
+                // This creates the assignment fresh right alongside the
+                // plan — there's no existing paid/unpaid state to check,
+                // it's unpaid by definition until it's confirmed.
+                paid={false}
               />
             </CardContent>
           </Card>
@@ -537,6 +541,7 @@ export default async function ClientDetailPage({
                 <AddNutritionPlanDialog
                   target={{ type: "assignment", assignmentId: assignment.id }}
                   macroPrefill={macroPrefill}
+                  paid={assignment.paidAt != null}
                 />
               </CardContent>
             </Card>
@@ -555,6 +560,7 @@ export default async function ClientDetailPage({
               <AddNutritionPlanDialog
                 target={{ type: "assignment", assignmentId: assignment.id }}
                 macroPrefill={macroPrefill}
+                paid={assignment.paidAt != null}
               />
             </div>
 
@@ -660,6 +666,7 @@ export default async function ClientDetailPage({
             clientId={client.id}
             assignmentId={trainingPlanTargetAssignment.id}
             plans={allTrainingPlans}
+            paid={trainingPlanTargetAssignment.paidAt != null}
           />
         }
       />

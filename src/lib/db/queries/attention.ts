@@ -123,7 +123,7 @@ export function buildAttentionItems(inputs: AttentionInputs): AttentionItem[] {
       icon: CalendarHeart,
       title: booking.clientName,
       detail: `Nová rezervace zdarma · ${formatCzechDayMonth(startsAt)} ${formatCzechTime(startsAt)}`,
-      href: `/admin/clients/${booking.clientId}`,
+      href: `/admin/clients/${booking.clientId}?tab=setkani`,
       freeBookingEventId: booking.id,
     });
   }
@@ -231,7 +231,7 @@ export function buildAttentionItems(inputs: AttentionInputs): AttentionItem[] {
       icon: CreditCard,
       title: a.clientName,
       detail: `Nezaplaceno · ${a.serviceName} · ${formatPrice(a.priceCents ?? 0, a.currency)}`,
-      href: `/admin/clients/${a.clientId}`,
+      href: `/admin/clients/${a.clientId}?tab=objednavky`,
     });
   }
 

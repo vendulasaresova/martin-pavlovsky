@@ -42,10 +42,12 @@ export function TrainingPlansSection({
   clientId,
   assignmentId,
   plans,
+  paid = true,
 }: {
   clientId: string;
   assignmentId: string;
   plans: TrainingPlanSummary[];
+  paid?: boolean;
 }) {
   const visible = plans.slice(0, VISIBLE_PLAN_LIMIT);
   const rest = plans.slice(VISIBLE_PLAN_LIMIT);
@@ -54,7 +56,11 @@ export function TrainingPlansSection({
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-medium text-muted-foreground">Tréninkové plány</h3>
-        <AddTrainingPlanButton assignmentId={assignmentId} nextIndex={plans.length + 1} />
+        <AddTrainingPlanButton
+          assignmentId={assignmentId}
+          nextIndex={plans.length + 1}
+          paid={paid}
+        />
       </div>
       {visible.map((plan) => (
         <PlanRow key={plan.id} clientId={clientId} plan={plan} />

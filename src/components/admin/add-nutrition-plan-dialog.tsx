@@ -34,9 +34,15 @@ type NutritionPlanTarget =
 export function AddNutritionPlanDialog({
   target,
   macroPrefill,
+  paid = true,
 }: {
   target: NutritionPlanTarget;
   macroPrefill?: MacroCalculatorPrefill | null;
+  // False shows FormDialog's "tahle služba ještě není zaplacená" confirm
+  // step first. Defaults true (no extra click) rather than false, so a
+  // caller that doesn't know/care about payment status — there isn't one
+  // today — doesn't start asking unprompted.
+  paid?: boolean;
 }) {
   // Controlled (not just defaultValue) so "Spočítat" can fill them — the
   // admin can still freely retype over whatever the calculator suggested.
@@ -69,6 +75,14 @@ export function AddNutritionPlanDialog({
       // below, once there's actually something to confirm — not a generic
       // button stranded at the bottom of the whole dialog.
       hideFooterSubmit
+      confirmUnpaid={
+        paid
+          ? undefined
+          : {
+              description:
+                "Klient za tuhle službu ještě nezaplatil. Chceš plán i přesto rovnou vytvořit?",
+            }
+      }
     >
       <MacroCalculatorFields
         prefill={macroPrefill ?? EMPTY_PREFILL}
