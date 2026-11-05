@@ -15,12 +15,12 @@ export function useChartHover(
   const svgRef = useRef<SVGSVGElement>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
-  const handleMouseMove = useCallback(
-    (event: React.MouseEvent<SVGSVGElement>) => {
+  const updateFromClientX = useCallback(
+    (clientX: number) => {
       if (xPositions.length === 0) return;
       const rect = svgRef.current?.getBoundingClientRect();
       if (!rect || rect.width === 0) return;
-      const x = ((event.clientX - rect.left) / rect.width) * viewBoxWidth;
+      const x = ((clientX - rect.left) / rect.width) * viewBoxWidth;
       let closest = 0;
       let closestDist = Infinity;
       for (let i = 0; i < xPositions.length; i++) {
@@ -36,10 +36,28 @@ export function useChartHover(
     [xPositions, viewBoxWidth, onHoveredIndexChange]
   );
 
+  const handleMouseMove = useCallback(
+    (event: React.MouseEvent<SVGSVGElement>) => updateFromClientX(event.clientX),
+    [updateFromClientX]
+  );
+
   const handleMouseLeave = useCallback(() => {
     setHoveredIndex(null);
     onHoveredIndexChange?.(null);
   }, [onHoveredIndexChange]);
 
-  return { svgRef, hoveredIndex, handleMouseMove, handleMouseLeave };
+  // Same tracking as the mouse, from a touch: a tap shows the nearest point
+  // right away (touchstart), dragging the finger traces across points
+  // (touchmove) — there's no touch equivalent of mouseleave, so unlike the
+  // mouse it deliberately stays shown once you lift your finger, instead of
+  // vanishing the instant you do.
+  const handleTouchMove = useCallback(
+    (event: React.TouchEvent<SVGSVGElement>) => {
+      const touch = event.touches[0];
+      if (touch) updateFromClientX(touch.clientX);
+    },
+    [updateFromClientX]
+  );
+
+  return { svgRef, hoveredIndex, handleMouseMove, handleMouseLeave, handleTouchMove };
 }

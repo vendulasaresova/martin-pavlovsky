@@ -47,7 +47,7 @@ export function InbodyCompositionChart({
   });
   const xOf = (m: ClientInbodyMeasurement) => xScale(m.measuredAt) ?? 0;
 
-  const { svgRef, hoveredIndex, handleMouseMove, handleMouseLeave } = useChartHover(
+  const { svgRef, hoveredIndex, handleMouseMove, handleMouseLeave, handleTouchMove } = useChartHover(
     measurements.map(xOf),
     WIDTH
   );
@@ -94,13 +94,15 @@ export function InbodyCompositionChart({
         ref={svgRef}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         preserveAspectRatio="none"
-        className="h-28 w-full cursor-crosshair"
+        className="h-28 w-full cursor-crosshair touch-pan-y"
         role="img"
         aria-label={measurements
           .map((m) => `${formatShortDate(m.measuredAt)}: sval. hmota ${formatKg(m.smmKg)}, tuk. hmota ${formatKg(m.fatMassKg)}`)
           .join(", ")}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
+        onTouchStart={handleTouchMove}
+        onTouchMove={handleTouchMove}
       >
         <LinePath
           data={measurements}

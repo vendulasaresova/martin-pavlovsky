@@ -45,7 +45,7 @@ export function ProgressLineChart({ points }: { points: ProgressPoint[] }) {
   const xOf = (p: ProgressPoint) => xScale(p.date) ?? 0;
   const yOf = (p: ProgressPoint) => yScale(p.cumulative);
 
-  const { svgRef, hoveredIndex, handleMouseMove, handleMouseLeave } = useChartHover(
+  const { svgRef, hoveredIndex, handleMouseMove, handleMouseLeave, handleTouchMove } = useChartHover(
     points.map(xOf),
     WIDTH
   );
@@ -94,11 +94,13 @@ export function ProgressLineChart({ points }: { points: ProgressPoint[] }) {
           ref={svgRef}
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           preserveAspectRatio="none"
-          className="h-24 w-full cursor-crosshair"
+          className="h-24 w-full cursor-crosshair touch-pan-y"
           role="img"
           aria-label={`Absolvovaná sezení celkem: ${last.cumulative}`}
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
+          onTouchStart={handleTouchMove}
+          onTouchMove={handleTouchMove}
         >
           <LinePath
             data={points}

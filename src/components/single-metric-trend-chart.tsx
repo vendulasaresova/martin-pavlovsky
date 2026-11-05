@@ -68,7 +68,7 @@ export function SingleMetricTrendChart({
   const xOf = (d: { measuredAt: string }) => xScale(d.measuredAt) ?? 0;
   const yOf = (d: { value: number }) => yScale(d.value);
 
-  const { svgRef, hoveredIndex, handleMouseMove, handleMouseLeave } = useChartHover(
+  const { svgRef, hoveredIndex, handleMouseMove, handleMouseLeave, handleTouchMove } = useChartHover(
     data.map(xOf),
     WIDTH,
     onHoveredIndexChange
@@ -113,11 +113,13 @@ export function SingleMetricTrendChart({
           ref={svgRef}
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           preserveAspectRatio="none"
-          className="h-24 w-full cursor-crosshair"
+          className="h-24 w-full cursor-crosshair touch-pan-y"
           role="img"
           aria-label={data.map((d) => `${formatShortDate(d.measuredAt)} ${formatValue(d.value)}`).join(", ")}
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
+          onTouchStart={handleTouchMove}
+          onTouchMove={handleTouchMove}
         >
           <LinePath
             data={data}

@@ -64,7 +64,7 @@ export function WeightProgressChart({
   const xOf = (m: ClientMeasurement) => xScale(m.measuredAt) ?? 0;
   const yOf = (m: ClientMeasurement) => yScale(m.weightKg);
 
-  const { svgRef, hoveredIndex, handleMouseMove, handleMouseLeave } = useChartHover(
+  const { svgRef, hoveredIndex, handleMouseMove, handleMouseLeave, handleTouchMove } = useChartHover(
     measurements.map(xOf),
     WIDTH
   );
@@ -143,11 +143,17 @@ export function WeightProgressChart({
           ref={svgRef}
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           preserveAspectRatio="none"
-          className={cn("w-full", minimal ? "h-full" : "h-24", !minimal && "cursor-crosshair")}
+          className={cn(
+            "w-full",
+            minimal ? "h-full" : "h-24",
+            !minimal && "cursor-crosshair touch-pan-y"
+          )}
           role="img"
           aria-label={`Vývoj hmotnosti: ${measurements.map((m) => `${formatShortDate(m.measuredAt)} ${formatWeight(m.weightKg)} kg`).join(", ")}`}
           onMouseMove={!minimal ? handleMouseMove : undefined}
           onMouseLeave={!minimal ? handleMouseLeave : undefined}
+          onTouchStart={!minimal ? handleTouchMove : undefined}
+          onTouchMove={!minimal ? handleTouchMove : undefined}
         >
           <LinePath
             data={measurements}
