@@ -29,7 +29,11 @@ export type ServiceOfferItem = {
   unit?: string;
   description: string;
   // Extra price lines inside the card ("10 tréninků · 6 300 Kč").
-  variants?: { label: string; price: string }[];
+  // orderLabel overrides `label` just for the order sheet's variant select
+  // (service-offers.tsx's orderOptions) — a card already titled "Nutriční
+  // plán" only needs "S výživovým omezením" in its own plain price list,
+  // but the select has no such title alongside it to borrow context from.
+  variants?: { label: string; price: string; orderLabel?: string }[];
   // How the card's own headline price is called in the order sheet's
   // variant select, next to the variants ("1 konzultace" beside
   // "3 konzultace"…) — only needed on a card that has variants.
@@ -193,8 +197,13 @@ export const SERVICES_CONTENT: ServiceContent[] = [
           "Kontrola zhruba jednou za tři týdny",
           "O 760 Kč levněji než při platbě zvlášť",
         ],
-        orderLabel: "Klasický",
-        variants: [{ label: "S výživovým omezením", price: "5 730 Kč" }],
+        variants: [
+          {
+            label: "S výživovým omezením",
+            orderLabel: "Balíček Výživa s výživovým omezením",
+            price: "5 730 Kč",
+          },
+        ],
         photo: {
           src: "/sluzby/vyziva/aplikace.jpg",
           alt: "Výživový plán v klientské zóně v telefonu, vedle misky s jídlem",
@@ -215,8 +224,13 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         price: "2 990 Kč",
         unit: "+ konzultace 500 Kč",
         description: "Plán na míru podle tvého cíle, výsledků měření a návyků. Zůstává tvůj napořád.",
-        orderLabel: "Klasický",
-        variants: [{ label: "S výživovým omezením", price: "3 490 Kč" }],
+        variants: [
+          {
+            label: "S výživovým omezením",
+            orderLabel: "Nutriční plán s výživovým omezením",
+            price: "3 490 Kč",
+          },
+        ],
         sampleHref: "/ukazky/vyzivovy-plan.pdf",
       },
       {

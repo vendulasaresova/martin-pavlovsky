@@ -44,7 +44,7 @@ function orderOptions(
   if (main) options.push({ label: offer.orderLabel ?? offer.name, config: main });
   for (const variant of offer.variants ?? []) {
     const config = orderMap.get(`${offer.name}::${variant.label}`);
-    if (config) options.push({ label: variant.label, config });
+    if (config) options.push({ label: variant.orderLabel ?? variant.label, config });
   }
   return options;
 }
@@ -102,7 +102,7 @@ function FeaturedOffer({
             never has the description running up underneath it. */}
         <div className="flex items-start justify-between gap-8">
           <div className="flex flex-col gap-2">
-            <Eyebrow>Doporučuji</Eyebrow>
+            <Eyebrow>Oblíbené</Eyebrow>
             <h3 className="text-2xl font-medium tracking-tight text-balance">{offer.name}</h3>
             <p className="text-muted-foreground text-pretty">{offer.description}</p>
           </div>
