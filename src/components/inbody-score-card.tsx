@@ -23,8 +23,7 @@ function formatDelta(value: number) {
 }
 
 // `markerScore` (the dialog, while hovering an older scan) keeps the latest
-// score visible behind the hovered one: a faint arc up to it and a tick
-// across the ring where it ends.
+// score visible behind the hovered one, as a faint arc up to it.
 function ScoreRing({
   score,
   markerScore,
@@ -42,10 +41,6 @@ function ScoreRing({
     circumference * (1 - Math.min(1, Math.max(0, value / 100)));
   const center = size / 2;
   const showMarker = markerScore !== undefined && markerScore !== score;
-  // Tick across the ring at the marker's position; angle 0 is the top.
-  const markerAngle = ((markerScore ?? 0) / 100) * 2 * Math.PI - Math.PI / 2;
-  const tickInner = radius - stroke / 2 - 3;
-  const tickOuter = radius + stroke / 2 + 3;
 
   return (
     <div className="relative" style={{ width: size, height: size }}>
@@ -92,17 +87,6 @@ function ScoreRing({
           transform={`rotate(-90 ${center} ${center})`}
           className="transition-[stroke-dashoffset] duration-300 ease-out"
         />
-        {showMarker && (
-          <line
-            x1={center + tickInner * Math.cos(markerAngle)}
-            y1={center + tickInner * Math.sin(markerAngle)}
-            x2={center + tickOuter * Math.cos(markerAngle)}
-            y2={center + tickOuter * Math.sin(markerAngle)}
-            stroke="var(--foreground)"
-            strokeWidth={2}
-            strokeLinecap="round"
-          />
-        )}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-3xl font-semibold tracking-tight text-foreground">{score}</span>
@@ -231,16 +215,33 @@ export function InbodyScoreCard({
           Skóre formy
         </DialogTitle>
 
-        <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-[auto_1fr]">
+        {/* items-start, not items-center: the caption below the ring
+            switches between one line ("Poslední měření…") and two
+            ("Měření … · aktuálně … bodů") while hovering the Průběh chart,
+            and centering this row on its own height moved the ring itself
+            up and down with it. Top-aligned, only the caption's own height
+            changes — the ring stays put, same as the bars under it. */}
+        <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-[auto_1fr]">
           <div className="flex justify-center">
-            <div className="flex flex-col items-center gap-2">
+            {/* w-40 (= the ring's own 160px): without a fixed width here,
+                the longer hover caption below ("Měření … · aktuálně … bodů")
+                widens this auto-sized grid column past the shorter default
+                one, sliding the centered ring sideways with it. Fixed
+                width, the caption just wraps in place instead. */}
+            <div className="flex w-40 flex-col items-center gap-2">
               <ScoreRing
                 score={scores[shownIndex]?.total ?? score}
                 markerScore={hoveredIndex === null ? undefined : score}
                 size={160}
                 stroke={26}
               />
-              <span className="text-xs text-muted-foreground">
+              {/* min-h-8 (two text-xs lines): the hover caption is longer
+                  than the default one and wraps to a second line — without
+                  a reserved height, that extra line changes the dialog's
+                  own height, and since it's centered on the page, the whole
+                  dialog (ring included) resettles a few px on every hover
+                  in/out. */}
+              <span className="min-h-8 text-center text-xs text-muted-foreground">
                 {hoveredIndex === null
                   ? `Poslední měření ${shownDate}`
                   : `Měření ${shownDate} · aktuálně ${score} ${pointsWord(score)}`}
