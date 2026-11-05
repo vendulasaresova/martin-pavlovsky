@@ -234,7 +234,22 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         sampleHref: "/ukazky/vyzivovy-plan.pdf",
       },
       {
+        kind: "photo",
+        photo: {
+          src: "/sluzby/vyziva/priprava.jpg",
+          alt: "Skládání jídla podle vlastní chuti z připravených surovin",
+        },
+      },
+      {
+        kind: "photo",
+        photo: {
+          src: "/sluzby/vyziva/miska.jpg",
+          alt: "Hotová miska s kuřecím masem, quinoou, batáty a vejcem",
+        },
+      },
+      {
         kind: "offer",
+        wide: true,
         name: "Konzultace",
         howItWorks: [
           {
@@ -255,13 +270,6 @@ export const SERVICES_CONTENT: ServiceContent[] = [
           { label: "5 konzultací", price: "2 250 Kč" },
           { label: "10 konzultací", price: "4 250 Kč" },
         ],
-      },
-      {
-        kind: "photo",
-        photo: {
-          src: "/sluzby/vyziva/priprava.jpg",
-          alt: "Skládání jídla podle vlastní chuti z připravených surovin",
-        },
       },
     ],
     gallery: [
