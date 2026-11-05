@@ -82,11 +82,13 @@ function FeaturedOffer({
   bookingHref,
   ctaLabel,
   orderMap,
+  prefill,
 }: {
   offer: ServiceOfferItem;
   bookingHref: string;
   ctaLabel: string;
   orderMap?: Map<string, PublicOrderConfig>;
+  prefill?: { name: string; email: string; phone: string | null };
 }) {
   const options = orderOptions(offer, orderMap);
   return (
@@ -113,6 +115,7 @@ function FeaturedOffer({
               bookingHref={bookingHref}
               ctaLabel={ctaLabel}
               orderOptions={options}
+              prefill={prefill}
             />
           )}
         </div>
@@ -139,6 +142,7 @@ function FeaturedOffer({
               triggerVariant="default"
               triggerSize="xl"
               triggerClassName="w-full justify-center sm:w-fit"
+              prefill={prefill}
             />
           ) : (
             <SiteButton href={bookingHref} className="w-full sm:w-fit">
@@ -161,11 +165,13 @@ function Offer({
   bookingHref,
   ctaLabel,
   orderMap,
+  prefill,
 }: {
   offer: ServiceOfferItem;
   bookingHref: string;
   ctaLabel: string;
   orderMap?: Map<string, PublicOrderConfig>;
+  prefill?: { name: string; email: string; phone: string | null };
 }) {
   const options = orderOptions(offer, orderMap);
   return (
@@ -203,6 +209,7 @@ function Offer({
             bookingHref={bookingHref}
             ctaLabel={ctaLabel}
             orderOptions={options}
+            prefill={prefill}
           />
         )}
       </div>
@@ -228,7 +235,12 @@ function Offer({
         <div className="flex items-end justify-between gap-3">
           <Price offer={offer} />
           {options.length > 0 ? (
-            <PublicOrderSheet trigger="Objednat" title={offer.name} options={options} />
+            <PublicOrderSheet
+              trigger="Objednat"
+              title={offer.name}
+              options={options}
+              prefill={prefill}
+            />
           ) : (
             <Link
               href={bookingHref}
@@ -256,11 +268,15 @@ export function ServiceOffers({
   bookingHref,
   ctaLabel,
   orderMap,
+  prefill,
 }: {
   catalog: ServiceCatalogItem[];
   bookingHref: string;
   ctaLabel: string;
   orderMap?: Map<string, PublicOrderConfig>;
+  // A signed-in client ordering from /client/objednat — see
+  // PublicOrderSheet's own prefill prop for what it does.
+  prefill?: { name: string; email: string; phone: string | null };
 }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -290,6 +306,7 @@ export function ServiceOffers({
             bookingHref={bookingHref}
             ctaLabel={ctaLabel}
             orderMap={orderMap}
+            prefill={prefill}
           />
         ) : (
           <Offer
@@ -298,6 +315,7 @@ export function ServiceOffers({
             bookingHref={bookingHref}
             ctaLabel={ctaLabel}
             orderMap={orderMap}
+            prefill={prefill}
           />
         );
       })}

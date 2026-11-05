@@ -28,12 +28,14 @@ export function HowItWorksDrawer({
   bookingHref,
   ctaLabel,
   orderOptions,
+  prefill,
 }: {
   name: string;
   steps: ServiceStep[];
   bookingHref: string;
   ctaLabel: string;
   orderOptions?: PublicOrderOption[];
+  prefill?: { name: string; email: string; phone: string | null };
 }) {
   return (
     <Dialog>
@@ -58,6 +60,7 @@ export function HowItWorksDrawer({
             triggerVariant="default"
             triggerSize="xl"
             triggerClassName="w-full justify-center sm:w-fit"
+            prefill={prefill}
           />
         ) : (
           <SiteButton href={bookingHref} className="w-full sm:w-fit">

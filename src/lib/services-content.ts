@@ -56,6 +56,42 @@ export type ServiceOfferItem = {
 export type ServicePhotoItem = { kind: "photo"; photo: CollagePhoto; wide?: boolean };
 export type ServiceCatalogItem = ServiceOfferItem | ServicePhotoItem;
 
+export function formatKc(cents: number) {
+  return `${(cents / 100).toLocaleString("cs-CZ")} Kč`;
+}
+
+// The "Balíček Výživa" card's own price text (and its "S výživovým
+// omezením" variant row) would otherwise hardcode a price here, same as
+// /cenik's old text did — this makes it live instead, from the same
+// admin-editable service_packages rows (0097 migration), so the headline
+// number on a card can never drift from what clicking "Objednat" actually
+// charges. Shared by /sluzby/[id] and /client/objednat — same catalog,
+// same live price, in both places it's shown.
+export function withLiveBundlePrices(
+  catalog: ServiceCatalogItem[],
+  packages: { bundledPlanServiceName: string | null; priceCents: number }[]
+): ServiceCatalogItem[] {
+  const bundlePrice = packages.find(
+    (pkg) => pkg.bundledPlanServiceName === "Nutriční plán"
+  )?.priceCents;
+  const bundleOmezeniPrice = packages.find(
+    (pkg) => pkg.bundledPlanServiceName === "Nutriční plán s výživovým omezením"
+  )?.priceCents;
+
+  return catalog.map((item) => {
+    if (item.kind !== "offer" || item.name !== "Balíček Výživa") return item;
+    return {
+      ...item,
+      price: bundlePrice != null ? formatKc(bundlePrice) : item.price,
+      variants: item.variants?.map((variant) =>
+        variant.label === "S výživovým omezením" && bundleOmezeniPrice != null
+          ? { ...variant, price: formatKc(bundleOmezeniPrice) }
+          : variant
+      ),
+    };
+  });
+}
+
 
 // Where the services accordion (components/site/services-accordion.tsx) is
 // rendered — the homepage teaser or the full /sluzby overview. Same

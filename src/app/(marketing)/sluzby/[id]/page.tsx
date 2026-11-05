@@ -13,50 +13,14 @@ import {
   getBookableServices,
   getOrderableCatalog,
   getServicePackages,
-  type ServicePackage,
 } from "@/lib/db/queries/services";
 import { buildPublicOrderMap } from "@/lib/public-order-map";
 import {
   getServiceContent,
   SERVICES_CONTENT,
-  type ServiceCatalogItem,
+  withLiveBundlePrices,
 } from "@/lib/services-content";
 import { serviceJsonLd } from "@/lib/structured-data";
-
-function formatKc(cents: number) {
-  return `${(cents / 100).toLocaleString("cs-CZ")} Kč`;
-}
-
-// The "Balíček Výživa" card's own price text (and its "S výživovým
-// omezením" variant row) hardcoded a price in services-content.ts, same as
-// /cenik's old text did — this makes it live instead, from the same
-// admin-editable service_packages rows (0097 migration), so the headline
-// number on this card can never drift from what clicking "Objednat"
-// actually charges.
-function withLiveBundlePrices(
-  catalog: ServiceCatalogItem[],
-  packages: ServicePackage[]
-): ServiceCatalogItem[] {
-  const bundlePrice = packages.find(
-    (pkg) => pkg.bundledPlanServiceName === "Nutriční plán"
-  )?.priceCents;
-  const bundleOmezeniPrice = packages.find(
-    (pkg) => pkg.bundledPlanServiceName === "Nutriční plán s výživovým omezením"
-  )?.priceCents;
-
-  return catalog.map((item) => {
-    if (item.kind !== "offer" || item.name !== "Balíček Výživa") return item;
-    return {
-      ...item,
-      price: bundlePrice != null ? formatKc(bundlePrice) : item.price,
-      variants: item.variants?.map((variant) =>
-        variant.label === "S výživovým omezením" && bundleOmezeniPrice != null
-          ? { ...variant, price: formatKc(bundleOmezeniPrice) }
-          : variant
-      ),
-    };
-  });
-}
 
 export function generateStaticParams() {
   return SERVICES_CONTENT.map((service) => ({ id: service.id }));

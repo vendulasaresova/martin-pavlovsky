@@ -7,6 +7,7 @@ import { EventList } from "@/components/client/event-row";
 import { FormScoreOverview } from "@/components/client/form-score-overview";
 import { IntakePromptCard } from "@/components/client/intake-prompt-card";
 import { NextAvailableSlotCard } from "@/components/client/next-available-slot-card";
+import { OrderMoreCard } from "@/components/client/order-more-card";
 import { SlotReminderCard } from "@/components/client/slot-reminder-card";
 import { ProgressLineChart } from "@/components/client/progress-line-chart";
 import { LectureCard } from "@/components/lecture-card";
@@ -202,7 +203,7 @@ export default async function ClientTodayPage() {
       <div
         className={cn(
           "grid grid-cols-1 gap-3 sm:gap-4",
-          lectures.length > 0 && "lg:grid-cols-[2fr_1fr] lg:items-start"
+          lectures.length > 0 && "lg:grid-cols-[2fr_1fr]"
         )}
       >
         <section className="flex flex-col gap-4">
@@ -246,6 +247,13 @@ export default async function ClientTodayPage() {
               endsAt={soonestSlot.endsAt}
             />
           )}
+          {/* mt-auto: with the grid row no longer pinned to items-start,
+              this column stretches to match Přednášky's height (usually
+              the taller one) — pushing the card to flush with its bottom
+              instead of sitting right under NextAvailableSlotCard. */}
+          <div className="mt-auto">
+            <OrderMoreCard />
+          </div>
         </section>
         {lectures.length > 0 && (
           <div className="flex flex-col gap-4">
@@ -268,7 +276,6 @@ export default async function ClientTodayPage() {
           </div>
         )}
       </div>
-
     </div>
   );
 }

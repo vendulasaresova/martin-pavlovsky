@@ -147,6 +147,7 @@ export function PublicOrderSheet({
   triggerClassName,
   triggerVariant = "outline",
   triggerSize = "sm",
+  prefill,
 }: {
   trigger: React.ReactNode;
   title: string;
@@ -154,6 +155,13 @@ export function PublicOrderSheet({
   triggerClassName?: string;
   triggerVariant?: "default" | "outline";
   triggerSize?: "sm" | "xl";
+  // Set from /client/objednat for an already-signed-in client ordering
+  // something more: name/e-mail/phone are known already (shown read-only,
+  // not re-editable — create_public_order finds-or-creates the client by
+  // e-mail, and letting it be changed here would attach the order to a
+  // different client record instead of this one), and there's no reason to
+  // offer AccessLinkOffer at the end since they're already signed in.
+  prefill?: { name: string; email: string; phone: string | null };
 }) {
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const hasChoice = options.length > 1;
@@ -340,7 +348,7 @@ export function PublicOrderSheet({
                       </p>
                     </>
                   )}
-                  <AccessLinkOffer email={result.email} />
+                  {!prefill && <AccessLinkOffer email={result.email} />}
                 </div>
               </div>
               <div className="flex shrink-0 justify-end border-t px-6 py-4">
@@ -365,20 +373,33 @@ export function PublicOrderSheet({
                 className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-6"
               >
                 <div className="flex flex-col gap-6">
-                  <div className="flex flex-col gap-3">
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="order-name">Jméno</Label>
-                      <Input id="order-name" name="name" autoComplete="name" required />
+                  {prefill ? (
+                    <>
+                      <input type="hidden" name="name" value={prefill.name} />
+                      <input type="hidden" name="email" value={prefill.email} />
+                      <input type="hidden" name="phone" value={prefill.phone ?? ""} />
+                      <p className="text-sm text-muted-foreground">
+                        Objednáváš jako{" "}
+                        <span className="font-medium text-foreground">{prefill.name}</span> (
+                        {prefill.email}).
+                      </p>
+                    </>
+                  ) : (
+                    <div className="flex flex-col gap-3">
+                      <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="order-name">Jméno</Label>
+                        <Input id="order-name" name="name" autoComplete="name" required />
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="order-email">E-mail</Label>
+                        <Input id="order-email" name="email" type="email" autoComplete="email" required />
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="order-phone">Telefon (nepovinné)</Label>
+                        <Input id="order-phone" name="phone" type="tel" autoComplete="tel" />
+                      </div>
                     </div>
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="order-email">E-mail</Label>
-                      <Input id="order-email" name="email" type="email" autoComplete="email" required />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="order-phone">Telefon (nepovinné)</Label>
-                      <Input id="order-phone" name="phone" type="tel" autoComplete="tel" />
-                    </div>
-                  </div>
+                  )}
 
                   {hasChoice && (
                     <div className="flex flex-col gap-1.5">
