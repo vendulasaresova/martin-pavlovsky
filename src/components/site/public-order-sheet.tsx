@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { cs } from "date-fns/locale";
@@ -173,6 +173,34 @@ export function PublicOrderSheet({
     amountCents: number | null;
     email: string;
   } | null>(null);
+
+  // The calendar's own rendered height, so the time-slot list (desktop:
+  // one column beside it) knows exactly where to wrap into a second column
+  // instead of growing past it — a plain CSS height doesn't work here,
+  // since how many week-rows the calendar needs varies month to month.
+  // A callback ref (not useRef + a mount-only useEffect) because the
+  // calendar only exists once daySlots has loaded — a plain ref read on
+  // mount would just find null and never set up the observer at all.
+  // ResizeObserver, not a one-off read, so switching months (which changes
+  // that row count) re-measures automatically too. The wrapped div also
+  // needs self-start below: it's a grid sibling of the slot list, and
+  // without that this element stretches (CSS grid's default align-items:
+  // stretch) to match the slot list's own height — which, on the very
+  // first render before calendarHeight is known, is still its natural
+  // uncapped height. The observer then reports that inflated height back
+  // as calendarHeight, over-capping the slot list for every day after.
+  const calendarObserverRef = useRef<ResizeObserver | null>(null);
+  const [calendarHeight, setCalendarHeight] = useState<number>();
+  const calendarWrapRef = useCallback((node: HTMLDivElement | null) => {
+    calendarObserverRef.current?.disconnect();
+    calendarObserverRef.current = null;
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setCalendarHeight(entry.contentRect.height);
+    });
+    observer.observe(node);
+    calendarObserverRef.current = observer;
+  }, []);
 
   const config = optionIndex === null ? null : options[optionIndex].config;
   const needsSlot = config?.kind === "direct" || config?.kind === "plan";
@@ -392,21 +420,45 @@ export function PublicOrderSheet({
                       ) : (
                         <div className="@container">
                           <div className="grid gap-4 @md:grid-cols-[auto_auto]">
-                            <Calendar
-                              mode="single"
-                              required
-                              locale={cs}
-                              selected={selectedDate}
-                              onSelect={(date) => {
-                                setSelectedDate(date);
-                                setSelectedSlot(null);
-                              }}
-                              startMonth={availableDates[0]}
-                              endMonth={availableDates[availableDates.length - 1]}
-                              disabled={(date) => !slotsByDateKey.has(dateKeyLocal(date))}
-                              className="[--cell-size:--spacing(9)]"
-                            />
-                            <div className="grid grid-cols-3 gap-2 @md:w-28 @md:grid-cols-1">
+                            <div ref={calendarWrapRef} className="w-fit self-start">
+                              <Calendar
+                                mode="single"
+                                required
+                                locale={cs}
+                                selected={selectedDate}
+                                onSelect={(date) => {
+                                  setSelectedDate(date);
+                                  setSelectedSlot(null);
+                                }}
+                                startMonth={availableDates[0]}
+                                endMonth={availableDates[availableDates.length - 1]}
+                                disabled={(date) => !slotsByDateKey.has(dateKeyLocal(date))}
+                                className="[--cell-size:--spacing(9)]"
+                              />
+                            </div>
+                            {/* Fixed button size at every count — the old
+                                single @md:grid-cols-1 column let a day with
+                                just one slot stretch that one button to the
+                                calendar's full height (CSS grid's default
+                                align-items: stretch, with nothing else in
+                                that row to share the space with). A plain
+                                CSS multi-column list sidesteps that: each
+                                button keeps its own natural height, and
+                                once a day has more slots than fit in one
+                                column — exactly as tall as the calendar,
+                                measured via calendarWrapRef/ResizeObserver
+                                above (a plain CSS height can't track that:
+                                it varies with how many week-rows the open
+                                month needs) — column-fill: auto spills the
+                                rest into a second column instead of growing
+                                the first one past the calendar. */}
+                            <div
+                              style={
+                                calendarHeight
+                                  ? ({ "--calendar-height": `${calendarHeight}px` } as React.CSSProperties)
+                                  : undefined
+                              }
+                              className="grid grid-cols-3 gap-2 @md:block @md:w-60 @md:columns-2 @md:h-[var(--calendar-height)] @md:gap-x-2 @md:[column-fill:_auto]">
                               {Array.from({ length: maxSlots }, (_, i) => {
                                 const slot = selectedDay?.slots[i];
                                 if (!slot) return null;
@@ -416,7 +468,7 @@ export function PublicOrderSheet({
                                     type="button"
                                     onClick={() => setSelectedSlot(slot)}
                                     className={cn(
-                                      "cursor-pointer rounded-full border px-2 py-1.5 text-center text-sm transition-colors",
+                                      "h-9 shrink-0 cursor-pointer rounded-full border px-2 text-center text-sm transition-colors @md:mb-1 @md:w-28 @md:break-inside-avoid-column",
                                       slot.startsAtISO === selectedSlot?.startsAtISO
                                         ? "border-transparent bg-primary text-primary-foreground"
                                         : "border-border hover:bg-muted"
