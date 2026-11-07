@@ -51,3 +51,7 @@ next-env.d.ts
 /public/*.MOV
 /public/*.mov
 /public/733132C1-*.png
+
+# storybook
+/storybook-static
+*storybook.log
