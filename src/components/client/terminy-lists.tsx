@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 
-import { CategoryFilter, useCategoryFilter } from "@/components/category-filter";
 import { EventRow, type ClientEvent } from "@/components/client/event-row";
 import { ShowMoreList } from "@/components/show-more-list";
 import { EmptyState } from "@/design-system/molecules/empty-state";
@@ -16,7 +15,7 @@ function SectionLabel({ children }: { children: ReactNode }) {
   );
 }
 
-// Termíny's two lists under one category filter — same chips and same
+// Termíny's two lists — same
 // "Proběhlé" treatment (greyed out, latest three, the rest behind a button)
 // as the admin's client detail (ClientMeetingsPanel).
 export function TerminyLists({
@@ -26,28 +25,17 @@ export function TerminyLists({
   upcomingEvents: ClientEvent[];
   pastEvents: ClientEvent[];
 }) {
-  const categoryFilter = useCategoryFilter();
-  const upcoming = upcomingEvents.filter((e) => categoryFilter.matches(e.serviceCategory));
-  const past = pastEvents.filter((e) => categoryFilter.matches(e.serviceCategory));
-  const hasAny = upcomingEvents.length + pastEvents.length > 0;
-
   return (
     <>
-      {hasAny && (
-        <CategoryFilter active={categoryFilter.active} onToggle={categoryFilter.toggle} />
-      )}
-
       <section className="flex flex-col gap-4">
         <SectionLabel>Naplánované</SectionLabel>
-        {upcoming.length === 0 ? (
+        {upcomingEvents.length === 0 ? (
           <EmptyState variant="card">
-              {upcomingEvents.length === 0
-                ? "Zatím nemáš naplánovaný žádný termín."
-                : "Žádný naplánovaný termín v této kategorii."}
+              Zatím nemáš naplánovaný žádný termín.
             </EmptyState>
         ) : (
           <ItemList>
-            {upcoming.map((event) => (
+            {upcomingEvents.map((event) => (
               <EventRow key={event.id} event={event} />
             ))}
           </ItemList>
@@ -56,15 +44,13 @@ export function TerminyLists({
 
       <section className="flex flex-col gap-4">
         <SectionLabel>Proběhlé</SectionLabel>
-        {past.length === 0 ? (
+        {pastEvents.length === 0 ? (
           <EmptyState>
-            {pastEvents.length === 0
-              ? "Zatím žádná proběhlá návštěva."
-              : "Žádný proběhlý termín v této kategorii."}
+            Zatím žádná proběhlá návštěva.
           </EmptyState>
         ) : (
           <ShowMoreList
-            items={past}
+            items={pastEvents}
             renderItem={(event) => <EventRow key={event.id} event={event} faded />}
             itemList="cards"
           />

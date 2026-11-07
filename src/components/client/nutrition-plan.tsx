@@ -22,6 +22,7 @@ import { mealMacroTargetGrams } from "@/lib/nutrition-autofill";
 import type { NutritionPlanMealTarget } from "@/lib/db/queries/nutrition";
 import { IconChip } from "@/design-system/atoms/icon-chip";
 import { EmptyState } from "@/design-system/molecules/empty-state";
+import { TextLink } from "@/design-system/atoms/text-link";
 
 export type FoodItem = {
   id: string;
@@ -92,14 +93,13 @@ export function NutritionPlanView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-h1 text-foreground">Výživový plán</h2>
         <div className="flex items-center gap-4">
-          <Link
+          <TextLink
             href={`/client/plan/${assignmentId}/tisk`}
-            target="_blank"
-            className="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground underline decoration-dotted hover:text-foreground"
-          >
+            newTab
+           variant="quiet" className="flex shrink-0 items-center gap-1.5 text-sm">
             <Printer className="size-4" strokeWidth={1.75} />
             Vytisknout / PDF
-          </Link>
+          </TextLink>
           <NutritionPlanHelp />
         </div>
       </div>

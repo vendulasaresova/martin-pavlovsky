@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { Check } from "lucide-react"
 import { Radio as RadioPrimitive } from "@base-ui/react/radio"
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group"
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle"
@@ -52,11 +53,14 @@ type ToggleGroupProps = SingleProps | MultipleProps
 /**
  * Pick one (`type="single"`, the default: radio semantics, arrow keys move the choice) or several
  * (`type="multiple"`: toggle buttons, e.g. a filter) from a small fixed set. `variant`: `chip`
- * (pills), `segmented` (a pill track, for switching between views), `card` (bordered options with
+ * (pills, the default for one), `filter` (quiet pills with a check, the default for several),
+ * `segmented` (a pill track, for switching between views), `card` (bordered options with
  * richer content). One "selected" look per variant, the same everywhere.
  */
 function ToggleGroup(props: ToggleGroupProps) {
-  const { variant, tone, className, children, type, ...rest } = props
+  const { tone, className, children, type, ...rest } = props
+  // Several-at-once is a filter unless asked otherwise: it gets the quiet filter look, not chips.
+  const variant = props.variant ?? (type === "multiple" ? "filter" : "chip")
   const groupClassName = cn(groupVariants({ variant }), className)
   const look = { variant, tone }
 
@@ -120,6 +124,9 @@ function ToggleGroupItem({ value, disabled, className, children, ...props }: Tog
         className={itemClassName}
         {...props}
       >
+        {look.variant === "filter" && (
+          <Check aria-hidden="true" className="-ml-0.5 hidden size-3 in-data-pressed:block" strokeWidth={2.5} />
+        )}
         {children}
       </TogglePrimitive>
     )

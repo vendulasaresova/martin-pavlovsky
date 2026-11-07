@@ -7,10 +7,7 @@ import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
 import type { PendingAssignmentOrder } from "@/lib/db/queries/payments";
 import { formatValidity } from "@/lib/packages";
 import { ListItem } from "@/design-system/molecules/list-item";
-
-function formatPrice(cents: number, currency: string) {
-  return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
-}
+import { formatPrice } from "@/lib/price";
 
 // A balíček/plán waiting to be confirmed paid — whether a client requested
 // it themselves (OrderPackageSheet) or the provider set it up by hand

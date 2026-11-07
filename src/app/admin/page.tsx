@@ -45,6 +45,8 @@ import { ItemList, ListItem } from "@/design-system/molecules/list-item";
 import { IconButton } from "@/design-system/atoms/icon-button";
 import { EmptyState } from "@/design-system/molecules/empty-state";
 import { LectureListItem } from "@/components/admin/lecture-list-item";
+import { Stat } from "@/design-system/molecules/stat";
+import { formatPrice } from "@/lib/price";
 
 // --- small formatting helpers (page-local, same convention as the payments
 // page's StatBlock / the client dashboard's HeroStat) ---
@@ -54,10 +56,6 @@ function greeting(date: Date) {
   if (hour < 10) return "Dobré ráno";
   if (hour < 18) return "Dobrý den";
   return "Dobrý večer";
-}
-
-function formatPrice(cents: number, currency = "CZK") {
-  return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
 }
 
 // Czech count-dependent plural: 1 / 2–4 / 0 & 5+.
@@ -176,36 +174,22 @@ export default async function AdminDashboardPage() {
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Tile title="Aktivní klienti" icon={Users} href="/admin/clients">
-          <span className="text-2xl font-semibold tracking-tight text-foreground">
-            {activeClients}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            z {clients.length} celkem
-          </span>
+          <Stat value={activeClients} label={`z ${clients.length} celkem`} />
         </Tile>
         <Tile title="Sezení příštích 7 dní" icon={CalendarDays} href="/admin/calendar">
-          <span className="text-2xl font-semibold tracking-tight text-foreground">
-            {weekSessions}
-          </span>
-          <span className="text-xs text-muted-foreground">{todaySessions} dnes</span>
+          <Stat value={weekSessions} label={`${todaySessions} dnes`} />
         </Tile>
         <Tile title="Přijato tento měsíc" icon={Banknote} href="/admin/payments">
-          <span className="text-2xl font-semibold tracking-tight text-foreground">
-            {formatPrice(monthCents)}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {monthPayments.length}{" "}
-            {plural(monthPayments.length, ["platba", "platby", "plateb"])}
-          </span>
+          <Stat
+            value={formatPrice(monthCents)}
+            label={`${monthPayments.length} ${plural(monthPayments.length, ["platba", "platby", "plateb"])}`}
+          />
         </Tile>
         <Tile title="Nezaplaceno" icon={CreditCard} href="/admin/payments">
-          <span className="text-2xl font-semibold tracking-tight text-foreground">
-            {unpaidCents > 0 ? formatPrice(unpaidCents) : "—"}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {unpaidAssignments.length}{" "}
-            {plural(unpaidAssignments.length, ["služba", "služby", "služeb"])}
-          </span>
+          <Stat
+            value={unpaidCents > 0 ? formatPrice(unpaidCents) : "—"}
+            label={`${unpaidAssignments.length} ${plural(unpaidAssignments.length, ["služba", "služby", "služeb"])}`}
+          />
         </Tile>
       </div>
 

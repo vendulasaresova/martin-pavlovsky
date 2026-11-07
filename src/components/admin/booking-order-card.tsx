@@ -7,6 +7,7 @@ import type { BookingOrder } from "@/lib/db/queries/payments";
 import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
 import { StatusBadge } from "@/design-system/molecules/status-badge";
 import { ListItem } from "@/design-system/molecules/list-item";
+import { formatPrice } from "@/lib/price";
 
 // No "use client" here on purpose — this renders fine from either a Server
 // Component (the Čeká na potvrzení / Storno lists on the Platby page, mapped
@@ -14,9 +15,6 @@ import { ListItem } from "@/design-system/molecules/list-item";
 // one to hand ShowMoreList a renderItem closure — a Server Component can't
 // pass a function prop across that boundary, see its own comment). The
 // <form action={serverAction.bind(...)}> pattern works unchanged in both.
-function formatPrice(cents: number, currency: string) {
-  return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
-}
 
 // A booking made through createClientBooking (client/actions.ts) moves
 // through this page's Objednávky section only as long as it still needs

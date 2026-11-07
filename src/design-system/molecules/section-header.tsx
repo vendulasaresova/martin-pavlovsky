@@ -1,6 +1,6 @@
 import type * as React from "react"
-import Link from "next/link"
 
+import { TextLink } from "@/design-system/atoms/text-link"
 import { cn } from "@/lib/utils"
 
 type SectionHeaderProps = {
@@ -17,12 +17,12 @@ type SectionHeaderProps = {
 /** A section's heading (`text-h2`) with an optional link to the full list or an action on the right. */
 function SectionHeader({ title, link, action, as: Heading = "h2", className }: SectionHeaderProps) {
   return (
-    <div data-slot="section-header" className={cn("flex items-center justify-between gap-4", className)}>
+    <div data-slot="section-header" className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2", className)}>
       <Heading className="text-h2 text-foreground">{title}</Heading>
       {link && (
-        <Link href={link.href} className="shrink-0 rounded-sm text-sm text-muted-foreground hover:text-foreground">
+        <TextLink href={link.href} variant="quiet" className="shrink-0 text-sm">
           {link.label}
-        </Link>
+        </TextLink>
       )}
       {action}
     </div>

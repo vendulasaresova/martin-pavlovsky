@@ -21,10 +21,7 @@ import { TRAINER_ACCOUNT_DISPLAY } from "@/lib/payment-qr";
 import { cn } from "@/lib/utils";
 import { Field } from "@/design-system/molecules/field";
 import { Alert } from "@/design-system/molecules/alert";
-
-function formatPrice(cents: number) {
-  return `${(cents / 100).toLocaleString("cs-CZ")} CZK`;
-}
+import { formatPrice } from "@/lib/price";
 
 // A package has two options with the same serviceTypeId (5× vs. 10×) — the
 // plain id isn't unique enough for the Select, so packages get the units

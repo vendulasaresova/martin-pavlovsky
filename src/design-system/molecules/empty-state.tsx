@@ -1,7 +1,7 @@
 import type * as React from "react"
 
 import { Card, CardContent } from "@/design-system/molecules/card"
-import { IconChip } from "@/design-system/atoms/icon-chip"
+import { ActionCard } from "@/design-system/molecules/action-card"
 import { cn } from "@/lib/utils"
 
 type EmptyStateProps = {
@@ -32,25 +32,15 @@ function EmptyState({ variant = "inline", icon, title, action, className, childr
     )
   }
 
-  const rich = Boolean(icon || title || action)
+  if (icon || title || action) {
+    // Same frame as any other prompt: the empty state's next step is a call to action.
+    return (
+      <ActionCard icon={icon} title={title} description={children} action={action} className={className} />
+    )
+  }
   return (
-    <Card data-slot="empty-state" className={cn(className)}>
-      <CardContent className={cn(rich ? "flex flex-col gap-4" : "text-sm text-muted-foreground")}>
-        {rich ? (
-          <>
-            <div className="flex items-center gap-3">
-              {icon && <IconChip size="lg">{icon}</IconChip>}
-              <div className="flex flex-col gap-1">
-                {title && <h3 className="font-medium text-foreground">{title}</h3>}
-                <div className="text-sm text-muted-foreground">{children}</div>
-              </div>
-            </div>
-            {action && <div className="flex flex-wrap gap-2">{action}</div>}
-          </>
-        ) : (
-          children
-        )}
-      </CardContent>
+    <Card data-slot="empty-state" className={className}>
+      <CardContent className="text-sm text-muted-foreground">{children}</CardContent>
     </Card>
   )
 }

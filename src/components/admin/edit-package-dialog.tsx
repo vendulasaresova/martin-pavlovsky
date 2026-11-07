@@ -13,6 +13,7 @@ import { Sheet, SheetBody, SheetContent, SheetFooter, SheetForm, SheetHeader, Sh
 import { Input } from "@/design-system/atoms/input";
 import { toast } from "@/design-system/organisms/toast";
 import { Field } from "@/design-system/molecules/field";
+import { formatPrice } from "@/lib/price";
 
 function DeletePackageButton({
   packageId,
@@ -88,7 +89,7 @@ export function EditPackageDialog({
             {pkg.bundledPlanServiceName && (
             <p className="text-sm text-muted-foreground">
               Zahrnuje {pkg.bundledPlanServiceName} (
-              {(pkg.bundledPlanBasePriceCents! / 100).toLocaleString("cs-CZ")} Kč) + {pkg.units}×
+              {formatPrice(pkg.bundledPlanBasePriceCents!)}) + {pkg.units}×
               konzultaci. Počet nastavuje, kolik konzultací je v balíčku celkem.
             </p>
           )}

@@ -8,10 +8,8 @@ import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger }
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { TRAINER_ACCOUNT_DISPLAY } from "@/lib/payment-qr";
 import { cn } from "@/lib/utils";
-
-function formatPrice(cents: number, currency: string) {
-  return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
-}
+import { DescriptionList } from "@/design-system/molecules/description-list";
+import { formatPrice } from "@/lib/price";
 
 // Real bank QR (SPAYD, see payment-qr.ts) instead of the old mock Stripe
 // checkout — no payment gateway, no account of our own with a processor,
@@ -54,12 +52,17 @@ export function PaymentSheet({
 
           <SheetBody>
             <div className="flex flex-col items-center gap-6">
-              <div className="flex w-full items-center justify-between border-b pb-4">
-                <span className="text-sm text-muted-foreground">Částka</span>
-                <span className="text-lg font-medium tracking-tight">
-                  {formatPrice(priceCents, currency)}
-                </span>
-              </div>
+              <DescriptionList
+                layout="inline"
+                className="w-full border-b pb-4"
+                items={[
+                  {
+                    label: "Částka",
+                    value: <span className="text-lg tracking-tight">{formatPrice(priceCents, currency)}</span>,
+                    strong: true,
+                  },
+                ]}
+              />
 
               <div className="overflow-hidden rounded-2xl ring-1 ring-foreground/10">
                 <Image src={qrDataUrl} alt="QR platba" width={240} height={240} unoptimized />

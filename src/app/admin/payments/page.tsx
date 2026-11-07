@@ -1,3 +1,4 @@
+import { SectionHeader } from "@/design-system/molecules/section-header";
 import { AssignmentOrderCard } from "@/components/admin/assignment-order-card";
 import { BookingOrderCard, bookingOrderBucket } from "@/components/admin/booking-order-card";
 import { BookingOrdersHistory } from "@/components/admin/booking-orders-history";
@@ -13,19 +14,8 @@ import {
 import { PageHeader } from "@/design-system/layout/page-header";
 import { ItemList } from "@/design-system/molecules/list-item";
 import { EmptyState } from "@/design-system/molecules/empty-state";
-
-function formatPrice(cents: number, currency: string) {
-  return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
-}
-
-function StatBlock({ value, label }: { value: React.ReactNode; label: string }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-2xl font-medium tracking-tight">{value}</span>
-      <span className="text-xs text-muted-foreground">{label}</span>
-    </div>
-  );
-}
+import { Stat, StatGroup } from "@/design-system/molecules/stat";
+import { formatPrice } from "@/lib/price";
 
 function isThisMonth(dateIso: string) {
   const d = new Date(dateIso);
@@ -67,16 +57,18 @@ export default async function AdminPaymentsPage() {
       />
 
       <Card>
-        <CardContent className="flex flex-wrap items-center gap-x-8 gap-y-4">
-          <StatBlock
-            value={formatPrice(totalThisMonthCents, "CZK")}
-            label={`tento měsíc · ${thisMonth.length} ${thisMonth.length === 1 ? "platba" : "plateb"}`}
-          />
-          <StatBlock value={formatPrice(totalAllTimeCents, "CZK")} label="celkem přijato" />
-          <StatBlock
-            value={unpaid.count > 0 ? formatPrice(unpaid.totalCents, "CZK") : "—"}
-            label={`nezaplaceno · ${unpaid.count} ${unpaid.count === 1 ? "služba" : "služeb"}`}
-          />
+        <CardContent>
+          <StatGroup className="items-center">
+            <Stat
+              value={formatPrice(totalThisMonthCents, "CZK")}
+              label={`tento měsíc · ${thisMonth.length} ${thisMonth.length === 1 ? "platba" : "plateb"}`}
+            />
+            <Stat value={formatPrice(totalAllTimeCents, "CZK")} label="celkem přijato" />
+            <Stat
+              value={unpaid.count > 0 ? formatPrice(unpaid.totalCents, "CZK") : "—"}
+              label={`nezaplaceno · ${unpaid.count} ${unpaid.count === 1 ? "služba" : "služeb"}`}
+            />
+          </StatGroup>
         </CardContent>
       </Card>
 
@@ -116,14 +108,15 @@ export default async function AdminPaymentsPage() {
           booking from Objednávky above too, once it's simply paid and not
           cancelled, see bookingOrderBucket). Its own heading so it never
           reads as a continuation of Objednávky's empty state above it. */}
-      <div className="flex flex-col gap-2">
-        <h2 className="text-h2">Platby za služby</h2>
-        {payments.length === 0 ? (
+      {payments.length === 0 ? (
+        <div className="flex flex-col gap-2">
+          <SectionHeader title="Platby za služby" />
           <p className="text-muted-foreground">Zatím žádná platba.</p>
-        ) : (
-          <PaymentHistoryList payments={payments} />
-        )}
-      </div>
+        </div>
+      ) : (
+        // The list owns its heading so its filters can sit on the heading's row.
+        <PaymentHistoryList title="Platby za služby" payments={payments} />
+      )}
 
       {/* Below Platby za služby, not next to Objednávky — a cancelled
           booking is closed-out history by the time it lands here (refunded,

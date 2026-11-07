@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Image from "next/image";
-import Link from "next/link";
 
 import { createPublicOrder, getAvailableSlotsForService } from "@/app/actions";
 import { sendAccessLinkAfterOrder } from "@/app/zalozit-pristup/actions";
@@ -23,7 +22,8 @@ import { Field, Fieldset } from "@/design-system/molecules/field";
 import { Alert } from "@/design-system/molecules/alert";
 import { groupSlotsByDay, type BookingSlot, type DaySlots } from "@/lib/booking-slots";
 import { SlotPicker } from "@/design-system/organisms/slot-picker";
-
+import { formatPrice } from "@/lib/price";
+import { TextLink } from "@/design-system/atoms/text-link";
 
 // "Chceš mít objednávku na očích?" under the order confirmation — sends the
 // client-zone access link to the e-mail just used for the order in one
@@ -40,9 +40,9 @@ function AccessLinkOffer({ email }: { email: string }) {
         <span className="font-medium text-foreground">Hotovo, odkaz je na cestě.</span>
         <span className="text-muted-foreground">
           Najdeš ho v e-mailu {email}, mrkni případně i do spamu. Už přístup máš?{" "}
-          <Link href="/login" className="underline underline-offset-4 hover:text-foreground">
+          <TextLink href="/login">
             Přihlas se
-          </Link>
+          </TextLink>
           .
         </span>
       </div>
@@ -74,10 +74,6 @@ function AccessLinkOffer({ email }: { email: string }) {
       </Button>
     </div>
   );
-}
-
-function formatPrice(cents: number) {
-  return `${(cents / 100).toLocaleString("cs-CZ")} Kč`;
 }
 
 export type PublicOrderConfig =
@@ -197,7 +193,6 @@ export function PublicOrderSheet({
     setSelectedSlot(null);
     setError(null);
   }
-
 
   function handleSubmit(formData: FormData) {
     if (!config || (needsSlot && !selectedSlot)) return;

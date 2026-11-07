@@ -3,16 +3,15 @@
 import { useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Zap } from "lucide-react";
+import { Zap } from "lucide-react";
 
 import { createClientBooking } from "@/app/client/actions";
-import { Badge } from "@/design-system/atoms/badge";
 import { Button } from "@/design-system/atoms/button";
-import { Card, CardContent } from "@/design-system/molecules/card";
 import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
 import { TRAINER_ACCOUNT_DISPLAY } from "@/lib/payment-qr";
-import { IconChip } from "@/design-system/atoms/icon-chip";
 import { Alert } from "@/design-system/molecules/alert";
+import { StatusBadge } from "@/design-system/molecules/status-badge";
+import { ActionCard } from "@/design-system/molecules/action-card";
 
 // A slot freed up by a cancellation (see getFreedSlotForClient) — one click books it
 // directly with createClientBooking, same action BookingSheet's full picker
@@ -58,50 +57,36 @@ export function NextAvailableSlotCard({
   }
 
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-4">
-        <div className="flex items-center gap-3">
-          <IconChip size="lg">
-            <Zap className="size-4" strokeWidth={1.5} />
-          </IconChip>
-          <div className="flex flex-col gap-1">
-            <h3 className="font-medium text-foreground">
-              Uvolnilo se místo na poslední chvíli
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {serviceName} · {formatCzechDayMonth(startsAt)}, {formatCzechTime(startsAt)}–
-              {formatCzechTime(endsAt)}
-            </p>
-            {error && <Alert>{error}</Alert>}
-          </div>
-        </div>
+    <ActionCard
+      icon={<Zap strokeWidth={1.5} />}
+      title="Uvolnilo se místo na poslední chvíli"
+      description={`${serviceName} · ${formatCzechDayMonth(startsAt)}, ${formatCzechTime(startsAt)}–${formatCzechTime(endsAt)}`}
+      action={
+        !booked && (
+          <Button type="button" size="xl" loading={isPending} loadingText="Rezervuji…" onClick={handleBook}>
+            Rezervovat
+          </Button>
+        )
+      }
+    >
+      {(error || booked) && (
         <div className="flex flex-col items-start gap-3">
-          {booked ? (
-            <Badge variant="wine">
-              <CheckCircle2 className="size-3.5" strokeWidth={1.75} />
-              Zarezervováno
-            </Badge>
-          ) : (
-            <Button type="button" size="xl" loading={isPending} loadingText="Rezervuji…" onClick={handleBook}>
-              Rezervovat
-            </Button>
-          )}
-          {/* Only shown when the booking actually needed a fresh payment —
-              null when an already-paid balíček covered it outright. */}
-          {booked && qrDataUrl && (
-            <div className="flex flex-col items-start gap-2 rounded-xl bg-chip p-3">
-              <div className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
-                <Image src={qrDataUrl} alt="QR platba" width={140} height={140} unoptimized />
-              </div>
-              <p className="text-xs text-chip-foreground">
-                Zaplať přes QR nebo na účet{" "}
-                <span className="font-medium">{TRAINER_ACCOUNT_DISPLAY}</span> — termín ti
-                držíme 24 hodin.
-              </p>
+          {error && <Alert>{error}</Alert>}
+          {booked && <StatusBadge status="confirmed">Zarezervováno</StatusBadge>}
+        {booked && qrDataUrl && (
+          <div className="flex flex-col items-start gap-2 rounded-xl bg-chip p-3">
+            <div className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
+              <Image src={qrDataUrl} alt="QR platba" width={140} height={140} unoptimized />
             </div>
-          )}
+            <p className="text-xs text-chip-foreground">
+              Zaplať přes QR nebo na účet{" "}
+              <span className="font-medium">{TRAINER_ACCOUNT_DISPLAY}</span> — termín ti
+              držíme 24 hodin.
+            </p>
+          </div>
+        )}
         </div>
-      </CardContent>
-    </Card>
+      )}
+    </ActionCard>
   );
 }

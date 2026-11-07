@@ -3,15 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/design-system/molecu
 import type { ClientAnamnesis } from "@/lib/db/queries/anamnesis";
 import { LinkButton } from "@/design-system/atoms/link-button";
 import { EmptyState } from "@/design-system/molecules/empty-state";
-
-function SummaryRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
-      <span className="text-sm whitespace-pre-line">{value}</span>
-    </div>
-  );
-}
+import { DescriptionList } from "@/design-system/molecules/description-list";
 
 // The handful of intake-questionnaire fields worth having in view without
 // opening the full form — health issues, allergies/intolerances, diet
@@ -73,11 +65,7 @@ export function IntakeSummaryCard({
             Klient neuvedl žádné zdravotní problémy, alergie ani stravovací omezení.
           </EmptyState>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {rows.map((row) => (
-              <SummaryRow key={row.label} {...row} />
-            ))}
-          </div>
+          <DescriptionList items={rows} columns={2} />
         )}
       </CardContent>
     </Card>

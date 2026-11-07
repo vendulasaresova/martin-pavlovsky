@@ -8,14 +8,13 @@ import { CalendarPlus } from "lucide-react";
 import { createClientBooking } from "@/app/client/actions";
 import { BookingSheet } from "@/components/client/booking-sheet";
 import { Button } from "@/design-system/atoms/button";
-import { Card, CardContent } from "@/design-system/molecules/card";
 import { SLOT_REMINDER_SNOOZE_COOKIE } from "@/lib/constants";
 import { formatCzechShortDate, formatCzechTime } from "@/lib/date";
 import { TRAINER_ACCOUNT_DISPLAY } from "@/lib/payment-qr";
-import { IconChip } from "@/design-system/atoms/icon-chip";
 import { Alert } from "@/design-system/molecules/alert";
 import { ToggleGroup, ToggleGroupItem } from "@/design-system/molecules/toggle-group";
 import { StatusBadge } from "@/design-system/molecules/status-badge";
+import { ActionCard } from "@/design-system/molecules/action-card";
 
 const SNOOZE_DAYS = 21;
 
@@ -75,80 +74,70 @@ export function SlotReminderCard({
   }
 
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-4">
-        <div className="flex items-center gap-3">
-          <IconChip size="lg">
-            <CalendarPlus className="size-4" strokeWidth={1.5} />
-          </IconChip>
-          <div className="flex flex-col gap-1">
-            <h3 className="font-medium text-foreground">Nejbližší volné termíny</h3>
-            <p className="text-sm text-muted-foreground">
-              {service.name} — kdyby se ti hodilo navázat, tady jsou nejbližší volná místa.
-            </p>
-            {error && <Alert>{error}</Alert>}
-          </div>
-        </div>
-
-        {booked ? (
-          <div className="flex flex-col items-start gap-3">
-            <StatusBadge status="confirmed">Zarezervováno</StatusBadge>
-            {/* Only when the booking actually needed a fresh payment —
-                null when an already-paid balíček covered it outright. */}
-            {qrDataUrl && (
-              <div className="flex flex-col items-start gap-2 rounded-xl bg-chip p-3">
-                <div className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
-                  <Image src={qrDataUrl} alt="QR platba" width={140} height={140} unoptimized />
-                </div>
-                <p className="text-xs text-chip-foreground">
-                  Zaplať přes QR nebo na účet{" "}
-                  <span className="font-medium">{TRAINER_ACCOUNT_DISPLAY}</span> — termín ti
-                  držíme 24 hodin.
-                </p>
+    <ActionCard
+      icon={<CalendarPlus strokeWidth={1.5} />}
+      title="Nejbližší volné termíny"
+      description={`${service.name} — kdyby se ti hodilo navázat, tady jsou nejbližší volná místa.`}
+    >
+      {error && <Alert>{error}</Alert>}
+      {booked ? (
+        <div className="flex flex-col items-start gap-3">
+          <StatusBadge status="confirmed">Zarezervováno</StatusBadge>
+          {/* Only when the booking actually needed a fresh payment —
+              null when an already-paid balíček covered it outright. */}
+          {qrDataUrl && (
+            <div className="flex flex-col items-start gap-2 rounded-xl bg-chip p-3">
+              <div className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
+                <Image src={qrDataUrl} alt="QR platba" width={140} height={140} unoptimized />
               </div>
-            )}
-          </div>
-        ) : (
-          <>
-            <ToggleGroup
-              aria-label="Volné termíny"
-              value={selected ? selected.toISOString() : null}
-              onValueChange={(next) => setSelected(new Date(next))}
-            >
-              {slots.map((slot) => (
-                <ToggleGroupItem
-                  key={slot.startsAt.toISOString()}
-                  value={slot.startsAt.toISOString()}
-                  className="tabular-nums"
-                >
-                  {formatCzechShortDate(slot.startsAt)} · {formatCzechTime(slot.startsAt)}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            <div className="flex flex-wrap items-center gap-2">
-              {selected && (
-                <Button type="button" size="xl" loading={isPending} loadingText="Rezervuji…" onClick={book}>
-                  Rezervovat
-                </Button>
-              )}
-              <BookingSheet
-                services={[service]}
-                triggerLabel="Další termíny →"
-                triggerVariant="ghost"
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="xl"
-                className="ml-auto text-muted-foreground"
-                onClick={snooze}
-              >
-                Teď ne
-              </Button>
+              <p className="text-xs text-chip-foreground">
+                Zaplať přes QR nebo na účet{" "}
+                <span className="font-medium">{TRAINER_ACCOUNT_DISPLAY}</span> — termín ti
+                držíme 24 hodin.
+              </p>
             </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
+          )}
+        </div>
+      ) : (
+        <>
+          <ToggleGroup
+            aria-label="Volné termíny"
+            value={selected ? selected.toISOString() : null}
+            onValueChange={(next) => setSelected(new Date(next))}
+          >
+            {slots.map((slot) => (
+              <ToggleGroupItem
+                key={slot.startsAt.toISOString()}
+                value={slot.startsAt.toISOString()}
+                className="tabular-nums"
+              >
+                {formatCzechShortDate(slot.startsAt)} · {formatCzechTime(slot.startsAt)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <div className="flex flex-wrap items-center gap-2">
+            {selected && (
+              <Button type="button" size="xl" loading={isPending} loadingText="Rezervuji…" onClick={book}>
+                Rezervovat
+              </Button>
+            )}
+            <BookingSheet
+              services={[service]}
+              triggerLabel="Další termíny →"
+              triggerVariant="ghost"
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="xl"
+              className="ml-auto text-muted-foreground"
+              onClick={snooze}
+            >
+              Teď ne
+            </Button>
+          </div>
+        </>
+      )}
+    </ActionCard>
   );
 }

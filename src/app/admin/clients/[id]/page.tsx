@@ -77,6 +77,8 @@ import { DisclosureButton } from "@/design-system/atoms/disclosure-button";
 import { LinkButton } from "@/design-system/atoms/link-button";
 import { PageHeader } from "@/design-system/layout/page-header";
 import { SectionHeader } from "@/design-system/molecules/section-header";
+import { Stat, StatGroup } from "@/design-system/molecules/stat";
+import { formatPrice } from "@/lib/price";
 
 // Odehraná setkání = nezrušená, jejichž čas už proběhl. Budoucí se nepočítají.
 function AssignmentCount({
@@ -134,26 +136,6 @@ function isTabValue(value: unknown): value is (typeof TAB_VALUES)[number] {
   return (
     typeof value === "string" &&
     (TAB_VALUES as readonly string[]).includes(value)
-  );
-}
-
-function formatPrice(priceCents: number | null, currency: string) {
-  if (priceCents === null) return null;
-  return `${(priceCents / 100).toLocaleString("cs-CZ")} ${currency}`;
-}
-
-function StatBlock({
-  value,
-  label,
-}: {
-  value: React.ReactNode;
-  label: string;
-}) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-2xl font-medium tracking-tight">{value}</span>
-      <span className="text-xs text-muted-foreground">{label}</span>
-    </div>
   );
 }
 
@@ -270,26 +252,28 @@ export default async function ClientDetailPage({
   const prehled = (
     <>
       <Card>
-        <CardContent className="flex flex-wrap items-center gap-x-8 gap-y-4">
-          <StatBlock value={stats.daysSinceStart ?? "—"} label="dní klientem" />
-          <StatBlock value={activeCount} label="aktivních služeb" />
-          <StatBlock value={stats.totalCompleted} label="absolvováno celkem" />
-          <div className="flex min-w-48 flex-1 flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">
-              Nadcházející termín
-            </span>
-            {nextEvent ? (
-              <span className="text-sm font-medium">
-                {formatCzechDayMonth(nextEvent.startsAt)},{" "}
-                {formatCzechTime(nextEvent.startsAt)}
-                {nextEvent.serviceName ? ` · ${nextEvent.serviceName}` : ""}
+        <CardContent>
+          <StatGroup className="items-center">
+            <Stat value={stats.daysSinceStart ?? "—"} label="dní klientem" />
+            <Stat value={activeCount} label="aktivních služeb" />
+            <Stat value={stats.totalCompleted} label="absolvováno celkem" />
+            <div className="flex min-w-48 flex-1 flex-col gap-0.5">
+              <span className="text-xs text-muted-foreground">
+                Nadcházející termín
               </span>
-            ) : (
-              <span className="text-sm text-muted-foreground">
-                Žádný naplánovaný
-              </span>
-            )}
-          </div>
+              {nextEvent ? (
+                <span className="text-sm font-medium">
+                  {formatCzechDayMonth(nextEvent.startsAt)},{" "}
+                  {formatCzechTime(nextEvent.startsAt)}
+                  {nextEvent.serviceName ? ` · ${nextEvent.serviceName}` : ""}
+                </span>
+              ) : (
+                <span className="text-sm text-muted-foreground">
+                  Žádný naplánovaný
+                </span>
+              )}
+            </div>
+          </StatGroup>
         </CardContent>
       </Card>
 
@@ -426,12 +410,14 @@ export default async function ClientDetailPage({
         <>
           {unpaidAssignments.length > 0 && (
             <Card>
-              <CardContent className="flex flex-wrap items-center gap-x-8 gap-y-4">
-                <StatBlock
-                  value={formatPrice(unpaidTotalCents, "CZK")}
-                  label={`nezaplaceno · ${unpaidAssignments.length} ${unpaidAssignments.length === 1 ? "služba" : "služeb"}`}
-                />
-              </CardContent>
+              <CardContent>
+          <StatGroup className="items-center">
+                  <Stat
+                    value={formatPrice(unpaidTotalCents, "CZK")}
+                    label={`nezaplaceno · ${unpaidAssignments.length} ${unpaidAssignments.length === 1 ? "služba" : "služeb"}`}
+                  />
+          </StatGroup>
+        </CardContent>
             </Card>
           )}
           <div className="flex flex-col gap-2">

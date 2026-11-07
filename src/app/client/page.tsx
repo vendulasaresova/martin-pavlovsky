@@ -35,6 +35,7 @@ import { getMyTrainingAccess, hasTrainingAccess } from "@/lib/db/queries/trainin
 import { computeFormScore } from "@/lib/form-score";
 import { cn } from "@/lib/utils";
 import { SectionHeader } from "@/design-system/molecules/section-header";
+import { Stat } from "@/design-system/molecules/stat";
 
 function formatMonthDelta(delta: number) {
   if (delta === 0) return "stejně jako minulý měsíc";
@@ -49,28 +50,6 @@ function upcomingCountLabel(count: number) {
   if (count === 1) return "1 termín";
   if (count >= 2 && count <= 4) return `${count} termíny`;
   return `${count} termínů`;
-}
-
-function HeroStat({
-  value,
-  label,
-  caption,
-}: {
-  value: number | null;
-  label: string;
-  caption?: string;
-}) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-3xl font-semibold tracking-tight text-primary-foreground">
-        {value ?? "—"}
-      </span>
-      <span className="text-xs text-primary-foreground/60">{label}</span>
-      {caption && (
-        <span className="text-xs text-primary-foreground/60">{caption}</span>
-      )}
-    </div>
-  );
 }
 
 export default async function ClientTodayPage() {
@@ -172,14 +151,16 @@ export default async function ClientTodayPage() {
             </div>
 
             <div className="flex gap-4 border-t border-primary-foreground/10 pt-5 sm:gap-8 sm:pt-6">
-              <HeroStat value={stats.daysSinceStart} label="dní v programu" />
-              <HeroStat
-                value={stats.trainingThisMonth}
+              <Stat size="lg" value={stats.daysSinceStart ?? "—"} label="dní v programu" />
+              <Stat
+                size="lg"
+                value={stats.trainingThisMonth ?? "—"}
                 label="tréninků tento měsíc"
                 caption={formatMonthDelta(stats.trainingMonthDelta)}
               />
-              <HeroStat
-                value={stats.totalCompleted}
+              <Stat
+                size="lg"
+                value={stats.totalCompleted ?? "—"}
                 label="celkem absolvováno"
               />
             </div>

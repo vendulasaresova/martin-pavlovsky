@@ -21,6 +21,7 @@ import { formatValidityPeriod } from "@/lib/packages";
 import { buildPublicOrderMap } from "@/lib/public-order-map";
 import { getServiceContent } from "@/lib/services-content";
 import { cn } from "@/lib/utils";
+import { formatPrice } from "@/lib/price";
 
 export const metadata: Metadata = {
   title: "Ceník výživy, tréninku a masáží",
@@ -75,9 +76,6 @@ type PriceEntry =
   | { group: string }
   | { name: string; price: string; description: string };
 
-function formatKc(cents: number) {
-  return `${(cents / 100).toLocaleString("cs-CZ")} Kč`;
-}
 
 function czechPlural(n: number, forms: [string, string, string]) {
   if (n === 1) return forms[0];
@@ -122,7 +120,7 @@ function packageEntry(pkg: ServicePackage): PriceEntry {
 
   return {
     name,
-    price: formatKc(pkg.priceCents),
+    price: formatPrice(pkg.priceCents),
     description: `${perUnitText}Platnost ${formatValidityPeriod(pkg.validMonths)}`,
   };
 }
@@ -136,8 +134,8 @@ function planBundleEntry(pkg: ServicePackage, label: string): PriceEntry {
   const savedCents = fullPriceCents - pkg.priceCents;
   return {
     name: label,
-    price: formatKc(pkg.priceCents),
-    description: `Úvodní konzultace, nutriční plán na míru a ${pkg.units - 1} dalších konzultací. Ušetříš ${formatKc(savedCents)}. Platnost ${formatValidityPeriod(pkg.validMonths)}`,
+    price: formatPrice(pkg.priceCents),
+    description: `Úvodní konzultace, nutriční plán na míru a ${pkg.units - 1} dalších konzultací. Ušetříš ${formatPrice(savedCents)}. Platnost ${formatValidityPeriod(pkg.validMonths)}`,
   };
 }
 
@@ -177,7 +175,7 @@ export default async function PricingPage() {
     ? {
         name: "Balíček Výživa",
         orderKey: "Balíček Výživa",
-        price: formatKc(bundlePackage.priceCents),
+        price: formatPrice(bundlePackage.priceCents),
         unit: `Platnost ${formatValidityPeriod(bundlePackage.validMonths)}`,
         description: "Nejčastěji doporučuju, plán i dohled pohromadě.",
         includes: bundleIncludes,

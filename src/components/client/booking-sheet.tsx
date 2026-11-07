@@ -25,10 +25,7 @@ import { cn } from "@/lib/utils";
 import { Field, Fieldset } from "@/design-system/molecules/field";
 import { Alert } from "@/design-system/molecules/alert";
 import { ToggleGroup, ToggleGroupItem } from "@/design-system/molecules/toggle-group";
-
-function formatPrice(cents: number, currency: string) {
-  return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
-}
+import { formatPrice } from "@/lib/price";
 
 // Same 200 Kč as the storno fee (cancelMyBooking, client/actions.ts) — kept
 // in sync by convention, not by import, since the real number of record is

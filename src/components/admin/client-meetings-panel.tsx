@@ -5,7 +5,6 @@ import { Dumbbell } from "lucide-react";
 
 import { AddMeetingDialog } from "@/components/admin/add-meeting-dialog";
 import { MeetingDetailsDialog } from "@/components/admin/meeting-details-dialog";
-import { CategoryFilter, useCategoryFilter } from "@/components/category-filter";
 import { ShowMoreList } from "@/components/show-more-list";
 import type { ClientMeetingEvent } from "@/lib/db/queries/meetings";
 import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
@@ -60,18 +59,14 @@ export function ClientMeetingsPanel({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = meetings.find((m) => m.id === selectedId) ?? null;
 
-  const categoryFilter = useCategoryFilter();
-
-  const visibleMeetings = meetings.filter((m) => categoryFilter.matches(m.serviceCategory));
-
   // Captured once rather than read directly during render (Date.now() is
   // impure) — this panel doesn't need to live-tick, just be correct as of
   // when the page loaded.
   const [now] = useState(() => Date.now());
-  const upcoming = visibleMeetings
+  const upcoming = meetings
     .filter((m) => m.endsAt.getTime() >= now)
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
-  const past = visibleMeetings
+  const past = meetings
     .filter((m) => m.endsAt.getTime() < now)
     .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime());
 
@@ -88,16 +83,8 @@ export function ClientMeetingsPanel({
         )}
       </div>
 
-      {meetings.length > 0 && (
-        <CategoryFilter active={categoryFilter.active} onToggle={categoryFilter.toggle} />
-      )}
-
       {meetings.length === 0 ? (
         <EmptyState>Zatím žádný termín.</EmptyState>
-      ) : visibleMeetings.length === 0 ? (
-        <EmptyState>
-          Žádný termín v této kategorii.
-        </EmptyState>
       ) : (
         <>
           <div className="flex flex-col gap-2">

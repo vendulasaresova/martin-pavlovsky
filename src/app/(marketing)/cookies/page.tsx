@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { CookieSettingsLink } from "@/components/site/cookie-consent";
 import { PageHero, Section } from "@/components/site/page-section";
+import { TextLink } from "@/design-system/atoms/text-link";
 
 export const metadata: Metadata = {
   title: "Cookies",
@@ -106,12 +107,12 @@ export default function CookiesPage() {
           <CookieSettingsLink className="w-fit cursor-pointer text-foreground underline underline-offset-2" />
           <p>
             Máš otázku k datům? Napiš mi na{" "}
-            <a
+            <TextLink
               href="mailto:martinpavlovsky@email.cz"
-              className="text-foreground underline underline-offset-2"
+              className="text-foreground"
             >
               martinpavlovsky@email.cz
-            </a>
+            </TextLink>
             .
           </p>
         </div>

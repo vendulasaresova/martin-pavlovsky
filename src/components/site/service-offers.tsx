@@ -12,6 +12,7 @@ import { SiteButton } from "@/components/site/site-button";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import type { CollagePhoto, ServiceCatalogItem, ServiceOfferItem } from "@/lib/services-content";
 import { cn } from "@/lib/utils";
+import { TextLink } from "@/design-system/atoms/text-link";
 
 // Extra price lines of an offer (packages, a variant): label left, price
 // right, hairline-divided like the /cenik list, so a card can carry its
@@ -214,14 +215,13 @@ function Offer({
         )}
       </div>
       {offer.sampleHref && (
-        <a
+        <TextLink
           href={offer.sampleHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-fit text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          variant="quiet"
+          className="w-fit text-sm"
         >
           Ukázka plánu (PDF)
-        </a>
+        </TextLink>
       )}
       <div
         className={cn(

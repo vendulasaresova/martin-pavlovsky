@@ -4,10 +4,8 @@ import { useState } from "react";
 
 import { Input } from "@/design-system/atoms/input";
 import { Field } from "@/design-system/molecules/field";
+import { formatPrice } from "@/lib/price";
 
-function formatKc(cents: number) {
-  return `${(cents / 100).toLocaleString("cs-CZ")} Kč`;
-}
 
 // Počet + Sleva (%) + Cena za balíček (Kč), all three kept in sync against
 // the service's own single-unit price — only "units" and the Kč price
@@ -99,7 +97,7 @@ export function PackagePriceFields({
 
       {fullPriceCents != null && !hideFullPriceLine && (
         <p className="text-xs text-muted-foreground">
-          {formatKc(basePriceCents!)} × {unitsNum} = {formatKc(fullPriceCents)} bez slevy
+          {formatPrice(basePriceCents!)} × {unitsNum} = {formatPrice(fullPriceCents)} bez slevy
         </p>
       )}
 

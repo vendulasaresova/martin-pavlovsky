@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import {
@@ -20,6 +19,7 @@ import { formatCzechDayMonth } from "@/lib/date";
 import { getLectureById, getRegistrationsForLecture } from "@/lib/db/queries/lectures";
 import { LinkButton } from "@/design-system/atoms/link-button";
 import { EmptyState } from "@/design-system/molecules/empty-state";
+import { PageHeader } from "@/design-system/layout/page-header";
 
 export default async function EditLecturePage({
   params,
@@ -37,15 +37,7 @@ export default async function EditLecturePage({
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <div>
-        <Link
-          href="/admin/lectures"
-          className="text-sm text-muted-foreground hover:underline"
-        >
-          ← Přednášky
-        </Link>
-        <h1 className="text-h1 mt-2">{lecture.title}</h1>
-      </div>
+      <PageHeader back={{ href: "/admin/lectures", label: "Přednášky" }} title={lecture.title} />
 
       <ErrorBanner />
 

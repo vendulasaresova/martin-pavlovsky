@@ -9,6 +9,7 @@ import { getServicePackages } from "@/lib/db/queries/services";
 import { formatValidityPeriod } from "@/lib/packages";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/design-system/layout/page-header";
+import { formatPrice } from "@/lib/price";
 
 // Výživa, pak Trénink, pak Masáže — in that order, not alphabetically or by
 // whatever order Postgres happens to return the category enum in.
@@ -17,10 +18,6 @@ const CATEGORY_SECTIONS: { value: string; label: string }[] = [
   { value: "trenink", label: "Trénink" },
   { value: "regenerace", label: "Masáže" },
 ];
-
-function formatPrice(priceCents: number) {
-  return `${(priceCents / 100).toLocaleString("cs-CZ")} Kč`;
-}
 
 export default async function AdminServicesPage() {
   const supabase = await createClient();

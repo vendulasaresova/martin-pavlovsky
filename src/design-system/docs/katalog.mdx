@@ -79,7 +79,8 @@ Všechny atomy žijí v `src/design-system/atoms/` a importují se cestou `@/des
 | **DurationField** | Délka v minutách a sekundách | · | · | ● | | `MinSecField` | 🔧 napojit přes `useFieldGroup` |
 | **InputGroup** | Pole s přílohou (Kč, kg, ikona) | ● | ● | ● | | | ✅ |
 | **FileDropzone** | Nahrání souboru přetažením | · | ● | ● | | | ✅ |
-| **ToggleGroup** | Výběr jedné (radio, šipky) nebo více možností (přepínače) | ● | ● | ● | `chip` `segmented` `card`; `tone="inverse"` na tmavý pás | 9 ručních implementací s 5 vzhledy „vybráno“ a 3 modely přístupnosti, Badge `slate`. Přepínač „Tréninky / Moje plány“ jsou odkazy se stejným vzhledem | ✅ |
+| **ToggleGroup** | Výběr jedné (radio, šipky) nebo více možností (přepínače) | ● | ● | ● | `chip` `filter` `segmented` `card`; `tone="inverse"` na tmavý pás. Více voleb najednou (`type="multiple"`) má výchozí `filter`: zapnuto = jemná výplň s malou fajfkou, vypnuto = šedý text, bez okraje a stínu, nikdy tmavá výplň | 9 ručních implementací s 5 vzhledy „vybráno“ a 3 modely přístupnosti, Badge `slate`. Přepínač „Tréninky / Moje plány“ jsou odkazy se stejným vzhledem | ✅ |
+| **FilterBar** | Řada filtrů nad seznamem | · | · | ● | `FilterSelect` (rozbalovací pilulka „Služba: Všechny ▾“). Filtr jen tam, kde seznam opravdu potřebuje zúžit | štítky kategorií Trénink/Výživa/Masáž (KZ Termíny, admin) zrušeny jako zbytečné; formulářové selecty v Platbách nahrazeny pilulkami | ✅ |
 | **Tabs** | Přepínání panelů na stránce | · | ● | ● | vzhled `segmented` sdílený s ToggleGroup | ruční přepínač na `/client/trenink` | 🔧 |
 | **Alert** | Hláška v obsahu stránky | ● | ● | ● | `destructive` `warning` `success` `info`; zavíratelná. Jedna velikost | 13 ručních hlášek ve 2 tvarech, 4 holé červené texty, základ `ErrorBanner`. Nově je čtečky ohlásí | ✅ |
 | **EmptyState** | „Zatím tu nic není“ | · | ● | ● | `inline` (věta) / `card` (karta, volitelně ikona, nadpis, akce) | 21 prázdných seznamů, `EmptyScheduleCard`, zamčené InBody grafy. Čárkovaný okraj se v klientské zóně nikdy nevykresloval, karta proto vypadá tak, jak ji lidé reálně viděli | ✅ |
@@ -134,7 +135,6 @@ Používají je dvě nebo tři zóny, ale znají data aplikace. Přesunou se do 
 | `InbodyRadarChart`, `InbodyScoreCard`, `InbodyDetailDialog` | K A | |
 | `MacroSplitRing` | K A | |
 | `MeasurementFormFields` | K A | Výběr typu měření je `ToggleGroup variant="card"` |
-| `CategoryFilter` | K A | Tenký obal nad `ToggleGroup type="multiple"` |
 | `LectureCard` | W | |
 | `ChartCard` | K A | Karta s malým nadpisem nad grafem (12×). Zůstává jako kompozice nad `Card` |
 
@@ -161,16 +161,16 @@ Střední vrstva: vzory, které se opakují napříč webem, klientskou zónou a
 | Komponenta | K čemu | W | K | A | Varianty | Nahradí | Stav |
 |---|---|:-:|:-:|:-:|---|---|:-:|
 | **ListItem** + **ItemList** | Řádek seznamu: vlevo ikona / avatar / čas, uprostřed název a údaj, vpravo stav, cena, akce nebo šipka | · | ● | ● | `cards` (klientská zóna) / `divided` (admin), R11; `href` nebo `onActivate` = celý řádek klikací | termíny, tréninky, plány, „Vyžaduje pozornost“, dnešní program, přednášky v adminu (`LectureListItem`), platby K i A, objednávky, notifikace, schůzky klienta. Zbývá: deník tréninků (rozbalovací řádek) | ✅ |
-| **Stat** + **StatGroup** | Velké číslo s popiskem, volitelně změna („+19 bodů“) | · | ● | ● | | souhrn na přehledu klienta, čísla v dlaždicích adminu, `StatBlock` v platbách, souhrn na detailu klienta, tréninky | 📝 |
-| **DescriptionList** | Páry popisek – hodnota | ● | ● | ● | svisle / vedle sebe | detail přednášky (2×), souhrn dotazníku, souhrny plateb a objednávek | 📝 |
-| **ActionCard** | Výzva: ikona, nadpis, text, tlačítko | · | ● | ● | `default` / `inverse` | „Chceš přidat další službu?“, „Uvolnilo se místo“, připomínka volných termínů, výzva k dotazníku, bohatý `EmptyState` | 📝 |
+| **Stat** + **StatGroup** | Velké číslo s popiskem, volitelně druhý řádek | · | ● | ● | `md` / `lg`; čitelné i na tmavé kartě | 3 lokální kopie (`StatBlock` 2×, `HeroStat`), čísla v dlaždicích přehledu adminu | ✅ |
+| **DescriptionList** | Páry popisek – hodnota jako skutečné `<dl>` | ● | ● | ● | `stacked` (+ 2 sloupce) / `inline` / `icon` (popisek skrytý pro čtečky) | detail přednášky 2× (chyběl popisek pro čtečky), souhrn dotazníku, částka v platebním panelu | ✅ |
+| **ActionCard** | Výzva: ikona, nadpis, věta, tlačítko | · | ● | ● | `default` / `inverse` | výzva k dotazníku, „Chceš přidat další službu?“, uvolněné místo, připomínka volných termínů; bohatý `EmptyState` stojí na něm | ✅ |
 
 ### Nové atomy
 
 | Komponenta | K čemu | W | K | A | Nahradí | Stav |
 |---|---|:-:|:-:|:-:|---|:-:|
-| **Price** | Cena s jednotkou a poznámkou („500 Kč / 30 min“), jedno formátování | ● | ● | ● | 61× `formatPrice` s několika vlastními kopiemi funkce | 📝 |
-| **TextLink** | Odkaz v obsahu: „Detail ›“, „Vše“, „Tisk“ | ● | ● | ● | 10 odkazů se šipkou, ruční podtržené odkazy, odkaz v `SectionHeader` | 📝 |
+| **formatPrice** (`lib/price.ts`) | Cena, jedno formátování: „4 250 Kč“ | ● | ● | ● | 17 kopií `formatPrice` + 3 kopie `formatKc` + 2 ručně složené; měna sjednocená na „Kč“ (dřív místy „CZK“). Komponenta `Price` přijde s `OfferCard`, pokud bude potřeba | ✅ |
+| **TextLink** | Odkaz v obsahu | ● | ● | ● | `inline` (ve větě) / `quiet` (samostatný vedlejší) | 16 odkazů v ~10 stylech; odkaz v `SectionHeader`; 3 ruční „← Zpět“ v adminu přešly do `PageHeader` | ✅ |
 | **AddButton** | Čárkované „+ Přidat cvik / sérii / jídlo“ v editorech | · | · | ● | ruční čárkovaná tlačítka v editorech tréninku a výživy | 📝 |
 
 ### Doménové komponenty (sdílené mezi zónami)

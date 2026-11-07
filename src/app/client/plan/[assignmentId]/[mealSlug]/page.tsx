@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Printer } from "lucide-react";
 
@@ -21,6 +20,7 @@ import {
 import { MEAL_TYPE_ICON, mealTypeFromSlug } from "@/lib/nutrition-meal-slugs";
 import { DEFAULT_REQUIRED_SCORE, mealMacroTargetGrams } from "@/lib/nutrition-autofill";
 import { BackLink } from "@/design-system/atoms/back-link";
+import { TextLink } from "@/design-system/atoms/text-link";
 
 export default async function ClientMealPage({
   params,
@@ -75,14 +75,13 @@ export default async function ClientMealPage({
               printed document is always the whole plan (see
               nutrition-plan-print.tsx), not just this one chod, so there's
               nothing meal-specific to generate here. */}
-          <Link
+          <TextLink
             href={`/client/plan/${assignmentId}/tisk`}
-            target="_blank"
-            className="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground underline decoration-dotted hover:text-foreground"
-          >
+            newTab
+           variant="quiet" className="flex shrink-0 items-center gap-1.5 text-sm">
             <Printer className="size-4" strokeWidth={1.75} />
             Vytisknout / PDF
-          </Link>
+          </TextLink>
           <NutritionPlanHelp />
         </div>
       </div>

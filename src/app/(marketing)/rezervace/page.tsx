@@ -17,6 +17,8 @@ import {
   getMassageServices,
 } from "@/lib/db/queries/services";
 import { groupSlotsByDay } from "@/lib/booking-slots";
+import { formatPrice } from "@/lib/price";
+import { TextLink } from "@/design-system/atoms/text-link";
 
 // The booking widget needs a fresh read of availability_windows/calendar_events
 // on every visit — a stale slot list would risk double-booking — so this page
@@ -51,7 +53,7 @@ async function loadMassageOptions(): Promise<MassageOption[]> {
       label:
         service.priceCents === null
           ? `${service.durationMinutes} min`
-          : `${service.durationMinutes} min · ${(service.priceCents / 100).toLocaleString("cs-CZ")} Kč`,
+          : `${service.durationMinutes} min · ${formatPrice(service.priceCents)}`,
       daySlots: await loadDaySlots(service.id),
     }))
   );
@@ -125,21 +127,17 @@ export default async function BookingPage({ searchParams }: PageProps<"/rezervac
         {!massageContactOnly && (
           <p className="text-sm opacity-70">
             Nevyhovuje žádný termín?{" "}
-            <a
+            <TextLink
               href="mailto:martinpavlovsky@email.cz"
-              className="underline underline-offset-4 hover:no-underline"
             >
               Napiš na e-mail
-            </a>{" "}
+            </TextLink>{" "}
             nebo{" "}
-            <a
+            <TextLink
               href={TRAINER_WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline underline-offset-4 hover:no-underline"
             >
               na WhatsApp
-            </a>
+            </TextLink>
             .
           </p>
         )}

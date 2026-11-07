@@ -1,6 +1,7 @@
 import { Apple, Dumbbell, HandHeart, type LucideIcon } from "lucide-react";
 
 import { SERVICE_PRICING } from "@/lib/constants";
+import { formatPrice } from "@/lib/price";
 
 // Hardcoded, not DB-backed — service_types only carries what booking needs
 // (price/duration/category), not the marketing copy below. Shared by the
@@ -56,9 +57,6 @@ export type ServiceOfferItem = {
 export type ServicePhotoItem = { kind: "photo"; photo: CollagePhoto; wide?: boolean };
 export type ServiceCatalogItem = ServiceOfferItem | ServicePhotoItem;
 
-export function formatKc(cents: number) {
-  return `${(cents / 100).toLocaleString("cs-CZ")} Kč`;
-}
 
 // The "Balíček Výživa" card's own price text (and its "S výživovým
 // omezením" variant row) would otherwise hardcode a price here, same as
@@ -82,10 +80,10 @@ export function withLiveBundlePrices(
     if (item.kind !== "offer" || item.name !== "Balíček Výživa") return item;
     return {
       ...item,
-      price: bundlePrice != null ? formatKc(bundlePrice) : item.price,
+      price: bundlePrice != null ? formatPrice(bundlePrice) : item.price,
       variants: item.variants?.map((variant) =>
         variant.label === "S výživovým omezením" && bundleOmezeniPrice != null
-          ? { ...variant, price: formatKc(bundleOmezeniPrice) }
+          ? { ...variant, price: formatPrice(bundleOmezeniPrice) }
           : variant
       ),
     };

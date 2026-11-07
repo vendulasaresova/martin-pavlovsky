@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/design-system/molecules/card";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { LinkButton } from "@/design-system/atoms/link-button";
 import { Alert } from "@/design-system/molecules/alert";
+import { TextLink } from "@/design-system/atoms/text-link";
 // Private / internal, never in search results.
 export const metadata: Metadata = {
   title: "Přihlášení",
@@ -153,12 +154,13 @@ export default async function LoginPage({
                     <label htmlFor="password" className="text-sm font-medium">
                       Heslo
                     </label>
-                    <Link
+                    <TextLink
                       href="/zapomenute-heslo"
-                      className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+                      variant="quiet"
+                      className="text-xs"
                     >
                       Zapomenuté heslo?
-                    </Link>
+                    </TextLink>
                   </div>
                   <div className="relative">
                     <Lock className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -203,19 +205,21 @@ export default async function LoginPage({
             </CardContent>
           </Card>
 
-          <Link
+          <TextLink
             href="/zalozit-pristup"
-            className="text-center text-xs text-muted-foreground hover:text-foreground hover:underline"
+            variant="quiet"
+            className="text-center text-xs"
           >
             Něco jsi už u mě objednal/a a nemáš ještě heslo? Založit přístup
-          </Link>
+          </TextLink>
 
-          <Link
+          <TextLink
             href="/"
-            className="text-center text-sm text-muted-foreground transition-colors hover:text-foreground"
+            variant="quiet"
+            className="text-center text-sm"
           >
             ← Zpět na web
-          </Link>
+          </TextLink>
         </div>
       </div>
     </main>

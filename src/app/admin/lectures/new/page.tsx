@@ -1,23 +1,15 @@
-import Link from "next/link";
 
 import { createLecture } from "@/app/admin/lectures/actions";
 import { ErrorBanner } from "@/components/admin/error-banner";
 import { LectureFormFields } from "@/components/admin/lecture-form-fields";
 import { Button } from "@/design-system/atoms/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/design-system/molecules/card";
+import { PageHeader } from "@/design-system/layout/page-header";
 
 export default function NewLecturePage() {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <div>
-        <Link
-          href="/admin/lectures"
-          className="text-sm text-muted-foreground hover:underline"
-        >
-          ← Přednášky
-        </Link>
-        <h1 className="text-h1 mt-2">Nová přednáška</h1>
-      </div>
+      <PageHeader back={{ href: "/admin/lectures", label: "Přednášky" }} title="Nová přednáška" />
 
       <ErrorBanner />
 

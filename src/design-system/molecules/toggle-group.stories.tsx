@@ -80,7 +80,7 @@ function FilterDemo() {
   )
 }
 
-/** Více voleb najednou (`type="multiple"`), např. filtr. */
+/** Více voleb najednou (`type="multiple"`), např. filtr. Vzhled `filter`: zapnuto = jemná výplň s malou fajfkou, vypnuto = šedý text. Žádná tmavá výplň, filtry nejsou primární akce. */
 export const Filtr: Story = { render: () => <FilterDemo /> }
 
 function InverseDemo() {

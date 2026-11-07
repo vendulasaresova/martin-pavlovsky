@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/design-system/atoms/button";
@@ -10,6 +9,7 @@ import {
   useConsent,
   writeConsent,
 } from "@/lib/consent";
+import { TextLink } from "@/design-system/atoms/text-link";
 
 // Bottom consent bar for the public site's analytics (see analytics.tsx).
 // Shown until the visitor decides, and again whenever the footer's
@@ -50,9 +50,9 @@ export function CookieConsent() {
           <p className="text-sm text-muted-foreground">
             Analytické cookies mi pomáhají zjistit, jak web používáš, a
             vylepšovat ho. Uložím je jen s tvým souhlasem.{" "}
-            <Link href="/cookies" className="underline underline-offset-2">
+            <TextLink href="/cookies">
               Více informací
-            </Link>
+            </TextLink>
           </p>
         </div>
         <div className="flex shrink-0 gap-2">

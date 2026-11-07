@@ -16,10 +16,7 @@ import { paymentQrDataUrl } from "@/lib/payment-qr";
 import { EmptyState } from "@/design-system/molecules/empty-state";
 import { StatusBadge } from "@/design-system/molecules/status-badge";
 import { ItemList, ListItem } from "@/design-system/molecules/list-item";
-
-function formatPrice(cents: number, currency: string) {
-  return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
-}
+import { formatPrice } from "@/lib/price";
 
 function SectionLabel({ children }: { children: ReactNode }) {
   return (

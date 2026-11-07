@@ -41,6 +41,7 @@ import {
   shiftDateString,
   todayDateString,
 } from "@/lib/date";
+import { formatPrice } from "@/lib/price";
 
 export type AttentionItem = {
   key: string;
@@ -64,10 +65,6 @@ function relativeDays(iso: string) {
   if (days <= 0) return "dnes";
   if (days === 1) return "včera";
   return `před ${days} dny`;
-}
-
-function formatPrice(cents: number, currency = "CZK") {
-  return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
 }
 
 function formatWeight(kg: number) {

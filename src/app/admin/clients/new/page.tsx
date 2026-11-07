@@ -1,4 +1,3 @@
-import Link from "next/link";
 
 import { createNewClient } from "@/app/admin/clients/actions";
 import { ErrorBanner } from "@/components/admin/error-banner";
@@ -6,16 +5,12 @@ import { Button } from "@/design-system/atoms/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/design-system/molecules/card";
 import { Input } from "@/design-system/atoms/input";
 import { Field } from "@/design-system/molecules/field";
+import { PageHeader } from "@/design-system/layout/page-header";
 
 export default function NewClientPage() {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <div>
-        <Link href="/admin/clients" className="text-sm text-muted-foreground hover:underline">
-          ← Klienti
-        </Link>
-        <h1 className="text-h1 mt-2">Nový klient</h1>
-      </div>
+      <PageHeader back={{ href: "/admin/clients", label: "Klienti" }} title="Nový klient" />
 
       <ErrorBanner />
 

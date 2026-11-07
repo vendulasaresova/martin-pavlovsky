@@ -6,9 +6,9 @@ import { ClipboardList } from "lucide-react";
 
 import { IntakeWizard } from "@/components/client/intake-wizard";
 import { Button } from "@/design-system/atoms/button";
-import { Card, CardContent } from "@/design-system/molecules/card";
 import { Sheet, SheetContent, SheetTitle } from "@/design-system/organisms/sheet";
 import type { MyAnamnesis } from "@/lib/db/queries/anamnesis";
+import { ActionCard } from "@/design-system/molecules/action-card";
 
 // The one genuinely blocking first step — no plan, no booking history, no
 // stats worth looking at yet, so it used to compete for attention as just
@@ -23,31 +23,17 @@ export function IntakePromptCard({ anamnesis }: { anamnesis: MyAnamnesis | null 
 
   return (
     <>
-      <Card variant="inverse">
-        <CardContent className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-foreground/10 text-primary-foreground">
-              <ClipboardList className="size-5" strokeWidth={1.5} />
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <h2 className="font-semibold tracking-tight">Ještě jsme spolu nezačali</h2>
-              <p className="text-sm text-primary-foreground/80">
-                Vyplň krátký dotazník o sobě, podle něj ti sestavím první plán a domluvíme si
-                úvodní konzultaci.
-              </p>
-            </div>
-          </div>
-          <Button
-            type="button"
-            size="xl"
-            variant="secondary"
-            className="w-full sm:w-auto"
-            onClick={() => setWizardOpen(true)}
-          >
+      <ActionCard
+        variant="inverse"
+        icon={<ClipboardList strokeWidth={1.5} />}
+        title="Ještě jsme spolu nezačali"
+        description="Vyplň krátký dotazník o sobě, podle něj ti sestavím první plán a domluvíme si úvodní konzultaci."
+        action={
+          <Button type="button" size="xl" variant="secondary" onClick={() => setWizardOpen(true)}>
             Vyplnit dotazník
           </Button>
-        </CardContent>
-      </Card>
+        }
+      />
 
       <Sheet open={wizardOpen} onOpenChange={setWizardOpen}>
         {/* keepMounted: closing this sheet (on purpose or by an accidental

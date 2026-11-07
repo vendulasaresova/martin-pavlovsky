@@ -13,6 +13,7 @@ import { IconChip } from "@/design-system/atoms/icon-chip";
 import { ItemList, ListItem } from "@/design-system/molecules/list-item";
 import { Alert } from "@/design-system/molecules/alert";
 import { StatusBadge } from "@/design-system/molecules/status-badge";
+import { formatPrice } from "@/lib/price";
 
 export type ClientEvent = {
   id: string;
@@ -31,10 +32,6 @@ export type ClientEvent = {
   depositAmountCents: number | null;
   paidAt: Date | null;
 };
-
-function formatPrice(cents: number, currency: string) {
-  return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
-}
 
 const STORNO_FEE_CENTS = 20000;
 const LATE_CANCELLATION_HOURS = 24;

@@ -11,6 +11,7 @@ import { RichTextEditor } from "@/design-system/organisms/rich-text-editor";
 import { toast } from "@/design-system/organisms/toast";
 import { dateKeyLocal, formatCzechTime } from "@/lib/date";
 import { Field } from "@/design-system/molecules/field";
+import { formatPrice } from "@/lib/price";
 
 const STATUS_LABEL: Record<string, string> = {
   booked: "rezervace",
@@ -18,11 +19,6 @@ const STATUS_LABEL: Record<string, string> = {
   cancelled: "zrušeno",
   blocked: "blokace",
 };
-
-function formatPrice(priceCents: number | null) {
-  if (priceCents === null) return null;
-  return `${(priceCents / 100).toLocaleString("cs-CZ")} Kč`;
-}
 
 export type CalendarEvent = {
   id: string;

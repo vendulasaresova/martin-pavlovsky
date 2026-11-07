@@ -6,10 +6,7 @@ import { FormDialog } from "@/components/admin/form-dialog";
 import { FormSelect } from "@/components/admin/form-select";
 import { Input } from "@/design-system/atoms/input";
 import { Field } from "@/design-system/molecules/field";
-
-function formatPrice(priceCents: number) {
-  return `${(priceCents / 100).toLocaleString("cs-CZ")} Kč`;
-}
+import { formatPrice } from "@/lib/price";
 
 export function AddAssignmentDialog({
   clientId,

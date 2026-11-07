@@ -18,6 +18,8 @@ const iconChipVariants = cva(
         success: "bg-success-muted text-success",
         warning: "bg-warning-muted text-warning",
         danger: "bg-destructive-muted text-destructive",
+        // On the dark Card variant="inverse"
+        inverse: "bg-primary-foreground/10 text-primary-foreground",
       },
     },
     defaultVariants: { size: "md", tone: "neutral" },

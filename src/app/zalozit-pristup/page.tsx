@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ArrowLeft, Mail } from "lucide-react";
 
 import { requestClientAccess } from "./actions";
@@ -7,6 +6,7 @@ import { Button } from "@/design-system/atoms/button";
 import { Card, CardContent } from "@/design-system/molecules/card";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { Alert } from "@/design-system/molecules/alert";
+import { TextLink } from "@/design-system/atoms/text-link";
 
 export const metadata: Metadata = {
   title: "Založit přístup do klientské zóny",
@@ -84,13 +84,14 @@ export default async function RequestClientAccessPage({
           </CardContent>
         </Card>
 
-        <Link
+        <TextLink
           href="/login"
-          className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+          variant="quiet"
+          className="flex items-center justify-center gap-1.5 text-sm"
         >
           <ArrowLeft className="size-4" />
           Zpět na přihlášení
-        </Link>
+        </TextLink>
       </div>
     </main>
   );

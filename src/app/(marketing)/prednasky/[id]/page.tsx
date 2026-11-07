@@ -16,6 +16,7 @@ import {
 import { paymentQrDataUrl } from "@/lib/payment-qr";
 import { breadcrumbJsonLd, lectureJsonLd } from "@/lib/structured-data";
 import { LECTURE_TYPE_LABEL } from "@/lib/lecture-labels";
+import { DescriptionList } from "@/design-system/molecules/description-list";
 
 export async function generateMetadata({
   params,
@@ -120,22 +121,14 @@ export default async function LecturePage({
           </div>
 
           <div className="flex flex-col gap-6 rounded-2xl bg-card p-6">
-            <dl className="flex flex-col gap-3 text-sm">
-              <div className="flex items-center gap-2.5">
-                <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
-                <dd>{formatLectureWhen(lecture.startsAt, lecture.endsAt)}</dd>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <MapPin className="size-4 shrink-0 text-muted-foreground" />
-                <dd>{lecture.location}</dd>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <Ticket className="size-4 shrink-0 text-muted-foreground" />
-                <dd className="font-medium">
-                  {formatLecturePrice(lecture.priceCents)}
-                </dd>
-              </div>
-            </dl>
+            <DescriptionList
+              layout="icon"
+              items={[
+                { label: "Kdy", icon: <CalendarDays />, value: formatLectureWhen(lecture.startsAt, lecture.endsAt) },
+                { label: "Kde", icon: <MapPin />, value: lecture.location },
+                { label: "Cena", icon: <Ticket />, value: formatLecturePrice(lecture.priceCents), strong: true },
+              ]}
+            />
 
             <LectureRegistrationPanel
               lectureId={lecture.id}

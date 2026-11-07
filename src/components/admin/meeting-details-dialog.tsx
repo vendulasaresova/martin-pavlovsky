@@ -17,16 +17,13 @@ import type { ClientMeetingEvent } from "@/lib/db/queries/meetings";
 import { dateKeyLocal, formatCzechDate, formatCzechTime } from "@/lib/date";
 import { LinkButton } from "@/design-system/atoms/link-button";
 import { Field } from "@/design-system/molecules/field";
+import { formatPrice } from "@/lib/price";
 
 const STATUS_LABEL: Record<string, string> = {
   booked: "naplánováno",
   completed: "hotovo",
   cancelled: "zrušeno",
 };
-
-function formatPrice(cents: number, currency: string) {
-  return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
-}
 
 // Online-payment confirmation + refund tracking for a booking made through
 // createClientBooking (client/actions.ts) — see calendar_events'

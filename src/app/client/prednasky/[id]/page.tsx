@@ -15,6 +15,7 @@ import {
 import { paymentQrDataUrl } from "@/lib/payment-qr";
 import { BackLink } from "@/design-system/atoms/back-link";
 import { LECTURE_TYPE_LABEL } from "@/lib/lecture-labels";
+import { DescriptionList } from "@/design-system/molecules/description-list";
 
 // Client-zone twin of the public /prednasky/[id] page — same photo + info
 // panel + registration layout, just under the client zone's own header
@@ -84,22 +85,14 @@ export default async function ClientLecturePage({
 
         <Card>
           <CardContent className="flex flex-col gap-6">
-            <dl className="flex flex-col gap-3 text-sm">
-              <div className="flex items-center gap-2.5">
-                <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
-                <dd>{formatLectureWhen(lecture.startsAt, lecture.endsAt)}</dd>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <MapPin className="size-4 shrink-0 text-muted-foreground" />
-                <dd>{lecture.location}</dd>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <Ticket className="size-4 shrink-0 text-muted-foreground" />
-                <dd className="font-medium">
-                  {formatLecturePrice(lecture.priceCents)}
-                </dd>
-              </div>
-            </dl>
+            <DescriptionList
+              layout="icon"
+              items={[
+                { label: "Kdy", icon: <CalendarDays />, value: formatLectureWhen(lecture.startsAt, lecture.endsAt) },
+                { label: "Kde", icon: <MapPin />, value: lecture.location },
+                { label: "Cena", icon: <Ticket />, value: formatLecturePrice(lecture.priceCents), strong: true },
+              ]}
+            />
 
             <LectureRegistrationPanel
               lectureId={lecture.id}

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { formatPrice } from "@/lib/price";
 
 export type Lecture = {
   id: string;
@@ -45,8 +46,7 @@ function mapLecture(row: LectureRow): Lecture {
 // go with it (lectures never snapshot a price from anywhere else, so
 // there's nothing to keep it in sync with — always Kč).
 export function formatLecturePrice(priceCents: number | null) {
-  if (priceCents === null) return "Zdarma";
-  return `${(priceCents / 100).toLocaleString("cs-CZ")} Kč`;
+  return priceCents === null ? "Zdarma" : formatPrice(priceCents);
 }
 
 // Admin-only — every one of the provider's own lectures, drafts included.
