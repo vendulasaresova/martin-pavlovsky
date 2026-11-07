@@ -18,7 +18,7 @@ import {
   updateNutritionPlanMacros,
   updateNutritionRecipe,
 } from "@/app/admin/clients/[id]/nutrition-plan/[planId]/actions";
-import { DeleteIconButton } from "@/components/admin/training-plan-days-editor";
+import { DeleteIconButton } from "@/components/admin/delete-icon-button";
 import { FormSelect } from "@/components/admin/form-select";
 import {
   CepCalculatorFields,
@@ -26,23 +26,24 @@ import {
   MacroRow,
   type MacroCalculatorPrefill,
 } from "@/components/admin/macro-calculator";
-import { SaveButton } from "@/components/admin/save-button";
+import { SubmitButton } from "@/design-system/atoms/submit-button";
 import { MacroSplitRing } from "@/components/nutrition-macro-ring";
 import {
   Accordion,
   AccordionItem,
   AccordionPanel,
   AccordionTrigger,
-} from "@/components/ui/accordion";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
+} from "@/design-system/molecules/accordion";
+import { Badge } from "@/design-system/atoms/badge";
+import { Button } from "@/design-system/atoms/button";
+import { IconButton } from "@/design-system/atoms/icon-button";
+import { Card, CardContent } from "@/design-system/molecules/card";
+import { Checkbox } from "@/design-system/atoms/checkbox";
 import {
   Collapsible,
   CollapsiblePanel,
   CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+} from "@/design-system/molecules/collapsible";
 import {
   Combobox,
   ComboboxContent,
@@ -50,24 +51,16 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-} from "@/components/ui/combobox";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/drawer";
+} from "@/design-system/molecules/combobox";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetForm, SheetHeader, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
-} from "@/components/ui/input-group";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+} from "@/design-system/molecules/input-group";
+import { Input } from "@/design-system/atoms/input";
+import { Textarea } from "@/design-system/atoms/textarea";
 import type {
   NutritionFood,
   NutritionPlanDetail,
@@ -94,6 +87,9 @@ import {
   type TieredItem,
 } from "@/lib/nutrition-autofill";
 import { MEAL_ORDER, MEAL_TYPE_ICON } from "@/lib/nutrition-meal-slugs";
+import { IconChip } from "@/design-system/atoms/icon-chip";
+import { Field } from "@/design-system/molecules/field";
+import { EmptyState } from "@/design-system/molecules/empty-state";
 
 const EMPTY_PREFILL: MacroCalculatorPrefill = {
   weightKg: null,
@@ -180,14 +176,12 @@ function NewFoodForm({
       action={createNutritionFood.bind(null, planId, mealTargetId)}
       className="flex items-end gap-2 rounded-lg border border-dashed border-border p-2"
     >
-      <div className="flex flex-1 flex-col gap-1">
-        <Label className="text-xs">Název</Label>
+      <Field label="Název" size="sm" className="flex-1">
         <Input name="name" placeholder="Kuřecí prsa" required />
-      </div>
-      <div className="flex w-36 flex-col gap-1">
-        <Label className="text-xs">Makroživina</Label>
+      </Field>
+      <Field label="Makroživina" size="sm" className="w-36">
         <FormSelect name="macro" placeholder="Vyber" options={MACRO_OPTIONS} />
-      </div>
+      </Field>
       <Button type="submit" size="sm" variant="outline">
         Přidat do katalogu
       </Button>
@@ -333,7 +327,7 @@ function FoodItemRow({
         <select
           name="score"
           defaultValue={scoreValue}
-          className="h-8 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-8 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
         >
           <option value="" />
           <option value="1">1</option>
@@ -425,13 +419,13 @@ function AutoFillButton({
       type="button"
       variant="outline"
       size="sm"
-      disabled={disabled || pending}
+      disabled={disabled} loading={pending} loadingText="Počítám…"
       onClick={() =>
         startTransition(() => autoFillMealTargetMacro(planId, mealTargetId, macro))
       }
     >
       <Wand2 className="size-3.5" />
-      {pending ? "Počítám…" : "Dopočítat"}
+      Dopočítat
     </Button>
   );
 }
@@ -717,12 +711,12 @@ function ComboFixButton({
         type="button"
         size="sm"
         variant="outline"
-        disabled={pending}
+        loading={pending} loadingText="Ukládám…"
         onClick={() =>
           startTransition(() => setFoodItemScore(planId, foodItemId, suggestion.toScore))
         }
       >
-        {pending ? "Ukládám…" : "Opravit"}
+        Opravit
       </Button>
     </div>
   );
@@ -1419,8 +1413,7 @@ function MealMacroEditor({
         <MealMacroFieldRow label="Sacharidy" kcalPerG={4} grams={carbG} onGramsChange={setCarbG} mealKcal={mealKcal} />
         <MealMacroFieldRow label="Tuky" kcalPerG={9} grams={fatG} onGramsChange={setFatG} mealKcal={mealKcal} />
       </div>
-      <div className="flex flex-col gap-1">
-        <Label className="text-xs text-muted-foreground">Cílové skóre (nepovinné)</Label>
+      <Field label="Cílové skóre (nepovinné)" size="sm">
         <Input
           type="number"
           min="0"
@@ -1428,13 +1421,13 @@ function MealMacroEditor({
           onChange={(e) => setRequiredScore(e.target.value)}
           className="h-8 w-32"
         />
-      </div>
+      </Field>
       <div className="flex items-center justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={cancel}>
           Zrušit
         </Button>
-        <Button type="button" size="sm" disabled={pending} onClick={save}>
-          {pending ? "Ukládám…" : "Uložit"}
+        <Button type="button" size="sm" loading={pending} loadingText="Ukládám…" onClick={save}>
+          Uložit
         </Button>
       </div>
     </div>
@@ -1465,17 +1458,17 @@ function MealFoodsDrawer({
     (target.proteinG ?? 0) * 4 + (target.carbG ?? 0) * 4 + (target.fatG ?? 0) * 9;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="sm" variant="outline" />}>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger render={<Button size="sm" variant="outline" />}>
         Přidat suroviny
-      </DialogTrigger>
+      </SheetTrigger>
       {/* Wider than a typical admin drawer — the food table's "Potravina"
           column needs the room, otherwise every longer food name truncates. */}
-      <DialogContent className="sm:max-w-4xl">
-        <DialogHeader>
+      <SheetContent className="sm:max-w-4xl">
+        <SheetHeader>
           <div className="flex items-center gap-2 pr-8">
             {Icon && <Icon className="size-4.5 shrink-0 text-muted-foreground" strokeWidth={1.75} />}
-            <DialogTitle className="flex-1">{target.mealType}</DialogTitle>
+            <SheetTitle className="flex-1">{target.mealType}</SheetTitle>
             <Badge variant="outline">
               {target.pctOfDaily}% CEP · {Math.round(mealKcal)} kcal
             </Badge>
@@ -1483,8 +1476,9 @@ function MealFoodsDrawer({
               <Badge variant="wine">skóre {target.requiredScore}</Badge>
             )}
           </div>
-        </DialogHeader>
-        <FoodItemsSection
+        </SheetHeader>
+        <SheetBody className="flex flex-col gap-4">
+          <FoodItemsSection
           planId={planId}
           mealTargetId={target.id}
           macroTargetGrams={{
@@ -1502,8 +1496,9 @@ function MealFoodsDrawer({
           mealType={target.mealType}
           recipes={recipes}
         />
-      </DialogContent>
-    </Dialog>
+        </SheetBody>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -1530,12 +1525,12 @@ function MealTargetRow({
   const mealKcal = (dailyKcal * target.pctOfDaily) / 100;
 
   return (
-    <Card elevated>
+    <Card>
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+          <IconChip>
             {Icon && <Icon className="size-4.5" strokeWidth={1.75} />}
-          </div>
+          </IconChip>
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="font-medium">{target.mealType}</span>
             <span className="text-xs text-muted-foreground">
@@ -1879,28 +1874,28 @@ function AddMealsWizard({
   }
 
   return (
-    <Dialog
+    <Sheet
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
         if (!next) reset();
       }}
     >
-      <DialogTrigger render={<Button size="sm" />}>
+      <SheetTrigger render={<Button size="sm" />}>
         {hasExistingMeals ? "Upravit jídla" : "+ Přidat jídla"}
-      </DialogTrigger>
+      </SheetTrigger>
       {/* No width override — the shared drawer default (~third of the page,
           see drawer.tsx) matches every other admin drawer; this one used to
           override down to a narrower sm:max-w-lg for no real reason. */}
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>
             {step === 1 && "Která jídla naplánovat?"}
             {step === 2 && "Rozdělení CEP do jednotlivých chodů"}
-          </DialogTitle>
-        </DialogHeader>
-
-        {step === 1 && (
+          </SheetTitle>
+        </SheetHeader>
+        <SheetBody className="flex flex-col gap-4">
+          {step === 1 && (
           <div className="flex flex-col gap-2">
             {MEAL_ORDER.map((mealType) => {
               const Icon = MEAL_TYPE_ICON[mealType];
@@ -1986,8 +1981,8 @@ function AddMealsWizard({
             })}
           </div>
         )}
-
-        <DialogFooter>
+        </SheetBody>
+        <SheetFooter>
           {step > 1 && (
             <Button
               type="button"
@@ -2003,13 +1998,13 @@ function AddMealsWizard({
             </Button>
           )}
           {step === 2 && (
-            <Button type="button" disabled={!canLeaveStep2 || pending} onClick={submit}>
-              {pending ? "Ukládám…" : "Přidat jídla"}
+            <Button type="button" disabled={!canLeaveStep2} loading={pending} loadingText="Ukládám…" onClick={submit}>
+              Přidat jídla
             </Button>
           )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -2069,7 +2064,7 @@ function EditDailyTargetsDrawer({
   const totalMacroPercent = cep > 0 ? ((proteinG * 4 + carbG * 4 + fatG * 9) * 100) / cep : 100;
 
   return (
-    <Dialog
+    <Sheet
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
@@ -2079,31 +2074,29 @@ function EditDailyTargetsDrawer({
         }
       }}
     >
-      <DialogTrigger render={<Button size="sm" variant="outline" />}>Upravit</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Upravit denní cíle</DialogTitle>
-        </DialogHeader>
-        <form
+      <SheetTrigger render={<Button size="sm" variant="outline" />}>Upravit</SheetTrigger>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Upravit denní cíle</SheetTitle>
+        </SheetHeader>
+        <SheetForm
           action={async (formData) => {
             await updateNutritionPlanMacros(planId, formData);
             setOpen(false);
           }}
-          className="flex flex-col gap-4"
           onKeyDown={(e) => {
             if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
               e.preventDefault();
             }
           }}
         >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="title">Název</Label>
+          <SheetBody className="flex flex-col gap-4">
+          <Field label="Název" htmlFor="title">
             <Input id="title" name="title" defaultValue={plan.title} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="subtitle">Podtitulek</Label>
+          </Field>
+          <Field label="Podtitulek" htmlFor="subtitle">
             <Input id="subtitle" name="subtitle" defaultValue={plan.subtitle ?? ""} />
-          </div>
+          </Field>
 
           <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-3">
             {cepExpanded ? (
@@ -2122,15 +2115,15 @@ function EditDailyTargetsDrawer({
                 <span className="text-sm text-muted-foreground">
                   CEP <span className="font-semibold text-foreground">{Math.round(cep)} kcal</span>
                 </span>
-                <Button
+                <IconButton
                   type="button"
                   variant="ghost"
-                  size="icon-sm"
+                  size="sm"
                   aria-label="Upravit CEP"
                   onClick={() => setCepExpanded(true)}
                 >
                   <Pencil />
-                </Button>
+                </IconButton>
               </div>
             )}
           </div>
@@ -2190,15 +2183,15 @@ function EditDailyTargetsDrawer({
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-xs font-medium text-muted-foreground">Rozpis makroživin</p>
-                  <Button
+                  <IconButton
                     type="button"
                     variant="ghost"
-                    size="icon-sm"
+                    size="sm"
                     aria-label="Upravit makroživiny"
                     onClick={() => setMacrosExpanded(true)}
                   >
                     <Pencil />
-                  </Button>
+                  </IconButton>
                 </div>
                 <div className="flex flex-col gap-0.5 text-sm text-foreground">
                   <span>
@@ -2226,7 +2219,6 @@ function EditDailyTargetsDrawer({
                 size="sm"
               />
             </div>
-            <SaveButton />
           </div>
 
           <input type="hidden" name="dailyKcal" value={dailyKcal} />
@@ -2235,9 +2227,13 @@ function EditDailyTargetsDrawer({
           <input type="hidden" name="fatG" value={fatG} />
           <input type="hidden" name="pal" value={pal ?? ""} />
           <input type="hidden" name="deficitSurplus" value={deficitSurplus} />
-        </form>
-      </DialogContent>
-    </Dialog>
+          </SheetBody>
+          <SheetFooter>
+            <SubmitButton size="sm" />
+          </SheetFooter>
+        </SheetForm>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -2262,7 +2258,7 @@ function DailyTargetsCard({
   // dot + name + grams + %) replaces what used to be a separate, visually
   // disconnected grid of plain numbers next to it.
   return (
-    <Card elevated>
+    <Card>
       <CardContent className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
@@ -2346,7 +2342,7 @@ export function NutritionPlanEditor({
 
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-lg font-semibold tracking-tight">
+          <h2 className="text-h2">
             Jídla
             {plan.mealTargets.length > 0 && (
               <span className="ml-1.5 font-normal text-muted-foreground">
@@ -2399,7 +2395,7 @@ export function NutritionPlanEditor({
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">Zatím žádné jídlo v plánu.</p>
+          <EmptyState>Zatím žádné jídlo v plánu.</EmptyState>
         )}
       </div>
     </div>

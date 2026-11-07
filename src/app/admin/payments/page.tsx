@@ -2,7 +2,7 @@ import { AssignmentOrderCard } from "@/components/admin/assignment-order-card";
 import { BookingOrderCard, bookingOrderBucket } from "@/components/admin/booking-order-card";
 import { BookingOrdersHistory } from "@/components/admin/booking-orders-history";
 import { PaymentHistoryList } from "@/components/admin/payment-history-list";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/design-system/molecules/card";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import {
   getBookingOrdersForProvider,
@@ -10,6 +10,9 @@ import {
   getPendingAssignmentOrders,
   getUnpaidAssignmentsSummary,
 } from "@/lib/db/queries/payments";
+import { PageHeader } from "@/design-system/layout/page-header";
+import { ItemList } from "@/design-system/molecules/list-item";
+import { EmptyState } from "@/design-system/molecules/empty-state";
 
 function formatPrice(cents: number, currency: string) {
   return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
@@ -58,15 +61,12 @@ export default async function AdminPaymentsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-medium tracking-tight">Platby a objednávky</h1>
-        <p className="text-sm text-muted-foreground">
-          Přehled napříč klienty. Platby chodí přes QR kód nebo hotově — ty
-          tady ručně potvrzuješ.
-        </p>
-      </div>
+      <PageHeader
+        title="Platby a objednávky"
+        description="Přehled napříč klienty. Platby chodí přes QR kód nebo hotově — ty tady ručně potvrzuješ."
+      />
 
-      <Card elevated>
+      <Card>
         <CardContent className="flex flex-wrap items-center gap-x-8 gap-y-4">
           <StatBlock
             value={formatPrice(totalThisMonthCents, "CZK")}
@@ -81,17 +81,16 @@ export default async function AdminPaymentsPage() {
       </Card>
 
       <div className="flex flex-col gap-2">
-        <h2 className="text-lg font-medium tracking-tight">
+        <h2 className="text-h2">
           Objednávky{pendingCount > 0 && ` (${pendingCount})`}
         </h2>
 
         {pendingCount === 0 ? (
-          <p className="text-muted-foreground">
-            Nic tu teď nečeká na vyřízení — potvrzené objednávky jsou v Platbách za
-            služby níž.
-          </p>
+          <EmptyState variant="card">
+            Nic tu teď nečeká na vyřízení. Potvrzené objednávky jsou v Platbách za služby níž.
+          </EmptyState>
         ) : (
-          <>
+          <ItemList variant="divided">
             {/* Storno first — money owed back out is the most
                 time-sensitive thing here, ahead of a payment that's merely
                 not in yet. One flat list instead of a separate boxed-off
@@ -108,7 +107,7 @@ export default async function AdminPaymentsPage() {
             {pendingAssignments.map((order) => (
               <AssignmentOrderCard key={order.id} order={order} />
             ))}
-          </>
+          </ItemList>
         )}
       </div>
 
@@ -118,7 +117,7 @@ export default async function AdminPaymentsPage() {
           cancelled, see bookingOrderBucket). Its own heading so it never
           reads as a continuation of Objednávky's empty state above it. */}
       <div className="flex flex-col gap-2">
-        <h2 className="text-lg font-medium tracking-tight">Platby za služby</h2>
+        <h2 className="text-h2">Platby za služby</h2>
         {payments.length === 0 ? (
           <p className="text-muted-foreground">Zatím žádná platba.</p>
         ) : (
@@ -133,7 +132,7 @@ export default async function AdminPaymentsPage() {
           rows do. */}
       {cancelledOrders.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h2 className="text-lg font-medium tracking-tight">
+          <h2 className="text-h2">
             Zrušené objednávky ({cancelledOrders.length})
           </h2>
           <BookingOrdersHistory orders={cancelledOrders} />

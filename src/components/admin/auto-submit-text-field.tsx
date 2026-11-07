@@ -2,7 +2,7 @@
 
 import { useRef, type ComponentProps } from "react";
 
-import { Input } from "@/components/ui/input";
+import { Input } from "@/design-system/atoms/input";
 import { cn } from "@/lib/utils";
 
 // Type, click away, saved — for single-field renames (plan title, day name)

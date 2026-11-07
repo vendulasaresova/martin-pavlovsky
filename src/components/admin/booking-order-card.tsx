@@ -1,13 +1,12 @@
-import Link from "next/link";
 
 import { confirmBookingPayment, resolveBookingRefund } from "@/app/admin/clients/actions";
 import { BookingHoldCountdown } from "@/components/admin/booking-hold-countdown";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/design-system/atoms/badge";
+import { Button } from "@/design-system/atoms/button";
 import type { BookingOrder } from "@/lib/db/queries/payments";
 import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
-import { cn } from "@/lib/utils";
+import { StatusBadge } from "@/design-system/molecules/status-badge";
+import { ListItem } from "@/design-system/molecules/list-item";
 
 // No "use client" here on purpose — this renders fine from either a Server
 // Component (the Čeká na potvrzení / Storno lists on the Platby page, mapped
@@ -56,69 +55,59 @@ export function BookingOrderCard({ order, faded = false }: { order: BookingOrder
       : `Celá částka ${formatPrice(order.depositAmountCents, order.currency)}`;
 
   return (
-    <Card elevated className={cn(faded && "opacity-60")}>
-      <CardContent className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
-          {order.clientId ? (
-            <Link href={`/admin/clients/${order.clientId}`} className="font-medium hover:underline">
-              {order.clientName}
-            </Link>
-          ) : (
-            <span className="font-medium">{order.clientName}</span>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline">{order.serviceName}</Badge>
-            <span className="text-sm text-muted-foreground">
-              {formatCzechDayMonth(new Date(order.startsAt))},{" "}
-              {formatCzechTime(new Date(order.startsAt))}
+    <ListItem
+      muted={faded}
+      href={order.clientId ? `/admin/clients/${order.clientId}` : undefined}
+      title={order.clientName}
+      meta={<Badge variant="outline">{order.serviceName}</Badge>}
+      description={
+        <>
+          {formatCzechDayMonth(new Date(order.startsAt))}, {formatCzechTime(new Date(order.startsAt))}
+          {/* Settled history shows the amount on the right, like Platby za
+              služby; pending/storno keep it here, where the right side is
+              busy with the thing that needs doing. */}
+          {bucket !== "history" && ` · ${amountLabel}`}
+          {bucket === "pending" && (
+            <span className="block">
+              <BookingHoldCountdown createdAt={order.createdAt} />
             </span>
-          </div>
-          {/* Right-aligned instead, matching Platby za služby, once a
-              booking is just closed-out history — nothing left to weigh it
-              against (no action button competing for that space) and it
-              reads the same way every other settled amount on this page
-              does. Still on the left for pending/storno, where the right
-              side is busy with the thing that actually needs doing. */}
-          {bucket !== "history" && (
-            <span className="text-sm text-muted-foreground">{amountLabel}</span>
           )}
-          {bucket === "pending" && <BookingHoldCountdown createdAt={order.createdAt} />}
-        </div>
-        <div className="flex items-center gap-3">
+        </>
+      }
+      trailing={
+        <>
           {bucket === "history" && (
             <span className="text-sm font-medium tabular-nums">{amountLabel}</span>
           )}
-          {bucket === "storno" ? (
-            <>
-              <Badge variant="destructive">Čeká na vrácení</Badge>
-              {order.clientId && (
-                <form action={resolveBookingRefund.bind(null, order.clientId, order.id)}>
-                  <Button type="submit" size="sm" variant="outline">
-                    Potvrdit vrácení {formatPrice(order.refundCents!, order.currency)}
-                  </Button>
-                </form>
-              )}
-            </>
-          ) : bucket === "pending" ? (
-            <>
-              <Badge variant="outline">Čeká na platbu</Badge>
-              {order.clientId && (
-                <form action={confirmBookingPayment.bind(null, order.clientId, order.id)}>
-                  <Button type="submit" size="sm">
-                    Platba zaznamenána, potvrdit termín
-                  </Button>
-                </form>
-              )}
-            </>
-          ) : order.status === "cancelled" ? (
-            <Badge variant="outline" className="border-transparent bg-muted text-muted-foreground">
-              {order.refundCents != null ? "Vráceno" : "Zrušeno"}
-            </Badge>
-          ) : (
-            <Badge variant="wine">Potvrzeno</Badge>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+        {bucket === "storno" ? (
+          <>
+            <StatusBadge status="refundPending" />
+            {order.clientId && (
+              <form action={resolveBookingRefund.bind(null, order.clientId, order.id)}>
+                <Button type="submit" size="sm" variant="outline">
+                  Potvrdit vrácení {formatPrice(order.refundCents!, order.currency)}
+                </Button>
+              </form>
+            )}
+          </>
+        ) : bucket === "pending" ? (
+          <>
+            <StatusBadge status="pending" />
+            {order.clientId && (
+              <form action={confirmBookingPayment.bind(null, order.clientId, order.id)}>
+                <Button type="submit" size="sm">
+                  Platba zaznamenána, potvrdit termín
+                </Button>
+              </form>
+            )}
+          </>
+        ) : order.status === "cancelled" ? (
+          <StatusBadge status={order.refundCents != null ? "refunded" : "cancelled"} />
+        ) : (
+          <StatusBadge status="confirmed" />
+        )}
+        </>
+      }
+    />
   );
 }

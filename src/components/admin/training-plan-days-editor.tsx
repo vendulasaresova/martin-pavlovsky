@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Trash2 } from "lucide-react";
 
 import {
   addTrainingExercise,
@@ -21,7 +20,7 @@ import { AutoSubmitTextField } from "@/components/admin/auto-submit-text-field";
 import { FormSelect } from "@/components/admin/form-select";
 import { MinSecField } from "@/components/admin/min-sec-field";
 import { RpeRangeFields, RpeSelectField } from "@/components/admin/rpe-select-field";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/design-system/atoms/button";
 import {
   Combobox,
   ComboboxContent,
@@ -29,18 +28,16 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-} from "@/components/ui/combobox";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from "@/design-system/molecules/combobox";
+import { DeleteIconButton } from "@/components/admin/delete-icon-button";
+import { Input } from "@/design-system/atoms/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { toast } from "@/components/ui/toast";
+} from "@/design-system/molecules/select";
 import type { ExerciseLibraryItem } from "@/lib/db/queries/exercises";
 import type {
   LastExercisePerformance,
@@ -56,6 +53,7 @@ import {
 } from "@/lib/exercise-library-options";
 import { secondsToMinSecInput, setsWithWorkingNumber } from "@/lib/training-sets";
 import { cn } from "@/lib/utils";
+import { Field } from "@/design-system/molecules/field";
 
 const REPS_MODE_OPTIONS: { value: RepsMode; label: string }[] = [
   { value: "single", label: "Číslo" },
@@ -111,35 +109,6 @@ function ModeSelect<Mode extends string>({
 // A grid, not a <table> — each série's fields are their own tiny form
 // (see SetRow), and a <form> can't wrap a subset of a <tr>'s cells.
 const SET_ROW_GRID = "grid grid-cols-[2.5rem_1fr_1.4fr_1fr_2rem] items-center gap-2";
-
-// Shared by every "delete one row" spot across admin (training days/
-// exercises/sets, nutrition foods/meals/recipes, measurements, events,
-// clients, lectures, services, consultations, ...) — fixing the confirm
-// step and success feedback here covers all of them at once.
-export function DeleteIconButton({
-  label,
-  confirmMessage,
-  onDelete,
-}: {
-  label: string;
-  confirmMessage: string;
-  onDelete: () => Promise<void>;
-}) {
-  return (
-    <ConfirmDialog
-      trigger={<Button type="button" variant="ghost" size="icon-sm" />}
-      title={confirmMessage}
-      confirmLabel="Smazat"
-      onConfirm={async () => {
-        await onDelete();
-        toast.success("Smazáno.");
-      }}
-    >
-      <Trash2 />
-      <span className="sr-only">{label}</span>
-    </ConfirmDialog>
-  );
-}
 
 // Click to flip warm-up ↔ working — see TrainingPlanSet.isWarmup. Working
 // sets show their computed position (see SetsList); warm-ups always show
@@ -385,45 +354,42 @@ export function NewExerciseForm({
 
   return (
     <div className="flex items-end gap-2 rounded-lg border border-dashed border-border p-2">
-      <div className="flex flex-1 flex-col gap-1">
-        <Label className="text-xs">Název</Label>
+      <Field label="Název" size="sm" className="flex-1">
         <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Bulharský dřep"
           disabled={pending}
         />
-      </div>
-      <div className="flex w-40 flex-col gap-1">
-        <Label className="text-xs">Svalová partie</Label>
+      </Field>
+      <Field label="Svalová partie" size="sm" className="w-40">
         <FormSelect
           name="muscleGroup"
           placeholder="Vyber"
           options={MUSCLE_GROUP_OPTIONS}
           onValueChange={setMuscleGroup}
         />
-      </div>
-      <div className="flex w-40 flex-col gap-1">
-        <Label className="text-xs">Vybavení</Label>
+      </Field>
+      <Field label="Vybavení" size="sm" className="w-40">
         <FormSelect
           name="equipment"
           placeholder="Vyber"
           options={EQUIPMENT_OPTIONS}
           onValueChange={setEquipment}
         />
-      </div>
+      </Field>
       <Button
         type="button"
         size="sm"
         variant="outline"
-        disabled={!canSubmit || pending}
+        disabled={!canSubmit} loading={pending} loadingText="Přidávám…"
         onClick={() =>
           startTransition(() =>
             createLibraryExercise(planId, exerciseId, name.trim(), muscleGroup!, equipment!)
           )
         }
       >
-        {pending ? "Přidávám…" : "Přidat do plánu"}
+        Přidat do plánu
       </Button>
     </div>
   );
@@ -438,10 +404,10 @@ function AddSetButton({ planId, exerciseId }: { planId: string; exerciseId: stri
       size="sm"
       variant="outline"
       className="w-fit"
-      disabled={pending}
+      loading={pending} loadingText="Přidávám…"
       onClick={() => startTransition(() => addTrainingSet(planId, exerciseId))}
     >
-      {pending ? "Přidávám…" : "+ Přidat sérii"}
+      + Přidat sérii
     </Button>
   );
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { cn } from "@/lib/utils";
 import { useClientNavTabs } from "./nav-tabs";
+import { currentPageProps } from "@/design-system/layout/nav";
 
 // Header-only primary nav (md+) — no container of its own, just the tabs
 // flush in the header row; the active tab gets a solid sliding pill behind
@@ -48,6 +49,7 @@ export function DesktopNav({
           <Link
             key={tab.href}
             href={tab.href}
+            {...currentPageProps(tab.active)}
             ref={(el) => {
               tabRefs.current[i] = el;
             }}

@@ -9,6 +9,7 @@ import {
 } from "@/lib/db/queries/services";
 import { buildPublicOrderMap } from "@/lib/public-order-map";
 import { SERVICES_CONTENT, withLiveBundlePrices } from "@/lib/services-content";
+import { PageHeader } from "@/design-system/layout/page-header";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -34,21 +35,14 @@ export default async function ClientOrderPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 py-6 sm:py-10">
-      <div className="flex flex-col gap-1.5">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Objednat
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Cokoliv dalšího si můžeš rovnou objednat tady — platba stejně jako na webu, přes QR kód.
-        </p>
-      </div>
+      <PageHeader title="Objednat" description="Cokoliv dalšího si můžeš rovnou objednat tady — platba stejně jako na webu, přes QR kód." />
 
       {SERVICES_CONTENT.map((service) => {
         const catalog = withLiveBundlePrices(service.catalog ?? [], packages);
         if (catalog.length === 0) return null;
         return (
           <section key={service.id} className="flex flex-col gap-4">
-            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+            <h2 className="text-h2 text-foreground">
               {service.name}
             </h2>
             <ServiceOffers

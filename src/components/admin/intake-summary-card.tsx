@@ -1,8 +1,8 @@
-import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/design-system/molecules/card";
 import type { ClientAnamnesis } from "@/lib/db/queries/anamnesis";
+import { LinkButton } from "@/design-system/atoms/link-button";
+import { EmptyState } from "@/design-system/molecules/empty-state";
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
@@ -26,7 +26,7 @@ export function IntakeSummaryCard({
 }) {
   if (!anamnesis?.submittedByClientAt) {
     return (
-      <Card elevated>
+      <Card>
         <CardHeader>
           <CardTitle>Vyhodnocení vstupního dotazníku</CardTitle>
         </CardHeader>
@@ -34,14 +34,13 @@ export function IntakeSummaryCard({
           <p className="text-sm text-muted-foreground">
             Klient zatím nevyplnil vstupní dotazník.
           </p>
-          <Button
+          <LinkButton
+            href={`/admin/clients/${clientId}/anamneza`}
             size="sm"
             variant="outline"
-            nativeButton={false}
-            render={<Link href={`/admin/clients/${clientId}/anamneza`} />}
           >
             Otevřít dotazník
-          </Button>
+          </LinkButton>
         </CardContent>
       </Card>
     );
@@ -64,15 +63,15 @@ export function IntakeSummaryCard({
   ].filter((row): row is { label: string; value: string } => Boolean(row));
 
   return (
-    <Card elevated>
+    <Card>
       <CardHeader>
         <CardTitle>Vyhodnocení vstupního dotazníku</CardTitle>
       </CardHeader>
       <CardContent>
         {rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <EmptyState>
             Klient neuvedl žádné zdravotní problémy, alergie ani stravovací omezení.
-          </p>
+          </EmptyState>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {rows.map((row) => (

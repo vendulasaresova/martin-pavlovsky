@@ -6,20 +6,22 @@ import {
   AccordionItem,
   AccordionPanel,
   AccordionTrigger,
-} from "@/components/ui/accordion";
-import { Badge } from "@/components/ui/badge";
+} from "@/design-system/molecules/accordion";
+import { Badge } from "@/design-system/atoms/badge";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@/design-system/molecules/card";
 import { MACRO_ICON } from "@/lib/nutrition-macro-icons";
 import { NutritionPlanHelp } from "@/components/client/nutrition-plan-help";
 import { MacroSplitRing } from "@/components/nutrition-macro-ring";
 import { MEAL_ORDER, MEAL_TYPE_ICON, MEAL_TYPE_TO_SLUG } from "@/lib/nutrition-meal-slugs";
 import { mealMacroTargetGrams } from "@/lib/nutrition-autofill";
 import type { NutritionPlanMealTarget } from "@/lib/db/queries/nutrition";
+import { IconChip } from "@/design-system/atoms/icon-chip";
+import { EmptyState } from "@/design-system/molecules/empty-state";
 
 export type FoodItem = {
   id: string;
@@ -88,7 +90,7 @@ export function NutritionPlanView({
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-3xl font-semibold tracking-tight text-foreground">Výživový plán</h2>
+        <h2 className="text-h1 text-foreground">Výživový plán</h2>
         <div className="flex items-center gap-4">
           <Link
             href={`/client/plan/${assignmentId}/tisk`}
@@ -102,7 +104,7 @@ export function NutritionPlanView({
         </div>
       </div>
 
-      <Card elevated>
+      <Card>
         <CardHeader>
           <CardTitle>Denní příjem</CardTitle>
         </CardHeader>
@@ -117,11 +119,11 @@ export function NutritionPlanView({
       </Card>
 
       <div className="flex flex-col gap-3">
-        <h3 className="text-lg font-semibold tracking-tight text-foreground">Jídla dne</h3>
+        <h3 className="text-h2 text-foreground">Jídla dne</h3>
         {sortedTargets.length === 0 && (
-          <p className="text-sm text-muted-foreground">
+          <EmptyState>
             Rozpis jednotlivých jídel se připravuje.
-          </p>
+          </EmptyState>
         )}
         <div className="flex flex-col gap-2">
           {sortedTargets.map((target) => {
@@ -139,12 +141,12 @@ export function NutritionPlanView({
                 key={target.id}
                 href={`/client/plan/${assignmentId}/${MEAL_TYPE_TO_SLUG[target.mealType]}`}
               >
-                <Card elevated interactive>
+                <Card interactive>
                   <CardContent className="flex flex-col gap-3">
                     <div className="flex flex-wrap items-center gap-3">
-                      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+                      <IconChip>
                         {Icon && <Icon className="size-4.5" strokeWidth={1.75} />}
-                      </div>
+                      </IconChip>
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="font-medium text-foreground">{target.mealType}</span>
                         {!hasItems && (
@@ -186,7 +188,7 @@ export function NutritionPlanView({
 
       {recipes.length > 0 && (
         <div className="flex flex-col gap-3">
-          <h3 className="text-lg font-semibold tracking-tight text-foreground">
+          <h3 className="text-h2 text-foreground">
             Vzorové recepty
           </h3>
           <div className="flex flex-col gap-4">
@@ -199,7 +201,7 @@ export function NutritionPlanView({
                   </h4>
                   <div className="flex flex-col gap-2">
                     {recipesByMealType.get(target.mealType)!.map((recipe) => (
-                      <Card key={recipe.id} elevated>
+                      <Card key={recipe.id}>
                         <CardHeader>
                           <CardTitle className="text-base">{recipe.name}</CardTitle>
                         </CardHeader>

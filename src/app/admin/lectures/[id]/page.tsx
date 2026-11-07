@@ -7,17 +7,19 @@ import {
   updateLecture,
 } from "@/app/admin/lectures/actions";
 import { AddLectureRegistrationDialog } from "@/components/admin/add-lecture-registration-dialog";
-import { DeleteIconButton } from "@/components/admin/training-plan-days-editor";
+import { DeleteIconButton } from "@/components/admin/delete-icon-button";
 import { DeleteLectureButton } from "@/components/admin/delete-lecture-button";
 import { ErrorBanner } from "@/components/admin/error-banner";
 import { LectureFormFields } from "@/components/admin/lecture-form-fields";
 import { RecordPaymentDialog } from "@/components/admin/record-payment-dialog";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/design-system/atoms/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/design-system/molecules/card";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { listClientsForProvider } from "@/lib/db/queries/clients";
 import { formatCzechDayMonth } from "@/lib/date";
 import { getLectureById, getRegistrationsForLecture } from "@/lib/db/queries/lectures";
+import { LinkButton } from "@/design-system/atoms/link-button";
+import { EmptyState } from "@/design-system/molecules/empty-state";
 
 export default async function EditLecturePage({
   params,
@@ -42,13 +44,13 @@ export default async function EditLecturePage({
         >
           ← Přednášky
         </Link>
-        <h1 className="mt-2 text-2xl font-medium tracking-tight">{lecture.title}</h1>
+        <h1 className="text-h1 mt-2">{lecture.title}</h1>
       </div>
 
       <ErrorBanner />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Card elevated>
+        <Card>
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
             <CardTitle>
               Přihlášení
@@ -56,21 +58,20 @@ export default async function EditLecturePage({
             </CardTitle>
             <div className="flex flex-wrap items-center gap-2">
               {registrations.length > 0 && (
-                <Button
+                <LinkButton
+                  href={`/admin/lectures/${lecture.id}/export`}
                   size="sm"
                   variant="outline"
-                  nativeButton={false}
-                  render={<a href={`/admin/lectures/${lecture.id}/export`} />}
                 >
                   Export CSV
-                </Button>
+                </LinkButton>
               )}
               <AddLectureRegistrationDialog lectureId={lecture.id} clients={clients} />
             </div>
           </CardHeader>
           <CardContent>
             {registrations.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Zatím nikdo přihlášený.</p>
+              <EmptyState>Zatím nikdo přihlášený.</EmptyState>
             ) : (
               <div className="flex flex-col gap-2">
                 {registrations.map((registration) => (
@@ -116,7 +117,7 @@ export default async function EditLecturePage({
           </CardContent>
         </Card>
 
-        <Card elevated>
+        <Card>
           <CardHeader>
             <CardTitle>Údaje</CardTitle>
           </CardHeader>

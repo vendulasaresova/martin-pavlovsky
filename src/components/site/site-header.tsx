@@ -5,16 +5,17 @@ import { usePathname } from "next/navigation";
 import { ChevronDown, Menu } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/design-system/atoms/icon-button";
 import {
   Sheet,
   SheetClose,
   SheetContent,
   SheetTitle,
   SheetTrigger,
-} from "@/components/ui/sheet";
+} from "@/design-system/organisms/sheet";
 import { MARKETING_NAV } from "@/components/site/nav";
 import { cn } from "@/lib/utils";
+import { currentPageProps } from "@/design-system/layout/nav";
 
 // Flush full-width panel, edge to edge — no pill, no page margin.
 // Transparent (no background/border) until the page scrolls even a
@@ -79,6 +80,7 @@ export function SiteHeader() {
               >
                 <Link
                   href={item.href}
+                  {...currentPageProps(isActive(item.href))}
                   onClick={item.children ? () => dismissDropdown(item.href) : undefined}
                   className={cn(
                     "inline-flex items-center gap-1 transition-colors hover:text-foreground",
@@ -110,6 +112,7 @@ export function SiteHeader() {
                         <Link
                           key={child.href}
                           href={child.href}
+                          {...currentPageProps(isActive(child.href))}
                           onClick={() => dismissDropdown(item.href)}
                           className={cn(
                             "px-3 py-1.5 text-sm transition-colors hover:text-foreground",
@@ -140,9 +143,8 @@ export function SiteHeader() {
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
               render={
-                <Button
+                <IconButton
                   variant="ghost"
-                  size="icon"
                   aria-label="Otevřít menu"
                 />
               }
@@ -160,6 +162,7 @@ export function SiteHeader() {
                       render={
                         <Link
                           href={item.href}
+                          {...currentPageProps(isActive(item.href))}
                           className={cn(
                             "rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted",
                             isActive(item.href) && "bg-muted"
@@ -177,6 +180,7 @@ export function SiteHeader() {
                             render={
                               <Link
                                 href={child.href}
+                                {...currentPageProps(pathname === child.href)}
                                 className={cn(
                                   "rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted",
                                   isActive(child.href) ? "bg-muted text-foreground" : "text-muted-foreground"

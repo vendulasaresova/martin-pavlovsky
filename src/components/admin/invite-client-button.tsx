@@ -4,11 +4,11 @@ import { useState } from "react";
 
 import { inviteClient } from "@/app/admin/clients/actions";
 import { FormDialog } from "@/components/admin/form-dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { toast } from "@/components/ui/toast";
+import { Input } from "@/design-system/atoms/input";
+import { toast } from "@/design-system/organisms/toast";
 import { formatCzechDayMonth } from "@/lib/date";
 import { suggestSalutation } from "@/lib/salutation";
+import { Field } from "@/design-system/molecules/field";
 
 // Click feedback that survives a page reload, not just the one redirect —
 // see inviteClient's own comment for why that's what actually fixes "I
@@ -46,8 +46,7 @@ export function InviteClientButton({
         }
       }}
     >
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="invite-salutation">Oslovení v e-mailu</Label>
+      <Field label="Oslovení v e-mailu" htmlFor="invite-salutation">
         <Input
           id="invite-salutation"
           value={value}
@@ -57,7 +56,7 @@ export function InviteClientButton({
         <p className="text-xs text-muted-foreground">
           Zkontrolujte tvar (5. pád). Prázdné = jen „Dobrý den,“.
         </p>
-      </div>
+      </Field>
       <div className="rounded-xl bg-muted px-3 py-2.5 text-sm">
         <span className="text-muted-foreground">Mail začne: </span>
         Dobrý den{value.trim() ? `, ${value.trim()}` : ""},

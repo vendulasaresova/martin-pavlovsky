@@ -14,7 +14,7 @@ import { JsonLd } from "@/components/site/json-ld";
 import { NextLecture } from "@/components/site/next-lecture";
 import { Section } from "@/components/site/page-section";
 import { ServicesAccordion } from "@/components/site/services-accordion";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/design-system/atoms/icon-button";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import {
   HERO_AVAILABILITY_LABEL,
@@ -109,12 +109,11 @@ export default async function Home() {
                   </p>
                 </div>
               </div>
-              <Button
-                size="icon"
+              <IconButton
                 variant="outline"
                 aria-label="Napsat na WhatsAppu"
                 nativeButton={false}
-                className="size-11 border-transparent bg-white/35 text-foreground shadow-none transition-colors hover:bg-white/45 dark:border-transparent dark:bg-white/35 dark:hover:bg-white/45"
+                className="size-11 border-transparent bg-white/35 text-foreground shadow-none transition-colors hover:bg-white/45"
                 render={
                   <a
                     href={TRAINER_WHATSAPP_URL}
@@ -124,7 +123,7 @@ export default async function Home() {
                 }
               >
                 <WhatsAppIcon className="size-5" />
-              </Button>
+              </IconButton>
             </div>
           </div>
         </div>

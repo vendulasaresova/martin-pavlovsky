@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
 import { Dumbbell } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/design-system/atoms/badge";
+import { Button } from "@/design-system/atoms/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Eyebrow } from "@/components/ui/eyebrow";
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
-import { Tile } from "@/components/ui/tile";
-import { ThemeToggle } from "@/components/theme-toggle";
+} from "@/design-system/molecules/card";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/design-system/molecules/tabs";
+import { Tile } from "@/design-system/molecules/tile";
 // Private / internal, never in search results.
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -64,10 +63,7 @@ export default function StyleGuidePage() {
   return (
     <main className="mx-auto flex max-w-4xl flex-col gap-20 px-6 py-20">
       <header className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-4">
-          <Eyebrow>Design systém — v0</Eyebrow>
-          <ThemeToggle />
-        </div>
+        <Eyebrow>Design systém — v0</Eyebrow>
         <h1 className="text-4xl font-medium tracking-tight text-balance sm:text-5xl">
           Zaoblený minimalismus, čistá skoro-černá a bílá, jeden akcent v
           rezervě.
@@ -159,9 +155,9 @@ export default function StyleGuidePage() {
           <Button variant="link">Jak to funguje →</Button>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button size="lg">Rezervovat konzultaci</Button>
+          <Button>Rezervovat konzultaci</Button>
           <Button size="sm">Rezervovat konzultaci</Button>
-          <Button size="xs">Rezervovat konzultaci</Button>
+          <Button size="sm">Rezervovat konzultaci</Button>
         </div>
       </Section>
 
@@ -215,11 +211,11 @@ export default function StyleGuidePage() {
         title="Klientská zóna: žádný ring, stín jen když je karta klikatelná"
       >
         <div className="grid gap-4 sm:grid-cols-3">
-          <Card elevated>
+          <Card>
             <CardContent className="flex flex-col gap-2">
               <CardTitle>Statická (elevated)</CardTitle>
               <p className="text-sm text-muted-foreground">
-                <code className="text-foreground">{"<Card elevated>"}</code> —
+                <code className="text-foreground">{"<Card>"}</code> —
                 žádný ring/border, separace jde jen přes kontrast pozadí. Bez
                 odkazu/onClick nemá stín — nic se s ní nedá udělat, tak
                 nevypadá, že se dá zmáčknout.

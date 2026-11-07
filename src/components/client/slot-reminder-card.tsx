@@ -3,17 +3,19 @@
 import { useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, CheckCircle2 } from "lucide-react";
+import { CalendarPlus } from "lucide-react";
 
 import { createClientBooking } from "@/app/client/actions";
 import { BookingSheet } from "@/components/client/booking-sheet";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/design-system/atoms/button";
+import { Card, CardContent } from "@/design-system/molecules/card";
 import { SLOT_REMINDER_SNOOZE_COOKIE } from "@/lib/constants";
 import { formatCzechShortDate, formatCzechTime } from "@/lib/date";
 import { TRAINER_ACCOUNT_DISPLAY } from "@/lib/payment-qr";
-import { cn } from "@/lib/utils";
+import { IconChip } from "@/design-system/atoms/icon-chip";
+import { Alert } from "@/design-system/molecules/alert";
+import { ToggleGroup, ToggleGroupItem } from "@/design-system/molecules/toggle-group";
+import { StatusBadge } from "@/design-system/molecules/status-badge";
 
 const SNOOZE_DAYS = 21;
 
@@ -73,27 +75,24 @@ export function SlotReminderCard({
   }
 
   return (
-    <Card className="rounded-2xl">
+    <Card>
       <CardContent className="flex flex-col gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+          <IconChip size="lg">
             <CalendarPlus className="size-4" strokeWidth={1.5} />
-          </div>
+          </IconChip>
           <div className="flex flex-col gap-1">
             <h3 className="font-medium text-foreground">Nejbližší volné termíny</h3>
             <p className="text-sm text-muted-foreground">
               {service.name} — kdyby se ti hodilo navázat, tady jsou nejbližší volná místa.
             </p>
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <Alert>{error}</Alert>}
           </div>
         </div>
 
         {booked ? (
           <div className="flex flex-col items-start gap-3">
-            <Badge variant="wine">
-              <CheckCircle2 className="size-3.5" strokeWidth={1.75} />
-              Zarezervováno
-            </Badge>
+            <StatusBadge status="confirmed">Zarezervováno</StatusBadge>
             {/* Only when the booking actually needed a fresh payment —
                 null when an already-paid balíček covered it outright. */}
             {qrDataUrl && (
@@ -111,32 +110,25 @@ export function SlotReminderCard({
           </div>
         ) : (
           <>
-            <div role="radiogroup" aria-label="Volné termíny" className="flex flex-wrap gap-2">
-              {slots.map((slot) => {
-                const isSelected = selected?.getTime() === slot.startsAt.getTime();
-                return (
-                  <button
-                    key={slot.startsAt.toISOString()}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    onClick={() => setSelected(isSelected ? null : slot.startsAt)}
-                    className={cn(
-                      "rounded-full border px-3 py-1.5 text-sm tabular-nums transition-colors",
-                      isSelected
-                        ? "border-foreground bg-muted font-medium text-foreground"
-                        : "border-input text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-                    )}
-                  >
-                    {formatCzechShortDate(slot.startsAt)} · {formatCzechTime(slot.startsAt)}
-                  </button>
-                );
-              })}
-            </div>
+            <ToggleGroup
+              aria-label="Volné termíny"
+              value={selected ? selected.toISOString() : null}
+              onValueChange={(next) => setSelected(new Date(next))}
+            >
+              {slots.map((slot) => (
+                <ToggleGroupItem
+                  key={slot.startsAt.toISOString()}
+                  value={slot.startsAt.toISOString()}
+                  className="tabular-nums"
+                >
+                  {formatCzechShortDate(slot.startsAt)} · {formatCzechTime(slot.startsAt)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
             <div className="flex flex-wrap items-center gap-2">
               {selected && (
-                <Button type="button" size="xl" disabled={isPending} onClick={book}>
-                  {isPending ? "Rezervuji…" : "Rezervovat"}
+                <Button type="button" size="xl" loading={isPending} loadingText="Rezervuji…" onClick={book}>
+                  Rezervovat
                 </Button>
               )}
               <BookingSheet

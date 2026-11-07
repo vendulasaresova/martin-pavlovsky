@@ -7,11 +7,12 @@ import { CheckCircle2 } from "lucide-react";
 import { registerForLecturePublic } from "@/app/actions";
 import { registerForLecture } from "@/app/client/actions";
 import { PaymentSheet } from "@/components/client/payment-sheet";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Badge } from "@/design-system/atoms/badge";
+import { Button } from "@/design-system/atoms/button";
+import { Input } from "@/design-system/atoms/input";
 import { track } from "@/lib/analytics";
+import { Field } from "@/design-system/molecules/field";
+import { Alert } from "@/design-system/molecules/alert";
 
 // The registration + (optional) payment card on the public lecture detail
 // page (/prednasky/[id]) — replaces what used to be a dialog triggered from
@@ -116,10 +117,10 @@ export function LectureRegistrationPanel({
             type="button"
             size="xl"
             className="w-full"
-            disabled={isPending}
+            loading={isPending} loadingText="Registruji…"
             onClick={handleOneClickRegister}
           >
-            {isPending ? "Registruji…" : "Zaregistrovat se"}
+            Zaregistrovat se
           </Button>
         ) : (
           <form
@@ -127,27 +128,24 @@ export function LectureRegistrationPanel({
             data-clarity-mask="true"
             className="flex flex-col gap-3"
           >
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="lecture-reg-name">Jméno</Label>
+            <Field label="Jméno" htmlFor="lecture-reg-name">
               <Input id="lecture-reg-name" name="name" required />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="lecture-reg-email">E-mail</Label>
+            </Field>
+            <Field label="E-mail" htmlFor="lecture-reg-email">
               <Input id="lecture-reg-email" name="email" type="email" required />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="lecture-reg-phone">Telefon (nepovinné)</Label>
+            </Field>
+            <Field label="Telefon (nepovinné)" htmlFor="lecture-reg-phone">
               <Input id="lecture-reg-phone" name="phone" type="tel" />
-            </div>
-            <Button type="submit" size="xl" className="w-full" disabled={isPending}>
-              {isPending ? "Odesílám…" : "Zaregistrovat se"}
+            </Field>
+            <Button type="submit" size="xl" className="w-full" loading={isPending} loadingText="Odesílám…">
+              Zaregistrovat se
             </Button>
           </form>
         )}
         {error && (
-          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <Alert>
             {error}
-          </p>
+          </Alert>
         )}
       </div>
     );
@@ -207,7 +205,7 @@ export function LectureRegistrationPanel({
           triggerClassName="w-full"
         />
       )}
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <Alert>{error}</Alert>}
     </div>
   );
 }

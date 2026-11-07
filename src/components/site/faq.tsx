@@ -33,7 +33,7 @@ export function Faq({
       {items.map((item, i) => (
         <AccordionPrimitive.Item key={item.q} value={String(i)}>
           <AccordionPrimitive.Header>
-            <AccordionPrimitive.Trigger className="group/faq flex w-full cursor-pointer items-start gap-5 rounded-lg py-5 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:gap-8 sm:py-6">
+            <AccordionPrimitive.Trigger className="group/faq flex w-full cursor-pointer items-start gap-5 rounded-lg py-5 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset sm:gap-8 sm:py-6">
               <span className="flex-1 text-base font-medium tracking-tight text-balance transition-colors group-hover/faq:text-wine group-data-[panel-open]/faq:text-wine sm:text-lg">
                 {item.q}
               </span>

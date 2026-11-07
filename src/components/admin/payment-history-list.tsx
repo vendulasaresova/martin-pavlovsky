@@ -1,22 +1,23 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 
 import { CategoryFilter, useCategoryFilter } from "@/components/category-filter";
 import { ShowMoreList } from "@/components/show-more-list";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/design-system/atoms/badge";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/design-system/molecules/select";
 import type { PaymentWithClient } from "@/lib/db/queries/payments";
 import { formatCzechDayMonth } from "@/lib/date";
-import { PAYMENT_STATUS_LABEL, paymentStatusBadgeVariant } from "@/lib/payment-source-label";
+import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS } from "@/lib/payment-source-label";
+import { EmptyState } from "@/design-system/molecules/empty-state";
+import { StatusBadge } from "@/design-system/molecules/status-badge";
+import { ListItem } from "@/design-system/molecules/list-item";
 
 function formatPrice(cents: number, currency: string) {
   return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
@@ -197,47 +198,36 @@ export function PaymentHistoryList({ payments }: { payments: PaymentWithClient[]
       )}
 
       {visible.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Žádná platba neodpovídá filtru.</p>
+        <EmptyState>Žádná platba neodpovídá filtru.</EmptyState>
       ) : (
         <ShowMoreList
           items={visible}
           initialCount={3}
+          itemList="divided"
           renderItem={(payment) => (
             // Every row here is already settled — same opacity-60 "this
             // part's done" treatment past termíny get elsewhere
             // (event-row.tsx, BookingOrdersHistory's faded cards above),
             // not conditional on status since this list has no
             // pending/actionable rows at all.
-            <Card key={payment.id} elevated className="opacity-60">
-              <CardContent className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex flex-col gap-0.5">
-                    {payment.clientId ? (
-                      <Link
-                        href={`/admin/clients/${payment.clientId}`}
-                        className="font-medium hover:underline"
-                      >
-                        {payment.clientName}
-                      </Link>
-                    ) : (
-                      <span className="font-medium">{payment.clientName}</span>
-                    )}
-                    <span className="text-sm text-muted-foreground">
-                      {formatCzechDayMonth(new Date(payment.createdAt))}
-                    </span>
-                  </div>
-                  <Badge variant="outline">{payment.serviceName}</Badge>
-                </div>
-                <div className="flex items-center gap-3">
+            <ListItem
+              key={payment.id}
+              muted
+              href={payment.clientId ? `/admin/clients/${payment.clientId}` : undefined}
+              title={payment.clientName}
+              meta={<Badge variant="outline">{payment.serviceName}</Badge>}
+              description={formatCzechDayMonth(new Date(payment.createdAt))}
+              trailing={
+                <>
                   <span className="text-sm font-medium tabular-nums">
                     {formatPrice(payment.amountCents, payment.currency)}
                   </span>
-                  <Badge variant={paymentStatusBadgeVariant(payment.status)}>
+                  <StatusBadge status={PAYMENT_STATUS[payment.status]}>
                     {PAYMENT_STATUS_LABEL[payment.status]}
-                  </Badge>
-                </div>
-              </CardContent>
-            </Card>
+                  </StatusBadge>
+                </>
+              }
+            />
           )}
         />
       )}

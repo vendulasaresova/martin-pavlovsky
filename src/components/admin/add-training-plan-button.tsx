@@ -1,22 +1,9 @@
 "use client";
 
-import { useFormStatus } from "react-dom";
-
 import { createTrainingPlan } from "@/app/admin/clients/actions";
-import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-
-// Same "+ Přidat X" pill button every other admin add-action uses (see
-// FormDialog's own trigger) — this one just submits straight away instead
-// of opening a dialog first, so it's a bare form/Button, not FormDialog.
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" size="sm" variant="outline" disabled={pending}>
-      {pending ? "Přidávám…" : "+ Přidat tréninkový plán"}
-    </Button>
-  );
-}
+import { Button } from "@/design-system/atoms/button";
+import { SubmitButton } from "@/design-system/atoms/submit-button";
+import { ConfirmDialog } from "@/design-system/organisms/confirm-dialog";
 
 // One click, no naming dialog first — creates the plan with a numbered
 // default title ("Trénink N") and lands straight on its exercises/sets
@@ -60,7 +47,9 @@ export function AddTrainingPlanButton({
   return (
     <form action={createTrainingPlan.bind(null, assignmentId)}>
       <input type="hidden" name="title" value={title} />
-      <SubmitButton />
+      <SubmitButton size="sm" variant="outline" loadingText="Přidávám…">
+        + Přidat tréninkový plán
+      </SubmitButton>
     </form>
   );
 }

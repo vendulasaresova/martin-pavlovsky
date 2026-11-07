@@ -2,15 +2,19 @@
 
 import { useState, type ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/design-system/atoms/button";
+import { SubmitButton } from "@/design-system/atoms/submit-button";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/drawer";
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetForm,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/design-system/organisms/sheet";
 
 // Shared chrome for every "+ Přidat X" admin dialog: trigger button, open
 // state, header, and the "close after a successful submit" form wrapper —
@@ -36,7 +40,7 @@ export function FormDialog({
   // setOpen(false) after it would either be a no-op or fight the
   // navigation. See add-training-plan-dialog.tsx for the case this exists for.
   autoClose = true,
-  hideFooterSubmit = false,
+  submitDisabled = false,
   confirmUnpaid,
   children,
 }: {
@@ -57,12 +61,9 @@ export function FormDialog({
   // Same kind of extra state, but only reset after a successful submit.
   onSubmitted?: () => void;
   autoClose?: boolean;
-  // Skips the standard footer submit button — for a dialog whose own
-  // content already has a more meaningfully-placed `type="submit"` button
-  // of its own (e.g. right under a summary the button actually confirms,
-  // not stranded at the very bottom of an otherwise unrelated form). See
-  // add-nutrition-plan-dialog.tsx.
-  hideFooterSubmit?: boolean;
+  // The footer's submit stays visible but inactive until there's something
+  // to submit (e.g. no macros calculated yet).
+  submitDisabled?: boolean;
   // When set, the dialog opens on a one-time "tahle služba ještě není
   // zaplacená" screen instead of the real form — "Ano, pokračovat" reveals
   // the form below it (same dialog, no extra click to reopen anything),
@@ -78,7 +79,7 @@ export function FormDialog({
   const [confirmed, setConfirmed] = useState(false);
 
   return (
-    <Dialog
+    <Sheet
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
@@ -86,35 +87,35 @@ export function FormDialog({
         onOpenChange?.(next);
       }}
     >
-      <DialogTrigger
+      <SheetTrigger
         render={<Button size={triggerSize} variant={triggerVariant} aria-label={triggerAriaLabel} />}
       >
         {trigger}
-      </DialogTrigger>
+      </SheetTrigger>
       {confirmUnpaid && !confirmed ? (
-        <DialogContent className={contentClassName}>
-          <DialogHeader>
-            <DialogTitle>Tahle služba ještě není zaplacená</DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">{confirmUnpaid.description}</p>
-          <DialogFooter>
+        <SheetContent className={contentClassName}>
+          <SheetHeader>
+            <SheetTitle>Tahle služba ještě není zaplacená</SheetTitle>
+          </SheetHeader>
+          <SheetBody>
+            <p className="text-sm text-muted-foreground">{confirmUnpaid.description}</p>
+          </SheetBody>
+          <SheetFooter>
             <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
               Zrušit
             </Button>
             <Button type="button" size="sm" onClick={() => setConfirmed(true)}>
               Ano, pokračovat
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          </SheetFooter>
+        </SheetContent>
       ) : (
-        <DialogContent className={contentClassName}>
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-          </DialogHeader>
-          {description && (
-            <p className="text-sm text-muted-foreground">{description}</p>
-          )}
-          <form
+        <SheetContent className={contentClassName}>
+          <SheetHeader>
+            <SheetTitle>{title}</SheetTitle>
+            {description && <SheetDescription>{description}</SheetDescription>}
+          </SheetHeader>
+          <SheetForm
             action={
               autoClose
                 ? async (formData: FormData) => {
@@ -124,7 +125,6 @@ export function FormDialog({
                   }
                 : action
             }
-            className="flex flex-col gap-4"
             // Browsers implicitly submit a form when Enter is pressed inside
             // any single-line <input>, using whatever the first submit button
             // happens to be — with only one real "Přidat" button per dialog,
@@ -139,15 +139,15 @@ export function FormDialog({
               }
             }}
           >
-            {children}
-            {!hideFooterSubmit && (
-              <DialogFooter>
-                <Button type="submit" size="sm">{submitLabel}</Button>
-              </DialogFooter>
-            )}
-          </form>
-        </DialogContent>
+            <SheetBody className="flex flex-col gap-4">{children}</SheetBody>
+            <SheetFooter>
+                <SubmitButton size="sm" loadingText="Ukládám…" disabled={submitDisabled}>
+                  {submitLabel}
+                </SubmitButton>
+              </SheetFooter>
+          </SheetForm>
+        </SheetContent>
       )}
-    </Dialog>
+    </Sheet>
   );
 }

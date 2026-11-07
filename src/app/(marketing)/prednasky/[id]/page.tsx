@@ -15,11 +15,7 @@ import {
 } from "@/lib/db/queries/lectures";
 import { paymentQrDataUrl } from "@/lib/payment-qr";
 import { breadcrumbJsonLd, lectureJsonLd } from "@/lib/structured-data";
-
-const TYPE_LABEL = {
-  prednaska: "Přednáška",
-  workshop: "Workshop",
-} as const;
+import { LECTURE_TYPE_LABEL } from "@/lib/lecture-labels";
 
 export async function generateMetadata({
   params,
@@ -31,7 +27,7 @@ export async function generateMetadata({
   return {
     title: lecture.title,
     description:
-      lecture.description ?? `${TYPE_LABEL[lecture.type]}, ${lecture.location}`,
+      lecture.description ?? `${LECTURE_TYPE_LABEL[lecture.type]}, ${lecture.location}`,
     alternates: { canonical: `/prednasky/${lecture.id}` },
     // Replaces the site-wide photo with the lecture's own when it has one.
     // Repeats locale/siteName: a page-level openGraph object replaces the
@@ -92,7 +88,7 @@ export default async function LecturePage({
         ]}
       />
       <PageHero
-        eyebrow={TYPE_LABEL[lecture.type]}
+        eyebrow={LECTURE_TYPE_LABEL[lecture.type]}
         title={lecture.title}
         lead={lecture.description}
       />

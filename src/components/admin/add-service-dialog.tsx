@@ -3,9 +3,9 @@
 import { createServiceType } from "@/app/admin/services/actions";
 import { FormDialog } from "@/components/admin/form-dialog";
 import { FormSelect } from "@/components/admin/form-select";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/design-system/atoms/input";
+import { Textarea } from "@/design-system/atoms/textarea";
+import { Field } from "@/design-system/molecules/field";
 
 const CATEGORY_OPTIONS = [
   { value: "trenink", label: "Trénink" },
@@ -26,13 +26,11 @@ export function AddServiceDialog() {
       title="Přidat službu"
       action={createServiceType}
     >
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="add-service-name">Název</Label>
+      <Field label="Název" htmlFor="add-service-name">
         <Input id="add-service-name" name="name" required />
-      </div>
+      </Field>
       <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="add-service-category">Kategorie</Label>
+        <Field label="Kategorie" htmlFor="add-service-category">
           <FormSelect
             id="add-service-category"
             name="category"
@@ -40,9 +38,8 @@ export function AddServiceDialog() {
             className="w-full"
             options={CATEGORY_OPTIONS}
           />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="add-service-mode">Typ</Label>
+        </Field>
+        <Field label="Typ" htmlFor="add-service-mode">
           <FormSelect
             id="add-service-mode"
             name="mode"
@@ -50,10 +47,9 @@ export function AddServiceDialog() {
             className="w-full"
             options={MODE_OPTIONS}
           />
-        </div>
+        </Field>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="add-service-price">Cena (Kč)</Label>
+      <Field label="Cena (Kč)" htmlFor="add-service-price">
         <Input
           id="add-service-price"
           name="priceKc"
@@ -62,11 +58,10 @@ export function AddServiceDialog() {
           step="1"
           required
         />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="add-service-description">Popis (nepovinné)</Label>
+      </Field>
+      <Field label="Popis (nepovinné)" htmlFor="add-service-description">
         <Textarea id="add-service-description" name="description" rows={2} />
-      </div>
+      </Field>
     </FormDialog>
   );
 }

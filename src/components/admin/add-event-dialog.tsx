@@ -7,20 +7,14 @@ import { ClientCategoryFields } from "@/components/admin/client-category-fields"
 import { FormSelect } from "@/components/admin/form-select";
 import { TimePickerField } from "@/components/admin/time-picker-field";
 import { DatePickerField } from "@/components/date-picker-field";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/drawer";
-import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/design-system/atoms/checkbox";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetForm, SheetHeader, SheetTitle } from "@/design-system/organisms/sheet";
 import { BOOKING_CATEGORY_LABELS } from "@/lib/constants";
 import type { BookingCategory } from "@/lib/db/queries/availability";
 import { SERVICE_ICONS } from "@/lib/service-icons";
-import { cn } from "@/lib/utils";
+import { Field, Fieldset } from "@/design-system/molecules/field";
+import { ToggleGroup, ToggleGroupItem } from "@/design-system/molecules/toggle-group";
+import { SubmitButton } from "@/design-system/atoms/submit-button";
 
 const CATEGORY_OPTIONS = Object.entries(BOOKING_CATEGORY_LABELS) as [
   BookingCategory,
@@ -39,31 +33,6 @@ const FREQUENCY_OPTIONS = [
 
 export type AddEventMode = "client" | "block";
 type Mode = AddEventMode;
-
-function ModeTab({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex-1 rounded-md px-2 py-1.5 text-sm font-medium transition-colors",
-        active
-          ? "bg-background text-foreground shadow-sm"
-          : "text-muted-foreground hover:text-foreground"
-      )}
-    >
-      {children}
-    </button>
-  );
-}
 
 export function AddEventDialog({
   open,
@@ -96,49 +65,50 @@ export function AddEventDialog({
   const [repeats, setRepeats] = useState(false);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Nová událost</DialogTitle>
-        </DialogHeader>
-
-        <div className="flex gap-1 rounded-lg bg-muted p-1">
-          <ModeTab active={mode === "client"} onClick={() => setMode("client")}>
-            Klient
-          </ModeTab>
-          <ModeTab active={mode === "block"} onClick={() => setMode("block")}>
-            Volný blok
-          </ModeTab>
-        </div>
-
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Nová událost</SheetTitle>
+          <ToggleGroup
+            variant="segmented"
+            aria-label="Typ události"
+            value={mode}
+            onValueChange={(next) => setMode(next as Mode)}
+            className="w-full"
+          >
+            <ToggleGroupItem value="client" className="flex-1">
+              Klient
+            </ToggleGroupItem>
+            <ToggleGroupItem value="block" className="flex-1">
+              Volný blok
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </SheetHeader>
         {mode === "client" ? (
           // createEvent always ends in a redirect back to /admin/calendar?start=…,
           // which remounts the page and this dialog with it — no manual close needed.
-          <form
+          <SheetForm
             key={`${initialDate}-${initialStartTime}-client`}
-            action={createEvent}
-            className="flex flex-col gap-4"
-          >
+            action={createEvent}>
+            <SheetBody className="flex flex-col gap-4">
             <input type="hidden" name="start" value={windowStart} />
-            <div className="flex flex-col gap-1.5">
-              <Label>Datum</Label>
+            <Field label="Datum">
               <DatePickerField name="date" defaultValue={initialDate} />
-            </div>
+            </Field>
             <ClientCategoryFields assignments={assignments} />
             <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="flex flex-1 flex-col gap-1.5">
-                <Label>Od</Label>
+              <Field label="Od" className="flex-1">
                 <TimePickerField name="startTime" defaultValue={initialStartTime} />
-              </div>
-              <div className="flex flex-1 flex-col gap-1.5">
-                <Label>Do</Label>
+              </Field>
+              <Field label="Do" className="flex-1">
                 <TimePickerField name="endTime" defaultValue={initialEndTime} />
-              </div>
+              </Field>
             </div>
-            <DialogFooter>
-              <Button type="submit" size="sm">Přidat</Button>
-            </DialogFooter>
-          </form>
+            </SheetBody>
+            <SheetFooter>
+              <SubmitButton size="sm" loadingText="Přidávám…">Přidat</SubmitButton>
+            </SheetFooter>
+          </SheetForm>
         ) : (
           // A "volný blok" is a Dostupnost entry (availability_windows), the
           // same thing the admin/calendar Dostupnost panel manages — this is
@@ -146,27 +116,23 @@ export function AddEventDialog({
           // becomes publicly bookable instead of an actual booked session.
           // addAvailabilityWindow doesn't redirect (unlike createEvent), so
           // this closes the dialog manually on success.
-          <form
+          <SheetForm
             key={`${initialDate}-${initialStartTime}-block`}
             action={async (formData) => {
               await addAvailabilityWindow(formData);
               onOpenChange(false);
-            }}
-            className="flex flex-col gap-4"
-          >
-            <div className="flex flex-col gap-1.5">
-              <Label>Datum</Label>
+            }}>
+            <SheetBody className="flex flex-col gap-4">
+            <Field label="Datum">
               <DatePickerField name="date" defaultValue={initialDate} />
-            </div>
+            </Field>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="flex flex-1 flex-col gap-1.5">
-                <Label>Od</Label>
+              <Field label="Od" className="flex-1">
                 <TimePickerField name="startTime" defaultValue={initialStartTime} />
-              </div>
-              <div className="flex flex-1 flex-col gap-1.5">
-                <Label>Do</Label>
+              </Field>
+              <Field label="Do" className="flex-1">
                 <TimePickerField name="endTime" defaultValue={initialEndTime} />
-              </div>
+              </Field>
             </div>
 
             <label className="flex items-center gap-1.5 text-xs">
@@ -179,8 +145,7 @@ export function AddEventDialog({
             </label>
             {repeats && (
               <div className="flex flex-col gap-2 border-l-2 border-border pl-3">
-                <div className="flex flex-col gap-1">
-                  <Label className="text-xs">Jak často</Label>
+                <Field label="Jak často" size="sm">
                   <FormSelect
                     name="frequency"
                     placeholder="Vyberte četnost"
@@ -188,16 +153,14 @@ export function AddEventDialog({
                     defaultValue="1"
                     options={FREQUENCY_OPTIONS}
                   />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <Label className="text-xs">Do kdy (nepovinné)</Label>
+                </Field>
+                <Field label="Do kdy (nepovinné)" size="sm">
                   <DatePickerField name="endDate" />
-                </div>
+                </Field>
               </div>
             )}
 
-            <div className="flex flex-col gap-1.5">
-              <Label className="text-xs">Platí na</Label>
+            <Fieldset legend="Platí na" size="sm" className="gap-1.5">
               <div className="flex gap-3">
                 {CATEGORY_OPTIONS.map(([value, label]) => {
                   const Icon = SERVICE_ICONS[value];
@@ -213,14 +176,15 @@ export function AddEventDialog({
                   );
                 })}
               </div>
-            </div>
+            </Fieldset>
 
-            <DialogFooter>
-              <Button type="submit" size="sm">Přidat</Button>
-            </DialogFooter>
-          </form>
+            </SheetBody>
+            <SheetFooter>
+              <SubmitButton size="sm" loadingText="Přidávám…">Přidat</SubmitButton>
+            </SheetFooter>
+          </SheetForm>
         )}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

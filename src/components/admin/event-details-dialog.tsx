@@ -2,21 +2,15 @@
 
 import { deleteEvent, updateEvent } from "@/app/admin/actions";
 import { DatePickerField } from "@/components/date-picker-field";
-import { SaveButton } from "@/components/admin/save-button";
+import { SubmitButton } from "@/design-system/atoms/submit-button";
 import { TimePickerField } from "@/components/admin/time-picker-field";
-import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/drawer";
-import { Label } from "@/components/ui/label";
-import { RichTextEditor } from "@/components/ui/rich-text-editor";
-import { toast } from "@/components/ui/toast";
+import { Button } from "@/design-system/atoms/button";
+import { ConfirmDialog } from "@/design-system/organisms/confirm-dialog";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetForm, SheetHeader, SheetTitle } from "@/design-system/organisms/sheet";
+import { RichTextEditor } from "@/design-system/organisms/rich-text-editor";
+import { toast } from "@/design-system/organisms/toast";
 import { dateKeyLocal, formatCzechTime } from "@/lib/date";
+import { Field } from "@/design-system/molecules/field";
 
 const STATUS_LABEL: Record<string, string> = {
   booked: "rezervace",
@@ -67,77 +61,70 @@ export function EventDetailsDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   return (
-    <Dialog open={event !== null} onOpenChange={onOpenChange}>
-      <DialogContent>
+    <Sheet open={event !== null} onOpenChange={onOpenChange}>
+      <SheetContent>
         {event && (
           <>
-            <DialogHeader>
-              <DialogTitle>
+            <SheetHeader>
+              <SheetTitle>
                 {event.clientName ?? "Blokace"}
                 {event.serviceName ? ` · ${event.serviceName}` : ""}
-              </DialogTitle>
+              </SheetTitle>
               <p className="text-sm text-muted-foreground">
                 {STATUS_LABEL[event.status] ?? event.status}
                 {event.priceCents !== null && ` · ${formatPrice(event.priceCents)}`}
               </p>
-            </DialogHeader>
-            <form
-              key={event.id}
-              action={updateEvent.bind(null, event.id)}
-              className="flex flex-col gap-4"
-            >
-              <div className="flex flex-col gap-1.5">
-                <Label>Datum</Label>
+            </SheetHeader>
+            <SheetForm key={event.id} action={updateEvent.bind(null, event.id)}>
+              <SheetBody className="flex flex-col gap-4">
+              <Field label="Datum">
                 <DatePickerField
                   name="date"
                   defaultValue={dateKeyLocal(event.startsAt)}
                 />
-              </div>
+              </Field>
               <div className="flex flex-col gap-3 sm:flex-row">
-                <div className="flex flex-1 flex-col gap-1.5">
-                  <Label>Od</Label>
+                <Field label="Od" className="flex-1">
                   <TimePickerField
                     name="startTime"
                     defaultValue={formatCzechTime(event.startsAt)}
                   />
-                </div>
-                <div className="flex flex-1 flex-col gap-1.5">
-                  <Label>Do</Label>
+                </Field>
+                <Field label="Do" className="flex-1">
                   <TimePickerField
                     name="endTime"
                     defaultValue={formatCzechTime(event.endsAt)}
                   />
-                </div>
+                </Field>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <Label>Poznámka (jen pro tebe)</Label>
+              <Field label="Poznámka (jen pro tebe)">
                 <RichTextEditor
                   name="notes"
                   defaultValue={event.notes ?? ""}
                   placeholder="Rychlý zápis…"
                 />
-              </div>
+              </Field>
 
               {event.clientName && (
-                <div className="flex flex-col gap-1.5">
-                  <Label>Vzkaz pro klienta</Label>
+                <Field label="Vzkaz pro klienta">
                   <RichTextEditor
                     name="clientMessage"
                     defaultValue={event.clientMessage ?? ""}
                     placeholder="Co si z toho odnést…"
                   />
-                </div>
+                </Field>
               )}
 
-              <DialogFooter className="sm:justify-between">
+              </SheetBody>
+              <SheetFooter className="sm:justify-between">
                 <DeleteEventButton eventId={event.id} />
-                <SaveButton />
-              </DialogFooter>
-            </form>
+                <SubmitButton size="sm" variant="outline" />
+              </SheetFooter>
+            </SheetForm>
           </>
         )}
-      </DialogContent>
-    </Dialog>
+          </SheetContent>
+    </Sheet>
   );
 }

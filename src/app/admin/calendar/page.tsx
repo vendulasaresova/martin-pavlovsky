@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { ErrorBanner } from "@/components/admin/error-banner";
 import { WeekCalendar } from "@/components/admin/week-calendar";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/design-system/atoms/icon-button";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import {
   getActiveAssignmentsForProvider,
@@ -16,6 +16,7 @@ import {
   shiftDateString,
   todayDateString,
 } from "@/lib/date";
+import { LinkButton } from "@/design-system/atoms/link-button";
 
 export default async function AdminCalendarPage({
   searchParams,
@@ -46,63 +47,43 @@ export default async function AdminCalendarPage({
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <div>
         <div className="flex items-center gap-1">
-          <Button
-            size="icon-sm"
-            variant="ghost"
+          <IconButton
+            size="sm"
+            aria-label="O týden zpět"
             nativeButton={false}
-            render={
-              <Link
-                href={`/admin/calendar?start=${shiftDateString(windowStart, -7)}`}
-                aria-label="O týden zpět"
-              />
-            }
+            render={<Link href={`/admin/calendar?start=${shiftDateString(windowStart, -7)}`} />}
           >
             <ChevronsLeft />
-          </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
+          </IconButton>
+          <IconButton
+            size="sm"
+            aria-label="O 2 dny zpět"
             nativeButton={false}
-            render={
-              <Link
-                href={`/admin/calendar?start=${shiftDateString(windowStart, -2)}`}
-                aria-label="O 2 dny zpět"
-              />
-            }
+            render={<Link href={`/admin/calendar?start=${shiftDateString(windowStart, -2)}`} />}
           >
             <ChevronLeft />
-          </Button>
-          <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/admin/calendar" />}>
+          </IconButton>
+          <LinkButton href="/admin/calendar" size="sm" variant="outline">
             Dnes
-          </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
+          </LinkButton>
+          <IconButton
+            size="sm"
+            aria-label="O 2 dny vpřed"
             nativeButton={false}
-            render={
-              <Link
-                href={`/admin/calendar?start=${shiftDateString(windowStart, 2)}`}
-                aria-label="O 2 dny vpřed"
-              />
-            }
+            render={<Link href={`/admin/calendar?start=${shiftDateString(windowStart, 2)}`} />}
           >
             <ChevronRight />
-          </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
+          </IconButton>
+          <IconButton
+            size="sm"
+            aria-label="O týden vpřed"
             nativeButton={false}
-            render={
-              <Link
-                href={`/admin/calendar?start=${shiftDateString(windowStart, 7)}`}
-                aria-label="O týden vpřed"
-              />
-            }
+            render={<Link href={`/admin/calendar?start=${shiftDateString(windowStart, 7)}`} />}
           >
             <ChevronsRight />
-          </Button>
+          </IconButton>
         </div>
-        <h1 className="mt-1 text-2xl font-medium tracking-tight">
+        <h1 className="text-h1 mt-1">
           {formatCzechDayMonth(new Date(`${days[0]}T00:00:00`))} –{" "}
           {formatCzechDayMonth(new Date(`${days[6]}T00:00:00`))}
         </h1>

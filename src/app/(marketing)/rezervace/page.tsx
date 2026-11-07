@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { BookingWidget, type DaySlots } from "@/components/booking/booking-widget";
 import { MassageBooking, type MassageOption } from "@/components/booking/massage-booking";
 import { SiteButton } from "@/components/site/site-button";
-import { Eyebrow } from "@/components/ui/eyebrow";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import {
   TRAINER_PHONE_HREF,

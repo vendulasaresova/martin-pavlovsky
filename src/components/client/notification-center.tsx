@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Apple,
@@ -15,14 +14,16 @@ import {
 
 import { markNotificationsRead } from "@/app/client/actions";
 import { IntakeWizard } from "@/components/client/intake-wizard";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Eyebrow } from "@/components/ui/eyebrow";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { IconButton } from "@/design-system/atoms/icon-button";
+import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import type { MyAnamnesis } from "@/lib/db/queries/anamnesis";
 import type { ClientNotification } from "@/lib/db/queries/notifications";
 import { formatCzechDayMonth } from "@/lib/date";
 import { cn } from "@/lib/utils";
+import { IconChip } from "@/design-system/atoms/icon-chip";
+import { ItemList, ListItem } from "@/design-system/molecules/list-item";
+import { EmptyState } from "@/design-system/molecules/empty-state";
 
 // One entry per ClientNotificationType (see lib/db/mutations/notifications.ts)
 // — a new trigger point just adds a row here, no schema change needed.
@@ -46,39 +47,26 @@ function NotificationRow({
   const Icon = copy.icon;
   const isUnread = !notification.readAt;
 
-  const content = (
-    <div
-      className={cn(
-        "flex w-full items-start gap-3 rounded-md p-2 text-left transition-colors hover:bg-muted",
-        isUnread && "bg-chip/50"
-      )}
-    >
-      <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
-        <Icon className="size-4" strokeWidth={1.5} />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-sm font-medium">{copy.title}</span>
-        {notification.body && (
-          <span className="truncate text-xs text-muted-foreground">{notification.body}</span>
-        )}
-        <span className="text-xs text-muted-foreground">
+  return (
+    <ListItem
+      className={cn(isUnread && "bg-chip/50")}
+      href={notification.link ?? undefined}
+      onActivate={notification.link ? onNavigate : undefined}
+      leading={
+        <IconChip size="sm">
+          <Icon className="size-4" strokeWidth={1.5} />
+        </IconChip>
+      }
+      title={copy.title}
+      description={
+        <>
+          {notification.body && <span className="block truncate">{notification.body}</span>}
           {formatCzechDayMonth(new Date(notification.createdAt))}
-        </span>
-      </div>
-      {isUnread && (
-        <span className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive" />
-      )}
-    </div>
+        </>
+      }
+      trailing={isUnread && <span aria-label="Nepřečteno" className="size-2 rounded-full bg-destructive" />}
+    />
   );
-
-  if (notification.link) {
-    return (
-      <Link href={notification.link} onClick={onNavigate} className="block">
-        {content}
-      </Link>
-    );
-  }
-  return content;
 }
 
 export function NotificationCenter({
@@ -91,7 +79,6 @@ export function NotificationCenter({
   notifications: ClientNotification[];
 }) {
   const router = useRouter();
-  const isDesktop = useMediaQuery("(min-width: 768px)");
   const [listOpen, setListOpen] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
   // Optimistic — hides the intake CTA the instant the wizard is submitted,
@@ -120,10 +107,11 @@ export function NotificationCenter({
       >
         <SheetTrigger
           render={
-            <Button
+            <IconButton
               type="button"
               variant="ghost"
-              size="icon-lg"
+              size="lg"
+              aria-label="Notifikace"
               // Same "active tab" look DesktopNav gives the current page —
               // plain bg-card pill, no shadow — so the bell reads as one
               // more item in that menu, not a separately-styled floating
@@ -141,62 +129,53 @@ export function NotificationCenter({
           {(showIntakeCta || hasUnread) && (
             <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-destructive ring-2 ring-background" />
           )}
-          <span className="sr-only">Notifikace</span>
         </SheetTrigger>
         <SheetContent
-          side={isDesktop ? "right" : "bottom"}
-          className="w-full gap-0 p-0"
+         
         >
-          <div className="flex shrink-0 flex-col gap-2 border-b py-4 pr-12 pl-6">
+          <SheetHeader>
             <Eyebrow>Notifikace</Eyebrow>
-            <SheetTitle className="text-lg font-medium tracking-tight text-foreground">
+            <SheetTitle>
               Co je nového
             </SheetTitle>
-          </div>
+          </SheetHeader>
 
-          <div className="flex flex-col gap-1 overflow-y-auto px-3 py-3">
-            {showIntakeCta && (
-              <button
-                type="button"
-                onClick={() => {
-                  setListOpen(false);
-                  setWizardOpen(true);
-                }}
-                className="flex w-full cursor-pointer items-start gap-3 rounded-md p-2 text-left transition-colors hover:bg-muted"
-              >
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
-                  <ClipboardList className="size-4" strokeWidth={1.5} />
-                </div>
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-sm font-medium">Něco o mě</span>
-                  <span className="text-xs text-muted-foreground">
-                    Vyplň krátký dotazník, ať ti to sedne na míru.
-                  </span>
-                </div>
-              </button>
+          <SheetBody>
+            {!showIntakeCta && notifications.length === 0 ? (
+              <EmptyState>Žádné notifikace.</EmptyState>
+            ) : (
+              <ItemList variant="divided" className="px-0">
+                {showIntakeCta && (
+                  <ListItem
+                    onActivate={() => {
+                      setListOpen(false);
+                      setWizardOpen(true);
+                    }}
+                    leading={
+                      <IconChip size="sm">
+                        <ClipboardList className="size-4" strokeWidth={1.5} />
+                      </IconChip>
+                    }
+                    title="Něco o mě"
+                    description="Vyplň krátký dotazník, ať ti to sedne na míru."
+                  />
+                )}
+                {notifications.map((notification) => (
+                  <NotificationRow
+                    key={notification.id}
+                    notification={notification}
+                    onNavigate={() => setListOpen(false)}
+                  />
+                ))}
+              </ItemList>
             )}
-
-            {notifications.map((notification) => (
-              <NotificationRow
-                key={notification.id}
-                notification={notification}
-                onNavigate={() => setListOpen(false)}
-              />
-            ))}
-
-            {!showIntakeCta && notifications.length === 0 && (
-              <p className="px-2 py-1.5 text-sm text-muted-foreground">
-                Žádné notifikace.
-              </p>
-            )}
-          </div>
+          </SheetBody>
         </SheetContent>
       </Sheet>
 
       <Sheet open={wizardOpen} onOpenChange={setWizardOpen}>
         <SheetContent
-          side={isDesktop ? "right" : "bottom"}
-          className="w-full gap-0 p-0"
+         
         >
           <SheetTitle className="sr-only">Něco o mě</SheetTitle>
           <IntakeWizard

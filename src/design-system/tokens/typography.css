@@ -1,0 +1,33 @@
+/*
+ * Type roles: one class carries size, line height, weight and tracking, so a heading can't drift
+ * per zone. Weight is medium everywhere (catalog, R3). Plain body text keeps Tailwind's text-sm /
+ * text-base; these are only for headings.
+ *
+ *   text-h1  page title          24 px
+ *   text-h2  section heading     18 px
+ *   text-h3  card / panel title  16 px
+ */
+@utility text-h1 {
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-tight);
+}
+
+@utility text-h2 {
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-tight);
+}
+
+@utility text-h3 {
+  font-size: var(--text-base);
+  line-height: 1.375;
+  font-weight: var(--font-weight-medium);
+}
+
+/* The Eyebrow label's spacing (was 0.12em / 0.14em in different places) */
+@utility tracking-eyebrow {
+  letter-spacing: 0.14em;
+}

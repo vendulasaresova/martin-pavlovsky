@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
-import { Eyebrow } from "@/components/ui/eyebrow";
+import { Button } from "@/design-system/atoms/button";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import {
   Sidebar,
   SidebarContent,
@@ -15,8 +15,9 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
-} from "@/components/ui/sidebar";
+} from "@/design-system/organisms/sidebar";
 import { useAdminNavTabs } from "./admin-nav-tabs";
+import { currentPageProps } from "@/design-system/layout/nav";
 
 // Replaces the old AdminNav (desktop pill) + AdminBottomNav (mobile fixed
 // pill) pair — the shadcn Sidebar already collapses to an icon rail on
@@ -58,7 +59,7 @@ export function AdminSidebar({
                     <SidebarMenuButton
                       isActive={tab.active}
                       tooltip={tab.label}
-                      render={<Link href={tab.href} />}
+                      render={<Link href={tab.href} {...currentPageProps(tab.active)} />}
                     >
                       <Icon />
                       <span>{tab.label}</span>

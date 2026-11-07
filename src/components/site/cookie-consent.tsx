@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/design-system/atoms/button";
 import {
   CONSENT_OPEN_EVENT,
   openConsentSettings,

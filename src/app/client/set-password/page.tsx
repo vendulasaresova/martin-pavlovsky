@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 
 import { setClientPassword } from "@/app/client/actions";
-import { Button } from "@/components/ui/button";
-import { Eyebrow } from "@/components/ui/eyebrow";
+import { Button } from "@/design-system/atoms/button";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { createClient } from "@/lib/supabase/server";
+import { Alert } from "@/design-system/molecules/alert";
 
 export default async function SetPasswordPage({
   searchParams,
@@ -23,7 +24,7 @@ export default async function SetPasswordPage({
       <div className="flex w-full max-w-sm flex-col gap-6">
         <div className="flex flex-col gap-1 text-center">
           <Eyebrow>Klientská zóna</Eyebrow>
-          <h1 className="text-2xl font-medium tracking-tight">
+          <h1 className="text-h1">
             Nastav si heslo
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -32,9 +33,9 @@ export default async function SetPasswordPage({
         </div>
 
         {errorMessage && (
-          <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          <Alert>
             {errorMessage}
-          </p>
+          </Alert>
         )}
 
         <form action={setClientPassword} className="flex flex-col gap-4">
@@ -49,7 +50,7 @@ export default async function SetPasswordPage({
               autoComplete="new-password"
               required
               minLength={8}
-              className="h-9 rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="h-9 rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
             />
           </div>
           <Button type="submit" size="xl" className="mt-2">

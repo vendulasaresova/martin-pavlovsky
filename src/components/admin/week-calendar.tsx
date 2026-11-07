@@ -8,7 +8,7 @@ import {
   EventDetailsDialog,
   type CalendarEvent,
 } from "@/components/admin/event-details-dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/design-system/atoms/button";
 import type { getAvailabilityWindows } from "@/lib/db/queries/availability";
 import { dateKeyLocal, formatCzechWeekdayShort } from "@/lib/date";
 import { SERVICE_ICONS } from "@/lib/service-icons";
@@ -283,7 +283,7 @@ export function WeekCalendar({
                     <div
                       key={w.id}
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bg-slate-400/15"
+                      className="pointer-events-none absolute inset-x-0 bg-foreground/5"
                       style={{
                         top: (clampedStart / 60) * HOUR_HEIGHT,
                         height: ((clampedEnd - clampedStart) / 60) * HOUR_HEIGHT,

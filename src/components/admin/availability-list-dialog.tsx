@@ -5,21 +5,16 @@ import { cs } from "date-fns/locale";
 import { useState } from "react";
 
 import { deleteAvailabilityWindow } from "@/app/admin/actions";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/drawer";
+import { Button } from "@/design-system/atoms/button";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";
 import { BOOKING_CATEGORY_LABELS } from "@/lib/constants";
 import type {
   BookingCategory,
   getAvailabilityWindows,
 } from "@/lib/db/queries/availability";
 import { SERVICE_ICONS } from "@/lib/service-icons";
+import { Alert } from "@/design-system/molecules/alert";
+import { EmptyState } from "@/design-system/molecules/empty-state";
 
 // 0 = neděle … 6 = sobota, matching availability_windows.weekday.
 const WEEKDAY_SHORT: Record<number, string> = {
@@ -119,22 +114,23 @@ export function AvailabilityListDialog({
   const [open, setOpen] = useState(false);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="sm" variant="outline" />}>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger render={<Button size="sm" variant="outline" />}>
         Dostupnost
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Dostupnost</DialogTitle>
-        </DialogHeader>
-        <p className="text-xs text-muted-foreground">
+      </SheetTrigger>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Dostupnost</SheetTitle>
+        </SheetHeader>
+        <SheetBody className="flex flex-col gap-4">
+          <p className="text-xs text-muted-foreground">
           Volné bloky pro rezervace tréninků, konzultací a masáží na webu.
         </p>
 
         {loadError && (
-          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          <Alert>
             {loadError}
-          </p>
+          </Alert>
         )}
 
         <div className="flex flex-col gap-3">
@@ -161,11 +157,11 @@ export function AvailabilityListDialog({
           })}
 
           {windows.length === 0 && !loadError && (
-            <p className="text-sm text-muted-foreground">Zatím žádné bloky.</p>
+            <EmptyState>Zatím žádné bloky.</EmptyState>
           )}
         </div>
-
-        <DialogFooter>
+        </SheetBody>
+        <SheetFooter>
           <Button
             size="sm"
             onClick={() => {
@@ -175,8 +171,8 @@ export function AvailabilityListDialog({
           >
             + Přidat dostupnost
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }

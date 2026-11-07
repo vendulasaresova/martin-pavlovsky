@@ -4,9 +4,11 @@ import Link from "next/link";
 import { Lock, Mail } from "lucide-react";
 
 import { login } from "./actions";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Eyebrow } from "@/components/ui/eyebrow";
+import { Button } from "@/design-system/atoms/button";
+import { Card, CardContent } from "@/design-system/molecules/card";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
+import { LinkButton } from "@/design-system/atoms/link-button";
+import { Alert } from "@/design-system/molecules/alert";
 // Private / internal, never in search results.
 export const metadata: Metadata = {
   title: "Přihlášení",
@@ -121,12 +123,12 @@ export default async function LoginPage({
             </div>
           </div>
 
-          <Card elevated className="w-full">
+          <Card className="w-full">
             <CardContent className="flex flex-col gap-6">
               {errorMessage && (
-                <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                <Alert>
                   {errorMessage}
-                </p>
+                </Alert>
               )}
 
               <form action={login} className="flex flex-col gap-4">
@@ -142,7 +144,7 @@ export default async function LoginPage({
                       type="email"
                       autoComplete="email"
                       required
-                      className="h-10 w-full rounded-xl border border-input bg-background pr-3 pl-9 text-sm outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="h-10 w-full rounded-xl border border-input bg-background pr-3 pl-9 text-sm outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
                     />
                   </div>
                 </div>
@@ -166,7 +168,7 @@ export default async function LoginPage({
                       type="password"
                       autoComplete="current-password"
                       required
-                      className="h-10 w-full rounded-xl border border-input bg-background pr-3 pl-9 text-sm outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="h-10 w-full rounded-xl border border-input bg-background pr-3 pl-9 text-sm outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
                     />
                   </div>
                 </div>
@@ -183,7 +185,7 @@ export default async function LoginPage({
               Someone who already exists as a clients row (ordered, booked,
               or the admin typed them in) but never claimed it gets a real
               self-serve path instead, right below. */}
-          <Card elevated size="sm" className="w-full">
+          <Card size="sm" className="w-full">
             <CardContent className="flex items-center justify-between gap-4">
               <div className="flex flex-col gap-0.5">
                 <p className="text-sm font-medium">Nemáš ještě účet?</p>
@@ -191,14 +193,13 @@ export default async function LoginPage({
                   Založíme ho spolu po úvodním setkání.
                 </p>
               </div>
-              <Button
+              <LinkButton
+                href="/rezervace"
                 variant="outline"
                 className="h-10 shrink-0"
-                nativeButton={false}
-                render={<Link href="/rezervace" />}
               >
                 Domluvit
-              </Button>
+              </LinkButton>
             </CardContent>
           </Card>
 

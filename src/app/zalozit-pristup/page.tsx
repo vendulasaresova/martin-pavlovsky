@@ -3,9 +3,10 @@ import Link from "next/link";
 import { ArrowLeft, Mail } from "lucide-react";
 
 import { requestClientAccess } from "./actions";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Eyebrow } from "@/components/ui/eyebrow";
+import { Button } from "@/design-system/atoms/button";
+import { Card, CardContent } from "@/design-system/molecules/card";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
+import { Alert } from "@/design-system/molecules/alert";
 
 export const metadata: Metadata = {
   title: "Založit přístup do klientské zóny",
@@ -33,7 +34,7 @@ export default async function RequestClientAccessPage({
       <div className="flex w-full max-w-sm flex-col gap-6">
         <div className="flex flex-col gap-1 text-center">
           <Eyebrow>Klientská zóna</Eyebrow>
-          <h1 className="text-2xl font-medium tracking-tight">
+          <h1 className="text-h1">
             Založit přístup
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -43,12 +44,12 @@ export default async function RequestClientAccessPage({
           </p>
         </div>
 
-        <Card elevated className="w-full">
+        <Card className="w-full">
           <CardContent className="flex flex-col gap-6">
             {errorMessage && (
-              <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              <Alert>
                 {errorMessage}
-              </p>
+              </Alert>
             )}
 
             {wasSent ? (
@@ -71,7 +72,7 @@ export default async function RequestClientAccessPage({
                       autoComplete="email"
                       defaultValue={prefilledEmail}
                       required
-                      className="h-10 w-full rounded-xl border border-input bg-background pr-3 pl-9 text-sm outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="h-10 w-full rounded-xl border border-input bg-background pr-3 pl-9 text-sm outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
                     />
                   </div>
                 </div>

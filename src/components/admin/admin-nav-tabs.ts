@@ -8,15 +8,10 @@ import {
   LayoutDashboard,
   Tags,
   Users,
-  type LucideIcon,
 } from "lucide-react";
+import type { NavItem } from "@/design-system/layout/nav";
 
-export type AdminNavTab = {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-  active: boolean;
-};
+export type AdminNavTab = NavItem;
 
 // Shared between AdminNav (header, md+) and AdminBottomNav (fixed pill,
 // below md) so both navs always list the same sections in the same order —

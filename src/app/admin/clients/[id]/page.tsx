@@ -1,7 +1,6 @@
 import { differenceInYears } from "date-fns";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowDownToLine, ChevronDownIcon, Clock, Link2 } from "lucide-react";
+import { ArrowDownToLine, Clock, Link2 } from "lucide-react";
 
 import {
   toggleAssignmentPaid,
@@ -34,20 +33,20 @@ import { InbodyRadarChart } from "@/components/inbody-radar-chart";
 import { InbodyScoreCard } from "@/components/inbody-score-card";
 import { WeightProgressChart } from "@/components/measurement-chart";
 import { SingleMetricTrendChart } from "@/components/single-metric-trend-chart";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/design-system/atoms/badge";
+import { Button } from "@/design-system/atoms/button";
 import {
   Card,
   CardAction,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@/design-system/molecules/card";
 import {
   Collapsible,
   CollapsiblePanel,
   CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+} from "@/design-system/molecules/collapsible";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getClientAnamnesis } from "@/lib/db/queries/anamnesis";
 import {
@@ -74,6 +73,10 @@ import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
 import { formatGoalProgress } from "@/lib/goal";
 import { formatValidity } from "@/lib/packages";
 import { createClient } from "@/lib/supabase/server";
+import { DisclosureButton } from "@/design-system/atoms/disclosure-button";
+import { LinkButton } from "@/design-system/atoms/link-button";
+import { PageHeader } from "@/design-system/layout/page-header";
+import { SectionHeader } from "@/design-system/molecules/section-header";
 
 // Odehraná setkání = nezrušená, jejichž čas už proběhl. Budoucí se nepočítají.
 function AssignmentCount({
@@ -266,7 +269,7 @@ export default async function ClientDetailPage({
 
   const prehled = (
     <>
-      <Card elevated>
+      <Card>
         <CardContent className="flex flex-wrap items-center gap-x-8 gap-y-4">
           <StatBlock value={stats.daysSinceStart ?? "—"} label="dní klientem" />
           <StatBlock value={activeCount} label="aktivních služeb" />
@@ -296,16 +299,11 @@ export default async function ClientDetailPage({
 
       {inbodyMeasurements.length > 0 && (
         <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-medium tracking-tight">InBody</h2>
-            <Link
-              href={`/admin/clients/${client.id}?tab=mereni`}
-              className="text-sm text-muted-foreground hover:text-foreground"
-            >
-              Všechna měření
-            </Link>
-          </div>
-          <Card elevated>
+          <SectionHeader
+            title="InBody"
+            link={{ href: `/admin/clients/${client.id}?tab=mereni`, label: "Všechna měření" }}
+          />
+          <Card>
             <CardContent>
               <InbodyRadarChart
                 measurements={inbodyMeasurements}
@@ -320,7 +318,7 @@ export default async function ClientDetailPage({
 
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-medium tracking-tight">Služby</h2>
+          <h2 className="text-h2">Služby</h2>
           {availableServices.length > 0 && (
             <AddAssignmentDialog clientId={client.id} services={availableServices} />
           )}
@@ -331,7 +329,7 @@ export default async function ClientDetailPage({
         )}
 
         {assignments.length > 0 && (
-          <Card elevated>
+          <Card>
             <CardContent className="flex flex-col divide-y">
               {assignments.map((assignment) => {
                 const price = formatPrice(assignment.priceCents, assignment.currency);
@@ -427,7 +425,7 @@ export default async function ClientDetailPage({
       ) : (
         <>
           {unpaidAssignments.length > 0 && (
-            <Card elevated>
+            <Card>
               <CardContent className="flex flex-wrap items-center gap-x-8 gap-y-4">
                 <StatBlock
                   value={formatPrice(unpaidTotalCents, "CZK")}
@@ -441,7 +439,7 @@ export default async function ClientDetailPage({
               const price = formatPrice(assignment.priceCents, assignment.currency);
               const latestPayment = latestPayments.get(assignment.id);
               return (
-                <Card key={assignment.id} elevated>
+                <Card key={assignment.id}>
                   <CardContent className="flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex flex-col gap-0.5">
@@ -506,7 +504,7 @@ export default async function ClientDetailPage({
     <>
       {vyzivaAssignments.length === 0 &&
         (nutritionPlanService ? (
-          <Card elevated>
+          <Card>
             <CardHeader>
               <CardTitle>{nutritionPlanService.name}</CardTitle>
             </CardHeader>
@@ -533,7 +531,7 @@ export default async function ClientDetailPage({
 
         if (plans.length === 0) {
           return (
-            <Card key={assignment.id} elevated>
+            <Card key={assignment.id}>
               <CardHeader>
                 <CardTitle>{assignment.serviceName}</CardTitle>
               </CardHeader>
@@ -577,9 +575,8 @@ export default async function ClientDetailPage({
 
             {archivedPlans.length > 0 && (
               <Collapsible className="flex flex-col gap-2">
-                <CollapsibleTrigger className="group flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground outline-none hover:text-foreground">
+                <CollapsibleTrigger render={<DisclosureButton />}>
                   Starší plány ({archivedPlans.length})
-                  <ChevronDownIcon className="size-4 shrink-0 transition-transform duration-200 group-data-[panel-open]:rotate-180" />
                 </CollapsibleTrigger>
                 <CollapsiblePanel>
                   <div className="flex flex-col gap-2">
@@ -679,7 +676,7 @@ export default async function ClientDetailPage({
   const mereni = (
     <>
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-medium tracking-tight">Měření</h2>
+        <h2 className="text-h2">Měření</h2>
         <div className="flex flex-wrap gap-2">
           <AddMeasurementDialog clientId={client.id} />
         </div>
@@ -754,7 +751,7 @@ export default async function ClientDetailPage({
         </ChartCard>
       )}
 
-      <Card elevated>
+      <Card>
         <CardHeader>
           <CardTitle>Historie vážení</CardTitle>
           <CardAction>
@@ -766,7 +763,7 @@ export default async function ClientDetailPage({
         </CardContent>
       </Card>
 
-      <Card elevated>
+      <Card>
         <CardHeader>
           <CardTitle>Historie InBody</CardTitle>
           <CardAction>
@@ -796,7 +793,7 @@ export default async function ClientDetailPage({
   );
 
   const nastaveni = (
-    <Card elevated>
+    <Card>
       <CardHeader>
         <CardTitle>Data a soukromí</CardTitle>
       </CardHeader>
@@ -805,14 +802,13 @@ export default async function ClientDetailPage({
           Export všech dat klienta nebo trvalé smazání na jeho žádost.
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <Button
+          <LinkButton
+            href={`/admin/clients/${client.id}/export`}
             size="sm"
             variant="outline"
-            nativeButton={false}
-            render={<a href={`/admin/clients/${client.id}/export`} />}
           >
             Stáhnout data (JSON)
-          </Button>
+          </LinkButton>
           <DeleteClientDialog clientId={client.id} clientName={client.name} />
         </div>
       </CardContent>
@@ -821,50 +817,46 @@ export default async function ClientDetailPage({
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-medium tracking-tight">{client.name}</h1>
-          <p className="text-sm text-muted-foreground">
-            {client.email}
-            {client.phone ? ` · ${client.phone}` : ""}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-          <EditClientDialog
-            client={{
-              id: client.id,
-              name: client.name,
-              email: client.email,
-              phone: client.phone,
-            }}
-          />
-          <Button
-            size="sm"
-            variant="outline"
-            nativeButton={false}
-            render={<Link href={`/admin/clients/${client.id}/anamneza`} />}
-          >
-            Vstupní dotazník
-          </Button>
-          {client.authUserId ? (
-            <Badge
-              variant="outline"
-              className="size-5 rounded-full p-0"
-              aria-label="Napojený na klientskou zónu"
-              title="Napojený na klientskou zónu"
-            >
-              <Link2 />
-            </Badge>
-          ) : (
-            <InviteClientButton
-              clientId={client.id}
-              clientName={client.name}
-              invitedAt={client.invitedAt}
-              salutation={client.salutation}
-            />
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={client.name}
+        description={`${client.email}${client.phone ? ` · ${client.phone}` : ""}`}
+        actions={
+          <>
+              <EditClientDialog
+                client={{
+                  id: client.id,
+                  name: client.name,
+                  email: client.email,
+                  phone: client.phone,
+                }}
+              />
+              <LinkButton
+                href={`/admin/clients/${client.id}/anamneza`}
+                size="sm"
+                variant="outline"
+              >
+                Vstupní dotazník
+              </LinkButton>
+              {client.authUserId ? (
+                <Badge
+                  variant="outline"
+                  className="size-5 rounded-full p-0"
+                  aria-label="Napojený na klientskou zónu"
+                  title="Napojený na klientskou zónu"
+                >
+                  <Link2 />
+                </Badge>
+              ) : (
+                <InviteClientButton
+                  clientId={client.id}
+                  clientName={client.name}
+                  invitedAt={client.invitedAt}
+                  salutation={client.salutation}
+                />
+              )}
+          </>
+        }
+      />
 
       <ErrorBanner />
 

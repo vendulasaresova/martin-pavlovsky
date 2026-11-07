@@ -1,8 +1,8 @@
 "use client";
 
 import { deleteLecture } from "@/app/admin/lectures/actions";
-import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Button } from "@/design-system/atoms/button";
+import { ConfirmDialog } from "@/design-system/organisms/confirm-dialog";
 
 // Same shape as DeleteEventButton (event-details-dialog.tsx) — ConfirmDialog
 // + a direct async action call instead of a submit button. Redirects back

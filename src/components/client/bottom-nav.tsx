@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { cn } from "@/lib/utils";
 import { useClientNavTabs } from "./nav-tabs";
+import { currentPageProps } from "@/design-system/layout/nav";
 
 // px — has to match the Link's size-11 and the row's gap-3 below exactly,
 // since the sliding indicator's offset is computed from these, not read
@@ -53,6 +54,7 @@ export function BottomNav({
               <Link
                 key={tab.href}
                 href={tab.href}
+                {...currentPageProps(tab.active)}
                 aria-label={tab.label}
                 className={cn(
                   "relative z-10 flex size-11 items-center justify-center rounded-full transition-colors",

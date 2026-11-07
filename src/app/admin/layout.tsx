@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { logout } from "@/app/login/actions";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { Toaster } from "@/components/ui/toast";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/design-system/organisms/sidebar";
+import { Toaster } from "@/design-system/organisms/toast";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getAttentionItems } from "@/lib/db/queries/attention";
 // Private / internal, never in search results.

@@ -2,10 +2,10 @@ import Link from "next/link";
 
 import { createNewClient } from "@/app/admin/clients/actions";
 import { ErrorBanner } from "@/components/admin/error-banner";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/design-system/atoms/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/design-system/molecules/card";
+import { Input } from "@/design-system/atoms/input";
+import { Field } from "@/design-system/molecules/field";
 
 export default function NewClientPage() {
   return (
@@ -14,29 +14,26 @@ export default function NewClientPage() {
         <Link href="/admin/clients" className="text-sm text-muted-foreground hover:underline">
           ← Klienti
         </Link>
-        <h1 className="mt-2 text-2xl font-medium tracking-tight">Nový klient</h1>
+        <h1 className="text-h1 mt-2">Nový klient</h1>
       </div>
 
       <ErrorBanner />
 
-      <Card elevated>
+      <Card>
         <CardHeader>
           <CardTitle>Údaje klienta</CardTitle>
         </CardHeader>
         <CardContent>
           <form action={createNewClient} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="name">Jméno</Label>
+            <Field label="Jméno" htmlFor="name">
               <Input id="name" name="name" required />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="email">E-mail</Label>
+            </Field>
+            <Field label="E-mail" htmlFor="email">
               <Input id="email" name="email" type="email" required />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="phone">Telefon</Label>
+            </Field>
+            <Field label="Telefon" htmlFor="phone">
               <Input id="phone" name="phone" type="tel" />
-            </div>
+            </Field>
             <Button type="submit" size="sm" className="mt-2">
               Uložit klienta
             </Button>

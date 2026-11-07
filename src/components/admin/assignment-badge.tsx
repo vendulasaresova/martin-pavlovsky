@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/design-system/atoms/badge";
 
 const STATUS_VARIANT = {
   active: "default",

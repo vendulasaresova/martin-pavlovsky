@@ -4,8 +4,8 @@ import { createAssignment } from "@/app/admin/clients/actions";
 import { DatePickerField } from "@/components/date-picker-field";
 import { FormDialog } from "@/components/admin/form-dialog";
 import { FormSelect } from "@/components/admin/form-select";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Input } from "@/design-system/atoms/input";
+import { Field } from "@/design-system/molecules/field";
 
 function formatPrice(priceCents: number) {
   return `${(priceCents / 100).toLocaleString("cs-CZ")} Kč`;
@@ -24,8 +24,7 @@ export function AddAssignmentDialog({
       title="Přidat službu"
       action={createAssignment.bind(null, clientId)}
     >
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="assignment-service">Služba</Label>
+      <Field label="Služba" htmlFor="assignment-service">
         <FormSelect
           id="assignment-service"
           name="serviceTypeId"
@@ -36,9 +35,8 @@ export function AddAssignmentDialog({
             label: `${service.name} — ${formatPrice(service.priceCents)}`,
           }))}
         />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="assignment-units">Počet v balíčku (nepovinné)</Label>
+      </Field>
+      <Field label="Počet v balíčku (nepovinné)" htmlFor="assignment-units">
         <Input
           id="assignment-units"
           name="units"
@@ -47,9 +45,8 @@ export function AddAssignmentDialog({
           step={1}
           placeholder="bez omezení"
         />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="assignment-price">Cena celkem v Kč (nepovinné)</Label>
+      </Field>
+      <Field label="Cena celkem v Kč (nepovinné)" htmlFor="assignment-price">
         <Input
           id="assignment-price"
           name="price"
@@ -58,11 +55,10 @@ export function AddAssignmentDialog({
           step={1}
           placeholder="automaticky"
         />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="assignment-valid-until">Platnost do (nepovinné)</Label>
+      </Field>
+      <Field label="Platnost do (nepovinné)" htmlFor="assignment-valid-until">
         <DatePickerField id="assignment-valid-until" name="validUntil" />
-      </div>
+      </Field>
       <p className="text-sm text-muted-foreground">
         U balíčků z ceníku (5 nebo 10 tréninků, 3, 5 nebo 10 kontrolních
         konzultací) se cena se slevou a platnost doplní samy.

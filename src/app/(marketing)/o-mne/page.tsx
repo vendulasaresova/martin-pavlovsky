@@ -4,7 +4,7 @@ import { Compass, HeartPulse, Route } from "lucide-react";
 
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { FeatureList, Section } from "@/components/site/page-section";
-import { Eyebrow } from "@/components/ui/eyebrow";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
 
 export const metadata: Metadata = {
   title: "O mně: výživový poradce a trenér z Brna",

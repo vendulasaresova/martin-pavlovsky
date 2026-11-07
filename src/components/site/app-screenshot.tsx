@@ -2,7 +2,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { FeatureList } from "@/components/site/page-section";
-import { Eyebrow } from "@/components/ui/eyebrow";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { cn } from "@/lib/utils";
 
 export type ScreenshotTile = {

@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/design-system/atoms/button";
 import { cn } from "@/lib/utils";
 
 // One service row on the client overview: name + progress + status always

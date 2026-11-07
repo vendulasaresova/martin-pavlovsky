@@ -1,15 +1,16 @@
-import Link from "next/link";
-import { ArrowLeft, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 
 import { logout } from "@/app/login/actions";
-import { AvatarCircle } from "@/components/client/avatar-circle";
+import { Avatar } from "@/design-system/atoms/avatar";
 import { EditGoalSheet } from "@/components/client/edit-goal-sheet";
 import { EditProfileDialog } from "@/components/client/edit-profile-dialog";
 import { ClientPaymentsSection } from "@/components/client/payments-section";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/design-system/atoms/button";
+import { Card, CardContent } from "@/design-system/molecules/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
+import { Alert } from "@/design-system/molecules/alert";
+import { PageHeader } from "@/design-system/layout/page-header";
 
 function formatWeight(kg: number) {
   return kg.toLocaleString("cs-CZ", { maximumFractionDigits: 1 });
@@ -28,28 +29,17 @@ export default async function ClientProfilPage({
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 py-6 sm:py-10">
-      <div className="flex flex-col gap-4">
-        <Link
-          href="/client"
-          className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Přehled
-        </Link>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Profil
-        </h1>
-      </div>
+      <PageHeader back={{ href: "/client", label: "Přehled" }} title="Profil" />
 
       {errorMessage && (
-        <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <Alert>
           {errorMessage}
-        </p>
+        </Alert>
       )}
 
-      <Card elevated>
+      <Card>
         <CardContent className="flex flex-wrap items-center gap-4">
-          <AvatarCircle client={client} size="xl" />
+          <Avatar name={client.name} src={client.avatarUrl} size="xl" />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="truncate text-lg font-semibold text-foreground">
               {client.name}
@@ -63,7 +53,7 @@ export default async function ClientProfilPage({
         </CardContent>
       </Card>
 
-      <Card elevated>
+      <Card>
         <CardContent className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-medium text-foreground">Tvůj cíl</span>

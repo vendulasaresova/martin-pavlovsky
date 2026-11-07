@@ -3,11 +3,12 @@ import { AddServiceDialog } from "@/components/admin/add-service-dialog";
 import { EditPackageDialog } from "@/components/admin/edit-package-dialog";
 import { EditServiceDialog } from "@/components/admin/edit-service-dialog";
 import { ErrorBanner } from "@/components/admin/error-banner";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/design-system/atoms/badge";
+import { Card, CardContent } from "@/design-system/molecules/card";
 import { getServicePackages } from "@/lib/db/queries/services";
 import { formatValidityPeriod } from "@/lib/packages";
 import { createClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/design-system/layout/page-header";
 
 // Výživa, pak Trénink, pak Masáže — in that order, not alphabetically or by
 // whatever order Postgres happens to return the category enum in.
@@ -36,19 +37,23 @@ export default async function AdminServicesPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-medium tracking-tight">Služby</h1>
-        <div className="flex items-center gap-2">
-          <AddPackageDialog
-            services={(services ?? []).map((s) => ({
-              id: s.id,
-              name: s.name,
-              priceCents: s.priceCents,
-            }))}
-          />
-          <AddServiceDialog />
-        </div>
-      </div>
+      <PageHeader
+        title="Služby"
+        actions={
+          <>
+            <div className="flex items-center gap-2">
+              <AddPackageDialog
+                services={(services ?? []).map((s) => ({
+                  id: s.id,
+                  name: s.name,
+                  priceCents: s.priceCents,
+                }))}
+              />
+              <AddServiceDialog />
+            </div>
+          </>
+        }
+      />
 
       <ErrorBanner />
 
@@ -68,7 +73,7 @@ export default async function AdminServicesPage() {
                 key: service.id,
                 priceCents: service.priceCents,
                 node: (
-                  <Card key={service.id} elevated>
+                  <Card key={service.id}>
                     <CardContent className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex flex-col gap-0.5">
                         <span className="font-medium">{service.name}</span>
@@ -94,7 +99,7 @@ export default async function AdminServicesPage() {
                   key: pkg.id,
                   priceCents: pkg.priceCents,
                   node: (
-                    <Card key={pkg.id} elevated className="border-dashed">
+                    <Card key={pkg.id}>
                       <CardContent className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-col gap-0.5">
                           <div className="flex items-center gap-2">
@@ -126,7 +131,7 @@ export default async function AdminServicesPage() {
 
             return (
               <div key={section.value} className="flex flex-col gap-2">
-                <h2 className="text-lg font-medium tracking-tight">{section.label}</h2>
+                <h2 className="text-h2">{section.label}</h2>
                 {rows.map((row) => row.node)}
               </div>
             );

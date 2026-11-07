@@ -2,7 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
+import { DisclosureButton } from "@/design-system/atoms/disclosure-button";
+import { ItemList, type ItemListProps } from "@/design-system/molecules/list-item";
 
 export const SHOW_MORE_INITIAL_COUNT = 3;
 
@@ -19,32 +20,10 @@ export function ShowMoreToggle({
 }) {
   if (hiddenCount <= 0) return null;
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      className="self-start text-muted-foreground"
-      onClick={onToggle}
-    >
+    <DisclosureButton expanded={expanded} onClick={onToggle}>
       {expanded ? "Zobrazit méně" : `Zobrazit další (${hiddenCount})`}
-    </Button>
+    </DisclosureButton>
   );
-}
-
-// Content of one <td> in a table row hidden behind ShowMoreToggle. The row
-// stays in the table, just zero-height and invisible (pair it with
-// `inert` on the <tr> and `py-0` on its cells), so it still takes part in
-// column sizing — adding the rows only on expand made every column re-size
-// and the table visibly jump.
-export function ShowMoreCell({
-  collapsed,
-  children,
-}: {
-  collapsed: boolean;
-  children: ReactNode;
-}) {
-  if (!collapsed) return children;
-  return <div className="invisible h-0 overflow-hidden">{children}</div>;
 }
 
 // The most recent few items, then a button revealing the rest — for past
@@ -54,10 +33,13 @@ export function ShowMoreList<T>({
   items,
   renderItem,
   initialCount = SHOW_MORE_INITIAL_COUNT,
+  itemList,
 }: {
   items: T[];
   renderItem: (item: T) => ReactNode;
   initialCount?: number;
+  // When the items are ListItems: wrap them in an ItemList of this variant.
+  itemList?: ItemListProps["variant"];
 }) {
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? items : items.slice(0, initialCount);
@@ -65,7 +47,7 @@ export function ShowMoreList<T>({
 
   return (
     <div className="flex flex-col gap-2">
-      {shown.map(renderItem)}
+      {itemList ? <ItemList variant={itemList}>{shown.map(renderItem)}</ItemList> : shown.map(renderItem)}
       <ShowMoreToggle
         hiddenCount={hiddenCount}
         expanded={expanded}

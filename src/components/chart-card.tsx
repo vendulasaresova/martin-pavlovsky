@@ -1,4 +1,4 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/design-system/molecules/card";
 
 export function ChartCard({
   title,
@@ -12,7 +12,7 @@ export function ChartCard({
   interactive?: boolean;
 }) {
   return (
-    <Card elevated interactive={interactive}>
+    <Card interactive={interactive}>
       <CardContent>
         <div className="mb-2 flex items-center gap-1.5">
           <h3 className="text-sm font-medium text-foreground">{title}</h3>

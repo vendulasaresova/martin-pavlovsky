@@ -1,6 +1,6 @@
 "use client";
 
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/design-system/molecules/tabs";
 
 // Uncontrolled base-ui tabs — switching tabs client-side never touches the
 // URL. The `key={initialTab}` forces a remount whenever the *server* hands

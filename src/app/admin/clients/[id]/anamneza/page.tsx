@@ -1,27 +1,26 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 
 import { saveClientAnamnesis } from "@/app/admin/clients/[id]/anamneza/actions";
 import { ErrorBanner } from "@/components/admin/error-banner";
 import { FormSelect } from "@/components/admin/form-select";
-import { SaveButton } from "@/components/admin/save-button";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SubmitButton } from "@/design-system/atoms/submit-button";
+import { Badge } from "@/design-system/atoms/badge";
+import { Button } from "@/design-system/atoms/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/design-system/molecules/card";
 import {
   Collapsible,
   CollapsiblePanel,
   CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+} from "@/design-system/molecules/collapsible";
+import { Input } from "@/design-system/atoms/input";
+import { Textarea } from "@/design-system/atoms/textarea";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getClientAnamnesis, getClientGoalHistory } from "@/lib/db/queries/anamnesis";
 import { getClientWithAssignments } from "@/lib/db/queries/clients";
 import { pairGoalHistory } from "@/lib/goal";
 import { MEAL_ORDER } from "@/lib/nutrition-meal-slugs";
+import { Field, Fieldset } from "@/design-system/molecules/field";
+import { PageHeader } from "@/design-system/layout/page-header";
 
 // Includes both the original admin-authored options and the ones offered
 // by the client-facing "Něco o mě" wizard (notification-center drawer) — a
@@ -93,23 +92,6 @@ function formatGoalDate(iso: string) {
   });
 }
 
-function Field({
-  label,
-  htmlFor,
-  children,
-}: {
-  label: string;
-  htmlFor?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={htmlFor}>{label}</Label>
-      {children}
-    </div>
-  );
-}
-
 function CheckboxGroup({
   name,
   options,
@@ -161,19 +143,11 @@ export default async function ClientAnamnesisPage({
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <div>
-        <Link
-          href={`/admin/clients/${id}`}
-          className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          {client.name}
-        </Link>
-        <div className="mt-2 flex items-center gap-3">
-          <h1 className="text-2xl font-medium tracking-tight">
-            Vstupní dotazník
-          </h1>
-          {a?.submittedByClientAt && (
+      <PageHeader
+        back={{ href: `/admin/clients/${id}`, label: client.name }}
+        title="Vstupní dotazník"
+        meta={
+          a?.submittedByClientAt && (
             <Badge variant="outline">
               vyplnil klient{" "}
               {new Date(a.submittedByClientAt).toLocaleDateString("cs-CZ", {
@@ -182,9 +156,9 @@ export default async function ClientAnamnesisPage({
                 year: "numeric",
               })}
             </Badge>
-          )}
-        </div>
-      </div>
+          )
+        }
+      />
 
       <ErrorBanner />
       {saved === "1" && (
@@ -194,7 +168,7 @@ export default async function ClientAnamnesisPage({
       )}
 
       <form action={action} className="flex flex-col gap-6">
-        <Card elevated>
+        <Card>
           <CardHeader>
             <CardTitle>Základní údaje</CardTitle>
           </CardHeader>
@@ -229,7 +203,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card elevated>
+        <Card>
           <CardHeader>
             <CardTitle>Cíle</CardTitle>
           </CardHeader>
@@ -247,9 +221,9 @@ export default async function ClientAnamnesisPage({
                 <Input id="targetWeightKg" name="targetWeightKg" type="number" min="0" step="0.1" defaultValue={a?.targetWeightKg ?? ""} placeholder="kg" />
               </Field>
             </div>
-            <Field label="Doplňkové cíle">
+            <Fieldset legend="Doplňkové cíle">
               <CheckboxGroup name="secondaryGoals" options={SECONDARY_GOALS} selected={a?.secondaryGoals ?? []} />
-            </Field>
+            </Fieldset>
             <Field label="Poznámka ke změně cíle (nepovinné)" htmlFor="goalChangeNote">
               <Input
                 id="goalChangeNote"
@@ -308,14 +282,14 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card elevated>
+        <Card>
           <CardHeader>
             <CardTitle>Zdravotní stav</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <Field label="Zdravotní problémy">
+            <Fieldset legend="Zdravotní problémy">
               <CheckboxGroup name="healthIssues" options={HEALTH_ISSUES} selected={a?.healthIssues ?? []} />
-            </Field>
+            </Fieldset>
             <Field label="Jiné zdravotní problémy" htmlFor="healthIssuesOther">
               <Textarea id="healthIssuesOther" name="healthIssuesOther" defaultValue={a?.healthIssuesOther ?? ""} />
             </Field>
@@ -330,7 +304,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card elevated>
+        <Card>
           <CardHeader>
             <CardTitle>Rodinná anamnéza</CardTitle>
           </CardHeader>
@@ -347,16 +321,16 @@ export default async function ClientAnamnesisPage({
                 ]}
               />
             </Field>
-            <Field label="Typy">
+            <Fieldset legend="Typy">
               <CheckboxGroup name="familyHistoryTypes" options={FAMILY_HISTORY_TYPES} selected={a?.familyHistoryTypes ?? []} />
-            </Field>
+            </Fieldset>
             <Field label="Detail" htmlFor="familyHistoryDetail">
               <Textarea id="familyHistoryDetail" name="familyHistoryDetail" defaultValue={a?.familyHistoryDetail ?? ""} />
             </Field>
           </CardContent>
         </Card>
 
-        <Card elevated>
+        <Card>
           <CardHeader>
             <CardTitle>Stravování</CardTitle>
           </CardHeader>
@@ -388,7 +362,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card elevated>
+        <Card>
           <CardHeader>
             <CardTitle>Životní styl</CardTitle>
           </CardHeader>
@@ -423,7 +397,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card elevated>
+        <Card>
           <CardHeader>
             <CardTitle>Stravovací návyky</CardTitle>
           </CardHeader>
@@ -431,9 +405,9 @@ export default async function ClientAnamnesisPage({
             <Field label="Pravidelnost jídla" htmlFor="mealRegularity">
               <Input id="mealRegularity" name="mealRegularity" defaultValue={a?.mealRegularity ?? ""} />
             </Field>
-            <Field label="Typy jídel za den">
+            <Fieldset legend="Typy jídel za den">
               <CheckboxGroup name="mealTypesPerDay" options={MEAL_ORDER} selected={a?.mealTypesPerDay ?? []} />
-            </Field>
+            </Fieldset>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Kde jí" htmlFor="whereEats">
                 <Input id="whereEats" name="whereEats" defaultValue={a?.whereEats ?? ""} />
@@ -445,7 +419,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card elevated>
+        <Card>
           <CardHeader>
             <CardTitle>Popis jídel</CardTitle>
           </CardHeader>
@@ -469,9 +443,9 @@ export default async function ClientAnamnesisPage({
               <Textarea id="secondDinnerDescription" name="secondDinnerDescription" defaultValue={a?.secondDinnerDescription ?? ""} />
             </Field>
             <div className="col-span-2">
-              <Field label="Jídla, která chce mít v jídelníčku">
+              <Fieldset legend="Jídla, která chce mít v jídelníčku">
                 <CheckboxGroup name="desiredMealTypes" options={MEAL_ORDER} selected={a?.desiredMealTypes ?? []} />
-              </Field>
+              </Fieldset>
             </div>
             <div className="col-span-2">
               <Field label="Nechtěné potraviny" htmlFor="unwantedFoods">
@@ -481,7 +455,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card elevated>
+        <Card>
           <CardHeader>
             <CardTitle>Zvyky</CardTitle>
           </CardHeader>
@@ -504,7 +478,7 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card elevated>
+        <Card>
           <CardHeader>
             <CardTitle>Motivace</CardTitle>
           </CardHeader>
@@ -526,12 +500,13 @@ export default async function ClientAnamnesisPage({
           </CardContent>
         </Card>
 
-        <Card elevated>
+        <Card>
           <CardHeader>
             <CardTitle>Poznámky (jen pro tebe)</CardTitle>
           </CardHeader>
           <CardContent>
             <Textarea
+              aria-label="Poznámky (jen pro tebe)"
               name="adminNotes"
               defaultValue={a?.adminNotes ?? ""}
               placeholder="Klientovi se nezobrazí."
@@ -541,7 +516,7 @@ export default async function ClientAnamnesisPage({
         </Card>
 
         <div>
-          <SaveButton>Uložit dotazník</SaveButton>
+          <SubmitButton size="sm" variant="outline">Uložit dotazník</SubmitButton>
         </div>
       </form>
     </div>

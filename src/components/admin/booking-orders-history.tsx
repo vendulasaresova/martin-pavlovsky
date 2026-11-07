@@ -15,6 +15,7 @@ export function BookingOrdersHistory({ orders }: { orders: BookingOrder[] }) {
     <ShowMoreList
       items={orders}
       initialCount={5}
+      itemList="divided"
       renderItem={(order) => <BookingOrderCard key={order.id} order={order} faded />}
     />
   );

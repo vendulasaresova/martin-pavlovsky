@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { cookies } from "next/headers";
-import Link from "next/link";
 
 import { EmptyScheduleCard } from "@/components/client/empty-schedule-card";
 import { EventList } from "@/components/client/event-row";
@@ -11,7 +10,7 @@ import { OrderMoreCard } from "@/components/client/order-more-card";
 import { SlotReminderCard } from "@/components/client/slot-reminder-card";
 import { ProgressLineChart } from "@/components/client/progress-line-chart";
 import { LectureCard } from "@/components/lecture-card";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/design-system/molecules/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
 import {
@@ -35,6 +34,7 @@ import { getBookableServices } from "@/lib/db/queries/services";
 import { getMyTrainingAccess, hasTrainingAccess } from "@/lib/db/queries/training";
 import { computeFormScore } from "@/lib/form-score";
 import { cn } from "@/lib/utils";
+import { SectionHeader } from "@/design-system/molecules/section-header";
 
 function formatMonthDelta(delta: number) {
   if (delta === 0) return "stejně jako minulý měsíc";
@@ -152,7 +152,7 @@ export default async function ClientTodayPage() {
       {needsIntake && <IntakePromptCard anamnesis={anamnesis} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Card className="relative overflow-hidden rounded-3xl border-0 bg-primary text-primary-foreground">
+        <Card variant="inverse" className="relative overflow-hidden">
           <CardContent className="relative flex flex-col gap-5 sm:gap-6">
             <div className="flex flex-col gap-0.5">
               <span className="text-xs text-primary-foreground/60">Tvůj postup</span>
@@ -186,7 +186,7 @@ export default async function ClientTodayPage() {
           </CardContent>
         </Card>
 
-        <Card className="rounded-3xl bg-muted">
+        <Card className="bg-muted">
           <CardContent className="flex h-full flex-col justify-center gap-2">
             {showFormScore && formScoreProfile ? (
               <FormScoreOverview measurements={inbodyMeasurements} profile={formScoreProfile} />
@@ -207,22 +207,19 @@ export default async function ClientTodayPage() {
         )}
       >
         <section className="flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-semibold tracking-tight text-foreground">
-              Nejbližší termíny
-              {upcomingEvents.length > 0 && (
-                <span className="ml-1.5 font-normal text-muted-foreground">
-                  · {upcomingCountLabel(upcomingEvents.length)}
-                </span>
-              )}
-            </h2>
-            <Link
-              href="/client/terminy"
-              className="text-sm text-muted-foreground hover:text-foreground"
-            >
-              Všechny termíny
-            </Link>
-          </div>
+          <SectionHeader
+            title={
+              <>
+                Nejbližší termíny
+                {upcomingEvents.length > 0 && (
+                  <span className="ml-1.5 font-normal text-muted-foreground">
+                    · {upcomingCountLabel(upcomingEvents.length)}
+                  </span>
+                )}
+              </>
+            }
+            link={{ href: "/client/terminy", label: "Všechny termíny" }}
+          />
           {nearestEvents.length > 0 ? (
             <EventList events={nearestEvents} />
           ) : slotReminder && reminderService ? (
@@ -257,17 +254,10 @@ export default async function ClientTodayPage() {
         </section>
         {lectures.length > 0 && (
           <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                Přednášky
-              </h2>
-              <Link
-                href="/client/prednasky"
-                className="text-sm text-muted-foreground hover:text-foreground"
-              >
-                Vše
-              </Link>
-            </div>
+            <SectionHeader
+              title="Přednášky"
+              link={{ href: "/client/prednasky", label: "Vše" }}
+            />
             <LectureCard
               lecture={lectures[0]}
               href={`/client/prednasky/${lectures[0].id}`}

@@ -3,18 +3,10 @@
 import { useState } from "react";
 
 import { deleteClientPermanently } from "@/app/admin/clients/actions";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/drawer";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/design-system/atoms/button";
+import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetForm, SheetHeader, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";
+import { Input } from "@/design-system/atoms/input";
+import { Field } from "@/design-system/molecules/field";
 
 // GDPR right-to-erasure trigger — irreversible, so it's gated behind typing
 // the client's exact name (same "type to confirm" pattern as GitHub repo
@@ -33,32 +25,30 @@ export function DeleteClientDialog({
   const canSubmit = confirmText === clientName;
 
   return (
-    <Dialog
+    <Sheet
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
         if (!next) setConfirmText("");
       }}
     >
-      <DialogTrigger render={<Button variant="destructive" size="sm" />}>
+      <SheetTrigger render={<Button variant="destructive" size="sm" />}>
         Smazat klienta natrvalo
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Smazat klienta natrvalo</DialogTitle>
-          <DialogDescription>
+      </SheetTrigger>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Smazat klienta natrvalo</SheetTitle>
+          <SheetDescription>
             Nevratně se smažou všechna data klienta — anamnéza, měření,
             plány, konzultace i platby. Případný přístup do klientské zóny
             bude zrušen. Termíny v kalendáři zůstanou, jen bez vazby na
             klienta.
-          </DialogDescription>
-        </DialogHeader>
-        <form action={action} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="confirm-delete-name">
-              Pro potvrzení napiš jméno klienta:{" "}
-              <span className="font-medium text-foreground">{clientName}</span>
-            </Label>
+          </SheetDescription>
+        </SheetHeader>
+        <SheetForm action={action}>
+          <SheetBody className="flex flex-col gap-4">
+            <Field label={<>Pro potvrzení napiš jméno klienta:{" "}
+              <span className="font-medium text-foreground">{clientName}</span></>} htmlFor="confirm-delete-name">
             <Input
               id="confirm-delete-name"
               name="confirmName"
@@ -66,14 +56,15 @@ export function DeleteClientDialog({
               onChange={(event) => setConfirmText(event.target.value)}
               autoComplete="off"
             />
-          </div>
-          <DialogFooter>
+          </Field>
+          </SheetBody>
+          <SheetFooter>
             <Button type="submit" variant="destructive" size="sm" disabled={!canSubmit}>
               Smazat natrvalo
             </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </SheetFooter>
+        </SheetForm>
+      </SheetContent>
+    </Sheet>
   );
 }

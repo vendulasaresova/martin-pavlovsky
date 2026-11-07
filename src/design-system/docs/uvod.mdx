@@ -1,0 +1,49 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Úvod" />
+
+# Design systém martinpavlovsky.cz
+
+Jedna sada komponent pro všechny tři části aplikace: **web**, **klientskou zónu** a **admin**.
+
+## Proč
+
+Dnes má aplikace přes 150 komponent a stovky ručně napsaných stylů. Stejná věc (chybová hláška, výběr času, štítek „Potvrzeno“) vypadá v každé zóně trochu jinak, protože vznikla několikrát.
+
+Cílem je, aby **každá funkce měla jednu vyvolenou komponentu**. Ta se pak používá všude, kde se ta funkce objeví.
+
+## Co to znamená pro vzhled
+
+- **Kde se komponenta už dnes používá stejně**, výsledek bude pixel perfect.
+- **Kde vzniklo víc variant téže věci**, zůstane jen ta vyvolená. Například 5 různých vzhledů „vybráno“ se sjednotí do jednoho.
+- **Kde je jednorázové řešení**, nahradí ho vyvolená komponenta se stejnou funkcí. Vzhled se tam může mírně změnit.
+
+Aplikace tak bude vypadat skoro stejně jako dnes, jen jednotněji.
+
+## Jak číst tenhle Storybook
+
+| Sekce | Co v ní je |
+|---|---|
+| **Katalog** | Definice: seznam všech vyvolených komponent, co nahrazují a v jakém jsou stavu |
+| **Tokeny** | Základní hodnoty: barvy, písmo, zaoblení, výšky |
+| **Atomy** | Nejmenší prvky: tlačítko, štítek, pole formuláře |
+| **Molekuly** | Pár atomů s jednou úlohou: pole s popiskem, hláška, přepínač možností |
+| **Organismy** | Větší obecné celky: boční panel, tabulka, graf, výběr termínu |
+| **Kostra** | Rozvržení stránky: kontejner, hlavička stránky, navigace |
+
+V liště nahoře přepínáš **zónu** (Web, Klientská zóna, Admin). Panel **Accessibility** dole ukazuje problémy s přístupností.
+
+## Kde to žije v kódu
+
+```
+src/design-system/
+  tokens/      barvy, typografie, zaoblení, hustota
+  atoms/       Button, Badge, Input …
+  molecules/   Field, Alert, ToggleGroup …
+  organisms/   Sheet, DataTable, LineChart, SlotPicker …
+  layout/      PageContainer, PageHeader, navigační model
+  lib/, hooks/ pomocné funkce
+  docs/        tyhle stránky
+```
+
+Komponenty pro konkrétní obrazovky (formulář tréninku, karta objednávky …) zůstávají v `src/components/admin`, `client`, `site` a `shared`. **Skládají se jen z design systému** a samy do něj nepatří.

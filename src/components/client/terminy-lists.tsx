@@ -5,11 +5,12 @@ import type { ReactNode } from "react";
 import { CategoryFilter, useCategoryFilter } from "@/components/category-filter";
 import { EventRow, type ClientEvent } from "@/components/client/event-row";
 import { ShowMoreList } from "@/components/show-more-list";
-import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/design-system/molecules/empty-state";
+import { ItemList } from "@/design-system/molecules/list-item";
 
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
-    <h2 className="text-lg font-semibold tracking-tight text-foreground">
+    <h2 className="text-h2 text-foreground">
       {children}
     </h2>
   );
@@ -39,34 +40,33 @@ export function TerminyLists({
       <section className="flex flex-col gap-4">
         <SectionLabel>Naplánované</SectionLabel>
         {upcoming.length === 0 ? (
-          <Card className="rounded-2xl border-dashed">
-            <CardContent className="text-sm text-muted-foreground">
+          <EmptyState variant="card">
               {upcomingEvents.length === 0
                 ? "Zatím nemáš naplánovaný žádný termín."
                 : "Žádný naplánovaný termín v této kategorii."}
-            </CardContent>
-          </Card>
+            </EmptyState>
         ) : (
-          <div className="flex flex-col gap-2">
+          <ItemList>
             {upcoming.map((event) => (
               <EventRow key={event.id} event={event} />
             ))}
-          </div>
+          </ItemList>
         )}
       </section>
 
       <section className="flex flex-col gap-4">
         <SectionLabel>Proběhlé</SectionLabel>
         {past.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <EmptyState>
             {pastEvents.length === 0
               ? "Zatím žádná proběhlá návštěva."
               : "Žádný proběhlý termín v této kategorii."}
-          </p>
+          </EmptyState>
         ) : (
           <ShowMoreList
             items={past}
             renderItem={(event) => <EventRow key={event.id} event={event} faded />}
+            itemList="cards"
           />
         )}
       </section>

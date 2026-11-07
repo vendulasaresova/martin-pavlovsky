@@ -3,12 +3,12 @@ import Image from "next/image";
 import { FormSelect } from "@/components/admin/form-select";
 import { TimePickerField } from "@/components/admin/time-picker-field";
 import { DatePickerField } from "@/components/date-picker-field";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/design-system/atoms/checkbox";
+import { Input } from "@/design-system/atoms/input";
+import { Textarea } from "@/design-system/atoms/textarea";
 import { dateKeyLocal, formatCzechTime } from "@/lib/date";
 import type { Lecture } from "@/lib/db/queries/lectures";
+import { Field } from "@/design-system/molecules/field";
 
 const TYPE_OPTIONS = [
   { value: "prednaska", label: "Přednáška" },
@@ -23,38 +23,33 @@ const TYPE_OPTIONS = [
 export function LectureFormFields({ lecture }: { lecture?: Lecture }) {
   return (
     <>
-      <div className="flex flex-col gap-1.5">
-        <Label>Typ</Label>
+      <Field label="Typ">
         <FormSelect
           name="type"
           placeholder="Vyber typ"
           options={TYPE_OPTIONS}
           defaultValue={lecture?.type}
         />
-      </div>
+      </Field>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="title">Název (co)</Label>
+      <Field label="Název (co)" htmlFor="title">
         <Input id="title" name="title" defaultValue={lecture?.title} required />
-      </div>
+      </Field>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="location">Místo (kde)</Label>
+      <Field label="Místo (kde)" htmlFor="location">
         <Input id="location" name="location" defaultValue={lecture?.location} required />
-      </div>
+      </Field>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="description">Popis (jak)</Label>
+      <Field label="Popis (jak)" htmlFor="description">
         <Textarea
           id="description"
           name="description"
           defaultValue={lecture?.description ?? ""}
           placeholder="Co bude náplní, jak to probíhá…"
         />
-      </div>
+      </Field>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="takeaways">Co si odneseš (nepovinné)</Label>
+      <Field label="Co si odneseš (nepovinné)" htmlFor="takeaways">
         <Textarea
           id="takeaways"
           name="takeaways"
@@ -65,35 +60,31 @@ export function LectureFormFields({ lecture }: { lecture?: Lecture }) {
         <p className="text-xs text-muted-foreground">
           Zobrazí se jako seznam na veřejné stránce přednášky. Jeden řádek = jedna věc.
         </p>
-      </div>
+      </Field>
 
-      <div className="flex flex-col gap-1.5">
-        <Label>Datum (kdy)</Label>
+      <Field label="Datum (kdy)">
         <DatePickerField
           name="date"
           defaultValue={lecture ? dateKeyLocal(lecture.startsAt) : undefined}
         />
-      </div>
+      </Field>
 
       <div className="flex flex-col gap-4 sm:flex-row">
-        <div className="flex flex-1 flex-col gap-1.5">
-          <Label>Začátek</Label>
+        <Field label="Začátek" className="flex-1">
           <TimePickerField
             name="startTime"
             defaultValue={lecture ? formatCzechTime(lecture.startsAt) : undefined}
           />
-        </div>
-        <div className="flex flex-1 flex-col gap-1.5">
-          <Label>Konec (nepovinné)</Label>
+        </Field>
+        <Field label="Konec (nepovinné)" className="flex-1">
           <TimePickerField
             name="endTime"
             defaultValue={lecture?.endsAt ? formatCzechTime(lecture.endsAt) : undefined}
           />
-        </div>
+        </Field>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="priceCzk">Cena v Kč (za kolik — prázdné = zdarma)</Label>
+      <Field label="Cena v Kč (za kolik — prázdné = zdarma)" htmlFor="priceCzk">
         <Input
           id="priceCzk"
           name="priceCzk"
@@ -102,10 +93,9 @@ export function LectureFormFields({ lecture }: { lecture?: Lecture }) {
           step="1"
           defaultValue={lecture?.priceCents != null ? lecture.priceCents / 100 : undefined}
         />
-      </div>
+      </Field>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="photo">Fotka</Label>
+      <Field label="Fotka" htmlFor="photo">
         {lecture?.imageUrl && (
           <Image
             src={lecture.imageUrl}
@@ -121,7 +111,7 @@ export function LectureFormFields({ lecture }: { lecture?: Lecture }) {
             Necháš-li prázdné, stávající fotka zůstane.
           </p>
         )}
-      </div>
+      </Field>
 
       <label className="flex w-fit items-center gap-2 text-sm">
         <Checkbox name="isPublished" defaultChecked={lecture?.isPublished} />

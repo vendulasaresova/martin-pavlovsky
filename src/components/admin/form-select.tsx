@@ -8,7 +8,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/design-system/molecules/select";
 
 // Base UI's Select manages its own value/open state and doesn't post through
 // native FormData, unlike a real <select> — so it's paired with a hidden
@@ -24,8 +24,8 @@ export function FormSelect({
   autoSubmit = false,
   onValueChange,
 }: {
-  // Forwarded onto the trigger button so a surrounding <Label htmlFor> can
-  // associate with it — there's no native <select> to point at otherwise.
+  // Forwarded onto the trigger button. Inside a Field, Base UI links the
+  // label to the trigger by itself; only needed for a bare <Label htmlFor>.
   id?: string;
   name: string;
   defaultValue?: string;

@@ -1,6 +1,4 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 
 import {
   deleteTrainingPlan,
@@ -10,10 +8,8 @@ import {
 import { AutoSubmitTextField } from "@/components/admin/auto-submit-text-field";
 import { FormSelect } from "@/components/admin/form-select";
 import { TrainingSessionEditor } from "@/components/admin/training-log-editor";
-import {
-  DeleteIconButton,
-  TrainingPlanDaysEditor,
-} from "@/components/admin/training-plan-days-editor";
+import { DeleteIconButton } from "@/components/admin/delete-icon-button";
+import { TrainingPlanDaysEditor } from "@/components/admin/training-plan-days-editor";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getExerciseLibrary } from "@/lib/db/queries/exercises";
 import {
@@ -23,6 +19,7 @@ import {
   getTrainingEventForPlan,
   getTrainingPlanDetail,
 } from "@/lib/db/queries/training";
+import { BackLink } from "@/design-system/atoms/back-link";
 
 // The trainer's own classic-split vocabulary — covers whole-body, upper/
 // lower, push/pull/legs, and a full bro-split, so almost any variant a
@@ -81,13 +78,7 @@ export default async function TrainingPlanEditorPage({
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <Link
-        href={`/admin/clients/${id}?tab=trenink${isInstance ? "" : "&view=plany"}`}
-        className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" />
-        Zpět na klienta
-      </Link>
+      <BackLink href={`/admin/clients/${id}?tab=trenink${isInstance ? "" : "&view=plany"}`}>Zpět na klienta</BackLink>
 
       <div className="flex items-center gap-2">
         <form

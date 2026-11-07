@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Dumbbell } from "lucide-react";
+import { Dumbbell } from "lucide-react";
 
-import { Table } from "@/components/client/data-table";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/design-system/atoms/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/design-system/molecules/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import {
   getMyTrainingAccess,
@@ -17,6 +15,9 @@ import {
   formatRpeInterval,
   setsWithWorkingNumber,
 } from "@/lib/training-sets";
+import { IconChip } from "@/design-system/atoms/icon-chip";
+import { PageHeader } from "@/design-system/layout/page-header";
+import { DataTable } from "@/design-system/organisms/data-table";
 
 function ExerciseCountLabel(count: number) {
   if (count === 1) return "1 cvik";
@@ -36,7 +37,7 @@ function ExerciseList({ exercises }: { exercises: TrainingPlanExercise[] }) {
             )}
           </div>
           {exercise.sets.length > 0 && (
-            <Table
+            <DataTable
               columns={["Série", "Opakování", "Odpočinek", "RPE"]}
               rows={setsWithWorkingNumber(exercise.sets).map(({ set, workingNumber }) => ({
                 key: set.id,
@@ -76,35 +77,20 @@ export default async function ClientTrainingPlanPage({
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-8">
-      <Link
-        href="/client/trenink?tab=plany"
-        className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" />
-        Moje plány
-      </Link>
-
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-3xl font-medium tracking-tight text-foreground">
-            {plan.title}
-          </h1>
-          {plan.focus && <Badge variant="outline">{plan.focus}</Badge>}
-        </div>
-        {plan.notes && (
-          <p className="text-sm whitespace-pre-wrap text-muted-foreground">
-            {plan.notes}
-          </p>
-        )}
-      </div>
+      <PageHeader
+        back={{ href: "/client/trenink?tab=plany", label: "Moje plány" }}
+        title={plan.title}
+        meta={plan.focus && <Badge variant="outline">{plan.focus}</Badge>}
+        description={plan.notes && <span className="whitespace-pre-wrap">{plan.notes}</span>}
+      />
 
       {plan.days.every((day) => day.exercises.length === 0) ? (
-        <Card elevated>
+        <Card>
           <CardContent>
             <div className="flex flex-col items-center gap-3 py-10 text-center">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+              <IconChip size="xl">
                 <Dumbbell className="size-5" strokeWidth={1.5} />
-              </div>
+              </IconChip>
               <p className="text-sm text-muted-foreground">
                 Obsah plánu se připravuje — brzy tu najdeš rozpis tréninků.
               </p>
@@ -122,12 +108,12 @@ export default async function ClientTrainingPlanPage({
             <ExerciseList exercises={plan.days[0].exercises} />
           ) : (
             plan.days.map((day) => (
-              <Card key={day.id} elevated>
+              <Card key={day.id}>
                 <CardHeader>
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+                    <IconChip size="sm">
                       <Dumbbell className="size-4" strokeWidth={1.75} />
-                    </div>
+                    </IconChip>
                     <div className="flex flex-col">
                       <CardTitle>{day.name}</CardTitle>
                       <span className="text-xs text-muted-foreground">

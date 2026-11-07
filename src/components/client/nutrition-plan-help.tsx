@@ -2,10 +2,9 @@
 
 import { CircleHelp, ImageOff } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Eyebrow } from "@/components/ui/eyebrow";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { Badge } from "@/design-system/atoms/badge";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";
 import { cn } from "@/lib/utils";
 
 // Marks where a real screenshot will go once we have one to embed (a
@@ -43,7 +42,6 @@ function HelpStep({
 }
 
 export function NutritionPlanHelp({ className }: { className?: string }) {
-  const isDesktop = useMediaQuery("(min-width: 768px)");
 
   return (
     <Sheet>
@@ -61,13 +59,13 @@ export function NutritionPlanHelp({ className }: { className?: string }) {
         <CircleHelp className="size-4" strokeWidth={1.75} />
         Jak na jídelníček?
       </SheetTrigger>
-      <SheetContent side={isDesktop ? "right" : "bottom"} className="w-full gap-0 p-0">
-        <div className="flex shrink-0 flex-col gap-2 border-b py-4 pr-12 pl-6">
+      <SheetContent>
+        <SheetHeader>
           <Eyebrow>Nápověda</Eyebrow>
           <SheetTitle className="text-lg font-medium tracking-tight text-foreground">
             Jak na jídelníček
           </SheetTitle>
-        </div>
+        </SheetHeader>
 
         <div className="flex flex-col gap-5 overflow-y-auto px-6 py-5">
           <p className="text-sm text-muted-foreground">

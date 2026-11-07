@@ -1,4 +1,5 @@
 import type { PaymentRecord } from "@/lib/db/queries/payments";
+import type { Status } from "@/design-system/molecules/status-badge";
 
 // Kept in a plain module rather than only in lib/db/queries/payments.ts —
 // that file pulls in the server-only Supabase client (next/headers), so a
@@ -14,7 +15,7 @@ import type { PaymentRecord } from "@/lib/db/queries/payments";
 // is "Ručně zaznamenáno" now and the label stopped saying anything useful.
 // Removed rather than kept around unused.)
 
-// Shared Czech labels/badge styling for payment status — used by both the
+// Shared Czech labels and StatusBadge mapping for payment status — used by both the
 // client zone's "Historie plateb" and the admin payments/client detail pages.
 export const PAYMENT_STATUS_LABEL: Record<PaymentRecord["status"], string> = {
   pending: "Čeká",
@@ -23,8 +24,11 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentRecord["status"], string> = {
   canceled: "Zrušena",
 };
 
-export function paymentStatusBadgeVariant(status: PaymentRecord["status"]) {
-  if (status === "succeeded") return "wine" as const;
-  if (status === "failed" || status === "canceled") return "destructive" as const;
-  return "outline" as const;
-}
+// Which StatusBadge each payment status shows (label stays PAYMENT_STATUS_LABEL,
+// feminine for "platba").
+export const PAYMENT_STATUS = {
+  pending: "pending",
+  succeeded: "paid",
+  failed: "failed",
+  canceled: "cancelled",
+} as const satisfies Record<PaymentRecord["status"], Status>;

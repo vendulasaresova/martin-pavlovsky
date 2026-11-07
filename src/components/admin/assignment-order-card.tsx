@@ -1,13 +1,12 @@
-import Link from "next/link";
 
 import { confirmFreeOrder, confirmPublicOrder } from "@/app/admin/clients/actions";
 import { RecordPaymentDialog } from "@/components/admin/record-payment-dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/design-system/atoms/badge";
+import { Button } from "@/design-system/atoms/button";
 import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
 import type { PendingAssignmentOrder } from "@/lib/db/queries/payments";
 import { formatValidity } from "@/lib/packages";
+import { ListItem } from "@/design-system/molecules/list-item";
 
 function formatPrice(cents: number, currency: string) {
   return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
@@ -27,48 +26,48 @@ export function AssignmentOrderCard({ order }: { order: PendingAssignmentOrder }
     : null;
 
   return (
-    <Card elevated>
-      <CardContent className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
-          <Link href={`/admin/clients/${order.clientId}`} className="font-medium hover:underline">
-            {order.clientName}
-          </Link>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline">{order.serviceName}</Badge>
-            {order.units != null && (
-              <span className="text-sm text-muted-foreground">balíček {order.units}×</span>
-            )}
-          </div>
-          <span className="text-sm text-muted-foreground">
-            {formatPrice(order.priceCents, order.currency)}
-            {order.validUntil && ` · ${formatValidity(order.validUntil).label}`}
-          </span>
+    <ListItem
+      href={`/admin/clients/${order.clientId}`}
+      title={order.clientName}
+      meta={
+        <>
+          <Badge variant="outline">{order.serviceName}</Badge>
+          {order.units != null && (
+            <span className="text-sm text-muted-foreground">balíček {order.units}×</span>
+          )}
+        </>
+      }
+      description={
+        <>
+          {formatPrice(order.priceCents, order.currency)}
+          {order.validUntil && ` · ${formatValidity(order.validUntil).label}`}
           {linkedStartsAt && (
-            <span className="text-sm text-muted-foreground">
-              + konzultace {formatCzechDayMonth(linkedStartsAt)} {formatCzechTime(linkedStartsAt)}{" "}
-              (objednávka z webu)
+            <span className="block">
+              + konzultace {formatCzechDayMonth(linkedStartsAt)} {formatCzechTime(linkedStartsAt)} (objednávka z webu)
             </span>
           )}
-        </div>
-        {order.priceCents === 0 ? (
-          // Zdarma (e.g. Úvodní setkání) — nothing to record a payment
-          // for, and RecordPaymentDialog refuses an amount of 0 anyway.
-          <form action={confirmFreeOrder.bind(null, order.id)}>
-            <Button type="submit" size="sm" variant="outline">
-              Potvrdit
-            </Button>
-          </form>
-        ) : linkedStartsAt ? (
-          <RecordPaymentDialog
-            assignmentId={order.id}
-            defaultAmountKc={order.priceCents / 100}
-            action={confirmPublicOrder}
-            triggerLabel="Potvrdit celou objednávku"
-          />
-        ) : (
-          <RecordPaymentDialog assignmentId={order.id} defaultAmountKc={order.priceCents / 100} />
-        )}
-      </CardContent>
-    </Card>
+        </>
+      }
+      trailing={
+        order.priceCents === 0 ? (
+            // Zdarma (e.g. Úvodní setkání) — nothing to record a payment
+            // for, and RecordPaymentDialog refuses an amount of 0 anyway.
+            <form action={confirmFreeOrder.bind(null, order.id)}>
+              <Button type="submit" size="sm" variant="outline">
+                Potvrdit
+              </Button>
+            </form>
+          ) : linkedStartsAt ? (
+            <RecordPaymentDialog
+              assignmentId={order.id}
+              defaultAmountKc={order.priceCents / 100}
+              action={confirmPublicOrder}
+              triggerLabel="Potvrdit celou objednávku"
+            />
+          ) : (
+            <RecordPaymentDialog assignmentId={order.id} defaultAmountKc={order.priceCents / 100} />
+          )
+      }
+    />
   );
 }

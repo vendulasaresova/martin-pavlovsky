@@ -7,19 +7,12 @@ import {
   updateServicePackage,
 } from "@/app/admin/services/actions";
 import { PackagePriceFields } from "@/components/admin/package-price-fields";
-import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/drawer";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { toast } from "@/components/ui/toast";
+import { Button } from "@/design-system/atoms/button";
+import { ConfirmDialog } from "@/design-system/organisms/confirm-dialog";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetForm, SheetHeader, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";
+import { Input } from "@/design-system/atoms/input";
+import { toast } from "@/design-system/organisms/toast";
+import { Field } from "@/design-system/molecules/field";
 
 function DeletePackageButton({
   packageId,
@@ -77,22 +70,22 @@ export function EditPackageDialog({
     : pkg.serviceBasePriceCents;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="sm" variant="outline" />}>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger render={<Button size="sm" variant="outline" />}>
         Upravit
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Upravit balíček</DialogTitle>
-        </DialogHeader>
-        <form
+      </SheetTrigger>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Upravit balíček</SheetTitle>
+        </SheetHeader>
+        <SheetForm
           action={async (formData) => {
             await action(formData);
             setOpen(false);
           }}
-          className="flex flex-col gap-4"
         >
-          {pkg.bundledPlanServiceName && (
+          <SheetBody className="flex flex-col gap-4">
+            {pkg.bundledPlanServiceName && (
             <p className="text-sm text-muted-foreground">
               Zahrnuje {pkg.bundledPlanServiceName} (
               {(pkg.bundledPlanBasePriceCents! / 100).toLocaleString("cs-CZ")} Kč) + {pkg.units}×
@@ -106,8 +99,7 @@ export function EditPackageDialog({
             initialPriceCents={pkg.priceCents}
             hideFullPriceLine={!!pkg.bundledPlanServiceName}
           />
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`edit-package-valid-${pkg.id}`}>Platnost (měsíců)</Label>
+          <Field label="Platnost (měsíců)" htmlFor={`edit-package-valid-${pkg.id}`}>
             <Input
               id={`edit-package-valid-${pkg.id}`}
               name="validMonths"
@@ -117,13 +109,14 @@ export function EditPackageDialog({
               defaultValue={pkg.validMonths}
               required
             />
-          </div>
-          <DialogFooter className="sm:justify-between">
+          </Field>
+          </SheetBody>
+          <SheetFooter className="sm:justify-between">
             <DeletePackageButton packageId={pkg.id} onDeleted={() => setOpen(false)} />
             <Button type="submit" size="sm">Uložit</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </SheetFooter>
+        </SheetForm>
+      </SheetContent>
+    </Sheet>
   );
 }

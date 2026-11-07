@@ -6,20 +6,20 @@ import { differenceInYears, format } from "date-fns";
 import { cs } from "date-fns/locale";
 import { ArrowLeft, Check } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/design-system/atoms/icon-button";
 import {
   Dialog,
   DialogClose,
   DialogContent,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "@/design-system/organisms/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/design-system/molecules/dropdown-menu";
 import type { ClientInbodyMeasurement } from "@/lib/db/queries/inbody";
 import {
   buildRadarMeasurements,
@@ -515,10 +515,9 @@ export function InbodyRadarChart({
       </DialogTrigger>
       <DialogContent showCloseButton={false} className="sm:max-w-3xl lg:max-w-4xl">
         <DialogClose
-          render={<Button variant="ghost" size="icon-sm" className="absolute top-2 left-2" />}
+          render={<IconButton variant="ghost" size="sm" aria-label="Zpět" className="absolute top-2 left-2" />}
         >
           <ArrowLeft />
-          <span className="sr-only">Zpět</span>
         </DialogClose>
         <DialogTitle className="pt-8 text-center sm:pt-0 sm:pl-9 sm:text-left">
           Srovnání InBody měření

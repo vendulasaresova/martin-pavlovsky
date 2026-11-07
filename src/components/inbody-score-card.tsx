@@ -4,15 +4,15 @@ import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 
 import { SingleMetricTrendChart } from "@/components/single-metric-trend-chart";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { IconButton } from "@/design-system/atoms/icon-button";
+import { Card, CardContent } from "@/design-system/molecules/card";
 import {
   Dialog,
   DialogClose,
   DialogContent,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "@/design-system/organisms/dialog";
 import type { ClientInbodyMeasurement } from "@/lib/db/queries/inbody";
 import { computeFormScore, pointsWord, type FormScoreProfile } from "@/lib/form-score";
 
@@ -152,7 +152,7 @@ export function InbodyScoreCard({
 
   if (!latestScore || !baselineScore) {
     return (
-      <Card elevated className="h-full [--card-spacing:--spacing(8)]">
+      <Card className="h-full [--card-spacing:--spacing(8)]">
         <CardContent className="flex h-full flex-col items-center justify-center gap-2 text-center">
           <span className="text-sm font-medium text-foreground">Skóre formy</span>
           <span className="text-sm text-muted-foreground text-pretty">
@@ -189,7 +189,7 @@ export function InbodyScoreCard({
         }
         aria-label="Zvětšit Skóre formy"
       >
-        <Card elevated interactive className="h-full [--card-spacing:--spacing(8)]">
+        <Card interactive className="h-full [--card-spacing:--spacing(8)]">
           <CardContent className="flex h-full flex-col items-center justify-center gap-4 text-center">
             <ScoreRing score={score} />
             <div className="flex flex-col gap-0.5">
@@ -206,10 +206,9 @@ export function InbodyScoreCard({
       </DialogTrigger>
       <DialogContent showCloseButton={false} className="sm:max-w-2xl">
         <DialogClose
-          render={<Button variant="ghost" size="icon-sm" className="absolute top-2 left-2" />}
+          render={<IconButton variant="ghost" size="sm" aria-label="Zpět" className="absolute top-2 left-2" />}
         >
           <ArrowLeft />
-          <span className="sr-only">Zpět</span>
         </DialogClose>
         <DialogTitle className="pt-8 text-center sm:pt-0 sm:pl-9 sm:text-left">
           Skóre formy

@@ -1,35 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { cs } from "date-fns/locale";
 
 import { createPublicOrder, getAvailableSlotsForService } from "@/app/actions";
 import { sendAccessLinkAfterOrder } from "@/app/zalozit-pristup/actions";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/design-system/atoms/button";
+import { Input } from "@/design-system/atoms/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Eyebrow } from "@/components/ui/eyebrow";
-import { useMediaQuery } from "@/hooks/use-media-query";
+} from "@/design-system/molecules/select";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetForm, SheetHeader, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { TRAINER_ACCOUNT_DISPLAY } from "@/lib/payment-qr";
-import { dateKeyLocal } from "@/lib/date";
 import { cn } from "@/lib/utils";
+import { Field, Fieldset } from "@/design-system/molecules/field";
+import { Alert } from "@/design-system/molecules/alert";
+import { groupSlotsByDay, type BookingSlot, type DaySlots } from "@/lib/booking-slots";
+import { SlotPicker } from "@/design-system/organisms/slot-picker";
 
-type DaySlots = {
-  dateKey: string;
-  label: string;
-  slots: { startsAtISO: string; endsAtISO: string; timeLabel: string }[];
-};
 
 // "Chceš mít objednávku na očích?" under the order confirmation — sends the
 // client-zone access link to the e-mail just used for the order in one
@@ -80,25 +74,6 @@ function AccessLinkOffer({ email }: { email: string }) {
       </Button>
     </div>
   );
-}
-
-// Groups a flat slot list the same way BookingWidget's server-rendered
-// daySlots already arrive — this component fetches its own, client-side,
-// via getAvailableSlotsForService (already generic/exported for exactly
-// this), since which service needs slots depends on what's selected here,
-// not on anything the host page could know up front.
-function groupByDay(slots: { startsAt: string; endsAt: string }[]): DaySlots[] {
-  const byDate = new Map<string, DaySlots>();
-  for (const s of slots) {
-    const d = new Date(s.startsAt);
-    const dateKey = dateKeyLocal(d);
-    const label = d.toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" });
-    const timeLabel = d.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
-    const entry = byDate.get(dateKey) ?? { dateKey, label, slots: [] };
-    entry.slots.push({ startsAtISO: s.startsAt, endsAtISO: s.endsAt, timeLabel });
-    byDate.set(dateKey, entry);
-  }
-  return [...byDate.values()].sort((a, b) => a.dateKey.localeCompare(b.dateKey));
 }
 
 function formatPrice(cents: number) {
@@ -163,7 +138,6 @@ export function PublicOrderSheet({
   // offer AccessLinkOffer at the end since they're already signed in.
   prefill?: { name: string; email: string; phone: string | null };
 }) {
-  const isDesktop = useMediaQuery("(min-width: 768px)");
   const hasChoice = options.length > 1;
   const [open, setOpen] = useState(false);
   const [optionIndex, setOptionIndex] = useState<number | null>(hasChoice ? null : 0);
@@ -172,8 +146,7 @@ export function PublicOrderSheet({
   const [slotData, setSlotData] = useState<{ serviceTypeId: string; days: DaySlots[] } | null>(
     null
   );
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>();
-  const [selectedSlot, setSelectedSlot] = useState<DaySlots["slots"][number] | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<BookingSlot | null>(null);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{
@@ -181,34 +154,6 @@ export function PublicOrderSheet({
     amountCents: number | null;
     email: string;
   } | null>(null);
-
-  // The calendar's own rendered height, so the time-slot list (desktop:
-  // one column beside it) knows exactly where to wrap into a second column
-  // instead of growing past it — a plain CSS height doesn't work here,
-  // since how many week-rows the calendar needs varies month to month.
-  // A callback ref (not useRef + a mount-only useEffect) because the
-  // calendar only exists once daySlots has loaded — a plain ref read on
-  // mount would just find null and never set up the observer at all.
-  // ResizeObserver, not a one-off read, so switching months (which changes
-  // that row count) re-measures automatically too. The wrapped div also
-  // needs self-start below: it's a grid sibling of the slot list, and
-  // without that this element stretches (CSS grid's default align-items:
-  // stretch) to match the slot list's own height — which, on the very
-  // first render before calendarHeight is known, is still its natural
-  // uncapped height. The observer then reports that inflated height back
-  // as calendarHeight, over-capping the slot list for every day after.
-  const calendarObserverRef = useRef<ResizeObserver | null>(null);
-  const [calendarHeight, setCalendarHeight] = useState<number>();
-  const calendarWrapRef = useCallback((node: HTMLDivElement | null) => {
-    calendarObserverRef.current?.disconnect();
-    calendarObserverRef.current = null;
-    if (!node) return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setCalendarHeight(entry.contentRect.height);
-    });
-    observer.observe(node);
-    calendarObserverRef.current = observer;
-  }, []);
 
   const config = optionIndex === null ? null : options[optionIndex].config;
   const needsSlot = config?.kind === "direct" || config?.kind === "plan";
@@ -226,9 +171,10 @@ export function PublicOrderSheet({
     let cancelled = false;
     getAvailableSlotsForService(slotServiceTypeId).then((slots) => {
       if (cancelled) return;
-      const grouped = groupByDay(slots);
+      const grouped = groupSlotsByDay(
+        slots.map((slot) => ({ startsAt: new Date(slot.startsAt), endsAt: new Date(slot.endsAt) }))
+      );
       setSlotData({ serviceTypeId: slotServiceTypeId, days: grouped });
-      setSelectedDate(grouped[0] ? new Date(`${grouped[0].dateKey}T00:00:00`) : undefined);
     });
     return () => {
       cancelled = true;
@@ -252,10 +198,6 @@ export function PublicOrderSheet({
     setError(null);
   }
 
-  const availableDates = (daySlots ?? []).map((d) => new Date(`${d.dateKey}T00:00:00`));
-  const slotsByDateKey = new Map((daySlots ?? []).map((d) => [d.dateKey, d]));
-  const selectedDay = selectedDate ? slotsByDateKey.get(dateKeyLocal(selectedDate)) : undefined;
-  const maxSlots = Math.max(6, ...(daySlots ?? []).map((d) => d.slots.length));
 
   function handleSubmit(formData: FormData) {
     if (!config || (needsSlot && !selectedSlot)) return;
@@ -301,18 +243,18 @@ export function PublicOrderSheet({
       >
         {trigger}
       </SheetTrigger>
-      <SheetContent side={isDesktop ? "right" : "bottom"} className="w-full gap-0 p-0">
+      <SheetContent>
         {result ? (
           <>
             <SheetTitle className="sr-only">Objednávka uložena</SheetTitle>
             <div className="flex min-h-0 flex-1 flex-col">
-              <div className="flex shrink-0 flex-col gap-2 border-b py-4 pr-12 pl-6">
+              <SheetHeader>
                 <Eyebrow>Objednávka uložena</Eyebrow>
-                <h1 className="text-lg font-medium tracking-tight text-foreground">
+                <h1 className="text-h2 text-foreground">
                   {result.amountCents === null ? "Vidíme se" : "Zaplať a je to tvoje"}
                 </h1>
-              </div>
-              <div className="flex-1 overflow-y-auto px-6 py-6">
+              </SheetHeader>
+              <SheetBody>
                 <div className="flex flex-col items-center gap-6">
                   {result.amountCents === null || !result.qrDataUrl ? (
                     <p className="text-center text-sm text-muted-foreground">
@@ -350,29 +292,25 @@ export function PublicOrderSheet({
                   )}
                   {!prefill && <AccessLinkOffer email={result.email} />}
                 </div>
-              </div>
-              <div className="flex shrink-0 justify-end border-t px-6 py-4">
+              </SheetBody>
+              <SheetFooter>
                 <Button type="button" size="xl" onClick={() => handleOpenChange(false)}>
                   Hotovo
                 </Button>
-              </div>
+              </SheetFooter>
             </div>
           </>
         ) : (
           <>
             <SheetTitle className="sr-only">{title}</SheetTitle>
             <div className="flex min-h-0 flex-1 flex-col">
-              <div className="flex shrink-0 flex-col gap-2 border-b py-4 pr-12 pl-6">
+              <SheetHeader>
                 <Eyebrow>Nová objednávka</Eyebrow>
-                <h1 className="text-lg font-medium tracking-tight text-foreground">{title}</h1>
-              </div>
+                <h1 className="text-h2 text-foreground">{title}</h1>
+              </SheetHeader>
 
-              <form
-                action={handleSubmit}
-                data-clarity-mask="true"
-                className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-6"
-              >
-                <div className="flex flex-col gap-6">
+              <SheetForm action={handleSubmit} data-clarity-mask="true">
+                <SheetBody className="flex flex-col gap-6">
                   {prefill ? (
                     <>
                       <input type="hidden" name="name" value={prefill.name} />
@@ -386,24 +324,20 @@ export function PublicOrderSheet({
                     </>
                   ) : (
                     <div className="flex flex-col gap-3">
-                      <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="order-name">Jméno</Label>
+                      <Field label="Jméno" htmlFor="order-name">
                         <Input id="order-name" name="name" autoComplete="name" required />
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="order-email">E-mail</Label>
+                      </Field>
+                      <Field label="E-mail" htmlFor="order-email">
                         <Input id="order-email" name="email" type="email" autoComplete="email" required />
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="order-phone">Telefon (nepovinné)</Label>
+                      </Field>
+                      <Field label="Telefon (nepovinné)" htmlFor="order-phone">
                         <Input id="order-phone" name="phone" type="tel" autoComplete="tel" />
-                      </div>
+                      </Field>
                     </div>
                   )}
 
                   {hasChoice && (
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="order-variant">Varianta</Label>
+                    <Field label="Varianta" htmlFor="order-variant">
                       <Select
                         items={options.map((option, i) => ({ value: String(i), label: option.label }))}
                         value={optionIndex === null ? null : String(optionIndex)}
@@ -425,12 +359,11 @@ export function PublicOrderSheet({
                           ))}
                         </SelectContent>
                       </Select>
-                    </div>
+                    </Field>
                   )}
 
                   {needsSlot && (
-                    <div className="flex flex-col gap-1.5">
-                      <Label>{config?.kind === "plan" ? "Termín úvodní konzultace" : "Termín"}</Label>
+                    <Fieldset legend={config?.kind === "plan" ? "Termín úvodní konzultace" : "Termín"}>
                       {daySlots === null ? (
                         <p className="text-sm text-muted-foreground">Načítám volné termíny…</p>
                       ) : daySlots.length === 0 ? (
@@ -439,71 +372,13 @@ export function PublicOrderSheet({
                           WhatsApp.
                         </p>
                       ) : (
-                        <div className="@container">
-                          <div className="grid gap-4 @md:grid-cols-[auto_auto]">
-                            <div ref={calendarWrapRef} className="w-fit self-start">
-                              <Calendar
-                                mode="single"
-                                required
-                                locale={cs}
-                                selected={selectedDate}
-                                onSelect={(date) => {
-                                  setSelectedDate(date);
-                                  setSelectedSlot(null);
-                                }}
-                                startMonth={availableDates[0]}
-                                endMonth={availableDates[availableDates.length - 1]}
-                                disabled={(date) => !slotsByDateKey.has(dateKeyLocal(date))}
-                                className="[--cell-size:--spacing(9)]"
-                              />
-                            </div>
-                            {/* Fixed button size at every count — the old
-                                single @md:grid-cols-1 column let a day with
-                                just one slot stretch that one button to the
-                                calendar's full height (CSS grid's default
-                                align-items: stretch, with nothing else in
-                                that row to share the space with). A plain
-                                CSS multi-column list sidesteps that: each
-                                button keeps its own natural height, and
-                                once a day has more slots than fit in one
-                                column — exactly as tall as the calendar,
-                                measured via calendarWrapRef/ResizeObserver
-                                above (a plain CSS height can't track that:
-                                it varies with how many week-rows the open
-                                month needs) — column-fill: auto spills the
-                                rest into a second column instead of growing
-                                the first one past the calendar. */}
-                            <div
-                              style={
-                                calendarHeight
-                                  ? ({ "--calendar-height": `${calendarHeight}px` } as React.CSSProperties)
-                                  : undefined
-                              }
-                              className="grid grid-cols-3 gap-2 @md:block @md:w-60 @md:columns-2 @md:h-[var(--calendar-height)] @md:gap-x-2 @md:[column-fill:_auto]">
-                              {Array.from({ length: maxSlots }, (_, i) => {
-                                const slot = selectedDay?.slots[i];
-                                if (!slot) return null;
-                                return (
-                                  <button
-                                    key={slot.startsAtISO}
-                                    type="button"
-                                    onClick={() => setSelectedSlot(slot)}
-                                    className={cn(
-                                      "h-9 shrink-0 cursor-pointer rounded-full border px-2 text-center text-sm transition-colors @md:mb-1 @md:w-28 @md:break-inside-avoid-column",
-                                      slot.startsAtISO === selectedSlot?.startsAtISO
-                                        ? "border-transparent bg-primary text-primary-foreground"
-                                        : "border-border hover:bg-muted"
-                                    )}
-                                  >
-                                    {slot.timeLabel}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        </div>
+                        <SlotPicker
+                          days={daySlots}
+                          value={selectedSlot?.startsAtISO ?? null}
+                          onValueChange={setSelectedSlot}
+                        />
                       )}
-                    </div>
+                    </Fieldset>
                   )}
 
                   <div className="flex flex-col gap-3">
@@ -517,22 +392,22 @@ export function PublicOrderSheet({
                     )}
 
                     {error && (
-                      <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                      <Alert>
                         {error}
-                      </p>
+                      </Alert>
                     )}
-
-                    <Button
-                      type="submit"
-                      size="xl"
-                      disabled={isPending || !config || (needsSlot && !selectedSlot)}
-                      className="mt-1"
-                    >
-                      {submitLabel}
-                    </Button>
                   </div>
-                </div>
-              </form>
+                </SheetBody>
+                <SheetFooter>
+                  <Button
+                    type="submit"
+                    size="xl"
+                    disabled={isPending || !config || (needsSlot && !selectedSlot)}
+                  >
+                    {submitLabel}
+                  </Button>
+                </SheetFooter>
+              </SheetForm>
             </div>
           </>
         )}

@@ -1,0 +1,130 @@
+/*
+ * Color tokens, in two layers:
+ *
+ *   1. Primitives (--ink-*, --red-*, --green-*, --amber-*): raw values. Plain custom properties,
+ *      not @theme, so there are no bg-ink-500 utilities; components never use them directly.
+ *   2. Semantic (--background, --primary, --selected …): what components consume, each pointing
+ *      at a primitive. Restyle here, never inside components.
+ *
+ * The bridge to Tailwind utilities (bg-success, text-selected …) is the @theme inline block below.
+ *
+ * Light only: dark mode was dropped (see the catalog, R4). No `dark:` utilities in src.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ---- Ink: one cool neutral scale, hue 256, replacing ~37 near-duplicate grays ---- */
+  --ink-0: oklch(1 0 0);
+  --ink-50: oklch(0.965 0.006 256);
+  --ink-100: oklch(0.93 0.008 256);
+  --ink-200: oklch(0.88 0.01 256);
+  --ink-300: oklch(0.8 0.012 256);
+  --ink-400: oklch(0.68 0.016 256);
+  --ink-500: oklch(0.556 0.019 256);
+  --ink-600: oklch(0.45 0.018 256);
+  --ink-700: oklch(0.371 0.016 256);
+  --ink-800: oklch(0.269 0.012 256);
+  --ink-900: oklch(0.19 0.01 256);
+  --ink-950: oklch(0.145 0.008 256);
+
+  /* ---- Hues. Each text color reaches 4.5:1 on --ink-50 ---- */
+  --red-600: oklch(0.53 0.21 27); /* was 0.577 (4.31:1, failed AA) */
+  --brand-red: oklch(0.489 0.174 23.7); /* #ad222b */
+  --green-600: oklch(0.5 0.12 155);
+  --amber-600: oklch(0.52 0.13 60);
+
+  /* ---- Surfaces ---- */
+  --background: var(--ink-50);
+  --foreground: var(--ink-950);
+  --card: var(--ink-0);
+  --card-foreground: var(--ink-950);
+  --popover: var(--ink-0);
+  --popover-foreground: var(--ink-950);
+  /* Contrast bands (proof strip, CTA banner, footer) */
+  --inverse: var(--ink-950);
+  --inverse-foreground: var(--ink-50);
+
+  /* ---- Actions ---- */
+  --primary: var(--ink-950);
+  --primary-foreground: var(--ink-0);
+  /* shadcn names; secondary and accent are the same fill as muted */
+  --secondary: var(--ink-100);
+  --secondary-foreground: var(--ink-950);
+  --accent: var(--ink-100);
+  --accent-foreground: var(--ink-950);
+  --muted: var(--ink-100);
+  --muted-foreground: var(--ink-600);
+  --chip: oklch(0 0 0 / 6%);
+  --chip-foreground: var(--ink-950);
+
+  /* "Selected" in chips, segmented controls and time slots: one fill instead of five */
+  --selected: var(--ink-700);
+  --selected-foreground: var(--ink-0);
+
+  /* Brand accent. Used rarely and on purpose, never as a default (catalog, R1). */
+  --brand: var(--brand-red);
+  --brand-foreground: var(--ink-0);
+
+  /* Deprecated: the old placeholder accent. Neutral here, red in the client zone, exactly as
+     before. Each call site moves to --brand or a neutral token during migration. */
+  --wine: var(--ink-950);
+  --wine-foreground: var(--ink-0);
+
+  /* ---- Status ---- */
+  --destructive: var(--red-600);
+  --success: var(--green-600);
+  --warning: var(--amber-600);
+
+  /* ---- Lines and focus ---- */
+  --border: var(--ink-200);
+  --input: var(--ink-200);
+  --ring: var(--ink-500); /* used at full strength; at /50 it was 1.6:1 */
+
+  /* ---- Charts ---- */
+  --chart-1: var(--ink-200);
+  --chart-2: var(--ink-500);
+  --chart-3: var(--ink-600);
+  --chart-4: var(--ink-700);
+  --chart-5: var(--ink-800);
+
+  /* ---- Admin sidebar ---- */
+  --sidebar: var(--ink-0);
+  --sidebar-foreground: var(--ink-950);
+  --sidebar-primary: var(--ink-950);
+  --sidebar-primary-foreground: var(--ink-0);
+  --sidebar-accent: var(--ink-100);
+  --sidebar-accent-foreground: var(--ink-950);
+  --sidebar-border: var(--ink-200);
+  --sidebar-ring: var(--ink-500);
+}
+
+/* Client zone, scoped to the wrapper in app/client/layout.tsx. The only zone where the old
+   placeholder accent is red. */
+.client-theme {
+  --wine: var(--brand);
+  --wine-foreground: var(--brand-foreground);
+}
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-selected: var(--selected);
+  --color-selected-foreground: var(--selected-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  /* Tinted backgrounds for status, mixed where they're used so they follow any override */
+  --color-destructive-muted: color-mix(in oklch, var(--destructive) 10%, transparent);
+  --color-success-muted: color-mix(in oklch, var(--success) 10%, transparent);
+  --color-warning-muted: color-mix(in oklch, var(--warning) 10%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

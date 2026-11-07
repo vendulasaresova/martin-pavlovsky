@@ -4,13 +4,15 @@ import { useState } from "react";
 import { Dumbbell } from "lucide-react";
 
 import { cancelMyBooking } from "@/app/client/actions";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Badge } from "@/design-system/atoms/badge";
+import { Button } from "@/design-system/atoms/button";
+import { ConfirmDialog } from "@/design-system/organisms/confirm-dialog";
 import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
 import { SERVICE_ICONS } from "@/lib/service-icons";
-import { cn } from "@/lib/utils";
+import { IconChip } from "@/design-system/atoms/icon-chip";
+import { ItemList, ListItem } from "@/design-system/molecules/list-item";
+import { Alert } from "@/design-system/molecules/alert";
+import { StatusBadge } from "@/design-system/molecules/status-badge";
 
 export type ClientEvent = {
   id: string;
@@ -75,32 +77,24 @@ export function EventRow({ event, faded = false }: { event: ClientEvent; faded?:
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const cancelled = event.status === "cancelled";
+  const hasExtra = Boolean(error || notice || event.clientMessage);
+
   return (
-    <Card
-      className={cn("rounded-2xl", (faded || event.status === "cancelled") && "opacity-60")}
-    >
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
-              <Icon className="size-4" strokeWidth={1.5} />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-sm font-medium text-foreground">
-                {formatCzechDayMonth(event.startsAt)}
-              </span>
-              <span className="text-xs tabular-nums text-muted-foreground">
-                {formatCzechTime(event.startsAt)}–{formatCzechTime(event.endsAt)}
-              </span>
-            </div>
-            {event.serviceName && <Badge variant="outline">{event.serviceName}</Badge>}
-          </div>
-          <div className="flex items-center gap-2">
-            {event.status === "cancelled" && (
-              <Badge variant="outline" className="border-transparent bg-muted text-muted-foreground">
-                Zrušeno
-              </Badge>
-            )}
+    <ListItem
+      muted={faded || cancelled}
+      leading={
+        <IconChip>
+          <Icon className="size-4" strokeWidth={1.5} />
+        </IconChip>
+      }
+      title={formatCzechDayMonth(event.startsAt)}
+      meta={event.serviceName && <Badge variant="outline">{event.serviceName}</Badge>}
+      description={`${formatCzechTime(event.startsAt)}–${formatCzechTime(event.endsAt)}`}
+      trailing={
+        (cancelled || canCancel) && (
+          <>
+            {cancelled && <StatusBadge status="cancelled" />}
             {canCancel && (
               <ConfirmDialog
                 trigger={<Button type="button" variant="ghost" size="sm" />}
@@ -128,34 +122,37 @@ export function EventRow({ event, faded = false }: { event: ClientEvent; faded?:
                 Zrušit
               </ConfirmDialog>
             )}
-          </div>
+          </>
+        )
+      }
+    >
+      {hasExtra && (
+        <div className="flex flex-col gap-3">
+          {error && <Alert>{error}</Alert>}
+          {notice && <p className="text-sm text-muted-foreground">{notice}</p>}
+          {event.clientMessage && (
+            <div className="rounded-xl bg-chip px-3 py-2 text-sm italic text-foreground [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:inline [&_ul]:list-disc [&_ul]:pl-5">
+              {'"'}
+              {/* Authored by the provider via the same RichTextEditor used for
+                  their own private notes — trusted content, not client input. */}
+              <span dangerouslySetInnerHTML={{ __html: event.clientMessage }} />
+              {'"'}
+              {/* Hardcoded until multiple trainers exist. */}
+              <span className="ml-3 not-italic text-muted-foreground">— Martin</span>
+            </div>
+          )}
         </div>
-
-        {error && <p className="text-sm text-destructive">{error}</p>}
-        {notice && <p className="text-sm text-muted-foreground">{notice}</p>}
-
-        {event.clientMessage && (
-          <div className="rounded-xl bg-chip px-3 py-2 text-sm italic text-foreground [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:inline [&_ul]:list-disc [&_ul]:pl-5">
-            {'"'}
-            {/* Authored by the provider via the same RichTextEditor used for
-                their own private notes — trusted content, not client input. */}
-            <span dangerouslySetInnerHTML={{ __html: event.clientMessage }} />
-            {'"'}
-            {/* Hardcoded until multiple trainers exist. */}
-            <span className="ml-3 not-italic text-muted-foreground">— Martin</span>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      )}
+    </ListItem>
   );
 }
 
 export function EventList({ events }: { events: ClientEvent[] }) {
   return (
-    <div className="flex flex-col gap-2">
+    <ItemList>
       {events.map((event) => (
         <EventRow key={event.id} event={event} />
       ))}
-    </div>
+    </ItemList>
   );
 }

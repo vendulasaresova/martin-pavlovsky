@@ -1,8 +1,9 @@
 "use client";
 
-import { X } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+
+import { Alert } from "@/design-system/molecules/alert";
 
 function ErrorBannerInner() {
   const router = useRouter();
@@ -40,19 +41,7 @@ function ErrorBannerInner() {
 
   if (!message) return null;
 
-  return (
-    <p className="flex items-start justify-between gap-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-      <span>{message}</span>
-      <button
-        type="button"
-        onClick={() => setMessage(null)}
-        aria-label="Zavřít"
-        className="-m-1 shrink-0 rounded p-1 text-destructive/70 hover:text-destructive"
-      >
-        <X className="size-4" />
-      </button>
-    </p>
-  );
+  return <Alert onDismiss={() => setMessage(null)}>{message}</Alert>;
 }
 
 // Renders the `?error=` message a server action sets via redirectWithError()

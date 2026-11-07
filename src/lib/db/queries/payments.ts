@@ -42,7 +42,7 @@ async function getBookingTrackedAssignmentIds(
 // Actual definitions live in lib/payment-source-label.ts (a plain module,
 // safe for "use client" components to import) — re-exported here so
 // existing Server Component callers don't need to change their import path.
-export { PAYMENT_STATUS_LABEL, paymentStatusBadgeVariant } from "@/lib/payment-source-label";
+export { PAYMENT_STATUS, PAYMENT_STATUS_LABEL } from "@/lib/payment-source-label";
 
 // Most recent payment row per assignment (one map entry per assignmentId,
 // newest first) — used by the admin client detail page to show "poslední

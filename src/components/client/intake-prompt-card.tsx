@@ -5,10 +5,9 @@ import { useRouter } from "next/navigation";
 import { ClipboardList } from "lucide-react";
 
 import { IntakeWizard } from "@/components/client/intake-wizard";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { Button } from "@/design-system/atoms/button";
+import { Card, CardContent } from "@/design-system/molecules/card";
+import { Sheet, SheetContent, SheetTitle } from "@/design-system/organisms/sheet";
 import type { MyAnamnesis } from "@/lib/db/queries/anamnesis";
 
 // The one genuinely blocking first step — no plan, no booking history, no
@@ -20,12 +19,11 @@ import type { MyAnamnesis } from "@/lib/db/queries/anamnesis";
 // it — the two are the only things on this page worth that much weight.
 export function IntakePromptCard({ anamnesis }: { anamnesis: MyAnamnesis | null }) {
   const router = useRouter();
-  const isDesktop = useMediaQuery("(min-width: 768px)");
   const [wizardOpen, setWizardOpen] = useState(false);
 
   return (
     <>
-      <Card className="rounded-3xl border-0 bg-primary text-primary-foreground">
+      <Card variant="inverse">
         <CardContent className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-foreground/10 text-primary-foreground">
@@ -61,8 +59,7 @@ export function IntakePromptCard({ anamnesis }: { anamnesis: MyAnamnesis | null 
             `answers`/`step` state alive across that, independent of the
             draft-save round trip. */}
         <SheetContent
-          side={isDesktop ? "right" : "bottom"}
-          className="w-full gap-0 p-0"
+         
           keepMounted
         >
           <SheetTitle className="sr-only">Něco o mě</SheetTitle>

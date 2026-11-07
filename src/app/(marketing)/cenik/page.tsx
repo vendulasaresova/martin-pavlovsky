@@ -9,7 +9,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@/design-system/molecules/card";
 import {
   getBookableServices,
   getOrderableCatalog,
@@ -235,8 +235,7 @@ export default async function PricingPage() {
           {PLANS.map((plan) => (
             <Card
               key={plan.name}
-              className={cn("h-full", plan.highlight && "ring-2 ring-wine/30")}
-            >
+              className={cn("h-full", plan.highlight && "ring-2 ring-wine/30")}>
               <CardHeader>
                 <CardTitle>{plan.name}</CardTitle>
                 <CardDescription>{plan.description}</CardDescription>

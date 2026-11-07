@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { BookingWidget, type DaySlots } from "@/components/booking/booking-widget";
-import { cn } from "@/lib/utils";
+import { ToggleGroup, ToggleGroupItem } from "@/design-system/molecules/toggle-group";
 
 export type MassageOption = {
   serviceTypeId: string;
@@ -25,24 +25,20 @@ export function MassageBooking({ options }: { options: MassageOption[] }) {
   return (
     <div className="flex flex-col items-center gap-5">
       {options.length > 1 && (
-        <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Délka masáže">
+        <ToggleGroup
+          variant="chip"
+          tone="inverse"
+          aria-label="Délka masáže"
+          value={selected.serviceTypeId}
+          onValueChange={setSelectedId}
+          className="justify-center gap-2"
+        >
           {options.map((option) => (
-            <button
-              key={option.serviceTypeId}
-              type="button"
-              aria-pressed={option.serviceTypeId === selected.serviceTypeId}
-              onClick={() => setSelectedId(option.serviceTypeId)}
-              className={cn(
-                "cursor-pointer rounded-full border px-4 py-1.5 text-sm transition-colors",
-                option.serviceTypeId === selected.serviceTypeId
-                  ? "border-transparent bg-inverse-foreground text-inverse"
-                  : "border-inverse-foreground/25 hover:bg-inverse-foreground/10"
-              )}
-            >
+            <ToggleGroupItem key={option.serviceTypeId} value={option.serviceTypeId}>
               {option.label}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       )}
       <div className="w-full">
         <BookingWidget

@@ -3,29 +3,28 @@
 import { useEffect, useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { cs } from "date-fns/locale";
 import { Banknote, CreditCard } from "lucide-react";
 
 import { getAvailableSlotsForService } from "@/app/actions";
 import { createClientBooking } from "@/app/client/actions";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/design-system/atoms/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Textarea } from "@/components/ui/textarea";
-import { Eyebrow } from "@/components/ui/eyebrow";
-import { useMediaQuery } from "@/hooks/use-media-query";
-import { dateKeyLocal } from "@/lib/date";
-import { groupSlotsByDay, type DaySlots } from "@/lib/booking-slots";
+} from "@/design-system/molecules/select";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";
+import { Textarea } from "@/design-system/atoms/textarea";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
+import { groupSlotsByDay, type BookingSlot, type DaySlots } from "@/lib/booking-slots";
+import { SlotPicker } from "@/design-system/organisms/slot-picker";
 import { TRAINER_ACCOUNT_DISPLAY } from "@/lib/payment-qr";
 import { cn } from "@/lib/utils";
+import { Field, Fieldset } from "@/design-system/molecules/field";
+import { Alert } from "@/design-system/molecules/alert";
+import { ToggleGroup, ToggleGroupItem } from "@/design-system/molecules/toggle-group";
 
 function formatPrice(cents: number, currency: string) {
   return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
@@ -61,7 +60,6 @@ export function BookingSheet({
   triggerVariant?: React.ComponentProps<typeof Button>["variant"];
 }) {
   const router = useRouter();
-  const isDesktop = useMediaQuery("(min-width: 768px)");
   const [open, setOpen] = useState(false);
   const [serviceTypeId, setServiceTypeId] = useState(services[0]?.id ?? "");
   const selectedService = services.find((s) => s.id === serviceTypeId);
@@ -115,12 +113,8 @@ export function BookingSheet({
     slotsResult?.serviceTypeId !== serviceTypeId || slotsResult.openCount !== openCount;
   const daySlots = loadingSlots ? EMPTY_DAY_SLOTS : slotsResult!.daySlots;
 
-  const slotsByDateKey = new Map(daySlots.map((d) => [d.dateKey, d]));
-  const availableDates = daySlots.map((d) => new Date(`${d.dateKey}T00:00:00`));
-  const maxSlots = Math.max(1, ...daySlots.map((d) => d.slots.length));
-
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
-  const [selectedSlot, setSelectedSlot] = useState<DaySlots["slots"][number] | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<BookingSlot | null>(null);
+  const [selectedDay, setSelectedDay] = useState<DaySlots | null>(null);
   const [message, setMessage] = useState("");
   // What confirms the booking (createClientBooking, client/actions.ts):
   // either the whole price via QR, or just the 200 Kč deposit via QR with
@@ -139,19 +133,15 @@ export function BookingSheet({
     cashRemainderCents: number | null;
   } | null>(null);
 
-  // Re-anchor to the new slot grid's first available day as soon as it
-  // loads (adjusting state during render, not via an effect — the previous
-  // selection almost certainly doesn't exist in the new grid anymore).
+  // A new slot grid (another service, reopened sheet) drops the previous
+  // choice — it almost certainly doesn't exist in the new grid anymore.
+  // SlotPicker re-anchors its own calendar to the new first day.
   const [seenDaySlots, setSeenDaySlots] = useState(daySlots);
   if (daySlots !== seenDaySlots) {
     setSeenDaySlots(daySlots);
-    setSelectedDate(availableDates[0]);
     setSelectedSlot(null);
+    setSelectedDay(null);
   }
-
-  const selectedDay = selectedDate
-    ? slotsByDateKey.get(dateKeyLocal(selectedDate))
-    : undefined;
 
   if (services.length === 0) return null;
 
@@ -217,21 +207,20 @@ export function BookingSheet({
         {triggerLabel}
       </SheetTrigger>
       <SheetContent
-        side={isDesktop ? "right" : "bottom"}
-        className="w-full gap-0 p-0"
+       
       >
         {confirmedPayment ? (
           <>
             <SheetTitle className="sr-only">Platba za rezervaci</SheetTitle>
             <div className="flex min-h-0 flex-1 flex-col">
-              <div className="flex shrink-0 flex-col gap-2 border-b py-4 pr-12 pl-6">
+              <SheetHeader>
                 <Eyebrow>Rezervace uložena</Eyebrow>
-                <h1 className="text-lg font-medium tracking-tight text-foreground">
+                <h1 className="text-h2 text-foreground">
                   Zaplať a termín je tvůj
                 </h1>
-              </div>
+              </SheetHeader>
 
-              <div className="flex-1 overflow-y-auto px-6 py-6">
+              <SheetBody>
                 <div className="flex flex-col items-center gap-6">
                   <div className="flex w-full items-center justify-between border-b pb-4">
                     <span className="text-sm text-muted-foreground">
@@ -280,13 +269,13 @@ export function BookingSheet({
                     <p>Termín ti držíme 24 hodin — jakmile platbu uvidíme, potvrdíme ji.</p>
                   </div>
                 </div>
-              </div>
+              </SheetBody>
 
-              <div className="flex shrink-0 justify-end border-t px-6 py-4">
+              <SheetFooter>
                 <Button type="button" size="xl" onClick={handleDonePayment}>
                   Hotovo
                 </Button>
-              </div>
+              </SheetFooter>
             </div>
           </>
         ) : (
@@ -296,17 +285,16 @@ export function BookingSheet({
             without it this column grows to fit all the content instead of
             scrolling within the sheet's bounded height. */}
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex shrink-0 flex-col gap-2 border-b py-4 pr-12 pl-6">
+          <SheetHeader>
             <Eyebrow>Nová rezervace</Eyebrow>
-            <h1 className="text-lg font-medium tracking-tight text-foreground">
+            <h1 className="text-h2 text-foreground">
               Vyber termín
             </h1>
-          </div>
+          </SheetHeader>
 
-          <div className="flex-1 overflow-y-auto px-6 py-6">
+          <SheetBody>
             <div className="flex flex-col gap-6">
-              <div className="flex flex-col gap-1.5">
-                <Label>Služba</Label>
+              <Field label="Služba">
                 {services.length > 1 ? (
                   <Select
                     items={services.map((s) => ({
@@ -332,7 +320,7 @@ export function BookingSheet({
                     {services[0]?.name} · {services[0]?.durationMinutes} min
                   </p>
                 )}
-              </div>
+              </Field>
 
               {loadingSlots ? (
                 <p className="text-sm text-muted-foreground">Načítám volné termíny…</p>
@@ -341,118 +329,48 @@ export function BookingSheet({
                   Momentálně nejsou žádné volné termíny. Napiš prosím přímo trenérovi.
                 </p>
               ) : (
-                <div className="flex flex-row items-start gap-3 sm:gap-4">
-                  <div className="flex flex-col gap-1.5">
-                    <Label>Datum</Label>
-                    <Calendar
-                      mode="single"
-                      required
-                      locale={cs}
-                      selected={selectedDate}
-                      onSelect={(date) => {
-                        setSelectedDate(date);
-                        setSelectedSlot(null);
-                      }}
-                      startMonth={availableDates[0]}
-                      endMonth={availableDates[availableDates.length - 1]}
-                      disabled={(date) => !slotsByDateKey.has(dateKeyLocal(date))}
-                      className="[--cell-size:--spacing(7)] sm:[--cell-size:--spacing(9)]"
-                    />
-                  </div>
-
-                  {/* Always beside the calendar, never below it — stacking
-                      them on mobile pushed "Čas" past the fold, under the
-                      full month grid, so it read as missing entirely unless
-                      you scrolled. A narrower column + smaller calendar
-                      cells keep both visible together even at ~375px. */}
-                  <div className="flex w-20 shrink-0 flex-col gap-1.5 sm:w-28">
-                    <Label>Čas</Label>
-                    {/* Always maxSlots cells (padded with invisible ones) so
-                        switching between a busy day and a quiet one doesn't
-                        resize the sheet. Stacked in one column beside the
-                        calendar instead of a grid below it. */}
-                    <div className="flex flex-col gap-2">
-                      {Array.from({ length: maxSlots }, (_, i) => {
-                        const slot = selectedDay?.slots[i];
-                        if (!slot) {
-                          return (
-                            <div
-                              key={i}
-                              aria-hidden="true"
-                              className="invisible rounded-full border px-2 py-1.5 text-center text-sm"
-                            >
-                              00:00
-                            </div>
-                          );
-                        }
-
-                        return (
-                          <button
-                            key={slot.startsAtISO}
-                            type="button"
-                            onClick={() => setSelectedSlot(slot)}
-                            className={cn(
-                              "cursor-pointer rounded-full border px-2 py-1.5 text-center text-sm transition-colors",
-                              slot.startsAtISO === selectedSlot?.startsAtISO
-                                ? "border-transparent bg-primary text-primary-foreground"
-                                : "border-border hover:bg-muted"
-                            )}
-                          >
-                            {slot.timeLabel}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
+                <SlotPicker
+                  days={daySlots}
+                  value={selectedSlot?.startsAtISO ?? null}
+                  onValueChange={(slot, day) => {
+                    setSelectedSlot(slot);
+                    setSelectedDay(day);
+                  }}
+                />
               )}
 
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="booking-sheet-message">Zpráva (nepovinné)</Label>
+              <Field label="Zpráva (nepovinné)" htmlFor="booking-sheet-message">
                 <Textarea
                   id="booking-sheet-message"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Chceš k rezervaci něco dodat?"
                 />
-              </div>
+              </Field>
 
               {selectedService?.priceCents != null && (
-                <div className="flex flex-col gap-1.5">
-                  <Label>Platba</Label>
+                <Fieldset legend="Platba">
                   <div className="flex flex-col gap-3 rounded-2xl border border-dashed bg-transparent p-4">
                     <span className="text-center text-lg font-semibold tracking-tight text-foreground">
                       {formatPrice(selectedService.priceCents, selectedService.currency)}
                     </span>
 
-                    <div className="flex items-center gap-1 rounded-full bg-background p-1 ring-1 ring-border">
-                      <button
-                        type="button"
-                        onClick={() => setPaymentChoice("full")}
-                        className={cn(
-                          "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition-colors",
-                          paymentChoice === "full"
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:text-foreground"
-                        )}
-                      >
-                        <CreditCard className="size-4" strokeWidth={1.75} />
+                    <ToggleGroup
+                      variant="segmented"
+                      aria-label="Kolik zaplatit"
+                      value={paymentChoice}
+                      onValueChange={(next) => setPaymentChoice(next as typeof paymentChoice)}
+                      className="w-full"
+                    >
+                      <ToggleGroupItem value="full" className="flex-1 px-3 py-2">
+                        <CreditCard strokeWidth={1.75} />
                         Celou částku
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPaymentChoice("deposit")}
-                        className={cn(
-                          "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition-colors",
-                          paymentChoice === "deposit"
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:text-foreground"
-                        )}
-                      >
-                        <Banknote className="size-4" strokeWidth={1.75} />
+                      </ToggleGroupItem>
+                      <ToggleGroupItem value="deposit" className="flex-1 px-3 py-2">
+                        <Banknote strokeWidth={1.75} />
                         Zálohu {formatPrice(DEPOSIT_CENTS, selectedService.currency)}
-                      </button>
-                    </div>
+                      </ToggleGroupItem>
+                    </ToggleGroup>
 
                     <p className="text-xs text-muted-foreground">
                       {paymentChoice === "full"
@@ -463,18 +381,18 @@ export function BookingSheet({
                           )}) doplatíš hotově na místě.`}
                     </p>
                   </div>
-                </div>
+                </Fieldset>
               )}
 
               {error && (
-                <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                <Alert>
                   {error}
-                </p>
+                </Alert>
               )}
             </div>
-          </div>
+          </SheetBody>
 
-          <div className="flex shrink-0 justify-end border-t px-6 py-4">
+          <SheetFooter>
             <Button type="button" size="xl" onClick={handleSubmit} disabled={!selectedSlot || isPending}>
               {isPending
                 ? "Rezervuji…"
@@ -486,7 +404,7 @@ export function BookingSheet({
                     }`
                   : "Vyber termín"}
             </Button>
-          </div>
+          </SheetFooter>
         </div>
           </>
         )}

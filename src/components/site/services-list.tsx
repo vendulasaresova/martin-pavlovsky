@@ -8,6 +8,7 @@ import { Check, ChevronRight, Layers, MapPin, Plus } from "lucide-react";
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { SiteButton } from "@/components/site/site-button";
 import type { ServiceContent } from "@/lib/services-content";
+import { IconChip } from "@/design-system/atoms/icon-chip";
 
 // icon comes in pre-rendered (a ReactNode), not as the LucideIcon component
 // reference ServiceContent normally carries — a function reference isn't
@@ -47,10 +48,10 @@ export function ServicesList({
         return (
           <AccordionPrimitive.Item key={service.id} value={service.id}>
             <AccordionPrimitive.Header>
-              <AccordionPrimitive.Trigger className="group/service flex w-full cursor-pointer items-center gap-4 rounded-lg py-6 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:gap-5">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground transition-colors group-data-[panel-open]/service:bg-wine group-data-[panel-open]/service:text-wine-foreground">
+              <AccordionPrimitive.Trigger className="group/service flex w-full cursor-pointer items-center gap-4 rounded-lg py-6 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset sm:gap-5">
+                <IconChip size="xl" className="transition-colors group-data-[panel-open]/service:bg-wine group-data-[panel-open]/service:text-wine-foreground">
                   {service.icon}
-                </span>
+                </IconChip>
                 <span className="flex-1 text-lg font-medium tracking-tight text-balance transition-colors group-hover/service:text-wine group-data-[panel-open]/service:text-wine sm:text-xl">
                   {service.name}
                 </span>

@@ -2,19 +2,20 @@ import type { ReactNode } from "react";
 
 import { OrderPackageSheet } from "@/components/client/order-package-sheet";
 import { PaymentSheet } from "@/components/client/payment-sheet";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { getClientAssignments } from "@/lib/db/queries/client-dashboard";
 import {
   getLatestPaymentsByAssignment,
   PAYMENT_STATUS_LABEL,
-  paymentStatusBadgeVariant,
+  PAYMENT_STATUS,
 } from "@/lib/db/queries/payments";
 import { getOrderableCatalog } from "@/lib/db/queries/services";
 import { formatCzechDayMonth } from "@/lib/date";
 import { formatValidity } from "@/lib/packages";
 import { paymentQrDataUrl } from "@/lib/payment-qr";
+import { EmptyState } from "@/design-system/molecules/empty-state";
+import { StatusBadge } from "@/design-system/molecules/status-badge";
+import { ItemList, ListItem } from "@/design-system/molecules/list-item";
 
 function formatPrice(cents: number, currency: string) {
   return `${(cents / 100).toLocaleString("cs-CZ")} ${currency}`;
@@ -22,7 +23,7 @@ function formatPrice(cents: number, currency: string) {
 
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
-    <h2 className="text-lg font-semibold tracking-tight text-foreground">{children}</h2>
+    <h2 className="text-h2 text-foreground">{children}</h2>
   );
 }
 
@@ -72,76 +73,67 @@ export async function ClientPaymentsSection({ clientId }: { clientId: string }) 
           <OrderPackageSheet options={orderableOptions} />
         </div>
         {payable.length === 0 ? (
-          <Card className="rounded-2xl border-dashed">
-            <CardContent className="text-sm text-muted-foreground">
+          <EmptyState variant="card">
               Zatím nemáš žádnou placenou službu.
-            </CardContent>
-          </Card>
+            </EmptyState>
         ) : (
-          <div className="flex flex-col gap-3">
-            {payable.map((assignment) => (
-              <Card key={assignment.id} className="rounded-2xl">
-                <CardContent className="flex items-center justify-between gap-4">
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-sm font-medium text-foreground">
-                      {assignment.serviceName}
-                    </span>
-                    <span className="text-sm text-muted-foreground">
+          <ItemList>
+            {payable.map((assignment) => {
+              const validity = assignment.validUntil ? formatValidity(assignment.validUntil) : null;
+              return (
+                <ListItem
+                  key={assignment.id}
+                  title={assignment.serviceName}
+                  description={
+                    <>
                       {formatPrice(assignment.priceCents!, assignment.currency)}
                       {assignment.units != null &&
                         ` · balíček ${assignment.units}× · ${assignment.unitsUsed} z ${assignment.units} vyčerpáno`}
-                    </span>
-                    {assignment.validUntil && (
-                      <span
-                        className={
-                          formatValidity(assignment.validUntil).expired
-                            ? "text-sm text-destructive"
-                            : "text-sm text-muted-foreground"
-                        }
-                      >
-                        {formatValidity(assignment.validUntil).label}
-                      </span>
-                    )}
-                  </div>
-                  {assignment.paidAt ? (
-                    <Badge variant="wine">Zaplaceno</Badge>
-                  ) : (
-                    <PaymentSheet
-                      serviceName={assignment.serviceName}
-                      priceCents={assignment.priceCents!}
-                      currency={assignment.currency}
-                      qrDataUrl={qrByAssignment.get(assignment.id)!}
-                    />
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                      {validity && (
+                        <span className={validity.expired ? "block text-destructive" : "block"}>
+                          {validity.label}
+                        </span>
+                      )}
+                    </>
+                  }
+                  trailing={
+                    assignment.paidAt ? (
+                      <StatusBadge status="paid" />
+                    ) : (
+                      <PaymentSheet
+                        serviceName={assignment.serviceName}
+                        priceCents={assignment.priceCents!}
+                        currency={assignment.currency}
+                        qrDataUrl={qrByAssignment.get(assignment.id)!}
+                      />
+                    )
+                  }
+                />
+              );
+            })}
+          </ItemList>
         )}
       </section>
 
       <section className="flex flex-col gap-4">
         <SectionLabel>Historie plateb</SectionLabel>
         {history.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Zatím žádná platba.</p>
+          <EmptyState>Zatím žádná platba.</EmptyState>
         ) : (
-          <div className="flex flex-col gap-2">
+          <ItemList>
             {history.map((payment) => (
-              <Card key={payment.id} className="rounded-2xl">
-                <CardContent className="flex items-center justify-between gap-4">
-                  <span className="text-sm text-muted-foreground">
-                    {formatCzechDayMonth(new Date(payment.createdAt))}
-                  </span>
-                  <span className="text-sm font-medium tabular-nums text-foreground">
-                    {formatPrice(payment.amountCents, payment.currency)}
-                  </span>
-                  <Badge variant={paymentStatusBadgeVariant(payment.status)}>
+              <ListItem
+                key={payment.id}
+                title={formatPrice(payment.amountCents, payment.currency)}
+                description={formatCzechDayMonth(new Date(payment.createdAt))}
+                trailing={
+                  <StatusBadge status={PAYMENT_STATUS[payment.status]}>
                     {PAYMENT_STATUS_LABEL[payment.status]}
-                  </Badge>
-                </CardContent>
-              </Card>
+                  </StatusBadge>
+                }
+              />
             ))}
-          </div>
+          </ItemList>
         )}
       </section>
     </>

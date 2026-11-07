@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { SiteButton } from "@/components/site/site-button";
-import { Eyebrow } from "@/components/ui/eyebrow";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { cn } from "@/lib/utils";
 
 // ─────────────────────────────────────────────────────────────────────────

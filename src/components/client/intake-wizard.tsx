@@ -3,15 +3,17 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { saveMyAnamnesisDraft, submitMyAnamnesis } from "@/app/client/actions";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Textarea } from "@/components/ui/textarea";
-import { Eyebrow } from "@/components/ui/eyebrow";
+import { Button } from "@/design-system/atoms/button";
+import { Checkbox } from "@/design-system/atoms/checkbox";
+import { Input } from "@/design-system/atoms/input";
+import { Label } from "@/design-system/atoms/label";
+import { RadioGroup, RadioGroupItem } from "@/design-system/molecules/radio-group";
+import { Textarea } from "@/design-system/atoms/textarea";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import type { MyAnamnesis } from "@/lib/db/queries/anamnesis";
 import { MEAL_ORDER } from "@/lib/nutrition-meal-slugs";
+import { Alert } from "@/design-system/molecules/alert";
+import { SheetBody, SheetFooter, SheetHeader } from "@/design-system/organisms/sheet";
 
 export type IntakeAnswers = {
   sex: string | null;
@@ -605,9 +607,9 @@ export function IntakeWizard({
     // region below — without it, this column just grows to fit all the
     // step content instead of scrolling within the sheet's bounded height.
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-col gap-2 border-b py-4 pr-12 pl-6">
+      <SheetHeader>
         <Eyebrow>Něco o mě</Eyebrow>
-        <h1 className="text-lg font-medium tracking-tight">
+        <h1 className="text-h2">
           {STEP_TITLES[step]}
         </h1>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -616,9 +618,9 @@ export function IntakeWizard({
             style={{ width: `${((step + 1) / STEP_TITLES.length) * 100}%` }}
           />
         </div>
-      </div>
+      </SheetHeader>
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 py-6">
+      <SheetBody ref={scrollRef}>
         <div className="flex flex-col gap-6">
           {step === 0 && (
             <>
@@ -1184,14 +1186,14 @@ export function IntakeWizard({
           )}
 
           {submitError && (
-            <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <Alert>
               {submitError}
-            </p>
+            </Alert>
           )}
         </div>
-      </div>
+      </SheetBody>
 
-      <div className="flex shrink-0 justify-between border-t px-6 py-4">
+      <SheetFooter className="flex-row justify-between sm:justify-between">
         <Button type="button" size="xl" variant="outline" onClick={goBack} disabled={step === 0}>
           Zpět
         </Button>
@@ -1200,16 +1202,16 @@ export function IntakeWizard({
             type="button"
             size="xl"
             onClick={handleSubmit}
-            disabled={isPending || !isStepValid(step)}
+            disabled={!isStepValid(step)} loading={isPending} loadingText="Odesílám…"
           >
-            {isPending ? "Odesílám…" : "Odeslat"}
+            Odeslat
           </Button>
         ) : (
           <Button type="button" size="xl" onClick={goNext} disabled={!isStepValid(step)}>
             Další
           </Button>
         )}
-      </div>
+      </SheetFooter>
     </div>
   );
 }

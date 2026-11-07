@@ -6,7 +6,7 @@ import {
   InputGroup,
   InputGroupInput,
   InputGroupText,
-} from "@/components/ui/input-group";
+} from "@/design-system/molecules/input-group";
 import { cn } from "@/lib/utils";
 
 function clamp(n: number, min: number, max: number) {

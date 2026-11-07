@@ -4,17 +4,12 @@ import { useState } from "react";
 import { Pencil } from "lucide-react";
 
 import { updateClientNotes } from "@/app/admin/clients/actions";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/drawer";
-import { Label } from "@/components/ui/label";
-import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { Button } from "@/design-system/atoms/button";
+import { IconButton } from "@/design-system/atoms/icon-button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/design-system/molecules/card";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetForm, SheetHeader, SheetTitle } from "@/design-system/organisms/sheet";
+import { RichTextEditor } from "@/design-system/organisms/rich-text-editor";
+import { Field } from "@/design-system/molecules/field";
 
 function stripHtml(html: string) {
   return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -31,19 +26,19 @@ export function ClientNotesCard({
   const hasText = notes ? stripHtml(notes).length > 0 : false;
 
   return (
-    <Card elevated>
+    <Card>
       <CardHeader>
         <div className="flex items-center justify-between gap-3">
           <CardTitle>Poznámky</CardTitle>
-          <Button
+          <IconButton
             type="button"
             variant="ghost"
-            size="icon-sm"
+            size="sm"
             aria-label="Upravit poznámku"
             onClick={() => setOpen(true)}
           >
             <Pencil />
-          </Button>
+          </IconButton>
         </div>
       </CardHeader>
       <CardContent>
@@ -59,34 +54,34 @@ export function ClientNotesCard({
         )}
       </CardContent>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Poznámky</DialogTitle>
-          </DialogHeader>
-          <form
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>Poznámky</SheetTitle>
+          </SheetHeader>
+          <SheetForm
             action={async (formData) => {
               await updateClientNotes(clientId, formData);
               setOpen(false);
             }}
-            className="flex flex-col gap-4"
           >
-            <div className="flex flex-col gap-1.5">
-              <Label>Soukromé poznámky</Label>
+            <SheetBody className="flex flex-col gap-4">
+              <Field label="Soukromé poznámky">
               <RichTextEditor
                 name="notes"
                 defaultValue={notes ?? ""}
                 placeholder="Soukromé poznámky o klientovi…"
               />
-            </div>
-            <DialogFooter>
+            </Field>
+            </SheetBody>
+            <SheetFooter>
               <Button type="submit" size="sm">
                 Uložit
               </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+            </SheetFooter>
+          </SheetForm>
+        </SheetContent>
+      </Sheet>
     </Card>
   );
 }

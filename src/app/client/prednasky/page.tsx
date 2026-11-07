@@ -1,13 +1,12 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 
 import { LectureCard } from "@/components/lecture-card";
-import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import {
   getClientRegisteredLectureIds,
   getPublishedUpcomingLectures,
 } from "@/lib/db/queries/lectures";
+import { EmptyState } from "@/design-system/molecules/empty-state";
+import { PageHeader } from "@/design-system/layout/page-header";
 
 // Same photo-forward LectureCard as the public "Přednášky a workshopy"
 // section (src/components/site/next-lecture.tsx) — one visual language
@@ -23,25 +22,12 @@ export default async function ClientPrednaskyPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 py-6 sm:py-10">
-      <div className="flex flex-col gap-4">
-        <Link
-          href="/client"
-          className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Přehled
-        </Link>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Přednášky a workshopy
-        </h1>
-      </div>
+      <PageHeader back={{ href: "/client", label: "Přehled" }} title="Přednášky a workshopy" />
 
       {lectures.length === 0 ? (
-        <Card className="rounded-2xl border-dashed">
-          <CardContent className="text-sm text-muted-foreground">
+        <EmptyState variant="card">
             Momentálně není naplánovaná žádná přednáška ani workshop.
-          </CardContent>
-        </Card>
+          </EmptyState>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {lectures.map((lecture) => (

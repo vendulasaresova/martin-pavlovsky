@@ -4,16 +4,16 @@ import { useState } from "react";
 
 import { DatePickerField } from "@/components/date-picker-field";
 import { FileDropzone } from "@/components/file-dropzone";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/design-system/atoms/input";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
-} from "@/components/ui/input-group";
-import { Label } from "@/components/ui/label";
+} from "@/design-system/molecules/input-group";
 import { todayDateString } from "@/lib/date";
-import { cn } from "@/lib/utils";
+import { Field } from "@/design-system/molecules/field";
+import { ToggleGroup, ToggleGroupItem } from "@/design-system/molecules/toggle-group";
 
 export type MeasurementKind = "weight" | "inbody";
 
@@ -40,32 +40,34 @@ export function MeasurementFormFields({
       <input type="hidden" name="kind" value={kind} />
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={id("date")}>Datum</Label>
+        <Field label="Datum" htmlFor={id("date")}>
           <DatePickerField id={id("date")} name="measuredAt" defaultValue={todayDateString()} />
-        </div>
+        </Field>
         <NumberField id={id("weightKg")} name="weightKg" label="Hmotnost" unit="kg" placeholder="82.5" />
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={id("note")}>Poznámka</Label>
+      <Field label="Poznámka" htmlFor={id("note")}>
         <Input id={id("note")} name="note" placeholder="Volitelné — ráno nalačno…" />
-      </div>
+      </Field>
 
-      <div className="flex flex-col gap-1.5">
-        <Label>Typ měření</Label>
+      <Field label="Typ měření">
         {/* Bordered options, not the Tréninky / Plány pill switch: that one
             switches a page view, this is an answer in a form — styled like
             the fields around it, full width, easy to hit on a phone. */}
-        <div role="radiogroup" className="grid grid-cols-2 gap-2">
-          <KindOption selected={kind === "weight"} onSelect={() => setKind("weight")}>
+        <ToggleGroup
+          variant="card"
+          value={kind}
+          onValueChange={(next) => setKind(next as typeof kind)}
+          className="grid-cols-2"
+        >
+          <ToggleGroupItem value="weight" className="justify-center font-medium">
             Vážení doma
-          </KindOption>
-          <KindOption selected={kind === "inbody"} onSelect={() => setKind("inbody")}>
+          </ToggleGroupItem>
+          <ToggleGroupItem value="inbody" className="justify-center font-medium">
             InBody
-          </KindOption>
-        </div>
-      </div>
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </Field>
 
       {kind === "inbody" && (
         <>
@@ -98,8 +100,7 @@ export function MeasurementFormFields({
               placeholder="78"
             />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={id("report")}>Protokol z InBody (nepovinné)</Label>
+          <Field label="Protokol z InBody (nepovinné)" htmlFor={id("report")}>
             <FileDropzone
               id={id("report")}
               name="report"
@@ -107,7 +108,7 @@ export function MeasurementFormFields({
               maxBytes={7 * 1024 * 1024}
               hint="PDF nebo fotka, maximálně 7 MB"
             />
-          </div>
+          </Field>
         </>
       )}
 
@@ -123,31 +124,6 @@ export function submitMeasurement(
 ) {
   const kind: MeasurementKind = formData.get("kind") === "inbody" ? "inbody" : "weight";
   return actions[kind](formData);
-}
-
-function KindOption({
-  selected,
-  onSelect,
-  children,
-}: {
-  selected: boolean;
-  onSelect: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      onClick={onSelect}
-      className={cn(
-        "rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors",
-        selected ? "border-foreground bg-muted" : "border-input text-muted-foreground hover:bg-muted/50"
-      )}
-    >
-      {children}
-    </button>
-  );
 }
 
 function NumberField({
@@ -166,8 +142,7 @@ function NumberField({
   placeholder?: string;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+    <Field label={<>{label}</>} htmlFor={id}>
       <InputGroup>
         <InputGroupInput
           id={id}
@@ -185,6 +160,6 @@ function NumberField({
           </InputGroupAddon>
         )}
       </InputGroup>
-    </div>
+    </Field>
   );
 }

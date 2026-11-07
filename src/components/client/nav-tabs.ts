@@ -7,15 +7,10 @@ import {
   Dumbbell,
   Home,
   LineChart,
-  type LucideIcon,
 } from "lucide-react";
+import type { NavItem } from "@/design-system/layout/nav";
 
-export type NavTab = {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-  active: boolean;
-};
+export type NavTab = NavItem;
 
 // Shared between BottomNav (mobile) and DesktopNav (header, md+) so both
 // navs always list the same sections in the same order. Platby/Profil live

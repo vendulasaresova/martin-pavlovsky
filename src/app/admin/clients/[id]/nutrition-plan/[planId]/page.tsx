@@ -1,11 +1,9 @@
 import { differenceInYears } from "date-fns";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 
 import { deleteNutritionPlan } from "@/app/admin/clients/[id]/nutrition-plan/[planId]/actions";
 import type { MacroCalculatorPrefill } from "@/components/admin/macro-calculator";
-import { DeleteIconButton } from "@/components/admin/training-plan-days-editor";
+import { DeleteIconButton } from "@/components/admin/delete-icon-button";
 import { NutritionPlanEditor } from "@/components/admin/nutrition-plan-editor";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getClientAnamnesis } from "@/lib/db/queries/anamnesis";
@@ -15,6 +13,7 @@ import {
   getNutritionPlanDetail,
   getNutritionRecipes,
 } from "@/lib/db/queries/nutrition";
+import { BackLink } from "@/design-system/atoms/back-link";
 
 export default async function NutritionPlanEditorPage({
   params,
@@ -54,16 +53,10 @@ export default async function NutritionPlanEditorPage({
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <Link
-        href={`/admin/clients/${id}?tab=vyziva`}
-        className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" />
-        Zpět na klienta
-      </Link>
+      <BackLink href={`/admin/clients/${id}?tab=vyziva`}>Zpět na klienta</BackLink>
 
       <div className="flex items-center gap-2">
-        <h1 className="flex-1 text-2xl font-medium tracking-tight">
+        <h1 className="text-h1 flex-1">
           {plan.title}
         </h1>
         <DeleteIconButton

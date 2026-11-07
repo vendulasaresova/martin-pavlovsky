@@ -5,13 +5,14 @@ import { format } from "date-fns";
 import { cs } from "date-fns/locale";
 import { CalendarIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
+import { Button } from "@/design-system/atoms/button";
+import { Calendar } from "@/design-system/molecules/calendar";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/design-system/molecules/popover";
+import { useFieldControl } from "@/design-system/molecules/field";
 
 export function DatePickerField({
   id,
@@ -19,8 +20,8 @@ export function DatePickerField({
   defaultValue,
   onValueChange,
 }: {
-  // Forwarded onto the trigger button so a surrounding <Label htmlFor> can
-  // associate with it — there's no native input to point at otherwise.
+  // Forwarded onto the trigger button. Inside a Field it's wired up
+  // automatically (useFieldControl); only needed for a bare <Label htmlFor>.
   id?: string;
   name: string;
   defaultValue?: string; // "YYYY-MM-DD"
@@ -33,6 +34,7 @@ export function DatePickerField({
     defaultValue ? new Date(`${defaultValue}T00:00:00`) : undefined
   );
   const [open, setOpen] = useState(false);
+  const fieldProps = useFieldControl(id);
 
   return (
     <>
@@ -45,7 +47,8 @@ export function DatePickerField({
         <PopoverTrigger
           render={
             <Button
-              id={id}
+              {...fieldProps}
+              id={fieldProps.id ?? id}
               type="button"
               variant="outline"
               className="w-full justify-start font-normal"

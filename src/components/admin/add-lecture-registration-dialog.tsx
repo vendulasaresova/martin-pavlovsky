@@ -11,9 +11,9 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-} from "@/components/ui/combobox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from "@/design-system/molecules/combobox";
+import { Input } from "@/design-system/atoms/input";
+import { Field } from "@/design-system/molecules/field";
 
 type ClientOption = { value: string; label: string };
 
@@ -47,8 +47,7 @@ export function AddLectureRegistrationDialog({
     >
       <input type="hidden" name="clientId" value={selectedClient?.value ?? ""} />
 
-      <div className="flex flex-col gap-1.5">
-        <Label>Existující klient</Label>
+      <Field label="Existující klient">
         <Combobox
           items={clientOptions}
           value={selectedClient}
@@ -67,25 +66,22 @@ export function AddLectureRegistrationDialog({
             </ComboboxList>
           </ComboboxContent>
         </Combobox>
-      </div>
+      </Field>
 
       {!selectedClient && (
         <>
           <p className="text-xs text-muted-foreground">
             Nebo nový účastník (zatím není v seznamu klientů):
           </p>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reg-new-name">Jméno</Label>
+          <Field label="Jméno" htmlFor="reg-new-name">
             <Input id="reg-new-name" name="newName" />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reg-new-email">E-mail</Label>
+          </Field>
+          <Field label="E-mail" htmlFor="reg-new-email">
             <Input id="reg-new-email" name="newEmail" type="email" />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reg-new-phone">Telefon (nepovinné)</Label>
+          </Field>
+          <Field label="Telefon (nepovinné)" htmlFor="reg-new-phone">
             <Input id="reg-new-phone" name="newPhone" type="tel" />
-          </div>
+          </Field>
         </>
       )}
     </FormDialog>

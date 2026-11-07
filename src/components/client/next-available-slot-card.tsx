@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, Zap } from "lucide-react";
 
 import { createClientBooking } from "@/app/client/actions";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/design-system/atoms/badge";
+import { Button } from "@/design-system/atoms/button";
+import { Card, CardContent } from "@/design-system/molecules/card";
 import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
 import { TRAINER_ACCOUNT_DISPLAY } from "@/lib/payment-qr";
+import { IconChip } from "@/design-system/atoms/icon-chip";
+import { Alert } from "@/design-system/molecules/alert";
 
 // A slot freed up by a cancellation (see getFreedSlotForClient) — one click books it
 // directly with createClientBooking, same action BookingSheet's full picker
@@ -56,12 +58,12 @@ export function NextAvailableSlotCard({
   }
 
   return (
-    <Card className="rounded-2xl border-dashed">
+    <Card>
       <CardContent className="flex flex-col gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+          <IconChip size="lg">
             <Zap className="size-4" strokeWidth={1.5} />
-          </div>
+          </IconChip>
           <div className="flex flex-col gap-1">
             <h3 className="font-medium text-foreground">
               Uvolnilo se místo na poslední chvíli
@@ -70,7 +72,7 @@ export function NextAvailableSlotCard({
               {serviceName} · {formatCzechDayMonth(startsAt)}, {formatCzechTime(startsAt)}–
               {formatCzechTime(endsAt)}
             </p>
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <Alert>{error}</Alert>}
           </div>
         </div>
         <div className="flex flex-col items-start gap-3">
@@ -80,8 +82,8 @@ export function NextAvailableSlotCard({
               Zarezervováno
             </Badge>
           ) : (
-            <Button type="button" size="xl" disabled={isPending} onClick={handleBook}>
-              {isPending ? "Rezervuji…" : "Rezervovat"}
+            <Button type="button" size="xl" loading={isPending} loadingText="Rezervuji…" onClick={handleBook}>
+              Rezervovat
             </Button>
           )}
           {/* Only shown when the booking actually needed a fresh payment —

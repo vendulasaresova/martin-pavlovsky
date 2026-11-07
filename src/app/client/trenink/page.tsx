@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Dumbbell } from "lucide-react";
+import { Dumbbell } from "lucide-react";
 
 import { BookingSheet } from "@/components/client/booking-sheet";
 import {
   ClientTrainingSessions,
   type TrainingSession,
 } from "@/components/client/training-schedule-sections";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/design-system/molecules/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { dateKeyLocal, formatCzechTime, todayDateString } from "@/lib/date";
 import { getBookableServices } from "@/lib/db/queries/services";
@@ -22,6 +22,11 @@ import {
   getTrainingPlansForAssignments,
   hasTrainingAccess,
 } from "@/lib/db/queries/training";
+import { IconChip } from "@/design-system/atoms/icon-chip";
+import { BackLink } from "@/design-system/atoms/back-link";
+import { EmptyState } from "@/design-system/molecules/empty-state";
+import { toggleGroupItemVariants, toggleGroupVariants } from "@/design-system/molecules/toggle-group-variants";
+import { PageHeader } from "@/design-system/layout/page-header";
 
 // One plan in "Moje plány" — a card in a two-column grid, opening the
 // plan's full detail.
@@ -36,9 +41,9 @@ function PlanCard({
     <Link href={`/client/trenink/${assignmentId}/${plan.id}`} className="h-full">
       <Card interactive className="h-full">
         <CardContent className="flex items-start gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+          <IconChip>
             <Dumbbell className="size-4" strokeWidth={1.5} />
-          </div>
+          </IconChip>
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="font-medium text-foreground">{plan.title}</span>
             {(plan.focus ?? plan.notes) && (
@@ -61,22 +66,19 @@ function ViewSwitch({ active }: { active: "treninky" | "plany" }) {
     { key: "plany", label: "Moje plány", href: "/client/trenink?tab=plany" },
   ] as const;
   return (
-    <div className="flex w-fit gap-1 rounded-full bg-muted p-1">
+    <nav aria-label="Zobrazení" className={toggleGroupVariants({ variant: "segmented" })}>
       {tabs.map((tab) => (
         <Link
           key={tab.key}
           href={tab.href}
           aria-current={tab.key === active ? "page" : undefined}
-          className={
-            tab.key === active
-              ? "rounded-full bg-background px-4 py-1.5 text-sm font-medium text-foreground shadow-sm"
-              : "rounded-full px-4 py-1.5 text-sm text-muted-foreground hover:text-foreground"
-          }
+          data-checked={tab.key === active ? "" : undefined}
+          className={toggleGroupItemVariants({ variant: "segmented" })}
         >
           {tab.label}
         </Link>
       ))}
-    </div>
+    </nav>
   );
 }
 
@@ -183,28 +185,26 @@ export default async function ClientTrainingPage({ searchParams }: PageProps<"/c
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 py-8">
-      <Link
-        href="/client"
-        className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" />
-        Přehled
-      </Link>
+      <BackLink href="/client">Přehled</BackLink>
 
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-3xl font-medium tracking-tight">Trénink</h1>
-          {/* Visible regardless of which view is active below — the
-              ability to book belongs to having the service, not to
-              whichever tab (Tréninky/Moje plány) happens to be open. */}
-          {hasSessions && (
-            <BookingSheet
-              services={trainingServices}
-              triggerLabel="Rezervovat trénink"
-              triggerVariant="outline"
-            />
-          )}
-        </div>
+        <PageHeader
+          title="Trénink"
+          actions={
+            <>
+              {/* Visible regardless of which view is active below — the
+                  ability to book belongs to having the service, not to
+                  whichever tab (Tréninky/Moje plány) happens to be open. */}
+              {hasSessions && (
+                <BookingSheet
+                  services={trainingServices}
+                  triggerLabel="Rezervovat trénink"
+                  triggerVariant="outline"
+                />
+              )}
+            </>
+          }
+        />
         {hasSessions && hasPlans && <ViewSwitch active={view} />}
       </div>
 
@@ -217,9 +217,9 @@ export default async function ClientTrainingPage({ searchParams }: PageProps<"/c
         />
       ) : (
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">Moje plány</h2>
+          <h2 className="text-h2 text-foreground">Moje plány</h2>
           {plans.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Plán se připravuje, brzy ho tu najdeš.</p>
+            <EmptyState>Plán se připravuje, brzy ho tu najdeš.</EmptyState>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {plans.map(({ plan, assignmentId }) => (

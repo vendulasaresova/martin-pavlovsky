@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/design-system/atoms/badge";
 import { cn } from "@/lib/utils";
 
 // Hero status pill on the public site. `accepting` is a manual switch —
@@ -20,12 +20,12 @@ export function AvailabilityBadge({
     <Badge variant="secondary" className={cn("w-fit gap-2 py-1", className)}>
       <span className="relative flex size-2 shrink-0">
         {accepting && (
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75" />
         )}
         <span
           className={cn(
             "relative inline-flex size-2 rounded-full",
-            accepting ? "bg-emerald-500" : "bg-muted-foreground"
+            accepting ? "bg-success" : "bg-muted-foreground"
           )}
         />
       </span>

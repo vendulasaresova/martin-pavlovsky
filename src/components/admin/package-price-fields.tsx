@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Input } from "@/design-system/atoms/input";
+import { Field } from "@/design-system/molecules/field";
 
 function formatKc(cents: number) {
   return `${(cents / 100).toLocaleString("cs-CZ")} Kč`;
@@ -54,8 +54,7 @@ export function PackagePriceFields({
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${idPrefix}-units`}>Počet v balíčku</Label>
+        <Field label="Počet v balíčku" htmlFor={`${idPrefix}-units`}>
           <Input
             id={`${idPrefix}-units`}
             name="units"
@@ -80,9 +79,8 @@ export function PackagePriceFields({
             }}
             required
           />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${idPrefix}-discount`}>Sleva (%)</Label>
+        </Field>
+        <Field label="Sleva (%)" htmlFor={`${idPrefix}-discount`}>
           <Input
             id={`${idPrefix}-discount`}
             type="number"
@@ -96,7 +94,7 @@ export function PackagePriceFields({
               applyDiscount(Number(e.target.value));
             }}
           />
-        </div>
+        </Field>
       </div>
 
       {fullPriceCents != null && !hideFullPriceLine && (
@@ -105,8 +103,7 @@ export function PackagePriceFields({
         </p>
       )}
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${idPrefix}-price`}>Cena za celý balíček (Kč)</Label>
+      <Field label="Cena za celý balíček (Kč)" htmlFor={`${idPrefix}-price`}>
         <Input
           id={`${idPrefix}-price`}
           name="priceKc"
@@ -117,7 +114,7 @@ export function PackagePriceFields({
           onChange={(e) => setPriceKc(e.target.value === "" ? "" : Number(e.target.value))}
           required
         />
-      </div>
+      </Field>
     </>
   );
 }

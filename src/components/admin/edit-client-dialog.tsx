@@ -3,17 +3,10 @@
 import { useState } from "react";
 
 import { updateClientDetails } from "@/app/admin/clients/actions";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/drawer";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/design-system/atoms/button";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetForm, SheetHeader, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";
+import { Input } from "@/design-system/atoms/input";
+import { Field } from "@/design-system/molecules/field";
 
 export function EditClientDialog({
   client,
@@ -24,32 +17,30 @@ export function EditClientDialog({
   const action = updateClientDetails.bind(null, client.id);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="sm" variant="outline" />}>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger render={<Button size="sm" variant="outline" />}>
         Upravit údaje
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Upravit údaje klienta</DialogTitle>
-        </DialogHeader>
-        <form
+      </SheetTrigger>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Upravit údaje klienta</SheetTitle>
+        </SheetHeader>
+        <SheetForm
           action={async (formData) => {
             await action(formData);
             setOpen(false);
           }}
-          className="flex flex-col gap-4"
         >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="edit-client-name">Jméno</Label>
+          <SheetBody className="flex flex-col gap-4">
+            <Field label="Jméno" htmlFor="edit-client-name">
             <Input
               id="edit-client-name"
               name="name"
               defaultValue={client.name}
               required
             />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="edit-client-email">E-mail</Label>
+          </Field>
+          <Field label="E-mail" htmlFor="edit-client-email">
             <Input
               id="edit-client-email"
               name="email"
@@ -57,21 +48,21 @@ export function EditClientDialog({
               defaultValue={client.email}
               required
             />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="edit-client-phone">Telefon</Label>
+          </Field>
+          <Field label="Telefon" htmlFor="edit-client-phone">
             <Input
               id="edit-client-phone"
               name="phone"
               type="tel"
               defaultValue={client.phone ?? ""}
             />
-          </div>
-          <DialogFooter>
+          </Field>
+          </SheetBody>
+          <SheetFooter>
             <Button type="submit" size="sm">Uložit</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </SheetFooter>
+        </SheetForm>
+      </SheetContent>
+    </Sheet>
   );
 }

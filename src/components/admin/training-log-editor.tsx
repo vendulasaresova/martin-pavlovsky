@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { Check, Clock, Eye, Lock, MoreVertical } from "lucide-react";
 
 import {
@@ -18,15 +17,15 @@ import {
 } from "@/app/admin/clients/[id]/training-plans/[planId]/actions";
 import { MinSecField } from "@/components/admin/min-sec-field";
 import { ExercisePicker, NewExerciseForm } from "@/components/admin/training-plan-days-editor";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/design-system/atoms/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+} from "@/design-system/molecules/dropdown-menu";
+import { Input } from "@/design-system/atoms/input";
+import { Textarea } from "@/design-system/atoms/textarea";
 import type { ExerciseLibraryItem } from "@/lib/db/queries/exercises";
 import type { ExerciseNotes } from "@/lib/db/queries/training";
 import type {
@@ -41,6 +40,7 @@ import {
   setsWithWorkingNumber,
 } from "@/lib/training-sets";
 import { cn } from "@/lib/utils";
+import { LinkButton } from "@/design-system/atoms/link-button";
 
 const toInput = (value: number | string | null | undefined) =>
   value === null || value === undefined ? "" : String(value).replace(".", ",");
@@ -186,7 +186,7 @@ function SetRow({
             aria-label={done ? "Zapsáno" : "Odcvičeno podle návrhu"}
             className={cn(
               "flex h-10 items-center justify-center rounded-lg transition-colors",
-              done ? "bg-emerald-500 text-white" : "bg-muted text-muted-foreground hover:bg-muted/70"
+              done ? "bg-success text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
             )}
           >
             <Check className="size-5" />
@@ -327,7 +327,7 @@ function NoteField({
             "Ukládám…"
           ) : (
             <>
-              <Check className="size-3.5 text-emerald-600" />
+              <Check className="size-3.5 text-success" />
               Uloženo
             </>
           )}
@@ -554,9 +554,9 @@ export function TrainingSessionEditor({
       {earlyLog ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted px-3 py-2.5 text-sm">
           <span>Zapisuješ před plánovaným začátkem ({startLabel}).</span>
-          <Button size="sm" variant="outline" nativeButton={false} render={<Link href={baseHref} />}>
+          <LinkButton href={baseHref} size="sm" variant="outline">
             Zpět k plánování
-          </Button>
+          </LinkButton>
         </div>
       ) : logMode ? (
         <p className="text-sm text-muted-foreground">
@@ -569,14 +569,13 @@ export function TrainingSessionEditor({
             RPE.
           </span>
           {startsAt && (
-            <Button
+            <LinkButton
+              href={`${baseHref}?zapis=1`}
               size="sm"
               variant="outline"
-              nativeButton={false}
-              render={<Link href={`${baseHref}?zapis=1`} />}
             >
               Začít zapisovat už teď
-            </Button>
+            </LinkButton>
           )}
         </div>
       )}

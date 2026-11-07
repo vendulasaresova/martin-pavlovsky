@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FileText, Upload, X } from "lucide-react";
+import { CircleAlert, FileText, Upload, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -113,7 +113,15 @@ export function FileDropzone({
           {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
         </label>
       )}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="flex items-start gap-1.5 text-xs text-destructive [&>svg]:mt-px [&>svg]:size-3.5 [&>svg]:shrink-0"
+        >
+          <CircleAlert aria-hidden />
+          <span>{error}</span>
+        </p>
+      )}
     </div>
   );
 }

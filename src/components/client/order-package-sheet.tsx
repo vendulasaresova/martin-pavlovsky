@@ -5,22 +5,22 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 
 import { orderPackageOrPlan } from "@/app/client/actions";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/design-system/atoms/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Eyebrow } from "@/components/ui/eyebrow";
-import { useMediaQuery } from "@/hooks/use-media-query";
+} from "@/design-system/molecules/select";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import type { OrderableOption } from "@/lib/db/queries/services";
 import { formatValidityPeriod } from "@/lib/packages";
 import { TRAINER_ACCOUNT_DISPLAY } from "@/lib/payment-qr";
 import { cn } from "@/lib/utils";
+import { Field } from "@/design-system/molecules/field";
+import { Alert } from "@/design-system/molecules/alert";
 
 function formatPrice(cents: number) {
   return `${(cents / 100).toLocaleString("cs-CZ")} CZK`;
@@ -58,7 +58,6 @@ export function OrderPackageSheet({
   triggerClassName?: string;
 }) {
   const router = useRouter();
-  const isDesktop = useMediaQuery("(min-width: 768px)");
   const [open, setOpen] = useState(false);
   const [selectedKey, setSelectedKey] = useState(options[0] ? optionKey(options[0]) : "");
   const selected = options.find((o) => optionKey(o) === selectedKey);
@@ -102,19 +101,19 @@ export function OrderPackageSheet({
       >
         Objednat balíček nebo plán
       </SheetTrigger>
-      <SheetContent side={isDesktop ? "right" : "bottom"} className="w-full gap-0 p-0">
+      <SheetContent>
         {confirmedQr ? (
           <>
             <SheetTitle className="sr-only">Platba za objednávku</SheetTitle>
             <div className="flex min-h-0 flex-1 flex-col">
-              <div className="flex shrink-0 flex-col gap-2 border-b py-4 pr-12 pl-6">
+              <SheetHeader>
                 <Eyebrow>Objednávka uložena</Eyebrow>
-                <h1 className="text-lg font-medium tracking-tight text-foreground">
+                <h1 className="text-h2 text-foreground">
                   Zaplať a je to tvoje
                 </h1>
-              </div>
+              </SheetHeader>
 
-              <div className="flex-1 overflow-y-auto px-6 py-6">
+              <SheetBody>
                 <div className="flex flex-col items-center gap-6">
                   <div className="flex w-full items-center justify-between border-b pb-4">
                     <span className="text-sm text-muted-foreground">Částka</span>
@@ -145,30 +144,29 @@ export function OrderPackageSheet({
                     Jakmile platbu uvidíme, potvrdíme ji a budeš si moct navolit termíny.
                   </p>
                 </div>
-              </div>
+              </SheetBody>
 
-              <div className="flex shrink-0 justify-end border-t px-6 py-4">
+              <SheetFooter>
                 <Button type="button" size="xl" onClick={() => handleOpenChange(false)}>
                   Hotovo
                 </Button>
-              </div>
+              </SheetFooter>
             </div>
           </>
         ) : (
           <>
             <SheetTitle className="sr-only">Objednat balíček nebo plán</SheetTitle>
             <div className="flex min-h-0 flex-1 flex-col">
-              <div className="flex shrink-0 flex-col gap-2 border-b py-4 pr-12 pl-6">
+              <SheetHeader>
                 <Eyebrow>Nová objednávka</Eyebrow>
-                <h1 className="text-lg font-medium tracking-tight text-foreground">
+                <h1 className="text-h2 text-foreground">
                   Vyber balíček nebo plán
                 </h1>
-              </div>
+              </SheetHeader>
 
-              <div className="flex-1 overflow-y-auto px-6 py-6">
+              <SheetBody>
                 <div className="flex flex-col gap-6">
-                  <div className="flex flex-col gap-1.5">
-                    <Label>Co si objednáváš</Label>
+                  <Field label="Co si objednáváš">
                     <Select
                       items={options.map((o) => ({ value: optionKey(o), label: optionLabel(o) }))}
                       value={selectedKey}
@@ -185,11 +183,11 @@ export function OrderPackageSheet({
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
+                  </Field>
 
                   {selected && (
                     <div className="flex flex-col gap-1.5">
-                      <Label>Cena</Label>
+                      <p className="text-sm leading-none font-medium">Cena</p>
                       <div className="flex flex-col items-center gap-1 rounded-2xl border border-dashed bg-transparent p-4 text-center">
                         <span className="text-lg font-semibold tracking-tight text-foreground">
                           {formatPrice(selected.priceCents)}
@@ -209,18 +207,18 @@ export function OrderPackageSheet({
                   )}
 
                   {error && (
-                    <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                    <Alert>
                       {error}
-                    </p>
+                    </Alert>
                   )}
                 </div>
-              </div>
+              </SheetBody>
 
-              <div className="flex shrink-0 justify-end border-t px-6 py-4">
-                <Button type="button" size="xl" onClick={handleSubmit} disabled={!selected || isPending}>
-                  {isPending ? "Odesílám…" : "Objednat"}
+              <SheetFooter>
+                <Button type="button" size="xl" onClick={handleSubmit} disabled={!selected} loading={isPending} loadingText="Odesílám…">
+                  Objednat
                 </Button>
-              </div>
+              </SheetFooter>
             </div>
           </>
         )}

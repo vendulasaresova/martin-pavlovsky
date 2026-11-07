@@ -9,7 +9,8 @@ import {
   submitMeasurement,
   type MeasurementKind,
 } from "@/components/measurement-form-fields";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/design-system/atoms/button";
+import { IconButton } from "@/design-system/atoms/icon-button";
 import {
   Dialog,
   DialogContent,
@@ -17,7 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "@/design-system/organisms/dialog";
 
 // Single entry point for both a home weigh-in and an InBody scan — the
 // kind is picked inside the form (see MeasurementFormFields). `compact`
@@ -35,7 +36,7 @@ export function AddMeasurementDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {compact ? (
-        <DialogTrigger render={<Button size="icon" variant="ghost" aria-label="Přidat měření" />}>
+        <DialogTrigger render={<IconButton variant="ghost" aria-label="Přidat měření" />}>
           <Plus />
         </DialogTrigger>
       ) : (

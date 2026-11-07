@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Pencil } from "lucide-react";
 
 import { updateMyProfile } from "@/app/client/actions";
-import { AvatarCircle } from "@/components/client/avatar-circle";
-import { Button } from "@/components/ui/button";
+import { Avatar } from "@/design-system/atoms/avatar";
+import { Button } from "@/design-system/atoms/button";
 import {
   Dialog,
   DialogContent,
@@ -13,9 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from "@/design-system/organisms/dialog";
+import { Input } from "@/design-system/atoms/input";
+import { Field } from "@/design-system/molecules/field";
 
 export function EditProfileDialog({
   client,
@@ -42,23 +42,20 @@ export function EditProfileDialog({
           className="flex flex-col gap-4"
         >
           <div className="flex items-center gap-4">
-            <AvatarCircle client={client} size="lg" />
-            <div className="flex flex-1 flex-col gap-1.5">
-              <Label htmlFor="edit-profile-avatar">Fotka</Label>
+            <Avatar name={client.name} src={client.avatarUrl} size="md" />
+            <Field label="Fotka" htmlFor="edit-profile-avatar" className="flex-1">
               <Input
                 id="edit-profile-avatar"
                 name="avatar"
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif"
               />
-            </div>
+            </Field>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="edit-profile-name">Jméno</Label>
+          <Field label="Jméno" htmlFor="edit-profile-name">
             <Input id="edit-profile-name" name="name" defaultValue={client.name} required />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="edit-profile-phone">Telefon</Label>
+          </Field>
+          <Field label="Telefon" htmlFor="edit-profile-phone">
             <Input
               id="edit-profile-phone"
               name="phone"
@@ -66,7 +63,7 @@ export function EditProfileDialog({
               defaultValue={client.phone ?? ""}
               placeholder="Volitelné"
             />
-          </div>
+          </Field>
           <DialogFooter>
             <Button type="submit" size="xl">
               Uložit

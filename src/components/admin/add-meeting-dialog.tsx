@@ -5,9 +5,9 @@ import { FormDialog } from "@/components/admin/form-dialog";
 import { FormSelect } from "@/components/admin/form-select";
 import { TimePickerField } from "@/components/admin/time-picker-field";
 import { DatePickerField } from "@/components/date-picker-field";
-import { Label } from "@/components/ui/label";
-import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { RichTextEditor } from "@/design-system/organisms/rich-text-editor";
 import { todayDateString } from "@/lib/date";
+import { Field } from "@/design-system/molecules/field";
 
 export function AddMeetingDialog({
   clientId,
@@ -22,8 +22,7 @@ export function AddMeetingDialog({
       title="Přidat termín"
       action={createMeetingEvent.bind(null, clientId)}
     >
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="meeting-service">Služba</Label>
+      <Field label="Služba" htmlFor="meeting-service">
         <FormSelect
           id="meeting-service"
           name="assignmentId"
@@ -33,41 +32,36 @@ export function AddMeetingDialog({
             label: a.serviceName,
           }))}
         />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="meeting-date">Datum</Label>
+      </Field>
+      <Field label="Datum" htmlFor="meeting-date">
         <DatePickerField
           id="meeting-date"
           name="date"
           defaultValue={todayDateString()}
         />
-      </div>
+      </Field>
       <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="flex flex-1 flex-col gap-1.5">
-          <Label>Od</Label>
+        <Field label="Od" className="flex-1">
           <TimePickerField name="startTime" />
-        </div>
-        <div className="flex flex-1 flex-col gap-1.5">
-          <Label>Do</Label>
+        </Field>
+        <Field label="Do" className="flex-1">
           <TimePickerField name="endTime" />
-        </div>
+        </Field>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="meeting-notes">Poznámka (jen pro tebe)</Label>
+      <Field label="Poznámka (jen pro tebe)" htmlFor="meeting-notes">
         <RichTextEditor
           id="meeting-notes"
           name="notes"
           placeholder="Poznámka k termínu…"
         />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="meeting-client-message">Vzkaz pro klienta</Label>
+      </Field>
+      <Field label="Vzkaz pro klienta" htmlFor="meeting-client-message">
         <RichTextEditor
           id="meeting-client-message"
           name="clientMessage"
           placeholder="Co si z toho odnést…"
         />
-      </div>
+      </Field>
     </FormDialog>
   );
 }

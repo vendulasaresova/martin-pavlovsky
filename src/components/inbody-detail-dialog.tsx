@@ -4,19 +4,20 @@ import { useState, useTransition } from "react";
 import { FileText } from "lucide-react";
 
 import { attachInbodyReport } from "@/app/admin/clients/actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/design-system/atoms/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { toast } from "@/components/ui/toast";
+} from "@/design-system/organisms/dialog";
+import { Input } from "@/design-system/atoms/input";
+import { toast } from "@/design-system/organisms/toast";
 import type { ClientInbodyMeasurement } from "@/lib/db/queries/inbody";
 import { computeFormScore, type FormScoreProfile } from "@/lib/form-score";
 import { cn } from "@/lib/utils";
+import { LinkButton } from "@/design-system/atoms/link-button";
 
 type Metric = {
   label: string;
@@ -58,7 +59,7 @@ function Change({ metric, from, to }: { metric: Metric; from: number; to: number
       className={cn(
         "tabular-nums",
         good === null && "text-foreground",
-        good === true && "text-emerald-600 dark:text-emerald-400",
+        good === true && "text-success",
         good === false && "text-destructive"
       )}
     >
@@ -173,21 +174,15 @@ export function InbodyDetailDialog({
 
         <div className="flex flex-col gap-3 border-t pt-4">
           {measurement.reportPath ? (
-            <Button
+            <LinkButton
+              href={`/inbody-report/${measurement.id}`}
+              newTab
               variant="outline"
               size="xl"
-              nativeButton={false}
-              render={
-                <a
-                  href={`/inbody-report/${measurement.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                />
-              }
             >
               <FileText className="size-4" />
               Zobrazit protokol z InBody
-            </Button>
+            </LinkButton>
           ) : (
             <p className="text-sm text-muted-foreground">Protokol z InBody zatím není nahraný.</p>
           )}

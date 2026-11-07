@@ -6,8 +6,8 @@ import { createServicePackage } from "@/app/admin/services/actions";
 import { FormDialog } from "@/components/admin/form-dialog";
 import { FormSelect } from "@/components/admin/form-select";
 import { PackagePriceFields } from "@/components/admin/package-price-fields";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Input } from "@/design-system/atoms/input";
+import { Field } from "@/design-system/molecules/field";
 
 export function AddPackageDialog({
   services,
@@ -19,8 +19,7 @@ export function AddPackageDialog({
 
   return (
     <FormDialog trigger="+ Přidat balíček" title="Přidat balíček" action={createServicePackage}>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="add-package-service">Služba</Label>
+      <Field label="Služba" htmlFor="add-package-service">
         <FormSelect
           id="add-package-service"
           name="serviceTypeId"
@@ -29,7 +28,7 @@ export function AddPackageDialog({
           options={services.map((s) => ({ value: s.id, label: s.name }))}
           onValueChange={setServiceId}
         />
-      </div>
+      </Field>
       {/* Re-keyed on the service — a stale Sleva/Cena computed against the
           previous service's price shouldn't survive switching to another
           one (units stays, since that part of the choice is independent). */}
@@ -38,8 +37,7 @@ export function AddPackageDialog({
         idPrefix="add-package"
         basePriceCents={selected?.priceCents ?? null}
       />
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="add-package-valid">Platnost (měsíců)</Label>
+      <Field label="Platnost (měsíců)" htmlFor="add-package-valid">
         <Input
           id="add-package-valid"
           name="validMonths"
@@ -48,7 +46,7 @@ export function AddPackageDialog({
           step="1"
           required
         />
-      </div>
+      </Field>
     </FormDialog>
   );
 }

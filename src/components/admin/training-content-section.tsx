@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { copyTrainingContent, createBlankTraining } from "@/app/admin/clients/actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/design-system/atoms/button";
 import {
   Dialog,
   DialogContent,
@@ -13,9 +12,10 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { toast } from "@/components/ui/toast";
-import { cn } from "@/lib/utils";
+} from "@/design-system/organisms/dialog";
+import { toast } from "@/design-system/organisms/toast";
+import { LinkButton } from "@/design-system/atoms/link-button";
+import { ToggleGroup, ToggleGroupItem } from "@/design-system/molecules/toggle-group";
 
 const NEW_TRAINING = "new";
 
@@ -29,25 +29,9 @@ export type TrainingCopySource = {
 
 // One pickable source in the copy dialog: the training (date) or plán name
 // big, the zaměření small under it, a badge for the latest two trainings.
-function SourceOption({
-  source,
-  selected,
-  onSelect,
-}: {
-  source: TrainingCopySource;
-  selected: boolean;
-  onSelect: () => void;
-}) {
+function SourceOption({ source }: { source: TrainingCopySource }) {
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-pressed={selected}
-      className={cn(
-        "flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors",
-        selected ? "border-foreground bg-muted" : "border-input hover:bg-muted/50"
-      )}
-    >
+    <ToggleGroupItem value={source.planId} className="gap-3">
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-medium">{source.title}</span>
         {source.subtitle && (
@@ -59,7 +43,7 @@ function SourceOption({
           {source.badge}
         </span>
       )}
-    </button>
+    </ToggleGroupItem>
   );
 }
 
@@ -118,13 +102,12 @@ export function TrainingSessionActions({
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
       {trainingPlanId && (
-        <Button
+        <LinkButton
+          href={`/admin/clients/${clientId}/training-plans/${trainingPlanId}`}
           size="sm"
-          nativeButton={false}
-          render={<Link href={`/admin/clients/${clientId}/training-plans/${trainingPlanId}`} />}
         >
           {openLabel}
-        </Button>
+        </LinkButton>
       )}
 
       {/* Without content the only button is "Upravit" too, opening this
@@ -144,7 +127,13 @@ export function TrainingSessionActions({
             <DialogHeader>
               <DialogTitle>{trainingPlanId ? "Změnit obsah tréninku" : "Naplánovat trénink"}</DialogTitle>
             </DialogHeader>
-            <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto">
+            <ToggleGroup
+              variant="card"
+              aria-label="Z čeho vyjít"
+              value={sourceId}
+              onValueChange={setSourceId}
+              className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto"
+            >
               <SourceOption
                 source={{
                   planId: NEW_TRAINING,
@@ -155,8 +144,6 @@ export function TrainingSessionActions({
                     : "Bez kopírování, cviky vyplníš sám.",
                   badge: null,
                 }}
-                selected={sourceId === NEW_TRAINING}
-                onSelect={() => setSourceId(NEW_TRAINING)}
               />
               {trainingOptions.length > 0 && (
                 <div className="flex flex-col gap-2">
@@ -165,8 +152,6 @@ export function TrainingSessionActions({
                     <SourceOption
                       key={source.planId}
                       source={source}
-                      selected={sourceId === source.planId}
-                      onSelect={() => setSourceId(source.planId)}
                     />
                   ))}
                 </div>
@@ -178,18 +163,16 @@ export function TrainingSessionActions({
                     <SourceOption
                       key={source.planId}
                       source={source}
-                      selected={sourceId === source.planId}
-                      onSelect={() => setSourceId(source.planId)}
                     />
                   ))}
                 </div>
               )}
-            </div>
+            </ToggleGroup>
             <DialogFooter>
               <Button
                 type="button"
                 size="sm"
-                disabled={isPending}
+                loading={isPending} loadingText="Připravuji…"
                 onClick={() => {
                   if (!confirmReplace()) return;
                   run(() =>
@@ -199,7 +182,7 @@ export function TrainingSessionActions({
                   );
                 }}
               >
-                {isPending ? "Připravuji…" : sourceId === NEW_TRAINING ? "Vytvořit" : "Zkopírovat"}
+                {sourceId === NEW_TRAINING ? "Vytvořit" : "Zkopírovat"}
               </Button>
             </DialogFooter>
           </DialogContent>

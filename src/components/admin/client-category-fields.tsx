@@ -9,12 +9,12 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-} from "@/components/ui/combobox";
-import { Label } from "@/components/ui/label";
+} from "@/design-system/molecules/combobox";
 import { BOOKING_CATEGORY_LABELS } from "@/lib/constants";
 import type { BookingCategory } from "@/lib/db/queries/availability";
 import { SERVICE_ICONS } from "@/lib/service-icons";
-import { cn } from "@/lib/utils";
+import { Field } from "@/design-system/molecules/field";
+import { ToggleGroup, ToggleGroupItem } from "@/design-system/molecules/toggle-group";
 
 const BLOCK_VALUE = "block";
 
@@ -69,8 +69,7 @@ export function ClientCategoryFields({
       />
       <input type="hidden" name="category" value={category} />
 
-      <div className="flex flex-col gap-1.5">
-        <Label>Klient</Label>
+      <Field label="Klient">
         <Combobox
           items={clientOptions}
           value={selectedClient}
@@ -92,36 +91,34 @@ export function ClientCategoryFields({
             </ComboboxList>
           </ComboboxContent>
         </Combobox>
-      </div>
+      </Field>
 
       {!isBlock && (
-        <div className="flex flex-col gap-1.5">
-          <Label>Kategorie</Label>
-          <div className="flex gap-2">
+        <Field label="Kategorie">
+          <ToggleGroup
+            variant="card"
+            value={category}
+            onValueChange={(next) => setCategory(next as typeof category)}
+            className="flex gap-2"
+          >
             {CATEGORY_OPTIONS.map(([value, label]) => {
               const Icon = SERVICE_ICONS[value];
               const available = categoriesForClient.has(value);
               return (
-                <button
+                <ToggleGroupItem
                   key={value}
-                  type="button"
+                  value={value}
                   disabled={!available}
-                  onClick={() => setCategory(value)}
                   title={available ? undefined : "Klient nemá tuto službu aktivní"}
-                  className={cn(
-                    "flex flex-1 flex-col items-center gap-1 rounded-lg border px-2 py-2 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-                    category === value
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border hover:bg-muted"
-                  )}
+                  className="flex-1 flex-col items-center gap-1 px-2 py-2 text-center text-xs"
                 >
-                  <Icon className="size-4" strokeWidth={1.75} />
+                  <Icon strokeWidth={1.75} />
                   {label}
-                </button>
+                </ToggleGroupItem>
               );
             })}
-          </div>
-        </div>
+          </ToggleGroup>
+        </Field>
       )}
     </>
   );

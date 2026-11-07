@@ -1,11 +1,10 @@
-import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, MapPin, Mic, Ticket } from "lucide-react";
+import { CalendarDays, MapPin, Mic, Ticket } from "lucide-react";
 
 import { LectureRegistrationPanel } from "@/components/site/lecture-registration-panel";
 import { FeatureList } from "@/components/site/page-section";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/design-system/molecules/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { formatLectureWhen } from "@/lib/date";
 import {
@@ -14,11 +13,8 @@ import {
   getPublishedLectureById,
 } from "@/lib/db/queries/lectures";
 import { paymentQrDataUrl } from "@/lib/payment-qr";
-
-const TYPE_LABEL = {
-  prednaska: "Přednáška",
-  workshop: "Workshop",
-} as const;
+import { BackLink } from "@/design-system/atoms/back-link";
+import { LECTURE_TYPE_LABEL } from "@/lib/lecture-labels";
 
 // Client-zone twin of the public /prednasky/[id] page — same photo + info
 // panel + registration layout, just under the client zone's own header
@@ -49,19 +45,13 @@ export default async function ClientLecturePage({
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-6 sm:py-10">
-      <Link
-        href="/client/prednasky"
-        className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" />
-        Přednášky a workshopy
-      </Link>
+      <BackLink href="/client/prednasky">Přednášky a workshopy</BackLink>
 
       <div className="flex flex-col gap-1">
         <span className="text-sm font-medium text-muted-foreground">
-          {TYPE_LABEL[lecture.type]}
+          {LECTURE_TYPE_LABEL[lecture.type]}
         </span>
-        <h1 className="text-2xl font-semibold tracking-tight text-balance text-foreground sm:text-3xl">
+        <h1 className="text-h1 text-balance text-foreground">
           {lecture.title}
         </h1>
         {lecture.description && (
@@ -92,7 +82,7 @@ export default async function ClientLecturePage({
           )}
         </div>
 
-        <Card elevated>
+        <Card>
           <CardContent className="flex flex-col gap-6">
             <dl className="flex flex-col gap-3 text-sm">
               <div className="flex items-center gap-2.5">
@@ -127,9 +117,9 @@ export default async function ClientLecturePage({
       </div>
 
       {lecture.takeaways.length > 0 && (
-        <Card elevated>
+        <Card>
           <CardContent className="flex flex-col gap-4">
-            <h2 className="text-lg font-medium tracking-tight text-foreground">
+            <h2 className="text-h2 text-foreground">
               Co si z toho odneseš?
             </h2>
             <FeatureList

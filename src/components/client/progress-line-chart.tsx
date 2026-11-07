@@ -1,22 +1,6 @@
 "use client";
 
-import { LinePath } from "@visx/shape";
-import { scaleLinear, scalePoint } from "@visx/scale";
-import { curveMonotoneX } from "@visx/curve";
-import { format } from "date-fns";
-import { cs } from "date-fns/locale";
-
-import { ChartCrosshair, ChartCrosshairDate } from "@/components/chart-crosshair";
-import { useChartHover } from "@/hooks/use-chart-hover";
-import { cn } from "@/lib/utils";
-
-const WIDTH = 320;
-const HEIGHT = 96;
-const PAD_Y = 10;
-
-function formatShortDate(dateString: string) {
-  return format(new Date(`${dateString}T00:00:00`), "d. M.", { locale: cs });
-}
+import { LineChart } from "@/design-system/organisms/line-chart";
 
 export type ProgressPoint = { date: string; cumulative: number };
 
@@ -33,128 +17,39 @@ export type ProgressPoint = { date: string; cumulative: number };
 // above it means recently faster than their own average, below means
 // slower. No fabricated external benchmark either way.
 export function ProgressLineChart({ points }: { points: ProgressPoint[] }) {
-  const xScale = scalePoint({
-    domain: points.map((p) => p.date),
-    range: [4, WIDTH - 4],
-  });
   const max = Math.max(1, ...points.map((p) => p.cumulative));
-  const yScale = scaleLinear({
-    domain: [0, max * 1.15],
-    range: [HEIGHT - PAD_Y, PAD_Y],
-  });
-  const xOf = (p: ProgressPoint) => xScale(p.date) ?? 0;
-  const yOf = (p: ProgressPoint) => yScale(p.cumulative);
-
-  const { svgRef, hoveredIndex, handleMouseMove, handleMouseLeave, handleTouchMove } = useChartHover(
-    points.map(xOf),
-    WIDTH
-  );
-
-  if (points.length === 0) {
-    return (
-      <div className="flex h-24 items-center justify-center text-sm text-muted-foreground">
-        Zatím žádná sezení.
-      </div>
-    );
-  }
-
-  const hovered = hoveredIndex !== null ? points[hoveredIndex] : null;
   const last = points[points.length - 1];
-  const referenceY = (i: number) =>
-    yScale(
-      points.length === 1
-        ? last.cumulative
-        : (last.cumulative * i) / (points.length - 1)
-    );
+  const count = (value: number) => String(Math.round(value));
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          <span className="font-semibold text-foreground">
-            {(hovered ?? last).cumulative}
-          </span>{" "}
+    <LineChart
+      data={points}
+      date={(p) => p.date}
+      label="Absolvovaná sezení"
+      emptyText="Zatím žádná sezení."
+      yDomain={[0, max * 1.15]}
+      legend={points.length > 1}
+      series={[
+        { key: "real", label: "Realita", value: (p) => p.cumulative, format: count },
+        ...(points.length > 1
+          ? [
+              {
+                key: "pace",
+                label: "Průměrné tempo",
+                style: "dashed" as const,
+                reference: true,
+                format: count,
+                value: (_p: ProgressPoint, i: number) => (last.cumulative * i) / (points.length - 1),
+              },
+            ]
+          : []),
+      ]}
+      summary={(hovered) => (
+        <>
+          <span className="font-semibold text-foreground">{(hovered ?? last).cumulative}</span>{" "}
           {hovered ? "" : "sezení celkem"}
-        </p>
-        {points.length > 1 && (
-          <div className="flex items-center gap-4 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <span className="h-px w-3 bg-foreground" aria-hidden />
-              Realita
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-px w-3 border-t border-dashed border-muted-foreground" aria-hidden />
-              Průměrné tempo
-            </span>
-          </div>
-        )}
-      </div>
-      <div className="flex flex-col gap-1">
-        <svg
-          ref={svgRef}
-          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          preserveAspectRatio="none"
-          className="h-24 w-full cursor-crosshair touch-pan-y"
-          role="img"
-          aria-label={`Absolvovaná sezení celkem: ${last.cumulative}`}
-          onMouseMove={handleMouseMove}
-          onMouseLeave={handleMouseLeave}
-          onTouchStart={handleTouchMove}
-          onTouchMove={handleTouchMove}
-        >
-          <LinePath
-            data={points}
-            x={xOf}
-            y={yOf}
-            curve={curveMonotoneX}
-            stroke="var(--foreground)"
-            strokeWidth={1.5}
-            vectorEffect="non-scaling-stroke"
-          />
-          {points.length > 1 && (
-            <LinePath
-              data={points}
-              x={xOf}
-              y={(_p, i) => referenceY(i)}
-              curve={curveMonotoneX}
-              stroke="var(--foreground)"
-              strokeWidth={1.25}
-              strokeDasharray="4 4"
-              strokeOpacity={0.7}
-              vectorEffect="non-scaling-stroke"
-            />
-          )}
-          {points.map((p, i) => (
-            <circle key={i} cx={xOf(p)} cy={yOf(p)} r={7} fill="transparent">
-              <title>{`${formatShortDate(p.date)}: ${p.cumulative}`}</title>
-            </circle>
-          ))}
-          <circle cx={xOf(last)} cy={yOf(last)} r={2.5} fill="var(--foreground)" />
-          {hovered && (
-            <>
-              <circle cx={xOf(hovered)} cy={yOf(hovered)} r={3} fill="var(--foreground)" />
-              <ChartCrosshair x={xOf(hovered)} height={HEIGHT} />
-            </>
-          )}
-        </svg>
-        <div className="relative">
-          <div
-            className={cn(
-              "flex justify-between text-[10px] text-muted-foreground",
-              hovered && "invisible"
-            )}
-          >
-            <span>{formatShortDate(points[0].date)}</span>
-            {points.length > 1 && <span>{formatShortDate(last.date)}</span>}
-          </div>
-          {hovered && (
-            <ChartCrosshairDate
-              xPercent={(xOf(hovered) / WIDTH) * 100}
-              label={formatShortDate(hovered.date)}
-            />
-          )}
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+    />
   );
 }

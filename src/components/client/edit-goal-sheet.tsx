@@ -5,9 +5,8 @@ import { useRouter } from "next/navigation";
 import { ClipboardList } from "lucide-react";
 
 import { IntakeWizard } from "@/components/client/intake-wizard";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { Button } from "@/design-system/atoms/button";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";
 import type { MyAnamnesis } from "@/lib/db/queries/anamnesis";
 
 // A permanent, always-available entry point into the same "Něco o mě"
@@ -19,7 +18,6 @@ import type { MyAnamnesis } from "@/lib/db/queries/anamnesis";
 // notification.
 export function EditGoalSheet({ existing }: { existing: MyAnamnesis | null }) {
   const router = useRouter();
-  const isDesktop = useMediaQuery("(min-width: 768px)");
   const [open, setOpen] = useState(false);
 
   return (
@@ -31,8 +29,7 @@ export function EditGoalSheet({ existing }: { existing: MyAnamnesis | null }) {
         Něco o mě
       </SheetTrigger>
       <SheetContent
-        side={isDesktop ? "right" : "bottom"}
-        className="w-full gap-0 p-0"
+       
       >
         <SheetTitle className="sr-only">Něco o mě</SheetTitle>
         <IntakeWizard

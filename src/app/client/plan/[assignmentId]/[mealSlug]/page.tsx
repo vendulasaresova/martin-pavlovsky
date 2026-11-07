@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Printer } from "lucide-react";
+import { Printer } from "lucide-react";
 
 import { MealFoodsTable } from "@/components/client/meal-foods-table";
 import { NutritionPlanHelp } from "@/components/client/nutrition-plan-help";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/design-system/atoms/badge";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@/design-system/molecules/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { backfillMissingMealFoodItems } from "@/lib/db/mutations/nutrition";
 import {
@@ -20,6 +20,7 @@ import {
 } from "@/lib/db/queries/nutrition";
 import { MEAL_TYPE_ICON, mealTypeFromSlug } from "@/lib/nutrition-meal-slugs";
 import { DEFAULT_REQUIRED_SCORE, mealMacroTargetGrams } from "@/lib/nutrition-autofill";
+import { BackLink } from "@/design-system/atoms/back-link";
 
 export default async function ClientMealPage({
   params,
@@ -61,17 +62,11 @@ export default async function ClientMealPage({
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-8">
-      <Link
-        href={`/client/plan/${assignmentId}`}
-        className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" />
-        Výživový plán
-      </Link>
+      <BackLink href={`/client/plan/${assignmentId}`}>Výživový plán</BackLink>
 
       <div className="flex flex-wrap items-center gap-2">
         {Icon && <Icon className="size-6 shrink-0 text-muted-foreground" strokeWidth={1.75} />}
-        <h1 className="text-3xl font-medium tracking-tight">{mealType}</h1>
+        <h1 className="text-h1">{mealType}</h1>
         {target.requiredScore !== null && (
           <Badge variant="outline">skóre {target.requiredScore}</Badge>
         )}
@@ -95,7 +90,7 @@ export default async function ClientMealPage({
       {items.length > 0 ? (
         <MealFoodsTable assignmentId={assignmentId} items={items} foods={foods} />
       ) : (
-        <Card elevated>
+        <Card>
           <CardContent className="py-8 text-center text-sm text-muted-foreground">
             Tahle část plánu se ještě připravuje.
           </CardContent>
@@ -109,7 +104,7 @@ export default async function ClientMealPage({
           </h2>
           <div className="flex flex-col gap-3">
             {recipes.map((recipe) => (
-              <Card key={recipe.id} elevated>
+              <Card key={recipe.id}>
                 <CardHeader>
                   <CardTitle className="text-base">{recipe.name}</CardTitle>
                 </CardHeader>

@@ -1,7 +1,12 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "../design-system/tokens/colors.css";
+@import "../design-system/tokens/typography.css";
 
+/* Light only (no dark mode). Mapped to a class nothing sets, so a stray
+   `dark:` utility (e.g. from a freshly added shadcn component) stays inert
+   instead of following the OS setting. Don't write new `dark:` classes. */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -58,154 +63,15 @@
   /* shadcn's default --font-sans: var(--font-sans) is self-referential and never
      resolves; point it at the Geist variable next/font sets in layout.tsx. */
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  /* Every gray below carries a small, consistent cool tint (hue 256, same
-     family as Tailwind's "slate") instead of zero chroma — a deliberate
-     middle ground between flat neutral gray and slate's fuller blue cast:
-     chroma stays well under slate's own (~0.04–0.046 at midtones) so it
-     reads as "slightly cool," not blue. Pure white/black endpoints (--card,
-     --popover, --primary-foreground, --sidebar) stay untinted — chroma is
-     meaningless at L=1/L=0 and would just get clipped back by the browser.
-     --wine stays grayscale too: it's a placeholder accent (see comment
-     below), not part of this neutral scale. Cards stay pure white (--card),
-     so they still read against the tinted background via that contrast,
-     not just the ring on Card (see ui/card.tsx) and shadows. */
-  --background: oklch(0.965 0.006 256);
-  --foreground: oklch(0.145 0.008 256);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0.008 256);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0.008 256);
-  --primary: oklch(0.145 0.008 256);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.93 0.008 256);
-  --secondary-foreground: oklch(0.145 0.008 256);
-  --muted: oklch(0.93 0.008 256);
-  --muted-foreground: oklch(0.45 0.018 256);
-  --accent: oklch(0.94 0.008 256);
-  --accent-foreground: oklch(0.145 0.008 256);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.88 0.01 256);
-  --input: oklch(0.88 0.01 256);
-  --ring: oklch(0.68 0.016 256);
-  --chart-1: oklch(0.87 0.01 256);
-  --chart-2: oklch(0.556 0.019 256);
-  --chart-3: oklch(0.439 0.018 256);
-  --chart-4: oklch(0.371 0.016 256);
-  --chart-5: oklch(0.269 0.012 256);
   /* Tight, ~8px corners on cards/inputs/dialogs — rounded-full pill shapes
      (buttons, badges, avatars) don't derive from this scale, so they keep
      their full pill regardless. */
   --radius: 0.5rem;
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.16 0.009 256);
-  --sidebar-primary: oklch(0.18 0.01 256);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.945 0.007 256);
-  --sidebar-accent-foreground: oklch(0.18 0.01 256);
-  --sidebar-border: oklch(0.9 0.008 256);
-  --sidebar-ring: oklch(0.7 0.016 256);
-  /* Black-and-white for now — color pass comes later. "--wine" keeps its
-     name (still referenced all over as the one "accent" token) but is
-     grayscale until that pass happens, so every bg-wine/text-wine/border-wine
-     usage renders as black/gray without touching each call site. Left out
-     of the cool-gray tint above on purpose — it's a placeholder for a real
-     accent color, not part of the neutral scale. */
-  --wine: oklch(0.145 0 0);
-  --wine-foreground: oklch(1 0 0);
-  --chip: oklch(0 0 0 / 6%);
-  --chip-foreground: oklch(0.145 0.008 256);
-  /* Contrast bands (proof strip, CTA banner, footer…): near-black in light
-     mode. Kept separate from foreground/background so dark mode can make
-     them a quiet raised surface instead of flipping them to a bright slab. */
-  --inverse: oklch(0.145 0.008 256);
-  --inverse-foreground: oklch(0.965 0.006 256);
-}
-
-.dark {
-  --background: oklch(0.145 0.008 256);
-  --foreground: oklch(0.97 0.004 256);
-  --card: oklch(0.19 0.01 256);
-  --card-foreground: oklch(0.97 0.004 256);
-  --popover: oklch(0.19 0.01 256);
-  --popover-foreground: oklch(0.97 0.004 256);
-  --primary: oklch(0.93 0.006 256);
-  --primary-foreground: oklch(0.16 0.009 256);
-  --secondary: oklch(0.26 0.013 256);
-  --secondary-foreground: oklch(0.97 0.004 256);
-  --muted: oklch(0.26 0.013 256);
-  --muted-foreground: oklch(0.68 0.016 256);
-  --accent: oklch(0.26 0.013 256);
-  --accent-foreground: oklch(0.97 0.004 256);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.56 0.019 256);
-  --chart-1: oklch(0.87 0.01 256);
-  --chart-2: oklch(0.556 0.019 256);
-  --chart-3: oklch(0.439 0.018 256);
-  --chart-4: oklch(0.371 0.016 256);
-  --chart-5: oklch(0.269 0.012 256);
-  --sidebar: oklch(0.19 0.01 256);
-  --sidebar-foreground: oklch(0.97 0.004 256);
-  --sidebar-primary: oklch(0.93 0.006 256);
-  --sidebar-primary-foreground: oklch(0.16 0.009 256);
-  --sidebar-accent: oklch(0.26 0.013 256);
-  --sidebar-accent-foreground: oklch(0.97 0.004 256);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.56 0.019 256);
-  --wine: oklch(0.97 0 0);
-  --wine-foreground: oklch(0.145 0 0);
-  --chip: oklch(1 0 0 / 10%);
-  --chip-foreground: oklch(0.97 0.004 256);
-  --inverse: oklch(0.19 0.01 256);
-  --inverse-foreground: oklch(0.97 0.004 256);
-}
-
-/* Client zone only — scoped to the root wrapper in app/client/layout.tsx,
-   same pattern as a landing-page theme override: never touches :root or
-   .dark, so /admin and /login keep the app's own palette. This is the one
-   place in the app that's gone through the "color pass" — cool-tinted gray
-   background (same hue-256 tint as :root above), true-white cards,
-   near-black for dark surfaces/buttons, and --wine repurposed as the one
-   CTA/accent color — a fixed red (#AD222B), no gold/yellow/orange anywhere.
-   Every existing bg-wine/text-wine/var(--wine) call site in the client
-   zone — chart line, target-weight dash, "completed" badges, active
-   bottom-nav icon — picks this up automatically via the cascade, no
-   call-site changes needed).
-   Ignores .dark: this is a fixed light theme, not toggled.
-   Cards render with no ring/border here — see [data-slot="card"] below —
-   separation comes from the background/card contrast and shadow only. */
-.client-theme {
-  --background: oklch(0.965 0.006 256);
-  --foreground: oklch(0.16 0.009 256);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.16 0.009 256);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.16 0.009 256);
-  --primary: oklch(0.16 0.009 256);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.93 0.008 256);
-  --secondary-foreground: oklch(0.16 0.009 256);
-  --muted: oklch(0.93 0.008 256);
-  --muted-foreground: oklch(0.5 0.019 256);
-  --accent: oklch(0.9 0.009 256);
-  --accent-foreground: oklch(0.16 0.009 256);
-  --border: oklch(0.885 0.009 256);
-  --input: oklch(0.885 0.009 256);
-  --ring: oklch(0.7 0.015 256);
-  --chip: oklch(0.94 0.007 256);
-  --chip-foreground: oklch(0.16 0.009 256);
-  --wine: #ad222b;
-  --wine-foreground: #ffffff;
-}
-
-.client-theme [data-slot="card"] {
-  --tw-ring-color: transparent;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;

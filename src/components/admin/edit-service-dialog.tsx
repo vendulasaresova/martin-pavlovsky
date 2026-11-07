@@ -7,20 +7,13 @@ import {
   updateServiceType,
 } from "@/app/admin/services/actions";
 import { FormSelect } from "@/components/admin/form-select";
-import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/drawer";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/components/ui/toast";
+import { Button } from "@/design-system/atoms/button";
+import { ConfirmDialog } from "@/design-system/organisms/confirm-dialog";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetForm, SheetHeader, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";
+import { Input } from "@/design-system/atoms/input";
+import { Textarea } from "@/design-system/atoms/textarea";
+import { toast } from "@/design-system/organisms/toast";
+import { Field } from "@/design-system/molecules/field";
 
 const CATEGORY_OPTIONS = [
   { value: "trenink", label: "Trénink" },
@@ -75,33 +68,31 @@ export function EditServiceDialog({
   const action = updateServiceType.bind(null, service.id);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="sm" variant="outline" />}>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger render={<Button size="sm" variant="outline" />}>
         Upravit
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Upravit službu</DialogTitle>
-        </DialogHeader>
-        <form
+      </SheetTrigger>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Upravit službu</SheetTitle>
+        </SheetHeader>
+        <SheetForm
           action={async (formData) => {
             await action(formData);
             setOpen(false);
           }}
-          className="flex flex-col gap-4"
         >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`edit-service-name-${service.id}`}>Název</Label>
+          <SheetBody className="flex flex-col gap-4">
+            <Field label="Název" htmlFor={`edit-service-name-${service.id}`}>
             <Input
               id={`edit-service-name-${service.id}`}
               name="name"
               defaultValue={service.name}
               required
             />
-          </div>
+          </Field>
           <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Label>Kategorie</Label>
+            <Field label="Kategorie">
               <FormSelect
                 name="category"
                 defaultValue={service.category}
@@ -109,9 +100,8 @@ export function EditServiceDialog({
                 className="w-full"
                 options={CATEGORY_OPTIONS}
               />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>Typ</Label>
+            </Field>
+            <Field label="Typ">
               <FormSelect
                 name="mode"
                 defaultValue={service.defaultMode}
@@ -119,10 +109,9 @@ export function EditServiceDialog({
                 className="w-full"
                 options={MODE_OPTIONS}
               />
-            </div>
+            </Field>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`edit-service-price-${service.id}`}>Cena (Kč)</Label>
+          <Field label="Cena (Kč)" htmlFor={`edit-service-price-${service.id}`}>
             <Input
               id={`edit-service-price-${service.id}`}
               name="priceKc"
@@ -132,27 +121,25 @@ export function EditServiceDialog({
               defaultValue={service.priceCents / 100}
               required
             />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`edit-service-description-${service.id}`}>
-              Popis (nepovinné)
-            </Label>
+          </Field>
+          <Field label="Popis (nepovinné)" htmlFor={`edit-service-description-${service.id}`}>
             <Textarea
               id={`edit-service-description-${service.id}`}
               name="description"
               rows={2}
               defaultValue={service.description ?? ""}
             />
-          </div>
-          <DialogFooter className="sm:justify-between">
+          </Field>
+          </SheetBody>
+          <SheetFooter className="sm:justify-between">
             <DeleteServiceButton
               serviceTypeId={service.id}
               onDeleted={() => setOpen(false)}
             />
             <Button type="submit" size="sm">Uložit</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </SheetFooter>
+        </SheetForm>
+      </SheetContent>
+    </Sheet>
   );
 }

@@ -3,7 +3,6 @@ import { cs } from "date-fns/locale";
 import { Lock } from "lucide-react";
 
 import { AddMeasurementDialog } from "@/components/client/add-measurement-dialog";
-import { HistoryTable } from "@/components/client/history-table";
 import { ChartCard } from "@/components/chart-card";
 import { InbodyCompositionChart } from "@/components/inbody-composition-chart";
 import { InbodyRadarChart } from "@/components/inbody-radar-chart";
@@ -11,12 +10,16 @@ import { InbodyDetailDialog } from "@/components/inbody-detail-dialog";
 import { InbodyScoreCard } from "@/components/inbody-score-card";
 import { WeightProgressChart } from "@/components/measurement-chart";
 import { SingleMetricTrendChart } from "@/components/single-metric-trend-chart";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/design-system/molecules/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
 import { getClientInbodyMeasurements } from "@/lib/db/queries/inbody";
 import { getClientMeasurements } from "@/lib/db/queries/measurements";
 import { computeFormScore } from "@/lib/form-score";
+import { Alert } from "@/design-system/molecules/alert";
+import { EmptyState } from "@/design-system/molecules/empty-state";
+import { PageHeader } from "@/design-system/layout/page-header";
+import { DataTable } from "@/design-system/organisms/data-table";
 
 function formatWeight(kg: number) {
   return kg.toLocaleString("cs-CZ", { maximumFractionDigits: 1 });
@@ -56,15 +59,21 @@ function HistorySection({
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold tracking-tight text-foreground">{title}</h2>
+        <h2 className="text-h2 text-foreground">{title}</h2>
         {action}
       </div>
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{emptyText}</p>
+        <EmptyState>{emptyText}</EmptyState>
       ) : (
-        <Card elevated>
+        <Card>
           <CardContent>
-            <HistoryTable columns={columns} rows={rows} visibleLimit={VISIBLE_HISTORY_LIMIT} />
+            <DataTable
+              columns={columns}
+              rows={rows}
+              initialVisible={VISIBLE_HISTORY_LIMIT}
+              history
+              caption={title}
+            />
           </CardContent>
         </Card>
       )}
@@ -120,21 +129,19 @@ export default async function ClientMereniPage({
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 py-6 sm:py-10">
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Měření
-          </h1>
-          <div className="flex flex-wrap gap-2">
+      <PageHeader
+        title="Měření"
+        actions={
+          <>
             <AddMeasurementDialog />
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {typeof error === "string" && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <Alert>
           {error}
-        </p>
+        </Alert>
       )}
 
       {inbodyUnlocked && latestInbody && baselineInbody ? (
@@ -199,14 +206,9 @@ export default async function ClientMereniPage({
           <ChartCard title="Hmotnost">
             <WeightProgressChart measurements={measurements} />
           </ChartCard>
-          <Card className="rounded-2xl border-dashed">
-            <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-              <Lock className="size-5 text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">
-                InBody grafy se odemknou po prvním InBody měření.
-              </p>
-            </CardContent>
-          </Card>
+          <EmptyState variant="card" icon={<Lock strokeWidth={1.5} />} title="InBody grafy">
+            Odemknou se po prvním InBody měření.
+          </EmptyState>
         </div>
       )}
 

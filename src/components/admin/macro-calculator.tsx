@@ -3,16 +3,17 @@
 import { useEffect, useState } from "react";
 import { Pencil, TriangleAlert } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/design-system/atoms/button";
+import { IconButton } from "@/design-system/atoms/icon-button";
+import { Input } from "@/design-system/atoms/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/design-system/molecules/select";
+import { Field } from "@/design-system/molecules/field";
 
 // PAL (activity level), 1.2–2.2 — same four sedentary/light/moderate/heavy
 // categories the intake wizard's "Typ práce" question already offers
@@ -94,19 +95,22 @@ function NumberField({
   disabled?: boolean;
   className?: string;
 }) {
+  const input = (
+    <Input
+      type="number"
+      inputMode="decimal"
+      step={step ?? "1"}
+      value={value}
+      placeholder={placeholder}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+  if (!label) return <div className={className}>{input}</div>;
   return (
-    <div className={`flex flex-col gap-1 ${className ?? ""}`}>
-      {label && <Label className="text-xs text-muted-foreground">{label}</Label>}
-      <Input
-        type="number"
-        inputMode="decimal"
-        step={step ?? "1"}
-        value={value}
-        placeholder={placeholder}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </div>
+    <Field label={label} size="sm" className={className}>
+      {input}
+    </Field>
   );
 }
 
@@ -253,8 +257,7 @@ export function CepCalculatorFields({
         <NumberField label="Hmotnost (kg)" value={weightKg} onChange={setWeightKg} step="0.1" />
         <NumberField label="Výška (cm)" value={heightCm} onChange={setHeightCm} />
         <NumberField label="Věk" value={age} onChange={setAge} />
-        <div className="flex flex-col gap-1">
-          <Label className="text-xs text-muted-foreground">Pohlaví</Label>
+        <Field label="Pohlaví" size="sm">
           <Select value={sex} onValueChange={(v) => setSex(v ?? null)}>
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Vyberte" />
@@ -267,7 +270,7 @@ export function CepCalculatorFields({
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Field>
         <NumberField label="FFM (kg)" value={ffmKg} onChange={setFfmKg} step="0.1" />
       </div>
 
@@ -283,8 +286,7 @@ export function CepCalculatorFields({
       />
 
       <div className="grid grid-cols-2 gap-2">
-        <div className="flex flex-col gap-1">
-          <Label className="text-xs text-muted-foreground">PAL (aktivita)</Label>
+        <Field label="PAL (aktivita)" size="sm">
           <Select value={pal} onValueChange={(v) => setPal(v ?? null)}>
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Vyberte" />
@@ -297,7 +299,7 @@ export function CepCalculatorFields({
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Field>
         <NumberField
           label="Deficit (−) / nadbytek (+), kcal"
           value={deficitSurplus}
@@ -412,15 +414,15 @@ export function MacroCalculatorFields({
             <span className="text-sm text-muted-foreground">
               CEP <span className="font-semibold text-foreground">{Math.round(cep ?? 0)} kcal</span>
             </span>
-            <Button
+            <IconButton
               type="button"
               variant="ghost"
-              size="icon-sm"
+              size="sm"
               aria-label="Upravit výpočet CEP"
               onClick={() => setStep1Expanded(true)}
             >
               <Pencil />
-            </Button>
+            </IconButton>
           </div>
         )}
       </div>

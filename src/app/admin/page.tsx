@@ -1,17 +1,12 @@
-import Link from "next/link";
 import {
   Banknote,
   CalendarDays,
   Check,
-  CheckCircle2,
-  ChevronRight,
   CreditCard,
   Users,
 } from "lucide-react";
 
-import { Eyebrow } from "@/components/ui/eyebrow";
-import { Card, CardContent } from "@/components/ui/card";
-import { Tile } from "@/components/ui/tile";
+import { Tile } from "@/design-system/molecules/tile";
 import {
   acknowledgeClientIntake,
   acknowledgeFreeBooking,
@@ -22,7 +17,6 @@ import { getEventsInRange } from "@/lib/db/queries/calendar";
 import { listClientsForProvider } from "@/lib/db/queries/clients";
 import { getPaymentsForProvider } from "@/lib/db/queries/payments";
 import {
-  formatLecturePrice,
   getLecturesForProvider,
   getRegistrationCountsForLectures,
 } from "@/lib/db/queries/lectures";
@@ -41,10 +35,16 @@ import {
   formatCzechDate,
   formatCzechShortDate,
   formatCzechTime,
-  formatLectureWhen,
   shiftDateString,
   todayDateString,
 } from "@/lib/date";
+import { IconChip } from "@/design-system/atoms/icon-chip";
+import { PageHeader } from "@/design-system/layout/page-header";
+import { SectionHeader } from "@/design-system/molecules/section-header";
+import { ItemList, ListItem } from "@/design-system/molecules/list-item";
+import { IconButton } from "@/design-system/atoms/icon-button";
+import { EmptyState } from "@/design-system/molecules/empty-state";
+import { LectureListItem } from "@/components/admin/lecture-list-item";
 
 // --- small formatting helpers (page-local, same convention as the payments
 // page's StatBlock / the client dashboard's HeroStat) ---
@@ -168,13 +168,11 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <Eyebrow>Přehled</Eyebrow>
-        <h1 className="text-2xl font-medium tracking-tight">
-          {greeting(now)}, {provider.name.split(" ")[0]}
-        </h1>
-        <p className="text-sm text-muted-foreground">{formatCzechDate(todayStr)}</p>
-      </div>
+      <PageHeader
+        eyebrow="Přehled"
+        title={`${greeting(now)}, ${provider.name.split(" ")[0]}`}
+        description={formatCzechDate(todayStr)}
+      />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Tile title="Aktivní klienti" icon={Users} href="/admin/clients">
@@ -213,55 +211,37 @@ export default async function AdminDashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-start">
         <section className="flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-semibold tracking-tight">
-              Dnešní program
-              {todayEvents.length > 0 && (
-                <span className="ml-1.5 font-normal text-muted-foreground">
-                  · {todayEvents.length}
-                </span>
-              )}
-            </h2>
-            <Link
-              href="/admin/calendar"
-              className="text-sm text-muted-foreground hover:text-foreground"
-            >
-              Kalendář
-            </Link>
-          </div>
+          <SectionHeader
+            title={
+              <>
+                Dnešní program
+                {todayEvents.length > 0 && (
+                  <span className="ml-1.5 font-normal text-muted-foreground">
+                    · {todayEvents.length}
+                  </span>
+                )}
+              </>
+            }
+            link={{ href: "/admin/calendar", label: "Kalendář" }}
+          />
 
           {todayEvents.length > 0 ? (
-            <Card elevated>
-              <CardContent className="divide-y divide-border">
-                {todayEvents.map((event) => (
-                  <div
-                    key={event.id}
-                    className="flex items-baseline gap-3 py-2.5 first:pt-0 last:pb-0"
-                  >
+            <ItemList variant="divided">
+              {todayEvents.map((event) => (
+                <ListItem
+                  key={event.id}
+                  leading={
                     <span className="w-24 shrink-0 text-sm tabular-nums text-muted-foreground">
-                      {formatCzechTime(event.startsAt)}–
-                      {formatCzechTime(event.endsAt)}
+                      {formatCzechTime(event.startsAt)}–{formatCzechTime(event.endsAt)}
                     </span>
-                    <div className="flex min-w-0 flex-col">
-                      <span className="truncate text-sm font-medium">
-                        {event.clientName ?? "Blokace"}
-                      </span>
-                      {event.serviceName && (
-                        <span className="truncate text-xs text-muted-foreground">
-                          {event.serviceName}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
+                  }
+                  title={event.clientName ?? "Blokace"}
+                  description={event.serviceName}
+                />
+              ))}
+            </ItemList>
           ) : (
-            <Card elevated>
-              <CardContent className="text-sm text-muted-foreground">
-                Dnes nemáš naplánované žádné sezení.
-              </CardContent>
-            </Card>
+            <EmptyState variant="card">Dnes nemáš naplánované žádné sezení.</EmptyState>
           )}
 
           {upcomingEvents.length > 0 && (
@@ -269,39 +249,26 @@ export default async function AdminDashboardPage() {
               <h3 className="mt-1 text-sm font-medium text-muted-foreground">
                 Další dny
               </h3>
-              <Card elevated>
-                <CardContent className="divide-y divide-border">
-                  {upcomingEvents.map((event) => (
-                    <div
-                      key={event.id}
-                      className="flex items-baseline gap-3 py-2.5 first:pt-0 last:pb-0"
-                    >
-                      <span className="w-28 shrink-0 text-sm tabular-nums text-muted-foreground">
-                        {formatCzechShortDate(event.startsAt)}
+              <ItemList variant="divided">
+                {upcomingEvents.map((event) => (
+                  <ListItem
+                    key={event.id}
+                    leading={
+                      <span className="w-40 shrink-0 text-sm tabular-nums text-muted-foreground">
+                        {formatCzechShortDate(event.startsAt)} · {formatCzechTime(event.startsAt)}
                       </span>
-                      <span className="w-12 shrink-0 text-sm tabular-nums text-muted-foreground">
-                        {formatCzechTime(event.startsAt)}
-                      </span>
-                      <div className="flex min-w-0 flex-col">
-                        <span className="truncate text-sm font-medium">
-                          {event.clientName ?? "Blokace"}
-                        </span>
-                        {event.serviceName && (
-                          <span className="truncate text-xs text-muted-foreground">
-                            {event.serviceName}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
+                    }
+                    title={event.clientName ?? "Blokace"}
+                    description={event.serviceName}
+                  />
+                ))}
+              </ItemList>
             </>
           )}
         </section>
 
         <section className="flex flex-col gap-4">
-          <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+          <h2 className="text-h2 flex items-center gap-2">
             Vyžaduje pozornost
             {attention.length > 0 && (
               // Same red pill as the sidebar badge (admin-sidebar.tsx) —
@@ -315,142 +282,82 @@ export default async function AdminDashboardPage() {
           </h2>
 
           {shownAttention.length > 0 ? (
-            <Card elevated>
-              <CardContent className="divide-y divide-border">
-                {shownAttention.map((item) => {
-                  // The kinds of attention item with no state change that
-                  // naturally resolves them — a paid booking clears itself
-                  // once it's paid, these need an explicit "Hotovo", so
-                  // they're not just a plain row-is-a-Link like the rest.
-                  const dismiss = item.intakeClientId
+            <ItemList variant="divided">
+              {shownAttention.map((item) => {
+                // The kinds of attention item with no state change that
+                // naturally resolves them — a paid booking clears itself
+                // once it's paid, these need an explicit "Hotovo", so
+                // they get a dismiss button next to the row's link.
+                const dismiss = item.intakeClientId
+                  ? {
+                      id: item.intakeClientId,
+                      action: acknowledgeClientIntake,
+                      label: "Označit dotazník jako vyřízený",
+                    }
+                  : item.selfClaimClientId
                     ? {
-                        id: item.intakeClientId,
-                        action: acknowledgeClientIntake,
-                        label: "Označit dotazník jako vyřízený",
+                        id: item.selfClaimClientId,
+                        action: acknowledgeSelfClaim,
+                        label: "Odkliknout nový přístup",
                       }
-                    : item.selfClaimClientId
+                    : item.freeBookingEventId
                       ? {
-                          id: item.selfClaimClientId,
-                          action: acknowledgeSelfClaim,
-                          label: "Odkliknout nový přístup",
+                          id: item.freeBookingEventId,
+                          action: acknowledgeFreeBooking,
+                          label: "Odkliknout rezervaci zdarma",
                         }
-                      : item.freeBookingEventId
-                        ? {
-                            id: item.freeBookingEventId,
-                            action: acknowledgeFreeBooking,
-                            label: "Odkliknout rezervaci zdarma",
-                          }
-                        : null;
+                      : null;
 
-                  return dismiss ? (
-                    <div
-                      key={item.key}
-                      className="group flex items-start gap-3 py-2.5 first:pt-0 last:pb-0"
-                    >
-                      <Link
-                        href={item.href}
-                        className="flex min-w-0 flex-1 items-start gap-3"
-                      >
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
-                          <item.icon className="size-4" strokeWidth={1.5} />
-                        </span>
-                        <span className="flex min-w-0 flex-col">
-                          <span className="truncate text-sm font-medium group-hover:underline">
-                            {item.title}
-                          </span>
-                          <span className="text-xs text-muted-foreground">
-                            {item.detail}
-                          </span>
-                        </span>
-                      </Link>
-                      <form action={dismiss.action.bind(null, dismiss.id)}>
-                        <button
-                          type="submit"
-                          title="Hotovo"
-                          aria-label={dismiss.label}
-                          className="flex size-7 shrink-0 items-center justify-center self-center rounded-full text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground"
-                        >
-                          <Check className="size-4" strokeWidth={2} />
-                        </button>
-                      </form>
-                    </div>
-                  ) : (
-                    <Link
-                      key={item.key}
-                      href={item.href}
-                      className="group flex items-start gap-3 py-2.5 first:pt-0 last:pb-0"
-                    >
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+                return (
+                  <ListItem
+                    key={item.key}
+                    href={item.href}
+                    leading={
+                      <IconChip size="sm">
                         <item.icon className="size-4" strokeWidth={1.5} />
-                      </span>
-                      <span className="flex min-w-0 flex-col">
-                        <span className="truncate text-sm font-medium group-hover:underline">
-                          {item.title}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {item.detail}
-                        </span>
-                      </span>
-                      <ChevronRight className="ml-auto size-4 shrink-0 self-center text-muted-foreground/50" />
-                    </Link>
-                  );
-                })}
-                {hiddenAttention > 0 && (
-                  <p className="py-2.5 text-xs text-muted-foreground last:pb-0">
-                    + {hiddenAttention} {plural(hiddenAttention, ["další", "další", "dalších"])}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
+                      </IconChip>
+                    }
+                    title={item.title}
+                    description={item.detail}
+                    trailing={
+                      dismiss && (
+                        <form action={dismiss.action.bind(null, dismiss.id)}>
+                          <IconButton type="submit" size="sm" aria-label={dismiss.label} title="Hotovo">
+                            <Check strokeWidth={2} />
+                          </IconButton>
+                        </form>
+                      )
+                    }
+                  />
+                );
+              })}
+              {hiddenAttention > 0 && (
+                <li className="py-3 text-xs text-muted-foreground">
+                  + {hiddenAttention} {plural(hiddenAttention, ["další", "další", "dalších"])}
+                </li>
+              )}
+            </ItemList>
           ) : (
-            <Card elevated>
-              <CardContent className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CheckCircle2 className="size-4 shrink-0" strokeWidth={1.5} />
-                Nic nečeká — máš hotovo.
-              </CardContent>
-            </Card>
+            <EmptyState variant="card">Nic nečeká, máš hotovo.</EmptyState>
           )}
         </section>
       </div>
 
       {upcomingLectures.length > 0 && (
         <section className="flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-semibold tracking-tight">
-              Nadcházející přednášky
-            </h2>
-            <Link
-              href="/admin/lectures"
-              className="text-sm text-muted-foreground hover:text-foreground"
-            >
-              Vše
-            </Link>
-          </div>
-          <div className="flex flex-col gap-2">
+          <SectionHeader
+            title="Nadcházející přednášky"
+            link={{ href: "/admin/lectures", label: "Vše" }}
+          />
+          <ItemList variant="divided">
             {upcomingLectures.map((lecture) => (
-              <Link key={lecture.id} href={`/admin/lectures/${lecture.id}`}>
-                <Card elevated interactive>
-                  <CardContent className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="font-medium">{lecture.title}</span>
-                      <span className="text-sm text-muted-foreground">
-                        {formatLectureWhen(lecture.startsAt, lecture.endsAt)} ·{" "}
-                        {lecture.location}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="text-sm text-muted-foreground">
-                        {registrationCounts.get(lecture.id) ?? 0} přihlášeno
-                      </span>
-                      <span className="text-sm font-medium tabular-nums">
-                        {formatLecturePrice(lecture.priceCents)}
-                      </span>
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
+              <LectureListItem
+                key={lecture.id}
+                lecture={lecture}
+                registrations={registrationCounts.get(lecture.id) ?? 0}
+              />
             ))}
-          </div>
+          </ItemList>
         </section>
       )}
     </div>

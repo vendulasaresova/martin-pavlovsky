@@ -203,7 +203,7 @@ function MealSection({
 
   return (
     <section className="flex flex-col gap-6 print:break-before-page">
-      <h2 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
+      <h2 className="text-h1 flex items-center gap-3">
         {target.mealType}
         <span className="rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background">
           Požadované skóre = {target.requiredScore ?? 3}
@@ -235,7 +235,7 @@ function MealSection({
 
       {recipes.length > 0 && (
         <div className="flex flex-col gap-3">
-          <h3 className="text-lg font-semibold tracking-tight">Příklady {target.mealType.toLowerCase()}</h3>
+          <h3 className="text-h2">Příklady {target.mealType.toLowerCase()}</h3>
           <div className="flex flex-col gap-3">
             {recipes.map((recipe) => (
               <div key={recipe.id} className="flex flex-col gap-1">

@@ -1,12 +1,11 @@
 import { type ComponentType } from "react";
-import Link from "next/link";
 import { CalendarCheck, GraduationCap, MessageCircle } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { formatDaysAgo } from "@/lib/date";
 import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
+import { LinkButton } from "@/design-system/atoms/link-button";
+import { EmptyState } from "@/design-system/molecules/empty-state";
 
 export type EmptyScheduleContext = {
   hasActivePlan: boolean;
@@ -16,27 +15,15 @@ export type EmptyScheduleContext = {
   nextRegisteredLecture: { title: string; dateLabel: string } | null;
 };
 
-function IconChip({ icon: Icon }: { icon: ComponentType<{ className?: string; strokeWidth?: number }> }) {
-  return (
-    <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
-      <Icon className="size-4" strokeWidth={1.5} />
-    </div>
-  );
-}
-
 function WhatsAppButton({ children }: { children: React.ReactNode }) {
   return (
-    <Button
-      type="button"
+    <LinkButton
+      href={TRAINER_WHATSAPP_URL}
       size="xl"
-      nativeButton={false}
-      render={
-        <a href={TRAINER_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" />
-      }
     >
       <WhatsAppIcon className="size-4" />
       {children}
-    </Button>
+    </LinkButton>
   );
 }
 
@@ -61,9 +48,9 @@ export function EmptyScheduleCard({ context }: { context: EmptyScheduleContext }
       icon: CalendarCheck,
       description: `${recentEvent.serviceName} byl ${formatDaysAgo(recentEvent.daysAgo).toLowerCase()}. Chceš na sebe navázat?`,
       action: (
-        <Button type="button" size="xl" render={<Link href="/client/terminy" />}>
+        <LinkButton href="/client/terminy" size="xl">
           Domluvit další termín
-        </Button>
+        </LinkButton>
       ),
     };
   } else if (nextRegisteredLecture) {
@@ -71,9 +58,9 @@ export function EmptyScheduleCard({ context }: { context: EmptyScheduleContext }
       icon: GraduationCap,
       description: `Nejblíž se uvidíte na přednášce — na ${nextRegisteredLecture.title} jsi přihlášená/ý, ${nextRegisteredLecture.dateLabel}. 1:1 termín zatím nemáš, ale klidně nějaký naplánuj.`,
       action: (
-        <Button type="button" size="xl" variant="outline" render={<Link href="/client/terminy" />}>
+        <LinkButton href="/client/terminy" size="xl" variant="outline">
           Domluvit termín
-        </Button>
+        </LinkButton>
       ),
     };
   } else if (hasActivePlan) {
@@ -87,9 +74,9 @@ export function EmptyScheduleCard({ context }: { context: EmptyScheduleContext }
       icon: CalendarCheck,
       description: "Jakmile si něco domluvíš, objeví se to tady.",
       action: (
-        <Button type="button" size="xl" render={<Link href="/client/terminy" />}>
+        <LinkButton href="/client/terminy" size="xl">
           Domluvit termín
-        </Button>
+        </LinkButton>
       ),
     };
   }
@@ -97,17 +84,13 @@ export function EmptyScheduleCard({ context }: { context: EmptyScheduleContext }
   const Icon = body.icon;
 
   return (
-    <Card className="rounded-2xl border-dashed">
-      <CardContent className="flex flex-col gap-4">
-        <div className="flex items-center gap-3">
-          <IconChip icon={Icon} />
-          <div className="flex flex-col gap-1">
-            <h3 className="font-medium text-foreground">Žádný další termín</h3>
-            <p className="text-sm text-muted-foreground">{body.description}</p>
-          </div>
-        </div>
-        <div className="flex justify-start">{body.action}</div>
-      </CardContent>
-    </Card>
+    <EmptyState
+      variant="card"
+      icon={<Icon className="size-4" strokeWidth={1.5} />}
+      title="Žádný další termín"
+      action={body.action}
+    >
+      {body.description}
+    </EmptyState>
   );
 }

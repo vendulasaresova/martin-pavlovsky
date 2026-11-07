@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import {
   Select,
@@ -8,7 +8,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/design-system/molecules/select";
+import { useFieldGroup } from "@/design-system/molecules/field";
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
 const MINUTES = ["00", "15", "30", "45"];
@@ -26,16 +27,30 @@ export function TimePickerField({
 }) {
   const [hour, setHour] = useState(defaultValue?.slice(0, 2) ?? "");
   const [minute, setMinute] = useState(defaultValue?.slice(3, 5) ?? "");
+  const groupProps = useFieldGroup();
+  // Inside a Field, Base UI names both selects by the field label alone
+  // ("Začátek", "Začátek"); naming each by label + its part tells them apart.
+  const partId = useId();
+  const partLabel = (part: "hours" | "minutes") =>
+    groupProps["aria-labelledby"]
+      ? { "aria-labelledby": `${groupProps["aria-labelledby"]} ${partId}-${part}` }
+      : { "aria-label": part === "hours" ? "Hodiny" : "Minuty" };
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div {...groupProps} className="flex items-center gap-1.5">
+      <span id={`${partId}-hours`} hidden>
+        hodiny
+      </span>
+      <span id={`${partId}-minutes`} hidden>
+        minuty
+      </span>
       <input
         type="hidden"
         name={name}
         value={hour && minute ? `${hour}:${minute}` : ""}
       />
       <Select value={hour || undefined} onValueChange={(v) => setHour(v ?? "")}>
-        <SelectTrigger className="w-[4.5rem]">
+        <SelectTrigger {...partLabel("hours")} className="w-[4.5rem]">
           <SelectValue placeholder="HH" />
         </SelectTrigger>
         <SelectContent>
@@ -48,7 +63,7 @@ export function TimePickerField({
       </Select>
       <span className="text-muted-foreground">:</span>
       <Select value={minute || undefined} onValueChange={(v) => setMinute(v ?? "")}>
-        <SelectTrigger className="w-[4.5rem]">
+        <SelectTrigger {...partLabel("minutes")} className="w-[4.5rem]">
           <SelectValue placeholder="MM" />
         </SelectTrigger>
         <SelectContent>

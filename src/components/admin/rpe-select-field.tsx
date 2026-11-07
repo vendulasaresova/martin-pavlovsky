@@ -9,7 +9,7 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-} from "@/components/ui/combobox";
+} from "@/design-system/molecules/combobox";
 
 type RpeOption = { value: string; label: string; description: string };
 

@@ -4,11 +4,14 @@ import { useState } from "react";
 import { ChevronDown, Dumbbell, Eye } from "lucide-react";
 
 import { ShowMoreList } from "@/components/show-more-list";
-import { Card, CardContent } from "@/components/ui/card";
-import { Eyebrow } from "@/components/ui/eyebrow";
+import { Card, CardContent } from "@/design-system/molecules/card";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { formatCzechDate, todayDateString } from "@/lib/date";
 import type { TrainingLogExercise } from "@/lib/db/queries/training";
 import { cn } from "@/lib/utils";
+import { IconChip } from "@/design-system/atoms/icon-chip";
+import { EmptyState } from "@/design-system/molecules/empty-state";
+import { ListItem } from "@/design-system/molecules/list-item";
 
 // One booked osobní trénink in the Tréninky view (see /client/trenink):
 // when it is and, once the trainer has prepared its content, its focus.
@@ -31,22 +34,20 @@ const fmtKg = (kg: number) => kg.toLocaleString("cs-CZ", { maximumFractionDigits
 // nothing to open.
 function UpcomingRow({ session }: { session: TrainingSession }) {
   return (
-    <Card>
-      <CardContent className="flex items-center gap-3">
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+    <ListItem
+      leading={
+        <IconChip size="sm">
           <Dumbbell className="size-4" strokeWidth={1.5} />
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm font-medium text-foreground">
-            {formatCzechDate(session.date)}
-            <span className="font-normal text-muted-foreground"> · {session.time}</span>
-          </span>
-          <span className="truncate text-xs text-muted-foreground">
-            {session.focus ?? "Osobní trénink"}
-          </span>
-        </div>
-      </CardContent>
-    </Card>
+        </IconChip>
+      }
+      title={
+        <>
+          {formatCzechDate(session.date)}
+          <span className="font-normal text-muted-foreground"> · {session.time}</span>
+        </>
+      }
+      description={session.focus ?? "Osobní trénink"}
+    />
   );
 }
 
@@ -80,9 +81,9 @@ function DiaryRow({
         className="w-full text-left"
       >
         <CardContent className="flex items-center gap-3">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+          <IconChip size="sm">
             <Dumbbell className="size-4" strokeWidth={1.5} />
-          </div>
+          </IconChip>
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="text-sm font-medium text-foreground">
               {formatCzechDate(session.date)}
@@ -127,7 +128,7 @@ function DiaryRow({
                           className={cn(
                             "shrink-0 text-xs font-medium tabular-nums",
                             delta > 0
-                              ? "text-emerald-600 dark:text-emerald-400"
+                              ? "text-success"
                               : "text-muted-foreground"
                           )}
                         >
@@ -206,7 +207,7 @@ export function ClientTrainingSessions({
   return (
     <div className="flex flex-col gap-8">
       {next ? (
-        <Card elevated className="[--card-spacing:--spacing(6)]">
+        <Card className="[--card-spacing:--spacing(6)]">
           <CardContent className="flex flex-col gap-2">
             <Eyebrow>Další trénink</Eyebrow>
             <span className="text-xl font-medium tracking-tight text-foreground">
@@ -219,27 +220,26 @@ export function ClientTrainingSessions({
           </CardContent>
         </Card>
       ) : (
-        <Card className="rounded-2xl border-dashed">
-          <CardContent className="text-sm text-muted-foreground">
+        <EmptyState variant="card">
             Další trénink zatím není naplánovaný.
-          </CardContent>
-        </Card>
+          </EmptyState>
       )}
 
       {laterUpcoming.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">Naplánované</h2>
+          <h2 className="text-h2 text-foreground">Naplánované</h2>
           <ShowMoreList
             items={laterUpcoming}
             renderItem={(session) => <UpcomingRow key={session.date} session={session} />}
+            itemList="cards"
           />
         </section>
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold tracking-tight text-foreground">Deník</h2>
+        <h2 className="text-h2 text-foreground">Deník</h2>
         {past.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Zatím žádný odcvičený trénink.</p>
+          <EmptyState>Zatím žádný odcvičený trénink.</EmptyState>
         ) : (
           <ShowMoreList
             items={past}

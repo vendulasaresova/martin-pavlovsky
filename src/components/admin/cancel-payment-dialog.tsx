@@ -4,14 +4,9 @@ import { useState } from "react";
 import { Pencil } from "lucide-react";
 
 import { toggleAssignmentPaid } from "@/app/admin/clients/actions";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/drawer";
+import { IconButton } from "@/design-system/atoms/icon-button";
+import { SubmitButton } from "@/design-system/atoms/submit-button";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetForm, SheetHeader, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";
 
 // The other side of RecordPaymentDialog — an already-marked-paid assignment
 // opens this instead of toggling straight back to unpaid on a single click,
@@ -31,32 +26,32 @@ export function CancelPaymentDialog({
   const [open, setOpen] = useState(false);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={<Button size="icon-sm" variant="ghost" />}
-        aria-label="Upravit platbu"
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger
+        render={<IconButton size="sm" variant="ghost" aria-label="Upravit platbu" />}
       >
         <Pencil />
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Platba</DialogTitle>
-        </DialogHeader>
-        {paymentSummary && (
-          <p className="text-sm text-muted-foreground">{paymentSummary}</p>
-        )}
-        <form
+      </SheetTrigger>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Platba</SheetTitle>
+        </SheetHeader>
+        <SheetForm
           action={async () => {
             await toggleAssignmentPaid(assignmentId, false);
             setOpen(false);
           }}
-          className="flex justify-center"
         >
-          <Button type="submit" size="sm" variant="destructive">
-            Zrušit platbu
-          </Button>
-        </form>
-      </DialogContent>
-    </Dialog>
+          <SheetBody>
+            {paymentSummary && <p className="text-sm text-muted-foreground">{paymentSummary}</p>}
+          </SheetBody>
+          <SheetFooter>
+            <SubmitButton size="sm" variant="destructive" loadingText="Ruším…">
+              Zrušit platbu
+            </SubmitButton>
+          </SheetFooter>
+        </SheetForm>
+      </SheetContent>
+    </Sheet>
   );
 }

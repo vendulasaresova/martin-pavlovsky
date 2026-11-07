@@ -3,7 +3,7 @@ import { Mail, Phone } from "lucide-react";
 
 import { CookieSettingsLink } from "@/components/site/cookie-consent";
 import { SiteButton } from "@/components/site/site-button";
-import { Eyebrow } from "@/components/ui/eyebrow";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { FOOTER_NAV } from "@/components/site/nav";
 import { TRAINER_PHONE_HREF, TRAINER_PHONE_LABEL, TRAINER_WHATSAPP_URL } from "@/lib/constants";

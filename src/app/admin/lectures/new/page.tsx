@@ -3,8 +3,8 @@ import Link from "next/link";
 import { createLecture } from "@/app/admin/lectures/actions";
 import { ErrorBanner } from "@/components/admin/error-banner";
 import { LectureFormFields } from "@/components/admin/lecture-form-fields";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/design-system/atoms/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/design-system/molecules/card";
 
 export default function NewLecturePage() {
   return (
@@ -16,12 +16,12 @@ export default function NewLecturePage() {
         >
           ← Přednášky
         </Link>
-        <h1 className="mt-2 text-2xl font-medium tracking-tight">Nová přednáška</h1>
+        <h1 className="text-h1 mt-2">Nová přednáška</h1>
       </div>
 
       <ErrorBanner />
 
-      <Card elevated>
+      <Card>
         <CardHeader>
           <CardTitle>Údaje</CardTitle>
         </CardHeader>

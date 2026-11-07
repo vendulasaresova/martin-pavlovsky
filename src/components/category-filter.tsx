@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { BOOKING_CATEGORY_LABELS } from "@/lib/constants";
-import { cn } from "@/lib/utils";
+import { ToggleGroup, ToggleGroupItem } from "@/design-system/molecules/toggle-group";
 
 const CATEGORY_OPTIONS = Object.entries(BOOKING_CATEGORY_LABELS) as [
   keyof typeof BOOKING_CATEGORY_LABELS,
@@ -48,26 +48,21 @@ export function CategoryFilter({
   onToggle: (value: string) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {CATEGORY_OPTIONS.map(([value, label]) => {
-        const isActive = active.has(value);
-        return (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={isActive}
-            onClick={() => onToggle(value)}
-            className={cn(
-              "rounded-full border px-3 py-1.5 text-sm transition-colors",
-              isActive
-                ? "border-slate-700 bg-slate-700 text-white dark:border-slate-600 dark:bg-slate-600"
-                : "border-border text-muted-foreground hover:bg-muted/50"
-            )}
-          >
-            {label}
-          </button>
-        );
-      })}
-    </div>
+    <ToggleGroup
+      type="multiple"
+      aria-label="Filtr kategorií"
+      value={[...active]}
+      onValueChange={(next) => {
+        // The hook keeps a toggle(value) API; report whichever one changed.
+        const changed = CATEGORY_OPTIONS.find(([value]) => next.includes(value) !== active.has(value));
+        if (changed) onToggle(changed[0]);
+      }}
+    >
+      {CATEGORY_OPTIONS.map(([value, label]) => (
+        <ToggleGroupItem key={value} value={value}>
+          {label}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 }

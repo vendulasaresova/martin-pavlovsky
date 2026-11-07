@@ -12,7 +12,6 @@ import {
 } from "@/components/admin/macro-calculator";
 import { FormDialog } from "@/components/admin/form-dialog";
 import { MacroSplitRing } from "@/components/nutrition-macro-ring";
-import { Button } from "@/components/ui/button";
 
 const EMPTY_PREFILL: MacroCalculatorPrefill = {
   weightKg: null,
@@ -71,10 +70,9 @@ export function AddNutritionPlanDialog({
       // createNutritionPlan redirects straight to the plan editor on
       // success, which unmounts this dialog — no manual close needed.
       autoClose={false}
-      // The real "confirm" moment is right under the macro-split preview
-      // below, once there's actually something to confirm — not a generic
-      // button stranded at the bottom of the whole dialog.
-      hideFooterSubmit
+      submitLabel="Vytvořit plán"
+      // Nothing to create until the calculator has produced a macro split.
+      submitDisabled={!((Number(proteinG) || Number(carbG) || Number(fatG)) > 0)}
       confirmUnpaid={
         paid
           ? undefined
@@ -107,9 +105,6 @@ export function AddNutritionPlanDialog({
               size="sm"
             />
           </div>
-          <Button type="submit" size="sm">
-            Vytvořit plán
-          </Button>
         </div>
       )}
 

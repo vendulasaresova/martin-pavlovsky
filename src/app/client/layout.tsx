@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CreditCard, LogOut, Ruler, User } from "lucide-react";
 
 import { logout } from "@/app/login/actions";
-import { AvatarCircle } from "@/components/client/avatar-circle";
+import { Avatar } from "@/design-system/atoms/avatar";
 import { BottomNav } from "@/components/client/bottom-nav";
 import { DesktopNav } from "@/components/client/desktop-nav";
 import { NotificationCenter } from "@/components/client/notification-center";
@@ -14,7 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/design-system/molecules/dropdown-menu";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
 import { getMyNotifications } from "@/lib/db/queries/notifications";
@@ -42,16 +42,16 @@ function AvatarMenu({
         render={
           <button
             type="button"
-            className="cursor-pointer rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="cursor-pointer rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring"
           />
         }
       >
-        <AvatarCircle client={client} size="lg" />
+        <Avatar name={client.name} src={client.avatarUrl} size="md" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64 rounded-2xl p-2 shadow-lg">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex items-center gap-3 px-1.5 pt-1 pb-3">
-            <AvatarCircle client={client} size="sm" />
+            <Avatar name={client.name} src={client.avatarUrl} size="sm" />
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="truncate text-sm font-medium text-foreground">
                 {client.name}

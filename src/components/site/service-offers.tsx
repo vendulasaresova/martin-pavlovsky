@@ -9,7 +9,7 @@ import {
   type PublicOrderOption,
 } from "@/components/site/public-order-sheet";
 import { SiteButton } from "@/components/site/site-button";
-import { Eyebrow } from "@/components/ui/eyebrow";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import type { CollagePhoto, ServiceCatalogItem, ServiceOfferItem } from "@/lib/services-content";
 import { cn } from "@/lib/utils";
 
@@ -105,7 +105,7 @@ function FeaturedOffer({
         <div className="flex items-start justify-between gap-8">
           <div className="flex flex-col gap-2">
             <Eyebrow>Oblíbené</Eyebrow>
-            <h3 className="text-2xl font-medium tracking-tight text-balance">{offer.name}</h3>
+            <h3 className="text-h1 text-balance">{offer.name}</h3>
             <p className="text-muted-foreground text-pretty">{offer.description}</p>
           </div>
           {offer.howItWorks && (
@@ -184,7 +184,7 @@ function Offer({
       {offer.screenshot && (
         // The app as the client sees it: top of the screen, cropped to the
         // card, on the zone's own light background.
-        <div className="relative -mx-2 -mt-2 h-52 overflow-hidden rounded-xl bg-[#f0f3f7] ring-1 ring-foreground/10">
+        <div className="relative -mx-2 -mt-2 h-52 overflow-hidden rounded-xl bg-background ring-1 ring-foreground/10">
           <Image
             src={offer.screenshot.src}
             alt={offer.screenshot.alt}
@@ -199,7 +199,7 @@ function Offer({
       )}
       <div className="flex items-start justify-between gap-8">
         <div className="flex flex-col gap-1.5">
-          <h3 className="text-lg font-medium tracking-tight">{offer.name}</h3>
+          <h3 className="text-h2">{offer.name}</h3>
           <p className="text-sm text-muted-foreground text-pretty">{offer.description}</p>
         </div>
         {offer.howItWorks && (

@@ -1,17 +1,13 @@
-import Link from "next/link";
 import Image from "next/image";
 import { CalendarDays, CheckCircle2, MapPin, Mic, Ticket } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/design-system/atoms/badge";
+import { Card, CardContent } from "@/design-system/molecules/card";
 import { formatLectureWhen } from "@/lib/date";
 import { formatLecturePrice, type Lecture } from "@/lib/db/queries/lectures";
+import { LinkButton } from "@/design-system/atoms/link-button";
+import { LECTURE_TYPE_LABEL } from "@/lib/lecture-labels";
 
-const TYPE_LABEL: Record<Lecture["type"], string> = {
-  prednaska: "Přednáška",
-  workshop: "Workshop",
-};
 
 // Photo-forward card for the public "Přednášky a workshopy" grid — a role
 // pill sits over the photo's bottom-left corner, date/place/price follow as
@@ -30,7 +26,7 @@ export function LectureCard({
   isRegistered?: boolean;
 }) {
   return (
-    <Card className="flex h-full flex-col overflow-hidden" elevated>
+    <Card className="flex h-full flex-col overflow-hidden">
       {/* Bleeds out of Card's own py-4 *top* padding only (-mt-4, same trick
           DialogFooter uses to touch the popup edges) — Card has no
           horizontal padding of its own (that's CardContent's px-4 below),
@@ -51,7 +47,7 @@ export function LectureCard({
           </div>
         )}
         <Badge className="absolute bottom-3 left-3 border-transparent bg-background/90 text-foreground backdrop-blur-sm">
-          {TYPE_LABEL[lecture.type]}
+          {LECTURE_TYPE_LABEL[lecture.type]}
         </Badge>
         {isRegistered && (
           <Badge variant="wine" className="absolute top-3 right-3">
@@ -62,7 +58,7 @@ export function LectureCard({
       </div>
 
       <CardContent className="flex flex-1 flex-col gap-3">
-        <h3 className="text-lg leading-snug font-semibold tracking-tight text-balance text-foreground">
+        <h3 className="text-h2 text-balance text-foreground">
           {lecture.title}
         </h3>
 
@@ -88,15 +84,14 @@ export function LectureCard({
         )}
 
         <div className="mt-auto pt-1">
-          <Button
+          <LinkButton
+            href={href}
             size="xl"
             className="w-full"
             variant={isRegistered ? "outline" : "default"}
-            nativeButton={false}
-            render={<Link href={href} />}
           >
             {isRegistered ? "Zobrazit detail" : "Zjistit více a zaregistrovat se"}
-          </Button>
+          </LinkButton>
         </div>
       </CardContent>
     </Card>

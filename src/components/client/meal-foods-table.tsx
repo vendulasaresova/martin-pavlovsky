@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Check, ChevronDownIcon, Pencil, Scale, Flame, Utensils } from "lucide-react";
+import { Check, Pencil, Scale, Flame, Utensils } from "lucide-react";
 
 import { updateMyClientPortionNote } from "@/app/client/actions";
-import { Badge } from "@/components/ui/badge";
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Badge } from "@/design-system/atoms/badge";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/design-system/molecules/collapsible";
 import type { NutritionFood } from "@/lib/db/queries/nutrition";
 import { MACRO_ICON } from "@/lib/nutrition-macro-icons";
 import {
@@ -13,6 +13,8 @@ import {
   effectiveSacharidyTier,
   formatHouseholdPortionNote,
 } from "@/lib/nutrition-autofill";
+import { IconChip } from "@/design-system/atoms/icon-chip";
+import { DisclosureButton } from "@/design-system/atoms/disclosure-button";
 
 export type FoodItem = {
   id: string;
@@ -110,7 +112,7 @@ function PortionCell({
             if (e.key === "Enter") save();
             if (e.key === "Escape") setEditing(false);
           }}
-          className="h-6 w-28 min-w-0 rounded-md border border-input bg-transparent px-1.5 text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-6 w-28 min-w-0 rounded-md border border-input bg-transparent px-1.5 text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
         />
         <button
           type="button"
@@ -279,9 +281,9 @@ export function MealFoodsTable({
         return (
           <div key={macro} className="flex flex-col gap-2">
             <div className="flex items-center gap-3 py-2">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+              <IconChip>
                 <MacroIcon className="size-4" strokeWidth={1.5} />
-              </span>
+              </IconChip>
               <span className="flex-1 text-lg font-medium tracking-tight">{macro}</span>
               <span className="hidden text-sm text-muted-foreground sm:inline">
                 {allItems.length} surovin
@@ -312,9 +314,8 @@ export function MealFoodsTable({
                       ))}
                     </div>
                   </CollapsiblePanel>
-                  <CollapsibleTrigger className="group mt-1 flex w-fit items-center gap-1.5 px-3 py-2 text-sm font-medium text-muted-foreground outline-none hover:text-foreground">
+                  <CollapsibleTrigger render={<DisclosureButton className="mt-1 px-3 py-2" />}>
                     Zobrazit další suroviny ({restItems.length})
-                    <ChevronDownIcon className="size-4 shrink-0 transition-transform duration-200 group-data-[panel-open]:rotate-180" />
                   </CollapsibleTrigger>
                 </Collapsible>
               )}

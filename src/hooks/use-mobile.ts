@@ -1,19 +1,9 @@
-import * as React from "react"
+import { useMediaQuery } from "@/hooks/use-media-query"
 
 const MOBILE_BREAKPOINT = 768
 
+// Below the md breakpoint. Same subscription as useMediaQuery (no setState in an effect), so it
+// stays in sync with the Sheet's responsive side.
 export function useIsMobile() {
-  const [isMobile, setIsMobile] = React.useState<boolean | undefined>(undefined)
-
-  React.useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
-    const onChange = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    }
-    mql.addEventListener("change", onChange)
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    return () => mql.removeEventListener("change", onChange)
-  }, [])
-
-  return !!isMobile
+  return useMediaQuery(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
 }

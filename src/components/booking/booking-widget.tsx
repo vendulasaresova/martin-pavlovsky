@@ -1,23 +1,18 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { cs } from "date-fns/locale";
 
 import { createPublicBooking } from "@/app/actions";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/design-system/atoms/button";
+import { Input } from "@/design-system/atoms/input";
+import { Textarea } from "@/design-system/atoms/textarea";
 import { track } from "@/lib/analytics";
-import { dateKeyLocal } from "@/lib/date";
-import { cn } from "@/lib/utils";
+import type { BookingSlot, DaySlots } from "@/lib/booking-slots";
+import { SlotPicker } from "@/design-system/organisms/slot-picker";
+import { Field } from "@/design-system/molecules/field";
+import { Alert } from "@/design-system/molecules/alert";
 
-export type DaySlots = {
-  dateKey: string;
-  label: string;
-  slots: { startsAtISO: string; endsAtISO: string; timeLabel: string }[];
-};
+export type { DaySlots } from "@/lib/booking-slots";
 
 export function BookingWidget({
   daySlots,
@@ -26,25 +21,8 @@ export function BookingWidget({
   daySlots: DaySlots[];
   serviceTypeId: string;
 }) {
-  const slotsByDateKey = new Map(daySlots.map((d) => [d.dateKey, d]));
-  const availableDates = daySlots.map(
-    (d) => new Date(`${d.dateKey}T00:00:00`)
-  );
-
-  // At least 2 rows (3 cols × 2) of slot cells by default, even on a day
-  // with only a couple of openings, so the widget doesn't visibly shrink
-  // depending on which day happens to be selected.
-  const maxSlots = Math.max(6, ...daySlots.map((d) => d.slots.length));
-
-  // undefined when daySlots is empty (e.g. a category with no tagged
-  // blocks) — the empty-state return below handles that render, but this
-  // still needs to not blow up on the way there.
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(
-    availableDates[0]
-  );
-  const [selectedSlot, setSelectedSlot] = useState<
-    DaySlots["slots"][number] | null
-  >(null);
+  const [selectedSlot, setSelectedSlot] = useState<BookingSlot | null>(null);
+  const [selectedDay, setSelectedDay] = useState<DaySlots | null>(null);
   const [status, setStatus] = useState<
     "idle" | "submitting" | "success" | "error"
   >("idle");
@@ -57,10 +35,6 @@ export function BookingWidget({
     startedRef.current = true;
     track("booking_start", { service_type_id: serviceTypeId });
   }
-
-  const selectedDay = selectedDate
-    ? slotsByDateKey.get(dateKeyLocal(selectedDate))
-    : undefined;
 
   async function handleSubmit(formData: FormData) {
     if (!selectedSlot) return;
@@ -110,105 +84,48 @@ export function BookingWidget({
 
   return (
     <div className="@container flex flex-col gap-5 rounded-3xl bg-background p-6 text-left text-foreground @2xl:p-8">
-      <div className="grid gap-6 @2xl:grid-cols-[auto_auto_1fr] @2xl:items-start">
-        <div className="flex flex-col gap-1.5">
-          <Label>Datum</Label>
-          <Calendar
-            mode="single"
-            required
-            locale={cs}
-            selected={selectedDate}
-            onSelect={(date) => {
+      <div className="grid gap-6 @2xl:grid-cols-[auto_1fr] @2xl:items-start">
+        <SlotPicker
+          days={daySlots}
+          value={selectedSlot?.startsAtISO ?? null}
+          onDateChange={markStarted}
+          onValueChange={(slot, day) => {
+            if (slot) {
               markStarted();
-              setSelectedDate(date);
-              setSelectedSlot(null);
-            }}
-            startMonth={availableDates[0]}
-            endMonth={availableDates[availableDates.length - 1]}
-            disabled={(date) => !slotsByDateKey.has(dateKeyLocal(date))}
-            className="[--cell-size:--spacing(9)]"
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5 @2xl:w-28">
-          <Label>Čas</Label>
-          {/* Always maxSlots cells (padded with invisible-but-same-height
-              ones) so switching between a busy day and a quiet one doesn't
-              resize the widget — but only once the @2xl layout actually
-              puts this column beside the calendar; hidden (not just
-              invisible) below that, or the padding leaves a tall dead gap
-              above the form in the stacked single-column fallback. */}
-          <div className="flex flex-col gap-2">
-            {Array.from({ length: maxSlots }, (_, i) => {
-              const slot = selectedDay?.slots[i];
-              if (!slot) {
-                return (
-                  <div
-                    key={i}
-                    aria-hidden="true"
-                    className="hidden rounded-full border px-2 py-1.5 text-center text-sm @2xl:invisible @2xl:block"
-                  >
-                    00:00
-                  </div>
-                );
-              }
-
-              return (
-                <button
-                  key={slot.startsAtISO}
-                  type="button"
-                  onClick={() => {
-                    markStarted();
-                    track("booking_slot_select", {
-                      service_type_id: serviceTypeId,
-                    });
-                    setSelectedSlot(slot);
-                  }}
-                  className={cn(
-                    "cursor-pointer rounded-full border px-2 py-1.5 text-center text-sm transition-colors",
-                    slot.startsAtISO === selectedSlot?.startsAtISO
-                      ? "border-transparent bg-primary text-primary-foreground"
-                      : "border-border hover:bg-muted"
-                  )}
-                >
-                  {slot.timeLabel}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+              track("booking_slot_select", { service_type_id: serviceTypeId });
+            }
+            setSelectedSlot(slot);
+            setSelectedDay(day);
+          }}
+        />
 
         <form
           action={handleSubmit}
           data-clarity-mask="true"
           className="flex flex-col gap-3 self-stretch"
         >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="booking-name">Jméno</Label>
+          <Field label="Jméno" htmlFor="booking-name">
             <Input id="booking-name" name="name" required />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="booking-email">E-mail</Label>
+          </Field>
+          <Field label="E-mail" htmlFor="booking-email">
             <Input id="booking-email" name="email" type="email" required />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="booking-phone">Telefon (nepovinné)</Label>
+          </Field>
+          <Field label="Telefon (nepovinné)" htmlFor="booking-phone">
             <Input id="booking-phone" name="phone" type="tel" />
-          </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-1.5">
-            <Label htmlFor="booking-message">Zpráva (nepovinné)</Label>
+          </Field>
+          <Field label="Zpráva (nepovinné)" htmlFor="booking-message" className="min-h-0 flex-1">
             <Textarea
               id="booking-message"
               name="message"
               placeholder="Co bys chtěl/a řešit…"
               className="flex-1 resize-none"
             />
-          </div>
+          </Field>
 
           {status === "error" && (
-            <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <Alert>
               {errorMessage}
-            </p>
+            </Alert>
           )}
 
           <Button

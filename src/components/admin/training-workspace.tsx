@@ -8,10 +8,13 @@ import {
   type TrainingCopySource,
 } from "@/components/admin/training-content-section";
 import { ShowMoreList } from "@/components/show-more-list";
-import { Card, CardContent } from "@/components/ui/card";
-import { Eyebrow } from "@/components/ui/eyebrow";
+import { Card, CardContent } from "@/design-system/molecules/card";
+import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
 import { cn } from "@/lib/utils";
+import { IconChip } from "@/design-system/atoms/icon-chip";
+import { EmptyState } from "@/design-system/molecules/empty-state";
+import { ToggleGroup, ToggleGroupItem } from "@/design-system/molecules/toggle-group";
 
 export type AdminTrainingSession = {
   eventId: string;
@@ -49,8 +52,8 @@ function StatusBadge({ status }: { status: Status }) {
         "inline-flex items-center gap-1.5 text-xs",
         status.tone === "muted" && "text-muted-foreground",
         status.tone === "ready" && "text-foreground",
-        status.tone === "warn" && "text-amber-600 dark:text-amber-400",
-        status.tone === "done" && "text-emerald-600 dark:text-emerald-400"
+        status.tone === "warn" && "text-warning",
+        status.tone === "done" && "text-success"
       )}
     >
       <span
@@ -58,8 +61,8 @@ function StatusBadge({ status }: { status: Status }) {
           "size-1.5 rounded-full",
           status.tone === "muted" && "bg-muted-foreground/50",
           status.tone === "ready" && "bg-foreground",
-          status.tone === "warn" && "bg-amber-500",
-          status.tone === "done" && "bg-emerald-500"
+          status.tone === "warn" && "bg-warning",
+          status.tone === "done" && "bg-success"
         )}
       />
       {status.label}
@@ -81,9 +84,9 @@ function SessionRow({
   return (
     <Card className={cn(past && session.logged && "opacity-60")}>
       <CardContent className="flex flex-wrap items-center gap-3">
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-chip-foreground">
+        <IconChip size="sm">
           <Dumbbell className="size-4" strokeWidth={1.5} />
-        </div>
+        </IconChip>
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="text-sm font-medium text-foreground">
             {formatCzechDayMonth(session.startsAt)}
@@ -140,35 +143,22 @@ export function TrainingWorkspace({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex w-fit gap-1 rounded-full bg-muted p-1">
-        {(
-          [
-            ["treninky", "Tréninky"],
-            ["plany", "Plány"],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={view === key}
-            onClick={() => setView(key)}
-            className={
-              view === key
-                ? "rounded-full bg-background px-4 py-1.5 text-sm font-medium text-foreground shadow-sm"
-                : "rounded-full px-4 py-1.5 text-sm text-muted-foreground hover:text-foreground"
-            }
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <ToggleGroup
+        variant="segmented"
+        aria-label="Zobrazení"
+        value={view}
+        onValueChange={(next) => setView(next as typeof view)}
+      >
+        <ToggleGroupItem value="treninky">Tréninky</ToggleGroupItem>
+        <ToggleGroupItem value="plany">Plány</ToggleGroupItem>
+      </ToggleGroup>
 
       {view === "plany" ? (
         plansSection
       ) : sessions.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <EmptyState>
           Klient zatím nemá rezervovaný žádný osobní trénink.
-        </p>
+        </EmptyState>
       ) : (
         <>
           {next && (

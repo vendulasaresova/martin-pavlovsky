@@ -8,20 +8,15 @@ import {
 } from "@/app/admin/clients/actions";
 import { TimePickerField } from "@/components/admin/time-picker-field";
 import { DatePickerField } from "@/components/date-picker-field";
-import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/drawer";
-import { Label } from "@/components/ui/label";
-import { RichTextEditor } from "@/components/ui/rich-text-editor";
-import { toast } from "@/components/ui/toast";
+import { Button } from "@/design-system/atoms/button";
+import { ConfirmDialog } from "@/design-system/organisms/confirm-dialog";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetForm, SheetHeader, SheetTitle } from "@/design-system/organisms/sheet";
+import { RichTextEditor } from "@/design-system/organisms/rich-text-editor";
+import { toast } from "@/design-system/organisms/toast";
 import type { ClientMeetingEvent } from "@/lib/db/queries/meetings";
 import { dateKeyLocal, formatCzechDate, formatCzechTime } from "@/lib/date";
+import { LinkButton } from "@/design-system/atoms/link-button";
+import { Field } from "@/design-system/molecules/field";
 
 const STATUS_LABEL: Record<string, string> = {
   booked: "naplánováno",
@@ -161,89 +156,84 @@ export function MeetingDetailsDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   return (
-    <Dialog open={meeting !== null} onOpenChange={onOpenChange}>
-      <DialogContent>
+    <Sheet open={meeting !== null} onOpenChange={onOpenChange}>
+      <SheetContent>
         {meeting && (
           <>
-            <DialogHeader>
-              <DialogTitle>{meeting.serviceName ?? "Termín"}</DialogTitle>
+            <SheetHeader>
+              <SheetTitle>{meeting.serviceName ?? "Termín"}</SheetTitle>
               <p className="text-sm text-muted-foreground">
                 {STATUS_LABEL[meeting.status] ?? meeting.status}
               </p>
-            </DialogHeader>
-            <MeetingPaymentSection clientId={clientId} meeting={meeting} />
-            {/* Preparing a training's content and logging its sets lives in
-                the Trénink tab; Termíny stays the plain calendar overview. */}
-            {meeting.serviceCategory === "trenink" && meeting.status !== "cancelled" && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="self-start"
-                nativeButton={false}
-                render={<a href={`/admin/clients/${clientId}?tab=trenink`} />}
-              >
-                {meeting.trainingPlanId ? "Obsah tréninku →" : "Připravit trénink →"}
-              </Button>
-            )}
-            <form
+            </SheetHeader>
+            <SheetForm
               key={meeting.id}
               action={async (formData) => {
                 await updateMeetingEvent(clientId, meeting.id, formData);
                 onOpenChange(false);
               }}
-              className="flex flex-col gap-4"
             >
-              <div className="flex flex-col gap-1.5">
-                <Label>Datum</Label>
+              <SheetBody className="flex flex-col gap-4">
+              <MeetingPaymentSection clientId={clientId} meeting={meeting} />
+            {/* Preparing a training's content and logging its sets lives in
+                the Trénink tab; Termíny stays the plain calendar overview. */}
+            {meeting.serviceCategory === "trenink" && meeting.status !== "cancelled" && (
+              <LinkButton
+                href={`/admin/clients/${clientId}?tab=trenink`}
+                variant="outline"
+                size="sm"
+                className="self-start"
+              >
+                {meeting.trainingPlanId ? "Obsah tréninku →" : "Připravit trénink →"}
+              </LinkButton>
+            )}
+              <Field label="Datum">
                 <DatePickerField
                   name="date"
                   defaultValue={dateKeyLocal(meeting.startsAt)}
                 />
-              </div>
+              </Field>
               <div className="flex flex-col gap-3 sm:flex-row">
-                <div className="flex flex-1 flex-col gap-1.5">
-                  <Label>Od</Label>
+                <Field label="Od" className="flex-1">
                   <TimePickerField
                     name="startTime"
                     defaultValue={formatCzechTime(meeting.startsAt)}
                   />
-                </div>
-                <div className="flex flex-1 flex-col gap-1.5">
-                  <Label>Do</Label>
+                </Field>
+                <Field label="Do" className="flex-1">
                   <TimePickerField
                     name="endTime"
                     defaultValue={formatCzechTime(meeting.endsAt)}
                   />
-                </div>
+                </Field>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label>Poznámka (jen pro tebe)</Label>
+              <Field label="Poznámka (jen pro tebe)">
                 <RichTextEditor
                   name="notes"
                   defaultValue={meeting.notes ?? ""}
                   placeholder="Poznámka k termínu…"
                 />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label>Vzkaz pro klienta</Label>
+              </Field>
+              <Field label="Vzkaz pro klienta">
                 <RichTextEditor
                   name="clientMessage"
                   defaultValue={meeting.clientMessage ?? ""}
                   placeholder="Co si z toho odnést…"
                 />
-              </div>
-              <DialogFooter className="sm:justify-between">
+              </Field>
+              </SheetBody>
+              <SheetFooter className="sm:justify-between">
                 <DeleteMeetingButton
                   clientId={clientId}
                   meetingId={meeting.id}
                   onDeleted={() => onOpenChange(false)}
                 />
                 <Button type="submit" size="sm">Uložit</Button>
-              </DialogFooter>
-            </form>
+              </SheetFooter>
+            </SheetForm>
           </>
         )}
-      </DialogContent>
-    </Dialog>
+          </SheetContent>
+    </Sheet>
   );
 }
