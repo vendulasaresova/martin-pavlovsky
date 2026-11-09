@@ -37,7 +37,7 @@ export default async function ForgottenPasswordPage({
             Zapomenuté heslo
           </h1>
           <p className="text-sm text-muted-foreground">
-            Napiš e-mail, na který jsi zaregistrovaný/á — pošleme na něj odkaz
+            Napiš e-mail, na který jsi zaregistrovaný/á. Pošleme na něj odkaz
             na nové heslo.
           </p>
         </div>

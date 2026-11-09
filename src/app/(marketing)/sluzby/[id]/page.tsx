@@ -7,7 +7,8 @@ import { notFound } from "next/navigation";
 import { Faq } from "@/components/site/faq";
 import { ServiceOffers } from "@/components/site/service-offers";
 import { JsonLd } from "@/components/site/json-ld";
-import { PageHero, Section } from "@/components/site/page-section";
+import { PageHero } from "@/design-system/layout/page-hero";
+import { Section } from "@/design-system/layout/section";
 import { FAQ_CONTENT } from "@/lib/faq-content";
 import {
   getBookableServices,

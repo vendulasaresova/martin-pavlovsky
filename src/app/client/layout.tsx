@@ -49,7 +49,7 @@ function AvatarMenu({
       >
         <Avatar name={client.name} src={client.avatarUrl} size="md" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-64 rounded-2xl p-2 shadow-lg">
+      <DropdownMenuContent align="start" className="w-64 rounded-card p-2 shadow-lg">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex items-center gap-3 px-1.5 pt-1 pb-3">
             <Avatar name={client.name} src={client.avatarUrl} size="sm" />
@@ -67,7 +67,7 @@ function AvatarMenu({
           {MENU_ITEMS.map(({ href, label, icon: Icon }) => (
             <DropdownMenuItem
               key={href}
-              className="gap-2.5 rounded-xl px-1.5 py-2"
+              className="gap-2.5 rounded-box px-1.5 py-2"
               render={<Link href={href} />}
             >
               <Icon className="size-4 text-muted-foreground" />
@@ -79,7 +79,7 @@ function AvatarMenu({
           <DropdownMenuItem
             variant="destructive"
             nativeButton
-            className="gap-2.5 rounded-xl px-1.5 py-2"
+            className="gap-2.5 rounded-box px-1.5 py-2"
             render={<button type="submit" className="w-full" />}
           >
             <LogOut className="size-4" />

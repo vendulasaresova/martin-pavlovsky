@@ -116,7 +116,7 @@ function NumberField({
 
 function ResultBlock({ label, value }: { label: string; value: number | null }) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-lg bg-card px-3 py-2 ring-1 ring-border">
+    <div className="flex flex-col gap-0.5 rounded-control bg-card px-3 py-2 ring-1 ring-border">
       <span className="text-xs text-muted-foreground">{label}</span>
       <span className="text-sm font-medium text-foreground">
         {value !== null ? `${Math.round(value)} kcal` : "—"}
@@ -307,7 +307,7 @@ export function CepCalculatorFields({
         />
       </div>
 
-      <div className="flex flex-col gap-0.5 rounded-lg bg-card px-3 py-2 text-center ring-1 ring-border">
+      <div className="flex flex-col gap-0.5 rounded-control bg-card px-3 py-2 text-center ring-1 ring-border">
         <span className="text-xs text-muted-foreground">CEP</span>
         <span className="text-xl font-medium text-foreground">
           {cep !== null ? `${Math.round(cep)} kcal` : "—"}
@@ -406,7 +406,7 @@ export function MacroCalculatorFields({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-3">
+      <div className="flex flex-col gap-3 rounded-box bg-muted/50 p-3">
         {step1Expanded ? (
           <CepCalculatorFields prefill={prefill} onApply={handleApplyCep} />
         ) : (
@@ -428,13 +428,13 @@ export function MacroCalculatorFields({
       </div>
 
       {step2Unlocked && cep !== null && (
-        <div className="flex flex-col gap-2 rounded-xl bg-muted/50 p-3">
+        <div className="flex flex-col gap-2 rounded-box bg-muted/50 p-3">
           <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
             Rozpis makroživin
             {Math.abs(totalMacroPercent - 100) > 0.5 && (
               <span
                 className="flex items-center gap-1 text-destructive"
-                title={`Součet ${formatNum(totalMacroPercent, 0)} % CEP — mělo by být 100 %`}
+                title={`Součet ${formatNum(totalMacroPercent, 0)} % CEP, mělo by být 100 %`}
               >
                 <TriangleAlert className="size-3.5" />
                 {formatNum(totalMacroPercent, 0)} % CEP

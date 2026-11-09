@@ -13,7 +13,7 @@ export function OrderMoreCard() {
     <ActionCard
       icon={<ShoppingBag strokeWidth={1.5} />}
       title="Chceš přidat další službu?"
-      description="Nutriční nebo tréninkový plán, balíček konzultací, masáž — objednáš si to rovnou tady."
+      description="Nutriční nebo tréninkový plán, balíček konzultací, masáž. Objednáš si to rovnou tady."
       action={
         <LinkButton href="/client/objednat" size="xl" variant="outline">
           Zobrazit nabídku

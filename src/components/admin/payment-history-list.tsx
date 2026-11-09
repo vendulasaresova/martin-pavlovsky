@@ -176,6 +176,7 @@ export function PaymentHistoryList({
         <EmptyState>Žádná platba neodpovídá filtru.</EmptyState>
       ) : (
         <ShowMoreList
+          history
           items={visible}
           initialCount={3}
           itemList="divided"

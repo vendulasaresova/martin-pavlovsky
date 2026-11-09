@@ -9,19 +9,23 @@ export const SHOW_MORE_INITIAL_COUNT = 3;
 
 // The button on its own, for lists that aren't a plain stack of items
 // (e.g. table rows in the admin's measurement tables).
+// R7: a list going back in time says „Zobrazit starší“, any other list „Zobrazit další“.
 export function ShowMoreToggle({
   hiddenCount,
   expanded,
   onToggle,
+  history = false,
 }: {
   hiddenCount: number;
   expanded: boolean;
   onToggle: () => void;
+  /** Past items, newest first: the button reads „Zobrazit starší“. */
+  history?: boolean;
 }) {
   if (hiddenCount <= 0) return null;
   return (
     <DisclosureButton expanded={expanded} onClick={onToggle}>
-      {expanded ? "Zobrazit méně" : `Zobrazit další (${hiddenCount})`}
+      {expanded ? "Zobrazit méně" : `${history ? "Zobrazit starší" : "Zobrazit další"} (${hiddenCount})`}
     </DisclosureButton>
   );
 }
@@ -34,7 +38,10 @@ export function ShowMoreList<T>({
   renderItem,
   initialCount = SHOW_MORE_INITIAL_COUNT,
   itemList,
+  history = false,
 }: {
+  /** Past items, newest first: „Zobrazit starší“. */
+  history?: boolean;
   items: T[];
   renderItem: (item: T) => ReactNode;
   initialCount?: number;
@@ -52,6 +59,7 @@ export function ShowMoreList<T>({
         hiddenCount={hiddenCount}
         expanded={expanded}
         onToggle={() => setExpanded((value) => !value)}
+        history={history}
       />
     </div>
   );

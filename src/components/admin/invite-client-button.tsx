@@ -57,7 +57,7 @@ export function InviteClientButton({
           Zkontrolujte tvar (5. pád). Prázdné = jen „Dobrý den,“.
         </p>
       </Field>
-      <div className="rounded-xl bg-muted px-3 py-2.5 text-sm">
+      <div className="rounded-box bg-muted px-3 py-2.5 text-sm">
         <span className="text-muted-foreground">Mail začne: </span>
         Dobrý den{value.trim() ? `, ${value.trim()}` : ""},
       </div>

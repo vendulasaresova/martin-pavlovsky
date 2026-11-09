@@ -63,7 +63,7 @@ export function ServicesList({
                   )}
                 >
                   {service.image && (
-                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl lg:order-2 lg:aspect-auto lg:h-full">
+                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-card lg:order-2 lg:aspect-auto lg:h-full">
                       <Image
                         src={service.image}
                         alt={service.imageAlt ?? `${service.name}, Martin Pavlovský, Brno`}

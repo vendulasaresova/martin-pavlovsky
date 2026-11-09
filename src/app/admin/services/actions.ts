@@ -139,7 +139,7 @@ export async function deleteServiceType(serviceTypeId: string) {
     redirect(
       `/admin/services?error=${encodeURIComponent(
         error.code === "23503"
-          ? "Tuto službu nelze smazat — je přiřazená některému klientovi."
+          ? "Tuto službu nelze smazat, je přiřazená některému klientovi."
           : "Službu se nepodařilo smazat."
       )}`
     );

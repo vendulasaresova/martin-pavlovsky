@@ -42,7 +42,7 @@ export function CookieConsent() {
       role="dialog"
       aria-live="polite"
       aria-label="Souhlas s cookies"
-      className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-2xl rounded-3xl border border-border bg-background p-5 text-foreground shadow-lg sm:p-6"
+      className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-2xl rounded-card border border-border bg-background p-5 text-foreground shadow-lg sm:p-6"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1.5">

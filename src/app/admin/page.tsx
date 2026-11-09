@@ -226,7 +226,7 @@ export default async function AdminDashboardPage() {
               ))}
             </ItemList>
           ) : (
-            <EmptyState variant="card">Dnes nemáš naplánované žádné sezení.</EmptyState>
+            <EmptyState>Dnes nemáš naplánované žádné sezení.</EmptyState>
           )}
 
           {upcomingEvents.length > 0 && (
@@ -323,7 +323,7 @@ export default async function AdminDashboardPage() {
               )}
             </ItemList>
           ) : (
-            <EmptyState variant="card">Nic nečeká, máš hotovo.</EmptyState>
+            <EmptyState>Nic nečeká, máš hotovo.</EmptyState>
           )}
         </section>
       </div>

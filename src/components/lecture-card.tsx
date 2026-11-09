@@ -33,8 +33,8 @@ export function LectureCard({
           DialogFooter uses to touch the popup edges) — Card has no
           horizontal padding of its own (that's CardContent's px-4 below),
           so this is already flush left/right and needs no -mx. This div's
-          rounded-t-2xl matches Card's own rounded-2xl for a clean corner. */}
-      <div className="relative -mt-4 aspect-[3/2] w-full shrink-0 overflow-hidden rounded-t-2xl bg-muted">
+          rounded-t-card matches Card's own rounded-card for a clean corner. */}
+      <div className="relative -mt-4 aspect-[3/2] w-full shrink-0 overflow-hidden rounded-t-card bg-muted">
         {lecture.imageUrl ? (
           <Image
             src={lecture.imageUrl}

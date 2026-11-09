@@ -107,7 +107,7 @@ export async function deleteClientPermanently(
   if (confirmName !== client.name) {
     redirectWithError(
       `/admin/clients/${clientId}`,
-      "Zadané jméno se neshoduje — klient nebyl smazán."
+      "Zadané jméno se neshoduje, klient nebyl smazán."
     );
   }
 

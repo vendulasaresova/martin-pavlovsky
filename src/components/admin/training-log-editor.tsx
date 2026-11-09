@@ -15,7 +15,7 @@ import {
   saveClientExerciseNote,
   updateSetTarget,
 } from "@/app/admin/clients/[id]/training-plans/[planId]/actions";
-import { MinSecField } from "@/components/admin/min-sec-field";
+import { DurationField } from "@/design-system/molecules/duration-field";
 import { ExercisePicker, NewExerciseForm } from "@/components/admin/training-plan-days-editor";
 import { Button } from "@/design-system/atoms/button";
 import {
@@ -184,7 +184,7 @@ function SetRow({
             onClick={confirmAsSuggested}
             aria-label={done ? "Zapsáno" : "Odcvičeno podle návrhu"}
             className={cn(
-              "flex h-10 items-center justify-center rounded-lg transition-colors",
+              "flex h-10 items-center justify-center rounded-control transition-colors",
               done ? "bg-success text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
             )}
           >
@@ -242,7 +242,8 @@ function RestChip({ planId, exercise }: { planId: string; exercise: TrainingPlan
         }}
         className="flex items-center gap-1.5"
       >
-        <MinSecField
+        <DurationField
+          label="Odpočinek"
           name="restFrom"
           defaultValue={secondsToMinSecInput(seconds)}
           placeholder="2:00"
@@ -539,7 +540,7 @@ export function TrainingSessionEditor({
   return (
     <div className="flex flex-col gap-4">
       {earlyLog ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted px-3 py-2.5 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-box bg-muted px-3 py-2.5 text-sm">
           <span>Zapisuješ před plánovaným začátkem ({startLabel}).</span>
           <LinkButton href={baseHref} size="sm" variant="outline">
             Zpět k plánování
@@ -550,7 +551,7 @@ export function TrainingSessionEditor({
           Zapisuj, co se odcvičilo. Šedě je cíl z plánu a váha z minula, ✓ ho potvrdí.
         </p>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted px-3 py-2.5 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-box bg-muted px-3 py-2.5 text-sm">
           <span>
             {startLabel ? `Trénink začíná ${startLabel}. ` : ""}Do té doby plánuješ cílová opakování a
             RPE.

@@ -29,7 +29,7 @@ export function AddAssignmentDialog({
           className="w-full"
           options={services.map((service) => ({
             value: service.id,
-            label: `${service.name} — ${formatPrice(service.priceCents)}`,
+            label: `${service.name} · ${formatPrice(service.priceCents)}`,
           }))}
         />
       </Field>

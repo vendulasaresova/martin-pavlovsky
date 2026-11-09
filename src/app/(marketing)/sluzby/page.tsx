@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
-import { FeatureList, PageHero, Section } from "@/components/site/page-section";
+import { FeatureList } from "@/design-system/molecules/feature-list";
+import { PageHero } from "@/design-system/layout/page-hero";
+import { Section } from "@/design-system/layout/section";
 import { ServicesAccordion } from "@/components/site/services-accordion";
 import { SiteButton } from "@/components/site/site-button";
 
@@ -30,7 +32,7 @@ export default function ServicesPage() {
       <PageHero
         eyebrow="Služby"
         title="Výživa, trénink, masáže."
-        lead="Tři pilíře, jeden plán — začít můžeš jedním, nebo je spojit do jednoho celku."
+        lead="Tři pilíře, jeden plán. Začít můžeš jedním, nebo je spojit do jednoho celku."
       >
         <InlineBookingCta>Domluvit úvodní setkání</InlineBookingCta>
         <SiteButton href="/cenik" variant="ghost">

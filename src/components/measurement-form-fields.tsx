@@ -47,7 +47,7 @@ export function MeasurementFormFields({
       </div>
 
       <Field label="Poznámka" htmlFor={id("note")}>
-        <Input id={id("note")} name="note" placeholder="Volitelné — ráno nalačno…" />
+        <Input id={id("note")} name="note" placeholder="Volitelné, např. ráno nalačno…" />
       </Field>
 
       <Field label="Typ měření">

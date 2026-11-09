@@ -42,7 +42,7 @@ function MeetingPaymentSection({
 
   if (meeting.depositAmountCents != null && !meeting.paidAt) {
     return (
-      <div className="flex flex-col gap-2 rounded-xl bg-muted px-3 py-2.5">
+      <div className="flex flex-col gap-2 rounded-box bg-muted px-3 py-2.5">
         <p className="text-sm text-foreground">
           Čeká na platbu ·{" "}
           <span className="font-medium">
@@ -81,9 +81,9 @@ function MeetingPaymentSection({
       );
     }
     return (
-      <div className="flex flex-col gap-2 rounded-xl bg-muted px-3 py-2.5">
+      <div className="flex flex-col gap-2 rounded-box bg-muted px-3 py-2.5">
         <p className="text-sm text-foreground">
-          Storno — vrátit klientovi{" "}
+          Storno: vrátit klientovi{" "}
           <span className="font-medium">
             {formatPrice(meeting.refundCents, currency)}
           </span>

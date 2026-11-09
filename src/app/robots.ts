@@ -15,7 +15,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       // /login is linked from every page, so it stays crawlable — Google has
       // to be able to fetch it to see its noindex.
-      disallow: ["/admin", "/client", "/auth", "/style-guide"],
+      disallow: ["/admin", "/client", "/auth"],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };

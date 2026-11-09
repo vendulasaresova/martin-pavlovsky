@@ -113,6 +113,7 @@ export function ClientMeetingsPanel({
                 Proběhlé
               </h3>
               <ShowMoreList
+                history
                 items={past}
                 itemList="divided"
                 renderItem={(meeting) => (

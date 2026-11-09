@@ -6,7 +6,7 @@ import { IconButton } from "@/design-system/atoms/icon-button"
 import { cn } from "@/lib/utils"
 
 const alertVariants = cva(
-  "flex items-start gap-2 rounded-lg px-3 py-2 text-sm [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0",
+  "flex items-start gap-2 rounded-control px-3 py-2 text-sm [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0",
   {
     variants: {
       variant: {

@@ -114,7 +114,7 @@ function PortionCell({
             if (e.key === "Enter") save();
             if (e.key === "Escape") setEditing(false);
           }}
-          className="h-6 w-28 min-w-0 rounded-md border border-input bg-transparent px-1.5 text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
+          className="h-6 w-28 min-w-0 rounded-item border border-input bg-transparent px-1.5 text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
         />
         <IconButton size="xs" aria-label="Uložit poznámku" onClick={save} disabled={pending}>
           <Check />
@@ -174,7 +174,7 @@ function FoodNameCell({ name }: { name: string }) {
 }
 
 // A plain reference row, not its own card — the macro panel around it (see
-// MealFoodsTable below) is already one rounded-2xl bg-card island. Read-only
+// MealFoodsTable below) is already one rounded-card bg-card island. Read-only
 // aside from Porce (the client's own aside, see PortionCell) — this is a
 // reference list the client combines foods from by hand (see
 // NutritionPlanHelp), not a daily checklist the app tracks.
@@ -190,7 +190,7 @@ function FoodRow({
   portionFor: (item: FoodItem) => string;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl p-3">
+    <div className="flex items-center gap-3 rounded-box p-3">
       {/* One line, everything in it. Porce/Gramáž/Energie keep fixed widths
           (Porce varies wildly in length) so they stay aligned down the list
           instead of each shifting the next column sideways. */}

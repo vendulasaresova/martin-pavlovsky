@@ -31,7 +31,7 @@ export default async function AdminLecturesPage() {
       />
 
       {lectures.length === 0 ? (
-        <EmptyState variant="card">Zatím žádná přednáška ani workshop.</EmptyState>
+        <EmptyState>Zatím žádná přednáška ani workshop.</EmptyState>
       ) : (
         <ItemList variant="divided">
           {lectures.map((lecture) => (

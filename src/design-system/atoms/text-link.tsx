@@ -22,7 +22,7 @@ function TextLink({ href, variant = "inline", newTab, className, ...props }: Tex
   const external = /^(https?:|mailto:|tel:)/.test(href)
   const opensNewTab = newTab ?? href.startsWith("http")
   const classes = cn(
-    "rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring",
+    "rounded-item outline-none focus-visible:ring-3 focus-visible:ring-ring",
     variant === "inline"
       ? "underline underline-offset-4 hover:text-foreground"
       : "text-muted-foreground transition-colors hover:text-foreground",

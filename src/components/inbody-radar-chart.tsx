@@ -59,7 +59,7 @@ const AXIS_HINTS: Record<string, string> = {
   visceralFatLevel: "čím blíž středu, tím líp",
   bmi: "čím blíž středu, tím líp",
   waterPercent:
-    "čím dál od středu, tím líp — ovlivňuje ho ale i pitný režim v den měření",
+    "čím dál od středu, tím líp, ovlivňuje ho ale i pitný režim v den měření",
   inbodyScore: "čím dál od středu, tím líp",
 };
 

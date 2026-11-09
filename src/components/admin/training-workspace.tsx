@@ -190,6 +190,7 @@ export function TrainingWorkspace({
             <div className="flex flex-col gap-2">
               <h3 className="text-h4 text-muted-foreground">Proběhlé</h3>
               <ShowMoreList
+                history
                 items={past}
                 renderItem={(session) => (
                   <SessionRow

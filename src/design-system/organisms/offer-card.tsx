@@ -1,9 +1,9 @@
 import type * as React from "react"
-import { Check } from "lucide-react"
 
 import { Eyebrow } from "@/design-system/atoms/eyebrow"
 import { Price } from "@/design-system/atoms/price"
 import { Card } from "@/design-system/molecules/card"
+import { FeatureList } from "@/design-system/molecules/feature-list"
 import { cn } from "@/lib/utils"
 
 type OfferVariant = { label: string; price: string }
@@ -93,16 +93,7 @@ function OfferCard({
 
         {extra}
 
-        {includes && includes.length > 0 && (
-          <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
-            {includes.map((item) => (
-              <li key={item} className="flex items-start gap-2.5">
-                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-foreground" />
-                <span className="text-pretty">{item}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        {includes && includes.length > 0 && <FeatureList items={includes} size="sm" />}
 
         <div
           className={cn(

@@ -131,7 +131,7 @@ function Offer({
       className={cn(offer.wide && "sm:col-span-2")}
       media={
         offer.screenshot && (
-          <div className="relative h-52 overflow-hidden rounded-xl bg-background ring-1 ring-foreground/10">
+          <div className="relative h-52 overflow-hidden rounded-box bg-background ring-1 ring-foreground/10">
             <Image
               src={offer.screenshot.src}
               alt={offer.screenshot.alt}
@@ -206,7 +206,7 @@ export function ServiceOffers({
             <div
               key={item.photo.src}
               className={cn(
-                "relative min-h-56 overflow-hidden rounded-2xl bg-muted",
+                "relative min-h-56 overflow-hidden rounded-card bg-muted",
                 item.wide && "sm:col-span-2"
               )}
             >

@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
-import { Section } from "@/components/site/page-section";
+import { Section } from "@/design-system/layout/section";
 import { Button } from "@/design-system/atoms/button";
 import { cn } from "@/lib/utils";
 

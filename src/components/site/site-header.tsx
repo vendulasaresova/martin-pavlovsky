@@ -106,7 +106,7 @@ export function SiteHeader() {
                         "group-hover:visible group-focus-within:visible"
                     )}
                   >
-                    <div className="flex w-40 flex-col rounded-lg border border-border bg-background py-1 shadow-sm">
+                    <div className="flex w-40 flex-col rounded-control border border-border bg-background py-1 shadow-sm">
                       {item.children.map((child) => (
                         <Link
                           key={child.href}
@@ -163,7 +163,7 @@ export function SiteHeader() {
                           href={item.href}
                           {...currentPageProps(isActive(item.href))}
                           className={cn(
-                            "rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted",
+                            "rounded-box px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted",
                             isActive(item.href) && "bg-muted"
                           )}
                         />
@@ -181,7 +181,7 @@ export function SiteHeader() {
                                 href={child.href}
                                 {...currentPageProps(pathname === child.href)}
                                 className={cn(
-                                  "rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted",
+                                  "rounded-control px-3 py-2 text-sm transition-colors hover:bg-muted",
                                   isActive(child.href) ? "bg-muted text-foreground" : "text-muted-foreground"
                                 )}
                               />

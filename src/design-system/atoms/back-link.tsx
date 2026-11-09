@@ -12,7 +12,7 @@ function BackLink({ className, children, ...props }: BackLinkProps) {
     <Link
       data-slot="back-link"
       className={cn(
-        "flex w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground",
+        "flex w-fit items-center gap-1.5 rounded-item text-sm text-muted-foreground hover:text-foreground",
         className
       )}
       {...props}

@@ -174,7 +174,7 @@ function NewFoodForm({
   return (
     <form
       action={createNutritionFood.bind(null, planId, mealTargetId)}
-      className="flex items-end gap-2 rounded-lg border border-dashed border-border p-2"
+      className="flex items-end gap-2 rounded-control border border-dashed border-border p-2"
     >
       <Field label="Název" size="sm" className="flex-1">
         <Input name="name" placeholder="Kuřecí prsa" required />
@@ -327,7 +327,7 @@ function FoodItemRow({
         <select
           name="score"
           defaultValue={scoreValue}
-          className="h-8 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
+          className="h-8 rounded-item border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
         >
           <option value="" />
           <option value="1">1</option>
@@ -476,7 +476,7 @@ function FoodTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="overflow-x-auto rounded-control border border-border">
       <div className="min-w-[34rem]">
         <div className={`${ROW_GRID} items-center border-b border-border bg-muted/50 px-1 py-1.5 text-xs text-muted-foreground`}>
           <span>Potravina</span>
@@ -704,7 +704,7 @@ function ComboFixButton({
     <div className="flex items-center justify-between gap-2 text-xs">
       <span className="text-muted-foreground">
         <span className="font-medium text-foreground">{suggestion.name}</span>
-        {" — "}
+        {": "}
         {suggestion.fromLabel} → {suggestion.toLabel}
       </span>
       <Button
@@ -841,7 +841,7 @@ function ComboVerificationSection({
       (item) => item.grams > 0
     ).length;
     return (
-      <div className="flex flex-col gap-1 rounded-lg border border-dashed border-border p-3">
+      <div className="flex flex-col gap-1 rounded-control border border-dashed border-border p-3">
         <p className="text-sm font-medium text-muted-foreground">Kontrola kombinací</p>
         <p className="text-xs text-muted-foreground">
           {requiredScore == null
@@ -950,7 +950,7 @@ function ComboVerificationSection({
     // itself only when something actually needs attention.
     <Collapsible
       defaultOpen={hasIssue}
-      className="sticky top-0 z-10 flex flex-col rounded-lg border border-border bg-popover p-3"
+      className="sticky top-0 z-10 flex flex-col rounded-control border border-border bg-popover p-3"
     >
       <CollapsibleTrigger className="group flex w-full items-center gap-2 text-left">
         <p className="flex-1 text-sm font-medium">Kontrola kombinací (skóre {requiredScore})</p>
@@ -965,10 +965,10 @@ function ComboVerificationSection({
       <CollapsiblePanel>
         <div className="flex flex-col gap-3 pt-3">
           {tukyStale && (
-            <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+            <div className="flex items-center gap-2 rounded-control border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
               <TriangleAlert className="size-3.5 shrink-0" />
               Tuky neodpovídají aktuálnímu nastavení (změnilo se Cílové skóre nebo
-              skóre u sacharidů/bílkovin) — klikni znovu na &bdquo;Dopočítat&ldquo;
+              skóre u sacharidů/bílkovin). Klikni znovu na &bdquo;Dopočítat&ldquo;
               u Tuků, ať čísla níže sedí.
             </div>
           )}
@@ -1161,7 +1161,7 @@ function RecipeRow({
         if (next && formRef.current?.contains(next)) return;
         formRef.current?.requestSubmit();
       }}
-      className="flex flex-col gap-2 rounded-lg border border-border p-2.5"
+      className="flex flex-col gap-2 rounded-control border border-border p-2.5"
     >
       <div className="flex items-start gap-2">
         <Input
@@ -1216,7 +1216,7 @@ function NewRecipeForm({
         await createNutritionRecipe(planId, mealType, formData);
         setOpen(false);
       }}
-      className="flex flex-col gap-2 rounded-lg border border-dashed border-border p-2.5"
+      className="flex flex-col gap-2 rounded-control border border-dashed border-border p-2.5"
     >
       <Input name="name" placeholder="Název, např. Ovesná kaše s tvarohem" required />
       <Textarea
@@ -1260,7 +1260,7 @@ function RecipeExamplesSection({
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Zatím žádný příklad — klienti ho uvidí na stránce tohoto jídla.
+          Zatím žádný příklad. Klienti ho uvidí na stránce tohoto jídla.
         </p>
       )}
       <NewRecipeForm planId={planId} mealType={mealType} />
@@ -1380,7 +1380,7 @@ function MealMacroEditor({
         {totalPercentOff && (
           <span
             className="flex items-center gap-1 text-destructive"
-            title={`Součet ${formatNum(totalPercent, 0)} % energie jídla — mělo by být 100 %`}
+            title={`Součet ${formatNum(totalPercent, 0)} % energie jídla, mělo by být 100 %`}
           >
             <TriangleAlert className="size-3.5" />
             {formatNum(totalPercent, 0)} %
@@ -1398,7 +1398,7 @@ function MealMacroEditor({
         {totalPercentOff && (
           <span
             className="flex items-center gap-1 text-destructive"
-            title={`Součet ${formatNum(totalPercent, 0)} % energie jídla — mělo by být 100 %`}
+            title={`Součet ${formatNum(totalPercent, 0)} % energie jídla, mělo by být 100 %`}
           >
             <TriangleAlert className="size-3.5" />
             {formatNum(totalPercent, 0)} %
@@ -1582,7 +1582,7 @@ function MealAllocationSummary({ mealTargets }: { mealTargets: { pctOfDaily: num
   const isComplete = Math.abs(total - 100) <= 0.5;
 
   return (
-    <div className="flex items-center justify-between rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+    <div className="flex items-center justify-between rounded-control bg-muted px-3 py-2 text-sm text-muted-foreground">
       <span>Rozdělení CEP mezi jídly</span>
       {isComplete ? (
         <span className="font-medium tabular-nums text-foreground">{total} % z 100 %</span>
@@ -1626,7 +1626,7 @@ function MacroReconciliationChip({
       {isOff ? (
         <span
           className="flex items-center gap-1 font-medium tabular-nums text-destructive"
-          title={`Součet z chodů je ${roundedSum} g — cíl je ${target} g`}
+          title={`Součet z chodů je ${roundedSum} g, cíl je ${target} g`}
         >
           <TriangleAlert className="size-3.5" />
           {roundedSum}/{target} g
@@ -1665,7 +1665,7 @@ function MealMacroReconciliationSummary({
   );
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-control bg-muted px-3 py-2 text-sm text-muted-foreground">
       <span>Součet maker z chodů</span>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <MacroReconciliationChip label="Bílkoviny" sum={sums.proteinG} target={plan.proteinG} />
@@ -1902,7 +1902,7 @@ function AddMealsWizard({
               return (
                 <label
                   key={mealType}
-                  className="flex items-center gap-2.5 rounded-lg border border-border px-3 py-2 text-sm"
+                  className="flex items-center gap-2.5 rounded-control border border-border px-3 py-2 text-sm"
                 >
                   <Checkbox
                     checked={selected.has(mealType)}
@@ -1923,7 +1923,7 @@ function AddMealsWizard({
               {!pctComplete && (
                 <span
                   className="flex items-center gap-1 text-destructive"
-                  title={`Součet ${formatNum(pctTotal, 0)} % — mělo by být 100 %`}
+                  title={`Součet ${formatNum(pctTotal, 0)} %, mělo by být 100 %`}
                 >
                   <TriangleAlert className="size-3.5" />
                   {formatNum(pctTotal, 0)} %
@@ -2098,7 +2098,7 @@ function EditDailyTargetsDrawer({
             <Input id="subtitle" name="subtitle" defaultValue={plan.subtitle ?? ""} />
           </Field>
 
-          <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-3">
+          <div className="flex flex-col gap-3 rounded-box bg-muted/50 p-3">
             {cepExpanded ? (
               <CepCalculatorFields
                 prefill={cepPrefill}
@@ -2128,7 +2128,7 @@ function EditDailyTargetsDrawer({
             )}
           </div>
 
-          <div className="rounded-xl bg-muted/50 p-3">
+          <div className="rounded-box bg-muted/50 p-3">
             {macrosExpanded ? (
               <div className="flex flex-col gap-2">
                 <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
@@ -2136,7 +2136,7 @@ function EditDailyTargetsDrawer({
                   {Math.abs(totalMacroPercent - 100) > 0.5 && (
                     <span
                       className="flex items-center gap-1 text-destructive"
-                      title={`Součet ${formatNum(totalMacroPercent, 0)} % CEP — mělo by být 100 %`}
+                      title={`Součet ${formatNum(totalMacroPercent, 0)} % CEP, mělo by být 100 %`}
                     >
                       <TriangleAlert className="size-3.5" />
                       {formatNum(totalMacroPercent, 0)} % CEP
@@ -2195,14 +2195,14 @@ function EditDailyTargetsDrawer({
                 </div>
                 <div className="flex flex-col gap-0.5 text-sm text-foreground">
                   <span>
-                    Bílkoviny — {formatNum(cep > 0 ? (proteinG * 4 * 100) / cep : 0, 0)} % CEP ·{" "}
+                    Bílkoviny: {formatNum(cep > 0 ? (proteinG * 4 * 100) / cep : 0, 0)} % CEP ·{" "}
                     {proteinG} g
                   </span>
                   <span>
-                    Sacharidy — {formatNum(cep > 0 ? (carbG * 4 * 100) / cep : 0, 0)} % CEP · {carbG} g
+                    Sacharidy: {formatNum(cep > 0 ? (carbG * 4 * 100) / cep : 0, 0)} % CEP · {carbG} g
                   </span>
                   <span>
-                    Tuky — {formatNum(cep > 0 ? (fatG * 9 * 100) / cep : 0, 0)} % CEP · {fatG} g
+                    Tuky: {formatNum(cep > 0 ? (fatG * 9 * 100) / cep : 0, 0)} % CEP · {fatG} g
                   </span>
                 </div>
               </div>
@@ -2210,7 +2210,7 @@ function EditDailyTargetsDrawer({
           </div>
 
           <div className="flex flex-col gap-3">
-            <div className="rounded-lg border border-dashed border-border p-3">
+            <div className="rounded-control border border-dashed border-border p-3">
               <MacroSplitRing
                 dailyKcal={cep}
                 proteinG={proteinG}
@@ -2252,7 +2252,7 @@ function DailyTargetsCard({
   macroPrefill: MacroCalculatorPrefill | null;
 }) {
   // Same card treatment as the client zone's chart cards (ChartCard /
-  // InbodyScoreCard, src/components/chart-card.tsx) — rounded-2xl, a plain
+  // InbodyScoreCard, src/components/chart-card.tsx) — rounded-card, a plain
   // <h3> label instead of CardHeader/CardTitle, no border/shadow (this is a
   // static summary, not a link/button). MacroSplitRing's own legend (colour
   // dot + name + grams + %) replaces what used to be a separate, visually

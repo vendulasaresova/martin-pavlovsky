@@ -41,7 +41,7 @@ export default async function AdminCalendarPage({
   } catch (e) {
     console.error("getAvailabilityWindows failed:", e);
     availabilityError =
-      "Tabulka dostupnosti není v databázi dostupná — zkontroluj, že proběhla migrace (npx drizzle-kit migrate) a že se u Supabase načetla schema cache (Settings → API → Reload schema).";
+      "Tabulka dostupnosti není v databázi dostupná. Zkontroluj, že proběhla migrace (npx drizzle-kit migrate) a že se u Supabase načetla schema cache (Settings → API → Reload schema).";
   }
 
   return (

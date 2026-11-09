@@ -237,7 +237,7 @@ export function buildAttentionItems(inputs: AttentionInputs): AttentionItem[] {
       key: `refund-${refund.id}`,
       icon: Banknote,
       title: refund.clientName,
-      detail: `Storno — vrátit ${refund.serviceName} · ${formatPrice(refund.refundCents, refund.currency)}`,
+      detail: `Storno: vrátit ${refund.serviceName} · ${formatPrice(refund.refundCents, refund.currency)}`,
       href: `/admin/clients/${refund.clientId}?tab=setkani`,
     });
   }

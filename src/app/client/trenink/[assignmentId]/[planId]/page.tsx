@@ -93,7 +93,7 @@ export default async function ClientTrainingPlanPage({
                 <Dumbbell className="size-5" strokeWidth={1.5} />
               </IconChip>
               <p className="text-sm text-muted-foreground">
-                Obsah plánu se připravuje — brzy tu najdeš rozpis tréninků.
+                Obsah plánu se připravuje. Brzy tu najdeš rozpis tréninků.
               </p>
             </div>
           </CardContent>

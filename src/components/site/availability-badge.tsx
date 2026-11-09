@@ -20,7 +20,7 @@ export function AvailabilityBadge({
       {label ??
         (accepting
           ? "Aktuálně přijímám nové klienty"
-          : "Kapacita je teď plná — napiš a ozvu se")}
+          : "Kapacita je teď plná, napiš a ozvu se")}
     </Badge>
   );
 }

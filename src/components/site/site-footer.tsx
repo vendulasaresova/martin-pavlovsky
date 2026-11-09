@@ -29,7 +29,7 @@ export function SiteFooter() {
             <Logo />
             <p className="text-sm opacity-70">
               Výživový poradce, kondiční trenér a masér. Věda a praxe místo
-              polopravd — bez výmluv.
+              polopravd. Bez výmluv.
             </p>
             <SiteButton href="/rezervace" variant="inverse" className="mt-1 w-fit">
               Domluvit úvodní setkání
@@ -87,7 +87,7 @@ export function SiteFooter() {
                     WhatsApp
                   </a>
                 </li>
-                <li className="opacity-70">Brno — Modřice · nám. SNP · Jundrov</li>
+                <li className="opacity-70">Brno: Modřice · nám. SNP · Jundrov</li>
                 <li>
                   {/* Plain <a>, not <Link>: a full reload leaves the
                       marketing layout's analytics scripts behind (see

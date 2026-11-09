@@ -25,9 +25,9 @@ import {
 import { IconChip } from "@/design-system/atoms/icon-chip";
 import { BackLink } from "@/design-system/atoms/back-link";
 import { EmptyState } from "@/design-system/molecules/empty-state";
-import { toggleGroupItemVariants, toggleGroupVariants } from "@/design-system/molecules/toggle-group-variants";
 import { PageHeader } from "@/design-system/layout/page-header";
 import { PageContainer } from "@/design-system/layout/page-container";
+import { TabsNav } from "@/design-system/molecules/tabs-nav";
 
 // One plan in "Moje plány" — a card in a two-column grid, opening the
 // plan's full detail.
@@ -59,27 +59,17 @@ function PlanCard({
   );
 }
 
-// Two-way switch shown only to a client with both services; plain links
+// Two-way switch shown only to a client with both services; links
 // (?tab=plany), so the chosen view survives a reload and can be linked.
 function ViewSwitch({ active }: { active: "treninky" | "plany" }) {
-  const tabs = [
-    { key: "treninky", label: "Tréninky", href: "/client/trenink" },
-    { key: "plany", label: "Moje plány", href: "/client/trenink?tab=plany" },
-  ] as const;
   return (
-    <nav aria-label="Zobrazení" className={toggleGroupVariants({ variant: "segmented" })}>
-      {tabs.map((tab) => (
-        <Link
-          key={tab.key}
-          href={tab.href}
-          aria-current={tab.key === active ? "page" : undefined}
-          data-checked={tab.key === active ? "" : undefined}
-          className={toggleGroupItemVariants({ variant: "segmented" })}
-        >
-          {tab.label}
-        </Link>
-      ))}
-    </nav>
+    <TabsNav
+      aria-label="Zobrazení"
+      items={[
+        { label: "Tréninky", href: "/client/trenink", active: active === "treninky" },
+        { label: "Moje plány", href: "/client/trenink?tab=plany", active: active === "plany" },
+      ]}
+    />
   );
 }
 

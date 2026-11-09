@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { PageHero } from "@/components/site/page-section";
+import { PageHero } from "@/design-system/layout/page-hero";
 import { SiteButton } from "@/components/site/site-button";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";

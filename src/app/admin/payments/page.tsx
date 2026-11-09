@@ -54,7 +54,7 @@ export default async function AdminPaymentsPage() {
     <PageContainer>
       <PageHeader
         title="Platby a objednávky"
-        description="Přehled napříč klienty. Platby chodí přes QR kód nebo hotově — ty tady ručně potvrzuješ."
+        description="Přehled napříč klienty. Platby chodí přes QR kód nebo hotově a tady je ručně potvrzuješ."
       />
 
       <Card>
@@ -79,7 +79,7 @@ export default async function AdminPaymentsPage() {
         </h2>
 
         {pendingCount === 0 ? (
-          <EmptyState variant="card">
+          <EmptyState>
             Nic tu teď nečeká na vyřízení. Potvrzené objednávky jsou v Platbách za služby níž.
           </EmptyState>
         ) : (

@@ -12,7 +12,7 @@ import { AvailabilityBadge } from "@/components/site/availability-badge";
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { JsonLd } from "@/components/site/json-ld";
 import { NextLecture } from "@/components/site/next-lecture";
-import { Section } from "@/components/site/page-section";
+import { Section } from "@/design-system/layout/section";
 import { ServicesAccordion } from "@/components/site/services-accordion";
 import { IconButton } from "@/design-system/atoms/icon-button";
 import { WhatsAppIcon } from "@/design-system/atoms/whatsapp-icon";
@@ -82,7 +82,7 @@ export default async function Home() {
           </div>
 
           <div className="relative mx-auto w-full max-w-xs sm:max-w-sm lg:mr-0 lg:max-w-md">
-            <div className="relative aspect-square w-full overflow-hidden rounded-4xl ring-1 ring-foreground/10">
+            <div className="relative aspect-square w-full overflow-hidden rounded-card ring-1 ring-foreground/10">
               <Image
                 src="/photo-hero-bench.jpg"
                 alt="Martin Pavlovský, kondiční trenér, v posilovně v Brně"
@@ -93,7 +93,7 @@ export default async function Home() {
               />
             </div>
 
-            <div className="absolute inset-x-6 bottom-6 flex items-center justify-between gap-3 rounded-2xl border border-foreground/10 bg-background/70 p-4 backdrop-blur-md">
+            <div className="absolute inset-x-6 bottom-6 flex items-center justify-between gap-3 rounded-card border border-foreground/10 bg-background/70 p-4 backdrop-blur-md">
               <div className="flex items-center gap-3">
                 <div className="relative size-10 shrink-0 overflow-hidden rounded-full ring-1 ring-foreground/10">
                   <Image

@@ -24,7 +24,7 @@ function PriceSummary({
   return (
     <div
       data-slot="price-summary"
-      className={cn("flex flex-col items-center gap-3 rounded-2xl border border-dashed p-4 text-center", className)}
+      className={cn("flex flex-col items-center gap-3 rounded-card border border-dashed p-4 text-center", className)}
     >
       <Price size="md" className="text-foreground">
         {price}

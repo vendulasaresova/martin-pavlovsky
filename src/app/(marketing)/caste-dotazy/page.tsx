@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
 import { Faq } from "@/components/site/faq";
-import { CtaBanner, PageHero, Section } from "@/components/site/page-section";
+import { BookingCtaBanner } from "@/components/site/booking-cta-banner";
+import { PageHero } from "@/design-system/layout/page-hero";
+import { Section } from "@/design-system/layout/section";
 import { SiteButton } from "@/components/site/site-button";
 import { WhatsAppIcon } from "@/design-system/atoms/whatsapp-icon";
 import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
@@ -39,7 +41,7 @@ export default function FaqPage() {
         </div>
       </Section>
 
-      <CtaBanner secondaryLabel="Jak to probíhá" secondaryHref="/jak-to-probiha" />
+      <BookingCtaBanner secondaryLabel="Jak to probíhá" secondaryHref="/jak-to-probiha" />
     </>
   );
 }

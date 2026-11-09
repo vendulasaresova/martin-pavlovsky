@@ -66,8 +66,8 @@ export function EventRow({ event, faded = false }: { event: ClientEvent; faded?:
     if (isLate) {
       const refund = Math.max(amountPaid - STORNO_FEE_CENTS, 0);
       return refund > 0
-        ? `${base}. Méně než 24 hodin předem — záloha ${formatPrice(STORNO_FEE_CENTS, currency)} propadá jako storno, zbytek (${formatPrice(refund, currency)}) ti vrátíme.`
-        : `${base}. Méně než 24 hodin předem — ${formatPrice(STORNO_FEE_CENTS, currency)} propadá jako storno poplatek.`;
+        ? `${base}. Méně než 24 hodin předem: záloha ${formatPrice(STORNO_FEE_CENTS, currency)} propadá jako storno, zbytek (${formatPrice(refund, currency)}) ti vrátíme.`
+        : `${base}. Méně než 24 hodin předem: ${formatPrice(STORNO_FEE_CENTS, currency)} propadá jako storno poplatek.`;
     }
     return `${base}. Vrátíme ti celou zaplacenou částku (${formatPrice(amountPaid, currency)}).`;
   })();
@@ -128,7 +128,7 @@ export function EventRow({ event, faded = false }: { event: ClientEvent; faded?:
           {error && <Alert>{error}</Alert>}
           {notice && <p className="text-sm text-muted-foreground">{notice}</p>}
           {event.clientMessage && (
-            <div className="rounded-xl bg-chip px-3 py-2 text-sm italic text-foreground [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:inline [&_ul]:list-disc [&_ul]:pl-5">
+            <div className="rounded-box bg-chip px-3 py-2 text-sm italic text-foreground [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:inline [&_ul]:list-disc [&_ul]:pl-5">
               {'"'}
               {/* Authored by the provider via the same RichTextEditor used for
                   their own private notes — trusted content, not client input. */}

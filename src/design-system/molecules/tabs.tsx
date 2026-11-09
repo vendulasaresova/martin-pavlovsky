@@ -3,8 +3,13 @@
 import * as React from "react"
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
 
+import { tabClass, tabsListClass } from "@/design-system/molecules/tabs-variants"
 import { cn } from "@/lib/utils"
 
+/**
+ * Main parts of a page (Přehled, Výživový plán, Trénink…). A sub-view switch inside one part is
+ * the segmented ToggleGroup instead. Links that keep the view in the URL: `TabsNav`.
+ */
 function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
   return (
     <TabsPrimitive.Root
@@ -19,10 +24,7 @@ function TabsList({ className, ...props }: TabsPrimitive.List.Props) {
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
-      className={cn(
-        "inline-flex w-fit items-center gap-6 border-b border-border",
-        className
-      )}
+      className={cn(tabsListClass, className)}
       {...props}
     />
   )
@@ -32,10 +34,7 @@ function TabsTab({ className, ...props }: TabsPrimitive.Tab.Props) {
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-tab"
-      className={cn(
-        "relative -mb-px inline-flex items-center justify-center gap-1.5 border-b-2 border-transparent px-0.5 pb-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none select-none transition-colors hover:text-foreground data-active:border-foreground data-active:text-foreground focus-visible:ring-3 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
-        className
-      )}
+      className={cn(tabClass, className)}
       {...props}
     />
   )

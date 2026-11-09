@@ -13,6 +13,7 @@ import type { BookingOrder } from "@/lib/db/queries/payments";
 export function BookingOrdersHistory({ orders }: { orders: BookingOrder[] }) {
   return (
     <ShowMoreList
+      history
       items={orders}
       initialCount={5}
       itemList="divided"

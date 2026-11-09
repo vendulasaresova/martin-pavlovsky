@@ -153,7 +153,7 @@ export function LectureRegistrationPanel({
   // Registered, free lecture — nothing left to do.
   if (!isPaidLecture) {
     return (
-      <StatusBadge status="confirmed" className="w-fit">Přihlášeno — těšíme se na tebe!</StatusBadge>
+      <StatusBadge status="confirmed" className="w-fit">Přihlášeno, těšíme se na tebe!</StatusBadge>
     );
   }
 
@@ -181,7 +181,7 @@ export function LectureRegistrationPanel({
   // other service uses (PaymentSheet handles the "jakmile platbu uvidíme,
   // potvrdíme ji" messaging itself).
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-dashed border-border p-4">
+    <div className="flex flex-col gap-4 rounded-box border border-dashed border-border p-4">
       <StatusBadge status="confirmed" className="w-fit">Registrace přijata</StatusBadge>
       {qrDataUrl && priceCents != null && (
         <PaymentSheet

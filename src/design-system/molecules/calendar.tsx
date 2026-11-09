@@ -102,11 +102,12 @@ function Calendar({
           "text-[0.8rem] text-muted-foreground select-none",
           defaultClassNames.week_number
         ),
+        // No first/last-in-row radius override on the selected button any
+        // more (a range-mode leftover): it squared off the left side of a
+        // selected Monday and the right of a Sunday, while every other day
+        // stays a full circle. The app only uses single-date selection.
         day: cn(
-          "group/day relative aspect-square h-full w-full rounded-(--cell-radius) p-0 text-center select-none [&:last-child[data-selected=true]_button]:rounded-r-(--cell-radius)",
-          props.showWeekNumber
-            ? "[&:nth-child(2)[data-selected=true]_button]:rounded-l-(--cell-radius)"
-            : "[&:first-child[data-selected=true]_button]:rounded-l-(--cell-radius)",
+          "group/day relative aspect-square h-full w-full rounded-(--cell-radius) p-0 text-center select-none",
           defaultClassNames.day
         ),
         range_start: cn(
@@ -118,8 +119,11 @@ function Calendar({
           "relative isolate z-0 rounded-r-(--cell-radius) bg-muted after:absolute after:inset-y-0 after:left-0 after:w-4 after:bg-muted",
           defaultClassNames.range_end
         ),
+        // Same circle as the day button; once today is also the selected
+        // day the gray drops away, leaving just the black selection (it used
+        // to turn into a gray square behind it).
         today: cn(
-          "rounded-(--cell-radius) bg-muted text-foreground data-[selected=true]:rounded-none",
+          "rounded-full bg-muted text-foreground data-[selected=true]:bg-transparent",
           defaultClassNames.today
         ),
         outside: cn(

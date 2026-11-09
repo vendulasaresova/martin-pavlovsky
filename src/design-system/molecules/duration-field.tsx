@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 
+import { useFieldGroup } from "@/design-system/molecules/field";
 import {
   InputGroup,
   InputGroupInput,
@@ -21,6 +22,11 @@ function parseMinSec(value: string) {
   return match ? { minutes: match[1], seconds: match[2] } : { minutes: "", seconds: "" };
 }
 
+// A duration as minutes:seconds (rest between sets), posted as one hidden
+// "m:ss" value with the surrounding form, which it submits on blur when the
+// value changed. Inside a Field it labels itself as a group from the Field's
+// label (useFieldGroup); in a table row without one, pass `label`.
+//
 // Two native <input type="number"> fields (minuty, vteřiny) inside one
 // InputGroup box — same bordered-box treatment as the g/kcal fields in
 // nutrition-plan-editor.tsx. Only the vteřiny field keeps its native spin
@@ -33,17 +39,21 @@ function parseMinSec(value: string) {
 // seconds crossing 0 or 59 (2:55 stepped up once → 3:00, 3:00 stepped down
 // once → 2:55) — normalizeAndSet converts to total seconds, clamps, and
 // converts back, so that carry just falls out of it.
-export function MinSecField({
+export function DurationField({
   name,
   defaultValue,
   className,
   placeholder,
+  label,
 }: {
   name: string;
   defaultValue: string;
   className?: string;
   placeholder?: string;
+  /** Accessible name when there is no surrounding Field, e.g. „Odpočinek od“. */
+  label?: string;
 }) {
+  const group = useFieldGroup();
   const placeholderParts = parseMinSec(placeholder ?? "");
 
   const [prevDefaultValue, setPrevDefaultValue] = useState(defaultValue);
@@ -82,10 +92,15 @@ export function MinSecField({
   }
 
   return (
-    <InputGroup className={cn("min-w-0 flex-1", className)}>
+    <InputGroup
+      {...group}
+      aria-label={group["aria-labelledby"] ? undefined : label}
+      className={cn("min-w-0 flex-1", className)}
+    >
       <input type="hidden" name={name} value={combined} readOnly />
       <InputGroupInput
         ref={minutesRef}
+        aria-label="Minuty"
         type="number"
         inputMode="numeric"
         min="0"
@@ -106,6 +121,7 @@ export function MinSecField({
       />
       <InputGroupText className="px-0">:</InputGroupText>
       <InputGroupInput
+        aria-label="Sekundy"
         type="number"
         inputMode="numeric"
         step="5"

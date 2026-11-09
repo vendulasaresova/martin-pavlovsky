@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { LectureDetail } from "@/components/lecture-detail";
-import { FeatureList } from "@/components/site/page-section";
+import { FeatureList } from "@/design-system/molecules/feature-list";
 import { PageContainer } from "@/design-system/layout/page-container";
 import { PageHeader } from "@/design-system/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/design-system/molecules/card";

@@ -366,7 +366,7 @@ function TextAreaField({
   label,
   value,
   onChange,
-  placeholder = "Napiš všechno – název, dávkování, jak dlouho.",
+  placeholder = "Napiš všechno: název, dávkování, jak dlouho.",
   required,
 }: {
   label: string;
@@ -387,7 +387,7 @@ function TextAreaField({
   );
 }
 
-const DETAIL_PLACEHOLDER = "Napiš všechno – název, dávkování, jak dlouho.";
+const DETAIL_PLACEHOLDER = "Napiš všechno: název, dávkování, jak dlouho.";
 
 // Four mutually exclusive options — "hlavní cíl" is meant to be the one
 // thing driving the plan, so "zlepšit výkon" (which can ride along with any
@@ -695,7 +695,7 @@ export function IntakeWizard({
                   show at all there rather than sitting around unrequired. */}
               {(answers.primaryGoal === "hubnutí" ||
                 answers.primaryGoal === "nárůst hmotnosti") && (
-                <div className="rounded-xl bg-muted/50 p-4">
+                <div className="rounded-box bg-muted/50 p-4">
                   <TextField
                     label="Jaká je tvoje cílová hmotnost?"
                     type="number"
@@ -731,7 +731,7 @@ export function IntakeWizard({
                 required
               />
               {hasHealthIssues && (
-                <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-4">
+                <div className="flex flex-col gap-3 rounded-box bg-muted/50 p-4">
                   <CheckboxGroupField
                     label="Vyber konkrétní problémy"
                     value={answers.healthIssues}
@@ -768,7 +768,7 @@ export function IntakeWizard({
                 required
               />
               {takesMedication && (
-                <div className="rounded-xl bg-muted/50 p-4">
+                <div className="rounded-box bg-muted/50 p-4">
                   <TextAreaField
                     label="Jaké?"
                     value={answers.medications}
@@ -787,7 +787,7 @@ export function IntakeWizard({
                 required
               />
               {takesSupplements && (
-                <div className="rounded-xl bg-muted/50 p-4">
+                <div className="rounded-box bg-muted/50 p-4">
                   <TextAreaField
                     label="Jaké?"
                     value={answers.supplements}
@@ -819,7 +819,7 @@ export function IntakeWizard({
                 required
               />
               {answers.familyHistoryExists === "ano" && (
-                <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-4">
+                <div className="flex flex-col gap-3 rounded-box bg-muted/50 p-4">
                   <CheckboxGroupField
                     label="Co se vyskytuje?"
                     value={answers.familyHistoryTypes}
@@ -837,7 +837,7 @@ export function IntakeWizard({
                     label="U koho?"
                     value={answers.familyHistoryDetail}
                     onChange={(v) => set("familyHistoryDetail", v)}
-                    placeholder="Např. otec cukrovka 2. typu – od 50 let, atd."
+                    placeholder="Např. otec cukrovka 2. typu od 50 let, atd."
                   />
                 </div>
               )}
@@ -854,7 +854,7 @@ export function IntakeWizard({
                 required
               />
               {hasFoodAllergies && (
-                <div className="rounded-xl bg-muted/50 p-4">
+                <div className="rounded-box bg-muted/50 p-4">
                   <TextAreaField
                     label="Jaké?"
                     value={answers.allergies}
@@ -873,7 +873,7 @@ export function IntakeWizard({
                 required
               />
               {hasIntolerances && (
-                <div className="rounded-xl bg-muted/50 p-4">
+                <div className="rounded-box bg-muted/50 p-4">
                   <TextAreaField
                     label="Jaké?"
                     value={answers.intolerances}
@@ -892,7 +892,7 @@ export function IntakeWizard({
                 required
               />
               {answers.dietDirection === "Jiný" && (
-                <div className="rounded-xl bg-muted/50 p-4">
+                <div className="rounded-box bg-muted/50 p-4">
                   <TextAreaField
                     label="Jaký?"
                     value={answers.dietDirectionOther}
@@ -910,7 +910,7 @@ export function IntakeWizard({
                 options={["Nikdy", "Jednou nebo dvakrát", "Několikrát", "Mnohokrát"]}
               />
               {answers.pastDiets && answers.pastDiets !== "Nikdy" && (
-                <div className="rounded-xl bg-muted/50 p-4">
+                <div className="rounded-box bg-muted/50 p-4">
                   <TextAreaField
                     label="A jaké byly zkušenosti?"
                     value={answers.pastDietsExperience}
@@ -968,7 +968,7 @@ export function IntakeWizard({
                 options={["Výborně", "Dobře", "Špatně"]}
               />
               {(answers.sleepQuality === "Dobře" || answers.sleepQuality === "Špatně") && (
-                <div className="rounded-xl bg-muted/50 p-4">
+                <div className="rounded-box bg-muted/50 p-4">
                   <TextAreaField
                     label="Co ti to komplikuje? Špatně usínáš, probouzíš se v noci, nemůžeš dospat?"
                     value={answers.sleepIssues}
@@ -990,7 +990,7 @@ export function IntakeWizard({
                 required
               />
               {answers.exerciseFrequency && answers.exerciseFrequency !== "Ne" && (
-                <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-4">
+                <div className="flex flex-col gap-3 rounded-box bg-muted/50 p-4">
                   <TextAreaField
                     label="Jaké aktivity děláš?"
                     value={answers.sports}
@@ -1052,7 +1052,7 @@ export function IntakeWizard({
                 required
               />
               {answers.whereEats.includes("V restauracích") && (
-                <div className="rounded-xl bg-muted/50 p-4">
+                <div className="rounded-box bg-muted/50 p-4">
                   <RadioField
                     label="Jak často jíš venku?"
                     value={answers.eatingOutFrequency}
@@ -1106,7 +1106,7 @@ export function IntakeWizard({
                 options={["Ano", "Ne"]}
               />
               {drinksCoffee && (
-                <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-4">
+                <div className="flex flex-col gap-3 rounded-box bg-muted/50 p-4">
                   <TextField
                     label="Jakou kávu?"
                     value={answers.coffeeType}

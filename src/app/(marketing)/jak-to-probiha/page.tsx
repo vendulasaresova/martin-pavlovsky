@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
-import { CtaBanner, PageHero, Section } from "@/components/site/page-section";
+import { BookingCtaBanner } from "@/components/site/booking-cta-banner";
+import { PageHero } from "@/design-system/layout/page-hero";
+import { Section } from "@/design-system/layout/section";
 import { ServiceSteps } from "@/components/site/service-steps";
 
 export const metadata: Metadata = {
@@ -59,7 +61,7 @@ export default function HowItWorksPage() {
         </div>
       </Section>
 
-      <CtaBanner />
+      <BookingCtaBanner />
     </>
   );
 }

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 
-import { FeatureList } from "@/components/site/page-section";
+import { FeatureList } from "@/design-system/molecules/feature-list";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +33,7 @@ function ScreenshotCollage({ tiles }: { tiles: ScreenshotTile[] }) {
         <div
           key={index}
           className={cn(
-            "absolute overflow-hidden rounded-xl bg-background shadow-xl ring-1 ring-foreground/10",
+            "absolute overflow-hidden rounded-box bg-background shadow-xl ring-1 ring-foreground/10",
             TILE_POSITIONS[index]
           )}
         >

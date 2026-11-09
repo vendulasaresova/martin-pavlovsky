@@ -39,9 +39,9 @@ function PaymentQr({
     return (
       <div
         data-slot="payment-qr"
-        className={cn("flex flex-col items-start gap-2 rounded-xl bg-chip p-3", className)}
+        className={cn("flex flex-col items-start gap-2 rounded-box bg-chip p-3", className)}
       >
-        <div className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
+        <div className="overflow-hidden rounded-control ring-1 ring-foreground/10">
           <Image src={qrDataUrl} alt="QR platba" width={140} height={140} unoptimized />
         </div>
         <p className="text-xs text-chip-foreground">
@@ -62,7 +62,7 @@ function PaymentQr({
         />
       )}
 
-      <div className="overflow-hidden rounded-2xl ring-1 ring-foreground/10">
+      <div className="overflow-hidden rounded-card ring-1 ring-foreground/10">
         <Image src={qrDataUrl} alt="QR platba" width={240} height={240} unoptimized />
       </div>
 
@@ -74,7 +74,7 @@ function PaymentQr({
       </div>
 
       {note && (
-        <div className="flex flex-col gap-1.5 rounded-lg bg-muted px-3 py-2 text-center text-xs text-muted-foreground">
+        <div className="flex flex-col gap-1.5 rounded-control bg-muted px-3 py-2 text-center text-xs text-muted-foreground">
           {note}
         </div>
       )}

@@ -36,7 +36,7 @@ Definice design systému: **které komponenty jsou vyvolené**, kde se používa
 | **Barvy: `selected`** | Jedna barva pro „vybráno“ místo 5 různých | ✅ |
 | **Barvy: `brand`** | Akcent značky, používá se výjimečně. Starý `wine` je zrušený (R10) | ✅ |
 | **Typografie** | Role `text-display` (hero webu), `text-headline` (sekce webu), `text-h1` (stránka), `text-h2` (sekce), `text-h3` (karta), `text-h4` (popisek skupiny), `tracking-eyebrow`. Jedna třída nese písmo, velikost, váhu i proložení, váha všude `medium`. Nadpisy v Bricolage Grotesque (`--font-display`), text v Geist. Každý nadpis používá roli, žádné ruční `text-3xl font-medium` | ✅ |
-| **Zaoblení** | `item`, `control`, `card`, `dialog` místo libovolných `rounded-xl/2xl/3xl` | 🆕 |
+| **Zaoblení** | Role `rounded-item` (6 px), `rounded-control` (8 px), `rounded-box` (11 px, rámeček v kartě), `rounded-card` (14 px) místo `rounded-sm/md/lg/xl/2xl/3xl/4xl`; pilulky `rounded-full`. 126 míst v 52 souborech | ✅ |
 | **Hustota** | Výška ovládacích prvků podle zóny (admin hustší, web a klient vzdušnější) | 🆕 |
 | **Pohyb** | Respektuje „omezit animace“ v systému, žádné nekonečné animace | ✅ |
 
@@ -77,12 +77,12 @@ Všechny atomy žijí v `src/design-system/atoms/` a importují se cestou `@/des
 | **Combobox** | Výběr s vyhledáváním | · | · | ● | | | ✅ |
 | **DatePickerField** | Datum | ● | ● | ● | | | ✅ |
 | **TimePickerField** | Čas (hodiny a minuty) | · | · | ● | | | ✅ |
-| **DurationField** | Délka v minutách a sekundách | · | · | ● | | `MinSecField` | 🔧 napojit přes `useFieldGroup` |
+| **DurationField** | Délka v minutách a sekundách (odpočinek mezi sériemi) | · | · | ● | uvnitř `Field` se pojmenuje přes `useFieldGroup`, v řádku tabulky přes `label` | `admin/min-sec-field` bez popisků pro čtečku | ✅ |
 | **InputGroup** | Pole s přílohou (Kč, kg, ikona) | ● | ● | ● | | | ✅ |
 | **ToggleGroup** | Výběr jedné (radio, šipky) nebo více možností (přepínače) | ● | ● | ● | `chip` `filter` `segmented` `card`; `tone="inverse"` na tmavý pás. Více voleb najednou (`type="multiple"`) má výchozí `filter`: zapnuto = jemná výplň s malou fajfkou, vypnuto = šedý text, bez okraje a stínu, nikdy tmavá výplň | 9 ručních implementací s 5 vzhledy „vybráno“ a 3 modely přístupnosti, Badge `slate`. Přepínač „Tréninky / Moje plány“ jsou odkazy se stejným vzhledem | ✅ |
 | **FilterBar** | Řada filtrů nad seznamem | · | · | ● | `FilterSelect` (rozbalovací pilulka „Služba: Všechny ▾“). Filtr jen tam, kde seznam opravdu potřebuje zúžit | štítky kategorií Trénink/Výživa/Masáž (KZ Termíny, admin) zrušeny jako zbytečné; formulářové selecty v Platbách nahrazeny pilulkami | ✅ |
 | **PriceSummary** | Cena těsně před objednáním | ● | ● | · | čárkovaný rámeček, cena uprostřed, volitelně ovládání (celá částka / záloha) a poznámka | 3 ručně psané rámečky (rezervace, objednání balíčku, objednávka z webu), každý jinak zaoblený a odsazený | ✅ |
-| **Tabs** | Přepínání panelů na stránce | · | ● | ● | vzhled `segmented` sdílený s ToggleGroup | ruční přepínač na `/client/trenink` | 🔧 |
+| **Tabs**, **TabsNav** | Hlavní části stránky (záložky s podtržením) | · | ● | ● | `TabsNav` = stejný vzhled jako odkazy (pohled v URL, funguje na serveru). Podzobrazení uvnitř jedné části = `ToggleGroup variant="segmented"` | ruční pilulkový přepínač „Tréninky / Moje plány“ na `/client/trenink` | ✅ |
 | **Alert** | Hláška v obsahu stránky | ● | ● | ● | `destructive` `warning` `success` `info`; zavíratelná. Jedna velikost | 13 ručních hlášek ve 2 tvarech, 4 holé červené texty, základ `ErrorBanner`. Nově je čtečky ohlásí | ✅ |
 | **EmptyState** | „Zatím tu nic není“ | · | ● | ● | `inline` (věta) / `card` (karta, volitelně ikona, nadpis, akce) | 21 prázdných seznamů, `EmptyScheduleCard`, zamčené InBody grafy. Čárkovaný okraj se v klientské zóně nikdy nevykresloval, karta proto vypadá tak, jak ji lidé reálně viděli | ✅ |
 | **StatusBadge** | Stav platby, rezervace, termínu; všude stejně | · | ● | ● | `paid` `confirmed` `pending` `refundPending` `failed` `cancelled` `refunded` | `wine` pro „Zaplaceno/Potvrzeno“ (červená v klientské zóně, černá v adminu), červené „Čeká na vrácení“, `paymentStatusBadgeVariant` | ✅ |
@@ -128,7 +128,7 @@ Všechny atomy žijí v `src/design-system/atoms/` a importují se cestou `@/des
 | **PageContainer** | Šířka, mezery a odsazení stránky podle zóny (`data-zone` v layoutu, `tokens/layout.css`) | ● | ● | ● | 27 stránek a 8 webových pásů s ruční šířkou (`5xl`/`6xl`/`7xl`), mezery 6/8/10 a odsazení podle stránky. `size="narrow"` pro stránku s jedním formulářem, `layout="plain"` jen pro šířku | ✅ |
 | **PageHeader** | Zpět + eyebrow + nadpis stránky + stav + popis + akce | · | ● | ● | 31 nadpisů stránek v 5 velikostech a 2 vahách; 20 převedeno na komponentu, přihlašovací stránky a stránka jídla mají vlastní tvar | ✅ |
 | **TopProgressBar** | Pruh načítání při přechodu na jinou stránku | ● | ● | ● | `components/top-progress-bar`, jednou v kořenovém layoutu | ✅ přesunuto |
-| **PageHero**, **Section**, **FeatureList**, **CtaBanner** | Bloky marketingových stránek | ● | · | · | dnes 4 komponenty v jednom souboru `site/page-section.tsx` | 🔧 rozdělit |
+| **PageHero**, **Section**, **CtaBanner** | Bloky marketingových stránek: úvod, pás, tmavý závěr | ● | · | · | 4 komponenty v jednom souboru `site/page-section.tsx`. `CtaBanner` bere tlačítka zvenku; výchozí rezervační závěr je `BookingCtaBanner` (components/site). `FeatureList` je molekula, používá ji i `OfferCard` | ✅ |
 | **Navigace** | `SiteHeader`, `SiteFooter`, `ClientBottomNav`, `ClientDesktopNav`, `AdminSidebar` | ● | ● | ● | Zůstávají oddělené (jiný tvar pro jiné zařízení). Sdílí model `NavItem`, funkci `isActive` a `aria-current` | 🔧 |
 
 ---
@@ -195,11 +195,11 @@ Střední vrstva: vzory, které se opakují napříč webem, klientskou zónou a
 | Co | Stav |
 |---|:-:|
 | Navigace (web, klientská zóna nahoře i dole, admin): `aria-current`, společný model položky (`layout/nav.ts`) | ✅ |
-| Bloky webu `PageHero`, `Section`, `FeatureList`, `CtaBanner` do design systému | 📝 |
+| Bloky webu `PageHero`, `Section`, `FeatureList`, `CtaBanner` do design systému | ✅ |
 | `PageContainer` (šířka a okraje stránky podle zóny) | ✅ |
-| `DurationField` (min:s) přes `useFieldGroup` | 📝 |
+| `DurationField` (min:s) přes `useFieldGroup` | ✅ |
 | Ruční tlačítka (23): kopie převedeny na `Button` / `IconButton`, zbytek záměrně vlastní | ✅ |
-| Ruční zaoblení (~80) přes tokeny zaoblení | 📝 |
+| Ruční zaoblení přes tokeny zaoblení (126 míst) | ✅ |
 | 20 nefunkčních `dark:` tříd | ✅ smazáno |
 | R10 červená: `wine` zrušen, všude neutrální barvy nebo `StatusBadge` | ✅ |
 
@@ -213,16 +213,15 @@ Střední vrstva: vzory, které se opakují napříč webem, klientskou zónou a
 | R4 | Tmavý režim | Zrušen. Aplikace je jen světlá |
 | R9 | Animace | Pulzující tečka u „Nabírám nové klienty“ a pulzující „+“ u seznamu služeb zrušeny. Pohyb jen tam, kde něco vysvětluje (otevření akordeonu, načítání) |
 | R10 | Kde smí být červená | `wine` zrušen. Klientská zóna už nemá vlastní barvy: stavy přes `StatusBadge`, fajfky a pruh načítání neutrální. Červená `brand` jen na místech, která schválíme jednotlivě |
+| R5 | Tmavší okraje polí | Ne, okraje polí zůstávají světlé |
+| R6 | Hustota podle zóny | Ano: admin hustší, klientská zóna a web vzdušnější. Zatím se řídí velikostí u použití (`size`), napojení na `data-zone` je další krok |
+| R7 | „Zobrazit starší“ / „Zobrazit další“ | „Starší“ u seznamů do minulosti (proběhlé termíny, historie plateb, zrušené objednávky), „další“ jinde. `ShowMoreList history` |
+| R8 | Prázdné stavy v adminu | Krátká věta (`EmptyState` výchozí), žádná karta s ikonou |
 | R11 | Seznamy | Podle hustoty zóny: klientská zóna má každý řádek jako vlastní kartu, admin jednu kartu s oddělovači. Jedna komponenta `ItemList`, dvě podoby |
 
 ## Otevřená rozhodnutí
 
-| # | Otázka | Ovlivní | Návrh |
-|---|---|---|---|
-| R5 | **Tmavší okraje polí** formuláře kvůli přístupnosti (WCAG 1.4.11)? | Input, Select, Textarea | Ano |
-| R6 | **Hustota podle zóny** místo volby velikosti tlačítka u každého použití? | Button, Input, Select | Ano: admin hustší, web a klient vzdušnější |
-| R7 | „Zobrazit **starší**“ nebo „Zobrazit **další**“? | DisclosureButton | „Starší“ u časových seznamů, „další“ jinde |
-| R8 | **Prázdné stavy v adminu**: věta, nebo karta s ikonou? | EmptyState | Věta (`inline`), admin je pracovní nástroj |
+Žádná. R1 až R11 jsou rozhodnuté (tabulka výše).
 
 ## Pořadí práce
 

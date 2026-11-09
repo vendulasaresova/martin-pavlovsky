@@ -87,6 +87,7 @@ export default async function TrainingPlanEditorPage({
           className="flex-1"
         >
           <AutoSubmitTextField
+            aria-label="Název plánu"
             name="title"
             defaultValue={plan.title}
             className="text-h1"
@@ -101,9 +102,10 @@ export default async function TrainingPlanEditorPage({
 
       <form action={updateTrainingPlanFocus.bind(null, planId)} className="max-w-xs">
         <FormSelect
+          aria-label="Zaměření"
           name="focus"
           defaultValue={plan.focus ?? undefined}
-          placeholder="Zaměření — pro týdenní rozvrh"
+          placeholder="Zaměření (pro týdenní rozvrh)"
           options={FOCUS_OPTIONS}
           autoSubmit
         />

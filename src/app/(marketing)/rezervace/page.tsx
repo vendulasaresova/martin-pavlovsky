@@ -120,7 +120,7 @@ export default async function BookingPage({ searchParams }: PageProps<"/rezervac
           </div>
         ) : (
           <p className="text-sm opacity-70">
-            Rezervaci teď bohužel nejde načíst — napiš mi prosím přímo.
+            Rezervaci teď bohužel nejde načíst. Napiš mi prosím přímo.
           </p>
         )}
 

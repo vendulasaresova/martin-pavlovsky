@@ -73,7 +73,7 @@ export default async function LoginPage({
           {LOGIN_COLLAGE.map((photo, index) => (
             <div
               key={photo.src}
-              className={`relative overflow-hidden rounded-xl bg-muted ${photo.className}`}
+              className={`relative overflow-hidden rounded-box bg-muted ${photo.className}`}
             >
               <Image
                 src={photo.src}

@@ -35,7 +35,7 @@ export function BookingHoldCountdown({ createdAt }: { createdAt: string }) {
   if (remaining <= 0) {
     return (
       <span className="text-xs text-destructive">
-        Platnost držení vypršela — místo je volné pro další zájemce
+        Platnost držení vypršela, místo je volné pro další zájemce
       </span>
     );
   }

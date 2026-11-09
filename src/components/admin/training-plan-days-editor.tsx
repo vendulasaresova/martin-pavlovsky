@@ -18,7 +18,7 @@ import {
 } from "@/app/admin/clients/[id]/training-plans/[planId]/actions";
 import { AutoSubmitTextField } from "@/components/admin/auto-submit-text-field";
 import { FormSelect } from "@/design-system/molecules/form-select";
-import { MinSecField } from "@/components/admin/min-sec-field";
+import { DurationField } from "@/design-system/molecules/duration-field";
 import { RpeRangeFields, RpeSelectField } from "@/components/admin/rpe-select-field";
 import { Button } from "@/design-system/atoms/button";
 import {
@@ -75,10 +75,12 @@ const RPE_MODE_OPTIONS: { value: RpeMode; label: string }[] = [
 // reads/renders reps/rest according to these, see SetRow. Fires immediately,
 // same "no separate submit" spirit as the rest of this file.
 function ModeSelect<Mode extends string>({
+  label,
   mode,
   options,
   onChange,
 }: {
+  label: string;
   mode: Mode;
   options: { value: Mode; label: string }[];
   onChange: (mode: Mode) => Promise<void>;
@@ -92,7 +94,7 @@ function ModeSelect<Mode extends string>({
       disabled={pending}
       onValueChange={(value) => value && startTransition(() => onChange(value as Mode))}
     >
-      <SelectTrigger size="sm" className="h-6 py-0 text-xs font-normal normal-case">
+      <SelectTrigger aria-label={label} size="sm" className="h-6 py-0 text-xs font-normal normal-case">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -133,8 +135,8 @@ function SetLabelToggle({
       }
       title={
         set.isWarmup
-          ? "Zahřívací série — klikni pro pracovní"
-          : "Pracovní série — klikni pro zahřívací"
+          ? "Zahřívací série, klikni pro pracovní"
+          : "Pracovní série, klikni pro zahřívací"
       }
       className="flex size-7 items-center justify-center rounded-full border border-input text-sm font-medium tabular-nums text-foreground transition-colors hover:bg-muted disabled:opacity-50"
     >
@@ -213,7 +215,8 @@ function SetRow({
         />
       )}
       <div className="flex items-center gap-1">
-        <MinSecField
+        <DurationField
+          label="Odpočinek od"
           name="restFrom"
           defaultValue={secondsToMinSecInput(set.restFromSeconds)}
           placeholder="1:30"
@@ -222,7 +225,8 @@ function SetRow({
         {restMode === "range" && (
           <>
             <span className="text-xs text-muted-foreground">–</span>
-            <MinSecField
+            <DurationField
+              label="Odpočinek do"
               name="restTo"
               defaultValue={secondsToMinSecInput(set.restToSeconds)}
               placeholder="2:30"
@@ -298,6 +302,7 @@ export function ExercisePicker({
       }}
     >
       <ComboboxInput
+        aria-label="Cvik"
         placeholder={pending ? "Přidávám…" : "Vyber cvik"}
         className="flex-1"
         disabled={disabled}
@@ -353,7 +358,7 @@ export function NewExerciseForm({
   const canSubmit = name.trim().length > 0 && !!muscleGroup && !!equipment;
 
   return (
-    <div className="flex items-end gap-2 rounded-lg border border-dashed border-border p-2">
+    <div className="flex items-end gap-2 rounded-control border border-dashed border-border p-2">
       <Field label="Název" size="sm" className="flex-1">
         <Input
           value={name}
@@ -438,6 +443,7 @@ function SetsList({
             <div className="flex flex-wrap items-center gap-1">
               <span>Opakování</span>
               <ModeSelect
+                label="Opakování: číslo, nebo rozsah"
                 mode={repsMode}
                 options={REPS_MODE_OPTIONS}
                 onChange={(mode) => updateExerciseRepsMode(planId, exerciseId, mode)}
@@ -446,6 +452,7 @@ function SetsList({
             <div className="flex flex-wrap items-center gap-1">
               <span>Odpočinek</span>
               <ModeSelect
+                label="Odpočinek: číslo, nebo rozsah"
                 mode={restMode}
                 options={REST_MODE_OPTIONS}
                 onChange={(mode) => updateExerciseRestMode(planId, exerciseId, mode)}
@@ -454,6 +461,7 @@ function SetsList({
             <div className="flex flex-wrap items-center gap-1">
               <span>RPE</span>
               <ModeSelect
+                label="RPE: číslo, nebo rozsah"
                 mode={rpeMode}
                 options={RPE_MODE_OPTIONS}
                 onChange={(mode) => updateExerciseRpeMode(planId, exerciseId, mode)}
@@ -464,7 +472,7 @@ function SetsList({
           {rows.map(({ set, workingNumber }) => (
             <div key={set.id} className="flex flex-col gap-1">
             <SetRow
-              // Row fields (AutoSubmitTextField/MinSecField) are
+              // Row fields (AutoSubmitTextField/DurationField) are
               // uncontrolled-from-defaultValue, so an update that comes
               // from somewhere OTHER than this row's own form — the série 1
               // cascade writing into a later série's reps/rest — never shows
@@ -524,7 +532,7 @@ function ExerciseBlock({
   const [pending, startTransition] = useTransition();
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-white p-3">
+    <div className="flex flex-col gap-3 rounded-box bg-white p-3">
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <ExercisePicker

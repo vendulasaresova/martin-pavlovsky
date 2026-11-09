@@ -3,7 +3,8 @@ import Image from "next/image";
 import { Compass, HeartPulse, Route } from "lucide-react";
 
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
-import { FeatureList, Section } from "@/components/site/page-section";
+import { FeatureList } from "@/design-system/molecules/feature-list";
+import { Section } from "@/design-system/layout/section";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { pageContainerVariants } from "@/design-system/layout/page-container";
 import { cn } from "@/lib/utils";
@@ -37,10 +38,10 @@ const APPROACH = [
 ];
 
 const ACHIEVEMENTS = [
-  "Bakalářský titul – Regenerace a výživa ve sportu",
-  "Magisterský titul – Aplikovaná kineziologie a kondiční trénink",
-  "Kurzy – výživa při diabetu mellitu I. a II. typu, výživa v prevenci kardiovaskulárních onemocnění, klasické a sportovní masáže a kondiční trénink ve volejbale",
-  "Praxe – specialista v nutriční poradně Nutriadapt, trenér plážového volejbalu, profesionální volejbalista, výživový poradce, kondiční trenér a masér na volné noze přes 6 let",
+  "Bakalářský titul: Regenerace a výživa ve sportu",
+  "Magisterský titul: Aplikovaná kineziologie a kondiční trénink",
+  "Kurzy: výživa při diabetu mellitu I. a II. typu, výživa v prevenci kardiovaskulárních onemocnění, klasické a sportovní masáže a kondiční trénink ve volejbale",
+  "Praxe: specialista v nutriční poradně Nutriadapt, trenér plážového volejbalu, profesionální volejbalista, výživový poradce, kondiční trenér a masér na volné noze přes 6 let",
 ];
 
 export default function AboutPage() {
@@ -58,7 +59,7 @@ export default function AboutPage() {
                 Kdo za tím stojí.
               </h1>
               <p className="text-lg text-muted-foreground text-pretty">
-                Jsem Martin Pavlovský — výživový poradce, kondiční trenér a masér.
+                Jsem Martin Pavlovský, výživový poradce, kondiční trenér a masér.
               </p>
               <div className="mt-2 flex w-full flex-wrap items-center gap-3">
                 <InlineBookingCta>Domluvit úvodní setkání</InlineBookingCta>

@@ -38,7 +38,7 @@ function AccessLinkOffer({ email }: { email: string }) {
 
   if (sent) {
     return (
-      <div className="flex w-full flex-col gap-1 rounded-xl bg-muted px-4 py-3 text-center text-sm">
+      <div className="flex w-full flex-col gap-1 rounded-box bg-muted px-4 py-3 text-center text-sm">
         <span className="font-medium text-foreground">Hotovo, odkaz je na cestě.</span>
         <span className="text-muted-foreground">
           Najdeš ho v e-mailu {email}, mrkni případně i do spamu. Už přístup máš?{" "}
@@ -52,7 +52,7 @@ function AccessLinkOffer({ email }: { email: string }) {
   }
 
   return (
-    <div className="flex w-full flex-col items-center gap-3 rounded-xl border px-4 py-4 text-center">
+    <div className="flex w-full flex-col items-center gap-3 rounded-box border px-4 py-4 text-center">
       <div className="flex flex-col gap-1">
         <span className="text-sm font-medium text-foreground">Chceš mít objednávku na očích?</span>
         <span className="text-sm text-muted-foreground">
@@ -218,6 +218,22 @@ export function PublicOrderSheet({
     });
   }
 
+  const slotContent =
+    daySlots === null ? (
+      <p className="text-sm text-muted-foreground">Načítám volné termíny…</p>
+    ) : daySlots.length === 0 ? (
+      <p className="text-sm text-muted-foreground">
+        Momentálně nemám na webu volné termíny. Napiš mi prosím na e-mail nebo na
+        WhatsApp.
+      </p>
+    ) : (
+      <SlotPicker
+        days={daySlots}
+        value={selectedSlot?.startsAtISO ?? null}
+        onValueChange={setSelectedSlot}
+      />
+    );
+
   const submitLabel = isPending
     ? "Odesílám…"
     : !config
@@ -340,24 +356,14 @@ export function PublicOrderSheet({
                     </Field>
                   )}
 
-                  {needsSlot && (
-                    <Fieldset legend={config?.kind === "plan" ? "Termín úvodní konzultace" : "Termín"}>
-                      {daySlots === null ? (
-                        <p className="text-sm text-muted-foreground">Načítám volné termíny…</p>
-                      ) : daySlots.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                          Momentálně nemám na webu volné termíny. Napiš mi prosím na e-mail nebo na
-                          WhatsApp.
-                        </p>
-                      ) : (
-                        <SlotPicker
-                          days={daySlots}
-                          value={selectedSlot?.startsAtISO ?? null}
-                          onValueChange={setSelectedSlot}
-                        />
-                      )}
-                    </Fieldset>
-                  )}
+                  {/* No "Termín" heading — SlotPicker's own Datum / Čas legends say
+                      it. A plán keeps one: its slot is the úvodní konzultace. */}
+                  {needsSlot &&
+                    (config?.kind === "plan" ? (
+                      <Fieldset legend="Termín úvodní konzultace">{slotContent}</Fieldset>
+                    ) : (
+                      slotContent
+                    ))}
 
                   <div className="flex flex-col gap-3">
                     {config && (

@@ -25,7 +25,7 @@ function ItemList({ variant = "cards", className, ...props }: ItemListProps) {
         data-slot="item-list"
         data-variant={variant}
         className={cn(
-          variant === "cards" ? "flex flex-col gap-2" : "flex flex-col divide-y divide-border rounded-2xl bg-card px-4 py-1",
+          variant === "cards" ? "flex flex-col gap-2" : "flex flex-col divide-y divide-border rounded-card bg-card px-4 py-1",
           className
         )}
         {...props}
@@ -74,7 +74,7 @@ function ListItem({
 }: ListItemProps) {
   const variant = React.useContext(ListContext)
   const rowLinkClass = cn(
-    "min-w-0 cursor-pointer rounded-sm text-left outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-3 focus-visible:after:ring-ring",
+    "min-w-0 cursor-pointer rounded-item text-left outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-3 focus-visible:after:ring-ring",
     variant === "divided" && "hover:[&_span.font-medium]:underline"
   )
   const main = (
@@ -92,7 +92,7 @@ function ListItem({
       data-slot="list-item"
       className={cn(
         "relative flex flex-col gap-3",
-        variant === "cards" ? "rounded-2xl bg-card p-4" : "py-3",
+        variant === "cards" ? "rounded-card bg-card p-4" : "py-3",
         variant === "cards" && (href || onActivate) && "cursor-pointer shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg",
         className
       )}

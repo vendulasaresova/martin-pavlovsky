@@ -43,7 +43,7 @@ export function IntakeSummaryCard({
     .join(", ");
   const dietPreference = [anamnesis.dietDirection, anamnesis.dietDirectionOther]
     .filter(Boolean)
-    .join(" – ");
+    .join(", ");
 
   const rows = [
     healthIssues && { label: "Zdravotní problémy", value: healthIssues },

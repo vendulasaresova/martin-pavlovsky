@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 
 import { CookieSettingsLink } from "@/components/site/cookie-consent";
-import { PageHero, Section } from "@/components/site/page-section";
+import { PageHero } from "@/design-system/layout/page-hero";
+import { Section } from "@/design-system/layout/section";
 import { TextLink } from "@/design-system/atoms/text-link";
 
 export const metadata: Metadata = {

@@ -242,6 +242,7 @@ export function ClientTrainingSessions({
           <EmptyState>Zatím žádný odcvičený trénink.</EmptyState>
         ) : (
           <ShowMoreList
+            history
             items={past}
             renderItem={(session) => (
               <DiaryRow

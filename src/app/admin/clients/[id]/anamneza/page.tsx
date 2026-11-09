@@ -111,7 +111,7 @@ function CheckboxGroup({
             name={name}
             value={option}
             defaultChecked={selected.includes(option)}
-            className="size-4 rounded border-input accent-[var(--primary)]"
+            className="size-4 rounded-item border-input accent-[var(--primary)]"
           />
           {option}
         </label>
@@ -163,7 +163,7 @@ export default async function ClientAnamnesisPage({
 
       <ErrorBanner />
       {saved === "1" && (
-        <p className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">
+        <p className="rounded-control bg-accent px-3 py-2 text-sm text-accent-foreground">
           Uloženo.
         </p>
       )}
@@ -250,7 +250,7 @@ export default async function ClientAnamnesisPage({
                     {goalTransitions.map((t, i) => (
                       <div
                         key={i}
-                        className="flex flex-col gap-1 rounded-lg bg-muted/50 px-3 py-2 text-sm"
+                        className="flex flex-col gap-1 rounded-control bg-muted/50 px-3 py-2 text-sm"
                       >
                         <div className="flex flex-wrap items-center gap-2">
                           <Badge variant="outline">

@@ -20,7 +20,7 @@ function DisclosureButton({ expanded, className, children, ...props }: Disclosur
       data-slot="disclosure-button"
       aria-expanded={expanded}
       className={cn(
-        "group flex w-fit cursor-pointer items-center gap-1.5 rounded-sm text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring",
+        "group flex w-fit cursor-pointer items-center gap-1.5 rounded-item text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring",
         className
       )}
       {...props}

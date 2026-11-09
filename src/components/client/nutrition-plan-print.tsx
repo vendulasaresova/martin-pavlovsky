@@ -302,7 +302,7 @@ export function NutritionPlanPrint({
 
       <OverviewTable plan={plan} />
 
-      <div className="flex items-center justify-between rounded-lg bg-muted px-4 py-3">
+      <div className="flex items-center justify-between rounded-control bg-muted px-4 py-3">
         <span className="font-medium">Denní příjem</span>
         <span className="font-medium tabular-nums">{plan.dailyKcal} kcal</span>
       </div>

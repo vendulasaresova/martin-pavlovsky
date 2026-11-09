@@ -78,7 +78,7 @@ export function SlotReminderCard({
     <ActionCard
       icon={<CalendarPlus strokeWidth={1.5} />}
       title="Nejbližší volné termíny"
-      description={`${service.name} — kdyby se ti hodilo navázat, tady jsou nejbližší volná místa.`}
+      description={`${service.name}: kdyby se ti hodilo navázat, tady jsou nejbližší volná místa.`}
     >
       {error && <Alert>{error}</Alert>}
       {booked ? (

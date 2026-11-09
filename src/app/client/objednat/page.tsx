@@ -36,7 +36,7 @@ export default async function ClientOrderPage() {
 
   return (
     <PageContainer>
-      <PageHeader title="Objednat" description="Cokoliv dalšího si můžeš rovnou objednat tady — platba stejně jako na webu, přes QR kód." />
+      <PageHeader title="Objednat" description="Cokoliv dalšího si můžeš rovnou objednat tady. Platí se stejně jako na webu, přes QR kód." />
 
       {SERVICES_CONTENT.map((service) => {
         const catalog = withLiveBundlePrices(service.catalog ?? [], packages);

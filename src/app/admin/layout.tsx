@@ -24,6 +24,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     <SidebarProvider>
       <AdminSidebar
         providerName={provider.name}
+        providerEmail={provider.email}
         logoutAction={logout}
         attentionCount={attention.length}
       />

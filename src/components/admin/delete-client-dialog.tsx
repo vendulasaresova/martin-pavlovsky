@@ -39,7 +39,7 @@ export function DeleteClientDialog({
         <SheetHeader>
           <SheetTitle>Smazat klienta natrvalo</SheetTitle>
           <SheetDescription>
-            Nevratně se smažou všechna data klienta — anamnéza, měření,
+            Nevratně se smažou všechna data klienta: anamnéza, měření,
             plány, konzultace i platby. Případný přístup do klientské zóny
             bude zrušen. Termíny v kalendáři zůstanou, jen bez vazby na
             klienta.

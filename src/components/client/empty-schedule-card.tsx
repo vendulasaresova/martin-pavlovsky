@@ -56,7 +56,7 @@ export function EmptyScheduleCard({ context }: { context: EmptyScheduleContext }
   } else if (nextRegisteredLecture) {
     body = {
       icon: GraduationCap,
-      description: `Nejblíž se uvidíte na přednášce — na ${nextRegisteredLecture.title} jsi přihlášená/ý, ${nextRegisteredLecture.dateLabel}. 1:1 termín zatím nemáš, ale klidně nějaký naplánuj.`,
+      description: `Nejblíž se uvidíte na přednášce, na ${nextRegisteredLecture.title} jsi přihlášená/ý, ${nextRegisteredLecture.dateLabel}. 1:1 termín zatím nemáš, ale klidně nějaký naplánuj.`,
       action: (
         <LinkButton href="/client/terminy" size="xl" variant="outline">
           Domluvit termín
@@ -66,7 +66,7 @@ export function EmptyScheduleCard({ context }: { context: EmptyScheduleContext }
   } else if (hasActivePlan) {
     body = {
       icon: MessageCircle,
-      description: "Pokračuj podle plánu — až budeš chtít probrat postup nebo poladit další krok, napiš.",
+      description: "Pokračuj podle plánu. Až budeš chtít probrat postup nebo poladit další krok, napiš.",
       action: <WhatsAppButton>Napsat na WhatsApp</WhatsAppButton>,
     };
   } else {

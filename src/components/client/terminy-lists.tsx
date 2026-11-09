@@ -50,6 +50,7 @@ export function TerminyLists({
           </EmptyState>
         ) : (
           <ShowMoreList
+            history
             items={pastEvents}
             renderItem={(event) => <EventRow key={event.id} event={event} faded />}
             itemList="cards"

@@ -212,7 +212,7 @@ export function WeekCalendar({
         </Button>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl ring-1 ring-foreground/10">
+      <div className="overflow-x-auto rounded-card ring-1 ring-foreground/10">
         <div className="min-w-[640px]">
           <div className="grid grid-cols-[3rem_repeat(7,1fr)]">
             <div />
@@ -306,7 +306,7 @@ export function WeekCalendar({
                 {drag && drag.day === day && (
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-1 flex items-center justify-center overflow-hidden rounded-lg bg-primary/20 ring-2 ring-primary/50"
+                    className="pointer-events-none absolute inset-x-1 flex items-center justify-center overflow-hidden rounded-control bg-primary/20 ring-2 ring-primary/50"
                     style={{
                       top:
                         (Math.min(drag.anchorMinutes, drag.currentMinutes) / 60) *
@@ -354,7 +354,7 @@ export function WeekCalendar({
                         setSelectedEventId(event.id);
                       }}
                       className={cn(
-                        "absolute inset-x-1 overflow-hidden rounded-lg px-1.5 py-1 text-left text-xs ring-1 transition-all",
+                        "absolute inset-x-1 overflow-hidden rounded-control px-1.5 py-1 text-left text-xs ring-1 transition-all",
                         event.clientName
                           ? "bg-primary/10 text-foreground ring-primary/25 hover:bg-primary/15"
                           : "bg-muted text-muted-foreground ring-border hover:bg-muted/80",

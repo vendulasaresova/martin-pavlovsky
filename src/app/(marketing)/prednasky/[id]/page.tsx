@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { JsonLd } from "@/components/site/json-ld";
-import { FeatureList, PageHero, Section } from "@/components/site/page-section";
+import { FeatureList } from "@/design-system/molecules/feature-list";
+import { PageHero } from "@/design-system/layout/page-hero";
+import { Section } from "@/design-system/layout/section";
 import { getOptionalCurrentClient } from "@/lib/auth/get-current-client";
 import { getPublishedLectureById } from "@/lib/db/queries/lectures";
 import { getLectureDetail } from "@/lib/lecture-detail";

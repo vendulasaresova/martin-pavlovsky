@@ -21,6 +21,7 @@ export function FormSelect({
   placeholder,
   options,
   className,
+  "aria-label": ariaLabel,
   autoSubmit = false,
   onValueChange,
 }: {
@@ -32,6 +33,8 @@ export function FormSelect({
   placeholder: string;
   options: { value: string; label: string }[];
   className?: string;
+  /** Only without a surrounding Field. */
+  "aria-label"?: string;
   autoSubmit?: boolean;
   // Optional — for a caller that needs to react to the choice itself (e.g.
   // show/hide another field), separate from autoSubmit's "post the form".
@@ -58,7 +61,7 @@ export function FormSelect({
           }
         }}
       >
-        <SelectTrigger id={id} className={className}>
+        <SelectTrigger id={id} aria-label={ariaLabel} className={className}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>

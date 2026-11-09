@@ -84,7 +84,7 @@ export function LectureFormFields({ lecture }: { lecture?: Lecture }) {
         </Field>
       </div>
 
-      <Field label="Cena v Kč (za kolik — prázdné = zdarma)" htmlFor="priceCzk">
+      <Field label="Cena v Kč (prázdné = zdarma)" htmlFor="priceCzk">
         <Input
           id="priceCzk"
           name="priceCzk"
@@ -102,7 +102,7 @@ export function LectureFormFields({ lecture }: { lecture?: Lecture }) {
             alt=""
             width={640}
             height={200}
-            className="h-32 w-full rounded-lg object-cover"
+            className="h-32 w-full rounded-control object-cover"
           />
         )}
         <Input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />

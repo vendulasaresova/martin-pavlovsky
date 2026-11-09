@@ -74,7 +74,7 @@ export function FileDropzone({
         onChange={(e) => select(e.target.files?.[0] ?? null)}
       />
       {file ? (
-        <div className="flex items-center gap-3 rounded-xl border border-input px-3 py-2.5">
+        <div className="flex items-center gap-3 rounded-box border border-input px-3 py-2.5">
           <FileText className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-sm font-medium">{file.name}</span>
@@ -98,7 +98,7 @@ export function FileDropzone({
             select(e.dataTransfer.files[0] ?? null);
           }}
           className={cn(
-            "flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border border-dashed px-4 py-6 text-center transition-colors",
+            "flex cursor-pointer flex-col items-center gap-1.5 rounded-box border border-dashed px-4 py-6 text-center transition-colors",
             dragging ? "border-foreground bg-muted" : "border-input hover:bg-muted/50"
           )}
         >

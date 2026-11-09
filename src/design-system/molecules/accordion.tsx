@@ -45,7 +45,7 @@ function AccordionItem({
     <AccordionPrimitive.Item
       data-slot="accordion-item"
       className={cn(
-        variant === "card" && "overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10",
+        variant === "card" && "overflow-hidden rounded-box bg-card ring-1 ring-foreground/10",
         className
       )}
       {...props}
@@ -73,7 +73,7 @@ function AccordionTrigger({
         <AccordionPrimitive.Trigger
           data-slot="accordion-trigger"
           className={cn(
-            "group/accordion-trigger flex w-full cursor-pointer items-center gap-4 rounded-lg py-5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset sm:gap-5 sm:py-6",
+            "group/accordion-trigger flex w-full cursor-pointer items-center gap-4 rounded-control py-5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset sm:gap-5 sm:py-6",
             className
           )}
           {...props}

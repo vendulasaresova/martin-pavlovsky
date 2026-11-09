@@ -24,7 +24,7 @@ export function LectureDetail({
     <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-stretch">
       {/* aspect-[3/2] only for the stacked phone layout; from lg the row's
           height comes from the info card and the photo stretches to it. */}
-      <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl bg-muted lg:aspect-auto lg:h-full">
+      <div className="relative aspect-[3/2] w-full overflow-hidden rounded-card bg-muted lg:aspect-auto lg:h-full">
         {lecture.imageUrl ? (
           <Image
             src={lecture.imageUrl}

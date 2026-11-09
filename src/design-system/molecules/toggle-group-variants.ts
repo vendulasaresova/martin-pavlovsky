@@ -1,9 +1,8 @@
 import { cva } from "class-variance-authority"
 
-// Plain module (no "use client"): Server Components use these too, to give navigation links the
-// ToggleGroup look (e.g. the /client/trenink view switch, kept in the URL). Put
-// `toggleGroupVariants({ variant })` on the wrapper and `toggleGroupItemVariants({ variant })` on
-// each link, with `aria-current="page"` and `data-checked` on the active one.
+// Plain module (no "use client"), so Server Components can use the look too. The segmented
+// variant is the sub-view switch inside one part of a page (admin Trénink: Tréninky / Plány);
+// main parts of a page use Tabs / TabsNav.
 
 const toggleGroupVariants = cva("", {
   variants: {

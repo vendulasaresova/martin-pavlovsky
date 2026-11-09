@@ -225,7 +225,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         description:
           "Úvodní konzultace, plán na míru a pět dalších konzultací. Zhruba tři a půl měsíce, během kterých plán ladíme podle toho, jak tělo reaguje.",
         includes: [
-          "6 konzultací celkem — úvodní a pět dalších",
+          "6 konzultací celkem: úvodní a pět dalších",
           "InBody měření v ceně každé konzultace",
           "Plán postavený na tvých číslech, ne na odhadu",
           "Kontrola zhruba jednou za tři týdny",
@@ -410,7 +410,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         howItWorks: [
           {
             title: "Konzultace",
-            body: "Probereme tvůj cíl, zkušenosti, omezení a jestli chceš cvičit v posilovně, doma, nebo obojí. Součástí je i měření složení těla na InBody, ať víš, odkud startuješ — časem se můžeš znovu změřit a zjistit, jak ti plán funguje. Stejně jako u nutričního plánu je potřeba absolvovat jednu konzultaci, 500 Kč navíc.",
+            body: "Probereme tvůj cíl, zkušenosti, omezení a jestli chceš cvičit v posilovně, doma, nebo obojí. Součástí je i měření složení těla na InBody, ať víš, odkud startuješ. Časem se můžeš znovu změřit a zjistit, jak ti plán funguje. Stejně jako u nutričního plánu je potřeba absolvovat jednu konzultaci, 500 Kč navíc.",
           },
           {
             title: "Do pár dní máš plán",

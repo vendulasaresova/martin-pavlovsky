@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
-import { CtaBanner, PageHero, Section } from "@/components/site/page-section";
+import { BookingCtaBanner } from "@/components/site/booking-cta-banner";
+import { PageHero } from "@/design-system/layout/page-hero";
+import { Section } from "@/design-system/layout/section";
 import { PublicOrderSheet } from "@/components/site/public-order-sheet";
 import {
   getBookableServices,
@@ -294,7 +296,7 @@ export default async function PricingPage() {
         </ul>
       </Section>
 
-      <CtaBanner secondaryLabel="Časté dotazy" secondaryHref="/caste-dotazy" />
+      <BookingCtaBanner secondaryLabel="Časté dotazy" secondaryHref="/caste-dotazy" />
     </>
   );
 }

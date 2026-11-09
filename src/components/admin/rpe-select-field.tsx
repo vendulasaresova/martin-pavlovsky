@@ -23,7 +23,7 @@ const RPE_OPTIONS: RpeOption[] = [
   {
     value: "10",
     label: "10",
-    description: "Maximální úsilí — nula opakování v rezervě (naprosté selhání).",
+    description: "Maximální úsilí: nula opakování v rezervě (naprosté selhání).",
   },
   {
     value: "9",
@@ -44,7 +44,7 @@ const RPE_OPTIONS: RpeOption[] = [
   {
     value: "6",
     label: "6",
-    description: "Střední úsilí — zvládl(a) bys ještě 4 opakování.",
+    description: "Střední úsilí: zvládl(a) bys ještě 4 opakování.",
   },
   {
     value: "5",
@@ -65,7 +65,9 @@ function RpeCombobox({
   value,
   onChange,
   className,
+  label = "RPE",
 }: {
+  label?: string;
   value: RpeOption | null;
   onChange: (option: RpeOption) => void;
   className?: string;
@@ -77,7 +79,7 @@ function RpeCombobox({
       isItemEqualToValue={(a, b) => a.value === b.value}
       onValueChange={(item) => item && onChange(item)}
     >
-      <ComboboxInput placeholder="RPE" className={className} />
+      <ComboboxInput aria-label={label} placeholder="RPE" className={className} />
       <ComboboxContent>
         <ComboboxEmpty>Nenalezeno.</ComboboxEmpty>
         <ComboboxList>
@@ -161,6 +163,7 @@ export function RpeRangeFields({
       <input type="hidden" ref={hiddenFromRef} name={nameFrom} value={from?.value ?? ""} readOnly />
       <input type="hidden" name={nameTo} value={to?.value ?? ""} readOnly />
       <RpeCombobox
+        label="RPE od"
         value={from}
         onChange={(option) => {
           setFrom(option);
@@ -170,6 +173,7 @@ export function RpeRangeFields({
       />
       <span className="text-xs text-muted-foreground">–</span>
       <RpeCombobox
+        label="RPE do"
         value={to}
         onChange={(option) => {
           setTo(option);

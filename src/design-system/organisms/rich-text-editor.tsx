@@ -92,7 +92,7 @@ export function RichTextEditor({
   })
 
   return (
-    <div className="rounded-lg border border-input bg-transparent transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring">
+    <div className="rounded-control border border-input bg-transparent transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring">
       <div className="flex items-center gap-0.5 border-b border-input p-1">
         <ToolbarButton
           label="Tučně"

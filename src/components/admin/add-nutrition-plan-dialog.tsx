@@ -96,7 +96,7 @@ export function AddNutritionPlanDialog({
 
       {(Number(proteinG) || Number(carbG) || Number(fatG)) > 0 && (
         <div className="flex flex-col gap-3">
-          <div className="rounded-lg border border-dashed border-border p-3">
+          <div className="rounded-control border border-dashed border-border p-3">
             <MacroSplitRing
               dailyKcal={Number(dailyKcal) || 0}
               proteinG={Number(proteinG) || 0}

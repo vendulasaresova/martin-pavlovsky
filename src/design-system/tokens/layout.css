@@ -31,3 +31,18 @@
   --page-pad-y: 0px;
   --page-pad-y-sm: 0px;
 }
+
+/*
+ * Corner radius by role, so a corner says what the thing is instead of picking a size:
+ *   rounded-item     6 px   menu items, calendar cells, a link's focus ring
+ *   rounded-control  8 px   inputs, selects, small controls
+ *   rounded-box     11 px   a box inside a card: QR frame, screenshot, note
+ *   rounded-card    14 px   cards, panels, photos and other large surfaces
+ * Pills (buttons, badges, avatars) stay rounded-full.
+ */
+@theme inline {
+  --radius-item: var(--radius-md);
+  --radius-control: var(--radius-lg);
+  --radius-box: var(--radius-xl);
+  --radius-card: var(--radius-2xl);
+}
