@@ -5,6 +5,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/design-system/o
 import { Toaster } from "@/design-system/organisms/toast";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getAttentionItems } from "@/lib/db/queries/attention";
+import { ZoneMarker } from "@/design-system/layout/zone-marker";
 // Private / internal, never in search results.
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -34,6 +35,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           client Termíny tab) has no resolvable cap during that intrinsic
           pass, so its full text width stretched the whole page sideways. */}
       <SidebarInset data-zone="admin" className="min-w-0">
+        <ZoneMarker zone="admin" />
         <header className="sticky top-0 z-40 flex items-center gap-2 bg-background/90 px-4 py-4 backdrop-blur-sm supports-backdrop-filter:bg-background/70 sm:px-6">
           <SidebarTrigger />
         </header>

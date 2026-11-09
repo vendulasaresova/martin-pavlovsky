@@ -37,7 +37,7 @@ Definice design systému: **které komponenty jsou vyvolené**, kde se používa
 | **Barvy: `brand`** | Akcent značky, používá se výjimečně. Starý `wine` je zrušený (R10) | ✅ |
 | **Typografie** | Role `text-display` (hero webu), `text-headline` (sekce webu), `text-h1` (stránka), `text-h2` (sekce), `text-h3` (karta), `text-h4` (popisek skupiny), `tracking-eyebrow`. Jedna třída nese písmo, velikost, váhu i proložení, váha všude `medium`. Nadpisy v Bricolage Grotesque (`--font-display`), text v Geist. Každý nadpis používá roli, žádné ruční `text-3xl font-medium` | ✅ |
 | **Zaoblení** | Role `rounded-item` (6 px), `rounded-control` (8 px), `rounded-box` (11 px, rámeček v kartě), `rounded-card` (14 px) místo `rounded-sm/md/lg/xl/2xl/3xl/4xl`; pilulky `rounded-full`. 126 míst v 52 souborech | ✅ |
-| **Hustota** | Výška ovládacích prvků podle zóny (admin hustší, web a klient vzdušnější) | 🆕 |
+| **Hustota** | Výška ovládacích prvků podle zóny (R6): admin 32 px, klient a web 40 px | ✅ |
 | **Pohyb** | Respektuje „omezit animace“ v systému, žádné nekonečné animace | ✅ |
 
 ---
@@ -214,7 +214,7 @@ Střední vrstva: vzory, které se opakují napříč webem, klientskou zónou a
 | R9 | Animace | Pulzující tečka u „Nabírám nové klienty“ a pulzující „+“ u seznamu služeb zrušeny. Pohyb jen tam, kde něco vysvětluje (otevření akordeonu, načítání) |
 | R10 | Kde smí být červená | `wine` zrušen. Klientská zóna už nemá vlastní barvy: stavy přes `StatusBadge`, fajfky a pruh načítání neutrální. Červená `brand` jen na místech, která schválíme jednotlivě |
 | R5 | Tmavší okraje polí | Ne, okraje polí zůstávají světlé |
-| R6 | Hustota podle zóny | Ano: admin hustší, klientská zóna a web vzdušnější. Zatím se řídí velikostí u použití (`size`), napojení na `data-zone` je další krok |
+| R6 | Hustota podle zóny | Ano a zavedeno: výška tlačítek, polí a výběrů jde z tokenu zóny (`--control-h`, `--control-h-sm` v `tokens/layout.css`). Admin 32 / 28 px, klientská zóna a web 40 / 32 px. `ZoneMarker` dává zónu i na `<html>`, aby ji měly panely a dialogy. `xl` zůstává velké tlačítko 40 px všude |
 | R7 | „Zobrazit starší“ / „Zobrazit další“ | „Starší“ u seznamů do minulosti (proběhlé termíny, historie plateb, zrušené objednávky), „další“ jinde. `ShowMoreList history` |
 | R8 | Prázdné stavy v adminu | Krátká věta (`EmptyState` výchozí), žádná karta s ikonou |
 | R11 | Seznamy | Podle hustoty zóny: klientská zóna má každý řádek jako vlastní kartu, admin jednu kartu s oddělovači. Jedna komponenta `ItemList`, dvě podoby |

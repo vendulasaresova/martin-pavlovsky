@@ -6,6 +6,10 @@
  *   web     6xl, side padding 24 px, rhythm set by each band
  *   client  5xl, gap 32 px, padding 24 px (40 px from sm)
  *   admin   7xl, gap 24 px, padding from the admin layout
+ *
+ * Density (R6): the height of buttons, inputs and selects. Admin is a work tool and denser
+ * (32 px, small 28 px); the client zone and the web are airier (40 px, small 32 px). The zone is
+ * set on <html> too (ZoneMarker), so sheets and dialogs portalled to <body> follow it.
  */
 :root,
 [data-zone="web"] {
@@ -14,6 +18,8 @@
   --page-pad-x: calc(var(--spacing) * 6);
   --page-pad-y: 0px;
   --page-pad-y-sm: 0px;
+  --control-h: calc(var(--spacing) * 10);
+  --control-h-sm: calc(var(--spacing) * 8);
 }
 
 [data-zone="client"] {
@@ -22,6 +28,8 @@
   --page-pad-x: 0px;
   --page-pad-y: calc(var(--spacing) * 6);
   --page-pad-y-sm: calc(var(--spacing) * 10);
+  --control-h: calc(var(--spacing) * 10);
+  --control-h-sm: calc(var(--spacing) * 8);
 }
 
 [data-zone="admin"] {
@@ -30,6 +38,8 @@
   --page-pad-x: 0px;
   --page-pad-y: 0px;
   --page-pad-y-sm: 0px;
+  --control-h: calc(var(--spacing) * 8);
+  --control-h-sm: calc(var(--spacing) * 7);
 }
 
 /*

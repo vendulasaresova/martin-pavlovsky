@@ -21,6 +21,7 @@ import { getMyNotifications } from "@/lib/db/queries/notifications";
 import { getClientNutritionPlanAssignmentId } from "@/lib/db/queries/nutrition";
 import { getMyTrainingAccess, hasTrainingAccess } from "@/lib/db/queries/training";
 import { PageContainer } from "@/design-system/layout/page-container";
+import { ZoneMarker } from "@/design-system/layout/zone-marker";
 // Private / internal, never in search results.
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -103,6 +104,7 @@ export default async function ClientLayout({ children }: LayoutProps<"/client">)
 
   return (
     <div data-zone="client" className="flex min-h-svh flex-col bg-background">
+        <ZoneMarker zone="client" />
       <header className="sticky top-0 z-40 bg-background/90 px-4 py-4 backdrop-blur-sm supports-backdrop-filter:bg-background/70 sm:px-6 print:hidden">
         <PageContainer layout="plain" className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">

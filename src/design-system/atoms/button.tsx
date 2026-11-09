@@ -26,13 +26,11 @@ const buttonVariants = cva(
           "text-inverse-foreground hover:bg-inverse-foreground/10 hover:text-inverse-foreground",
       },
       size: {
+        // default and sm follow the zone's density (R6, tokens/layout.css)
         default:
-          "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        sm: "h-7 gap-1 px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-control has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        // The "web" size — public-site CTAs (SiteButton) and every client-zone
-        // control both use this, so the two zones stay in sync by
-        // construction instead of two components hand-tuning the same h-10.
-        // Everything else above is the tighter scale dense admin UI wants.
+          "h-(--control-h) gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        sm: "h-(--control-h-sm) gap-1 px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-control has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+        // The big call to action: always 40 px with wide padding, in every zone.
         xl: "h-10 gap-2 px-6",
         icon: "size-8",
         "icon-xs":
