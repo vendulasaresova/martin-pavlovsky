@@ -44,13 +44,13 @@ export function SingleMetricTrendChart({
       onHoveredIndexChange={onHoveredIndexChange}
       summary={(hovered) =>
         hovered ? (
-          <span className="font-semibold text-foreground">{formatValue(hovered.value)}</span>
+          <span className="font-medium text-foreground">{formatValue(hovered.value)}</span>
         ) : data.length > 1 ? (
           delta === 0 ? (
             `Beze změny ${deltaLabel}`
           ) : (
             <>
-              <span className="font-semibold text-foreground">
+              <span className="font-medium text-foreground">
                 {delta > 0 ? "+" : ""}
                 {formatValue(delta)}
               </span>{" "}

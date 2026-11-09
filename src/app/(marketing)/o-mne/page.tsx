@@ -52,7 +52,7 @@ export default function AboutPage() {
           <div className="flex flex-wrap items-center justify-between gap-8">
             <div className="flex max-w-2xl flex-col gap-5">
               <Eyebrow>O mně</Eyebrow>
-              <h1 className="text-4xl font-medium tracking-tight text-balance sm:text-5xl">
+              <h1 className="text-display">
                 Kdo za tím stojí.
               </h1>
               <p className="text-lg text-muted-foreground text-pretty">
@@ -82,7 +82,7 @@ export default function AboutPage() {
           {APPROACH.map(({ icon: Icon, title, description }) => (
             <div key={title} className="flex flex-col gap-2">
               <Icon className="size-5 shrink-0 text-inverse-foreground/70" strokeWidth={1.5} />
-              <h3 className="font-medium text-inverse-foreground">{title}</h3>
+              <h3 className="text-h3 text-inverse-foreground">{title}</h3>
               <p className="text-sm text-inverse-foreground/70 text-pretty">
                 {description}
               </p>
@@ -94,7 +94,7 @@ export default function AboutPage() {
       <Section>
         <div className="grid gap-10 sm:grid-cols-2">
           <div className="flex flex-col gap-4">
-            <h3 className="font-medium">O mně</h3>
+            <h3 className="text-h3">O mně</h3>
             <div className="flex flex-col gap-4 text-sm text-muted-foreground text-pretty">
               <p>
                 Vystudoval jsem Fakultu sportovních studií Masarykovy
@@ -114,7 +114,7 @@ export default function AboutPage() {
             </div>
           </div>
           <div className="flex flex-col gap-3">
-            <h3 className="font-medium">Ve zkratce</h3>
+            <h3 className="text-h3">Ve zkratce</h3>
             <FeatureList items={ACHIEVEMENTS} className="text-sm" />
           </div>
         </div>

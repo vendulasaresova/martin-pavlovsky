@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 
 import { saveClientAnamnesis } from "@/app/admin/clients/[id]/anamneza/actions";
 import { ErrorBanner } from "@/components/admin/error-banner";
-import { FormSelect } from "@/components/admin/form-select";
+import { FormSelect } from "@/design-system/molecules/form-select";
 import { SubmitButton } from "@/design-system/atoms/submit-button";
 import { Badge } from "@/design-system/atoms/badge";
 import { Button } from "@/design-system/atoms/button";
@@ -179,7 +179,7 @@ export default async function ClientAnamnesisPage({
             <Field label="Pohlaví">
               <FormSelect
                 name="sex"
-                placeholder="Vyberte"
+                placeholder="Vyber"
                 defaultValue={a?.sex ?? undefined}
                 options={[
                   { value: "žena", label: "Žena" },
@@ -212,7 +212,7 @@ export default async function ClientAnamnesisPage({
               <Field label="Primární cíl">
                 <FormSelect
                   name="primaryGoal"
-                  placeholder="Vyberte"
+                  placeholder="Vyber"
                   defaultValue={a?.primaryGoal ?? undefined}
                   options={PRIMARY_GOAL_OPTIONS}
                 />
@@ -312,7 +312,7 @@ export default async function ClientAnamnesisPage({
             <Field label="Vyskytuje se v rodině závažnější zdravotní historie?">
               <FormSelect
                 name="familyHistoryExists"
-                placeholder="Vyberte"
+                placeholder="Vyber"
                 defaultValue={a?.familyHistoryExists ?? undefined}
                 options={[
                   { value: "ano", label: "Ano" },

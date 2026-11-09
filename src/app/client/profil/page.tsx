@@ -41,7 +41,7 @@ export default async function ClientProfilPage({
         <CardContent className="flex flex-wrap items-center gap-4">
           <Avatar name={client.name} src={client.avatarUrl} size="xl" />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate text-lg font-semibold text-foreground">
+            <span className="truncate text-lg font-medium text-foreground">
               {client.name}
             </span>
             <span className="truncate text-sm text-muted-foreground">{client.email}</span>

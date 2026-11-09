@@ -15,7 +15,7 @@ export function ChartCard({
     <Card interactive={interactive}>
       <CardContent>
         <div className="mb-2 flex items-center gap-1.5">
-          <h3 className="text-sm font-medium text-foreground">{title}</h3>
+          <h3 className="text-h4 text-foreground">{title}</h3>
           {titleAction}
         </div>
         {children}

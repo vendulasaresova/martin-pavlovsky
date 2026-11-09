@@ -6,9 +6,9 @@ import {
   updateTrainingPlanTitle,
 } from "@/app/admin/clients/[id]/training-plans/[planId]/actions";
 import { AutoSubmitTextField } from "@/components/admin/auto-submit-text-field";
-import { FormSelect } from "@/components/admin/form-select";
+import { FormSelect } from "@/design-system/molecules/form-select";
 import { TrainingSessionEditor } from "@/components/admin/training-log-editor";
-import { DeleteIconButton } from "@/components/admin/delete-icon-button";
+import { DeleteIconButton } from "@/design-system/molecules/delete-icon-button";
 import { TrainingPlanDaysEditor } from "@/components/admin/training-plan-days-editor";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getExerciseLibrary } from "@/lib/db/queries/exercises";
@@ -88,7 +88,7 @@ export default async function TrainingPlanEditorPage({
           <AutoSubmitTextField
             name="title"
             defaultValue={plan.title}
-            className="text-2xl font-medium tracking-tight"
+            className="text-h1"
           />
         </form>
         <DeleteIconButton

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { CalendarDays, CheckCircle2, MapPin, Mic, Ticket } from "lucide-react";
+import { CalendarDays, MapPin, Mic, Ticket } from "lucide-react";
 
 import { Badge } from "@/design-system/atoms/badge";
 import { Card, CardContent } from "@/design-system/molecules/card";
@@ -7,6 +7,8 @@ import { formatLectureWhen } from "@/lib/date";
 import { formatLecturePrice, type Lecture } from "@/lib/db/queries/lectures";
 import { LinkButton } from "@/design-system/atoms/link-button";
 import { LECTURE_TYPE_LABEL } from "@/lib/lecture-labels";
+import { Price } from "@/design-system/atoms/price";
+import { StatusBadge } from "@/design-system/molecules/status-badge";
 
 
 // Photo-forward card for the public "Přednášky a workshopy" grid — a role
@@ -50,10 +52,7 @@ export function LectureCard({
           {LECTURE_TYPE_LABEL[lecture.type]}
         </Badge>
         {isRegistered && (
-          <Badge variant="wine" className="absolute top-3 right-3">
-            <CheckCircle2 className="size-3.5" strokeWidth={1.75} />
-            Přihlášeno
-          </Badge>
+          <StatusBadge status="confirmed" className="absolute top-3 right-3">Přihlášeno</StatusBadge>
         )}
       </div>
 
@@ -73,7 +72,7 @@ export function LectureCard({
           </span>
           <span className="inline-flex items-center gap-2">
             <Ticket className="size-4 shrink-0" />
-            {formatLecturePrice(lecture.priceCents)}
+            <Price className="text-foreground">{formatLecturePrice(lecture.priceCents)}</Price>
           </span>
         </div>
 

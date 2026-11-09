@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Banknote, CreditCard } from "lucide-react";
 
@@ -26,6 +25,8 @@ import { Field, Fieldset } from "@/design-system/molecules/field";
 import { Alert } from "@/design-system/molecules/alert";
 import { ToggleGroup, ToggleGroupItem } from "@/design-system/molecules/toggle-group";
 import { formatPrice } from "@/lib/price";
+import { PaymentQr } from "@/design-system/organisms/payment-qr";
+import { PriceSummary } from "@/design-system/molecules/price-summary";
 
 // Same 200 Kč as the storno fee (cancelMyBooking, client/actions.ts) — kept
 // in sync by convention, not by import, since the real number of record is
@@ -218,54 +219,24 @@ export function BookingSheet({
               </SheetHeader>
 
               <SheetBody>
-                <div className="flex flex-col items-center gap-6">
-                  <div className="flex w-full items-center justify-between border-b pb-4">
-                    <span className="text-sm text-muted-foreground">
-                      {paymentChoice === "deposit" ? "Záloha" : "Částka"}
-                    </span>
-                    <span className="text-lg font-medium tracking-tight">
-                      {formatPrice(
-                        confirmedPayment.amountCents,
-                        selectedService?.currency ?? "CZK"
+                <PaymentQr
+                  qrDataUrl={confirmedPayment.qrDataUrl}
+                  amount={formatPrice(confirmedPayment.amountCents, selectedService?.currency ?? "CZK")}
+                  amountLabel={paymentChoice === "deposit" ? "Záloha" : "Částka"}
+                  account={TRAINER_ACCOUNT_DISPLAY}
+                  note={
+                    <>
+                      {confirmedPayment.cashRemainderCents != null && (
+                        <p>
+                          Zbytek{" "}
+                          {formatPrice(confirmedPayment.cashRemainderCents, selectedService?.currency ?? "CZK")}{" "}
+                          doplatíš hotově na místě.
+                        </p>
                       )}
-                    </span>
-                  </div>
-
-                  <div className="overflow-hidden rounded-2xl ring-1 ring-foreground/10">
-                    <Image
-                      src={confirmedPayment.qrDataUrl}
-                      alt="QR platba"
-                      width={240}
-                      height={240}
-                      unoptimized
-                    />
-                  </div>
-
-                  <div className="flex flex-col items-center gap-0.5 text-center text-sm text-muted-foreground">
-                    <span>Naskenuj QR kód bankovní aplikací.</span>
-                    <span>
-                      Nebo pošli ručně na účet{" "}
-                      <span className="font-medium text-foreground">
-                        {TRAINER_ACCOUNT_DISPLAY}
-                      </span>
-                      .
-                    </span>
-                  </div>
-
-                  <div className="flex flex-col gap-1.5 rounded-lg bg-muted px-3 py-2 text-center text-xs text-muted-foreground">
-                    {confirmedPayment.cashRemainderCents != null && (
-                      <p>
-                        Zbytek{" "}
-                        {formatPrice(
-                          confirmedPayment.cashRemainderCents,
-                          selectedService?.currency ?? "CZK"
-                        )}{" "}
-                        doplatíš hotově na místě.
-                      </p>
-                    )}
-                    <p>Termín ti držíme 24 hodin — jakmile platbu uvidíme, potvrdíme ji.</p>
-                  </div>
-                </div>
+                      <p>Termín ti držíme 24 hodin. Jakmile platbu uvidíme, potvrdíme ji.</p>
+                    </>
+                  }
+                />
               </SheetBody>
 
               <SheetFooter>
@@ -347,11 +318,17 @@ export function BookingSheet({
 
               {selectedService?.priceCents != null && (
                 <Fieldset legend="Platba">
-                  <div className="flex flex-col gap-3 rounded-2xl border border-dashed bg-transparent p-4">
-                    <span className="text-center text-lg font-semibold tracking-tight text-foreground">
-                      {formatPrice(selectedService.priceCents, selectedService.currency)}
-                    </span>
-
+                  <PriceSummary
+                    price={formatPrice(selectedService.priceCents, selectedService.currency)}
+                    caption={
+                      paymentChoice === "full"
+                        ? "Potvrdíš rezervaci platbou celé částky přes QR."
+                        : `Zbytek (${formatPrice(
+                            Math.max(selectedService.priceCents - DEPOSIT_CENTS, 0),
+                            selectedService.currency
+                          )}) doplatíš hotově na místě.`
+                    }
+                  >
                     <ToggleGroup
                       variant="segmented"
                       aria-label="Kolik zaplatit"
@@ -368,16 +345,7 @@ export function BookingSheet({
                         Zálohu {formatPrice(DEPOSIT_CENTS, selectedService.currency)}
                       </ToggleGroupItem>
                     </ToggleGroup>
-
-                    <p className="text-xs text-muted-foreground">
-                      {paymentChoice === "full"
-                        ? "Potvrdíš rezervaci platbou celé částky přes QR."
-                        : `Zbytek (${formatPrice(
-                            Math.max(selectedService.priceCents - DEPOSIT_CENTS, 0),
-                            selectedService.currency
-                          )}) doplatíš hotově na místě.`}
-                    </p>
-                  </div>
+                  </PriceSummary>
                 </Fieldset>
               )}
 

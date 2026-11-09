@@ -17,6 +17,8 @@ import { paymentQrDataUrl } from "@/lib/payment-qr";
 import { breadcrumbJsonLd, lectureJsonLd } from "@/lib/structured-data";
 import { LECTURE_TYPE_LABEL } from "@/lib/lecture-labels";
 import { DescriptionList } from "@/design-system/molecules/description-list";
+import { Price } from "@/design-system/atoms/price";
+import { Card } from "@/design-system/molecules/card";
 
 export async function generateMetadata({
   params,
@@ -120,13 +122,13 @@ export default async function LecturePage({
             )}
           </div>
 
-          <div className="flex flex-col gap-6 rounded-2xl bg-card p-6">
+          <Card className="gap-6 p-6">
             <DescriptionList
               layout="icon"
               items={[
                 { label: "Kdy", icon: <CalendarDays />, value: formatLectureWhen(lecture.startsAt, lecture.endsAt) },
                 { label: "Kde", icon: <MapPin />, value: lecture.location },
-                { label: "Cena", icon: <Ticket />, value: formatLecturePrice(lecture.priceCents), strong: true },
+                { label: "Cena", icon: <Ticket />, value: <Price>{formatLecturePrice(lecture.priceCents)}</Price> },
               ]}
             />
 
@@ -141,7 +143,7 @@ export default async function LecturePage({
               registrationClosed={registrationClosed}
               qrDataUrl={qrDataUrl}
             />
-          </div>
+          </Card>
         </div>
       </Section>
 

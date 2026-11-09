@@ -5,7 +5,7 @@ import { Dumbbell } from "lucide-react";
 
 import { AddMeetingDialog } from "@/components/admin/add-meeting-dialog";
 import { MeetingDetailsDialog } from "@/components/admin/meeting-details-dialog";
-import { ShowMoreList } from "@/components/show-more-list";
+import { ShowMoreList } from "@/design-system/molecules/show-more-list";
 import type { ClientMeetingEvent } from "@/lib/db/queries/meetings";
 import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
 import { SERVICE_ICONS } from "@/lib/service-icons";
@@ -88,7 +88,7 @@ export function ClientMeetingsPanel({
       ) : (
         <>
           <div className="flex flex-col gap-2">
-            <h3 className="text-sm font-medium text-muted-foreground">
+            <h3 className="text-h4 text-muted-foreground">
               Naplánované
             </h3>
             {upcoming.length === 0 ? (
@@ -109,7 +109,7 @@ export function ClientMeetingsPanel({
 
           {past.length > 0 && (
             <div className="flex flex-col gap-2">
-              <h3 className="text-sm font-medium text-muted-foreground">
+              <h3 className="text-h4 text-muted-foreground">
                 Proběhlé
               </h3>
               <ShowMoreList

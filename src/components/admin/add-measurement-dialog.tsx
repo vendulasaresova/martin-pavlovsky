@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 
 import { addInbodyMeasurement, addMeasurement } from "@/app/admin/clients/actions";
-import { FormDialog } from "@/components/admin/form-dialog";
+import { FormDialog } from "@/design-system/organisms/form-dialog";
 import {
   MeasurementFormFields,
   submitMeasurement,

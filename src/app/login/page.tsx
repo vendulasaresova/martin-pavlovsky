@@ -4,12 +4,14 @@ import Link from "next/link";
 import { Lock, Mail } from "lucide-react";
 
 import { login } from "./actions";
-import { Button } from "@/design-system/atoms/button";
 import { Card, CardContent } from "@/design-system/molecules/card";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { LinkButton } from "@/design-system/atoms/link-button";
 import { Alert } from "@/design-system/molecules/alert";
 import { TextLink } from "@/design-system/atoms/text-link";
+import { Field } from "@/design-system/molecules/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/design-system/molecules/input-group";
+import { SubmitButton } from "@/design-system/atoms/submit-button";
 // Private / internal, never in search results.
 export const metadata: Metadata = {
   title: "Přihlášení",
@@ -95,13 +97,13 @@ export default async function LoginPage({
         <div className="relative flex h-full flex-col justify-between p-10 text-white">
           <Link
             href="/"
-            className="flex size-10 items-center justify-center rounded-full bg-white/10 text-sm font-semibold backdrop-blur-sm transition-colors hover:bg-white/20"
+            className="flex size-10 items-center justify-center rounded-full bg-white/10 font-heading text-sm font-semibold backdrop-blur-sm transition-colors hover:bg-white/20"
           >
             MP
           </Link>
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium text-white/60">Martin Pavlovský</p>
-            <p className="max-w-sm text-2xl font-medium tracking-tight text-balance">
+            <p className="max-w-sm text-h1 text-balance">
               Trénink, výživa a masáže bez výmluv.
             </p>
           </div>
@@ -112,12 +114,12 @@ export default async function LoginPage({
       <div className="flex flex-col items-center justify-center gap-6 bg-background px-6 py-16">
         <div className="flex w-full max-w-sm flex-col gap-6">
           <div className="flex flex-col items-center gap-3 text-center lg:items-start lg:text-left">
-            <div className="flex size-11 items-center justify-center rounded-full bg-wine text-sm font-semibold text-wine-foreground lg:hidden">
+            <div className="flex size-11 items-center justify-center rounded-full bg-primary font-heading text-sm font-semibold text-primary-foreground lg:hidden">
               MP
             </div>
             <div className="flex flex-col gap-1">
               <Eyebrow>Martin Pavlovský</Eyebrow>
-              <h1 className="text-3xl font-medium tracking-tight">Vítej zpátky.</h1>
+              <h1 className="text-headline">Vítej zpátky.</h1>
               <p className="text-sm text-muted-foreground">
                 Přihlas se do své klientské zóny.
               </p>
@@ -133,50 +135,32 @@ export default async function LoginPage({
               )}
 
               <form action={login} className="flex flex-col gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="email" className="text-sm font-medium">
-                    E-mail
-                  </label>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <input
-                      id="email"
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      required
-                      className="h-10 w-full rounded-xl border border-input bg-background pr-3 pl-9 text-sm outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
-                    />
-                  </div>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between">
-                    <label htmlFor="password" className="text-sm font-medium">
-                      Heslo
-                    </label>
-                    <TextLink
-                      href="/zapomenute-heslo"
-                      variant="quiet"
-                      className="text-xs"
-                    >
+                <Field label="E-mail">
+                  <InputGroup>
+                    <InputGroupAddon>
+                      <Mail />
+                    </InputGroupAddon>
+                    <InputGroupInput name="email" type="email" autoComplete="email" required />
+                  </InputGroup>
+                </Field>
+                <Field
+                  label="Heslo"
+                  labelAction={
+                    <TextLink href="/zapomenute-heslo" variant="quiet">
                       Zapomenuté heslo?
                     </TextLink>
-                  </div>
-                  <div className="relative">
-                    <Lock className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <input
-                      id="password"
-                      name="password"
-                      type="password"
-                      autoComplete="current-password"
-                      required
-                      className="h-10 w-full rounded-xl border border-input bg-background pr-3 pl-9 text-sm outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
-                    />
-                  </div>
-                </div>
-                <Button type="submit" className="mt-2 h-10">
+                  }
+                >
+                  <InputGroup>
+                    <InputGroupAddon>
+                      <Lock />
+                    </InputGroupAddon>
+                    <InputGroupInput name="password" type="password" autoComplete="current-password" required />
+                  </InputGroup>
+                </Field>
+                <SubmitButton size="xl" className="mt-2 w-full" loadingText="Přihlašuji…">
                   Přihlásit se
-                </Button>
+                </SubmitButton>
               </form>
             </CardContent>
           </Card>

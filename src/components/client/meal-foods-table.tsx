@@ -15,6 +15,8 @@ import {
 } from "@/lib/nutrition-autofill";
 import { IconChip } from "@/design-system/atoms/icon-chip";
 import { DisclosureButton } from "@/design-system/atoms/disclosure-button";
+import { Card } from "@/design-system/molecules/card";
+import { IconButton } from "@/design-system/atoms/icon-button";
 
 export type FoodItem = {
   id: string;
@@ -114,14 +116,9 @@ function PortionCell({
           }}
           className="h-6 w-28 min-w-0 rounded-md border border-input bg-transparent px-1.5 text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
         />
-        <button
-          type="button"
-          onClick={save}
-          disabled={pending}
-          className="shrink-0 text-muted-foreground hover:text-foreground"
-        >
-          <Check className="size-3.5" />
-        </button>
+        <IconButton size="xs" aria-label="Uložit poznámku" onClick={save} disabled={pending}>
+          <Check />
+        </IconButton>
       </div>
     );
   }
@@ -289,7 +286,7 @@ export function MealFoodsTable({
                 {allItems.length} surovin
               </span>
             </div>
-            <div className="flex flex-col gap-1 rounded-2xl bg-card p-3 ring-1 ring-foreground/10 sm:p-4">
+            <Card className="gap-1 p-3 sm:p-4">
               {visibleItems.map((item) => (
                 <FoodRow
                   key={item.id}
@@ -319,14 +316,14 @@ export function MealFoodsTable({
                   </CollapsibleTrigger>
                 </Collapsible>
               )}
-            </div>
+            </Card>
 
             {doplnekItems.length > 0 && (
               <div className="flex flex-col gap-1">
                 <span className="px-3 pt-1 text-xs font-medium text-muted-foreground">
                   {macro} (na doplnění)
                 </span>
-                <div className="flex flex-col gap-1 rounded-2xl bg-card p-3 ring-1 ring-foreground/10 sm:p-4">
+                <Card className="gap-1 p-3 sm:p-4">
                   {doplnekItems.map((item) => (
                     <FoodRow
                       key={item.id}
@@ -336,7 +333,7 @@ export function MealFoodsTable({
                       portionFor={portionFor}
                     />
                   ))}
-                </div>
+                </Card>
               </div>
             )}
           </div>

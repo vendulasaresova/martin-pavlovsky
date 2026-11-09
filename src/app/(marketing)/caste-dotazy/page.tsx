@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Faq } from "@/components/site/faq";
 import { CtaBanner, PageHero, Section } from "@/components/site/page-section";
 import { SiteButton } from "@/components/site/site-button";
-import { WhatsAppIcon } from "@/components/whatsapp-icon";
+import { WhatsAppIcon } from "@/design-system/atoms/whatsapp-icon";
 import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
 import { FAQ_CONTENT } from "@/lib/faq-content";
 

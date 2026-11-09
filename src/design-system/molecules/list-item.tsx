@@ -48,7 +48,8 @@ type ListItemProps = Omit<React.ComponentProps<"li">, "title"> & {
   href?: string
   /** The whole row is a button instead (opens a sheet, a detail). With `href`: runs on navigation. */
   onActivate?: () => void
-  /** Past or cancelled: quieter. */
+  /** Past or cancelled: grey title and a faded icon. Not lower opacity on the whole row, which took
+   *  the description below 4.5:1 contrast. */
   muted?: boolean
 }
 
@@ -79,7 +80,7 @@ function ListItem({
   const main = (
     <span className="flex min-w-0 flex-col gap-0.5">
       <span className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium text-foreground">{title}</span>
+        <span className={cn("text-sm font-medium", muted ? "text-muted-foreground" : "text-foreground")}>{title}</span>
         {meta}
       </span>
       {description && <span className="text-xs text-muted-foreground tabular-nums">{description}</span>}
@@ -93,14 +94,13 @@ function ListItem({
         "relative flex flex-col gap-3",
         variant === "cards" ? "rounded-2xl bg-card p-4" : "py-3",
         variant === "cards" && (href || onActivate) && "cursor-pointer shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg",
-        muted && "opacity-60",
         className
       )}
       {...props}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          {leading}
+          {leading && (muted ? <span className="opacity-60">{leading}</span> : leading)}
           {href ? (
             // Stretched link/button: the whole row is clickable; trailing controls sit above it.
             <Link href={href} onClick={onActivate} className={rowLinkClass}>

@@ -1,9 +1,9 @@
 "use client";
 
 import { createAssignment } from "@/app/admin/clients/actions";
-import { DatePickerField } from "@/components/date-picker-field";
-import { FormDialog } from "@/components/admin/form-dialog";
-import { FormSelect } from "@/components/admin/form-select";
+import { DatePickerField } from "@/design-system/molecules/date-picker-field";
+import { FormDialog } from "@/design-system/organisms/form-dialog";
+import { FormSelect } from "@/design-system/molecules/form-select";
 import { Input } from "@/design-system/atoms/input";
 import { Field } from "@/design-system/molecules/field";
 import { formatPrice } from "@/lib/price";
@@ -25,7 +25,7 @@ export function AddAssignmentDialog({
         <FormSelect
           id="assignment-service"
           name="serviceTypeId"
-          placeholder="Vyberte službu"
+          placeholder="Vyber službu"
           className="w-full"
           options={services.map((service) => ({
             value: service.id,

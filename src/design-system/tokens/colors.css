@@ -66,11 +66,6 @@
   --brand: var(--brand-red);
   --brand-foreground: var(--ink-0);
 
-  /* Deprecated: the old placeholder accent. Neutral here, red in the client zone, exactly as
-     before. Each call site moves to --brand or a neutral token during migration. */
-  --wine: var(--ink-950);
-  --wine-foreground: var(--ink-0);
-
   /* ---- Status ---- */
   --destructive: var(--red-600);
   --success: var(--green-600);
@@ -97,13 +92,6 @@
   --sidebar-accent-foreground: var(--ink-950);
   --sidebar-border: var(--ink-200);
   --sidebar-ring: var(--ink-500);
-}
-
-/* Client zone, scoped to the wrapper in app/client/layout.tsx. The only zone where the old
-   placeholder accent is red. */
-.client-theme {
-  --wine: var(--brand);
-  --wine-foreground: var(--brand-foreground);
 }
 
 @theme inline {

@@ -318,7 +318,7 @@ export function WeekCalendar({
                       ),
                     }}
                   >
-                    <span className="truncate px-1 text-[11px] font-medium text-primary">
+                    <span className="truncate px-1 text-2xs font-medium text-primary">
                       {minutesToTime(Math.min(drag.anchorMinutes, drag.currentMinutes))}–
                       {minutesToTime(Math.max(drag.anchorMinutes, drag.currentMinutes))}
                     </span>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { recordManualPayment } from "@/app/admin/clients/actions";
-import { DatePickerField } from "@/components/date-picker-field";
+import { DatePickerField } from "@/design-system/molecules/date-picker-field";
 import { Button } from "@/design-system/atoms/button";
 import { SubmitButton } from "@/design-system/atoms/submit-button";
 import { Sheet, SheetBody, SheetContent, SheetFooter, SheetForm, SheetHeader, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";

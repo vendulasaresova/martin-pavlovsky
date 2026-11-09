@@ -49,7 +49,7 @@ export function TrainingPlansSection({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-medium text-muted-foreground">Tréninkové plány</h3>
+        <h3 className="text-h4 text-muted-foreground">Tréninkové plány</h3>
         <AddTrainingPlanButton
           assignmentId={assignmentId}
           nextIndex={plans.length + 1}

@@ -7,7 +7,7 @@ import {
   updateMeetingEvent,
 } from "@/app/admin/clients/actions";
 import { TimePickerField } from "@/components/admin/time-picker-field";
-import { DatePickerField } from "@/components/date-picker-field";
+import { DatePickerField } from "@/design-system/molecules/date-picker-field";
 import { Button } from "@/design-system/atoms/button";
 import { ConfirmDialog } from "@/design-system/organisms/confirm-dialog";
 import { Sheet, SheetBody, SheetContent, SheetFooter, SheetForm, SheetHeader, SheetTitle } from "@/design-system/organisms/sheet";

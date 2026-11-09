@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import Image from "next/image";
 
 import { createPublicOrder, getAvailableSlotsForService } from "@/app/actions";
 import { sendAccessLinkAfterOrder } from "@/app/zalozit-pristup/actions";
@@ -24,6 +23,9 @@ import { groupSlotsByDay, type BookingSlot, type DaySlots } from "@/lib/booking-
 import { SlotPicker } from "@/design-system/organisms/slot-picker";
 import { formatPrice } from "@/lib/price";
 import { TextLink } from "@/design-system/atoms/text-link";
+import { Price } from "@/design-system/atoms/price";
+import { PaymentQr } from "@/design-system/organisms/payment-qr";
+import { PriceSummary } from "@/design-system/molecules/price-summary";
 
 // "Chceš mít objednávku na očích?" under the order confirmation — sends the
 // client-zone access link to the e-mail just used for the order in one
@@ -258,31 +260,12 @@ export function PublicOrderSheet({
                     </p>
                   ) : (
                     <>
-                      <div className="flex w-full items-center justify-between border-b pb-4">
-                        <span className="text-sm text-muted-foreground">Částka</span>
-                        <span className="text-lg font-medium tracking-tight">
-                          {formatPrice(result.amountCents)}
-                        </span>
-                      </div>
-                      <div className="overflow-hidden rounded-2xl ring-1 ring-foreground/10">
-                        <Image
-                          src={result.qrDataUrl}
-                          alt="QR platba"
-                          width={240}
-                          height={240}
-                          unoptimized
-                        />
-                      </div>
-                      <div className="flex flex-col items-center gap-0.5 text-center text-sm text-muted-foreground">
-                        <span>Naskenuj QR kód bankovní aplikací.</span>
-                        <span>
-                          Nebo pošli ručně na účet{" "}
-                          <span className="font-medium text-foreground">{TRAINER_ACCOUNT_DISPLAY}</span>.
-                        </span>
-                      </div>
-                      <p className="rounded-lg bg-muted px-3 py-2 text-center text-xs text-muted-foreground">
-                        Jakmile platbu uvidím, objednávku potvrdím.
-                      </p>
+                      <PaymentQr
+                        qrDataUrl={result.qrDataUrl}
+                        amount={formatPrice(result.amountCents)}
+                        account={TRAINER_ACCOUNT_DISPLAY}
+                        note="Jakmile platbu uvidím, objednávku potvrdím."
+                      />
                     </>
                   )}
                   {!prefill && <AccessLinkOffer email={result.email} />}
@@ -346,9 +329,9 @@ export function PublicOrderSheet({
                             <SelectItem key={option.label} value={String(i)}>
                               <span className="flex w-full items-baseline justify-between gap-4">
                                 <span>{option.label}</span>
-                                <span className="text-muted-foreground tabular-nums">
+                                <Price className="text-muted-foreground">
                                   {formatPrice(option.config.priceCents)}
-                                </span>
+                                </Price>
                               </span>
                             </SelectItem>
                           ))}
@@ -378,12 +361,7 @@ export function PublicOrderSheet({
 
                   <div className="flex flex-col gap-3">
                     {config && (
-                      <div className="flex items-center justify-between rounded-xl border border-dashed p-3">
-                        <span className="text-sm text-muted-foreground">Celkem</span>
-                        <span className="font-medium tracking-tight">
-                          {formatPrice(config.priceCents)}
-                        </span>
-                      </div>
+                      <PriceSummary price={formatPrice(config.priceCents)} caption="Celkem k zaplacení" />
                     )}
 
                     {error && (

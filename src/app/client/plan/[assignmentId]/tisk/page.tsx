@@ -25,6 +25,7 @@ export default async function NutritionPlanPrintPage({
 
   return (
     <NutritionPlanPrint
+      assignmentId={assignmentId}
       plan={data.plan}
       mealTargets={data.mealTargets}
       foodItems={data.foodItems}

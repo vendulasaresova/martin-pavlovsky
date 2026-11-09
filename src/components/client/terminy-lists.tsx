@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 
 import { EventRow, type ClientEvent } from "@/components/client/event-row";
-import { ShowMoreList } from "@/components/show-more-list";
+import { ShowMoreList } from "@/design-system/molecules/show-more-list";
 import { EmptyState } from "@/design-system/molecules/empty-state";
 import { ItemList } from "@/design-system/molecules/list-item";
 

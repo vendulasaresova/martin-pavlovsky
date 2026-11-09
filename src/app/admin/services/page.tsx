@@ -10,6 +10,7 @@ import { formatValidityPeriod } from "@/lib/packages";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/design-system/layout/page-header";
 import { formatPrice } from "@/lib/price";
+import { Price } from "@/design-system/atoms/price";
 
 // Výživa, pak Trénink, pak Masáže — in that order, not alphabetically or by
 // whatever order Postgres happens to return the category enum in.
@@ -81,9 +82,7 @@ export default async function AdminServicesPage() {
                         )}
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="text-sm font-medium tabular-nums">
-                          {formatPrice(service.priceCents)}
-                        </span>
+                        <Price size="sm">{formatPrice(service.priceCents)}</Price>
                         <EditServiceDialog service={service} />
                       </div>
                     </CardContent>
@@ -114,9 +113,7 @@ export default async function AdminServicesPage() {
                           </span>
                         </div>
                         <div className="flex items-center gap-3">
-                          <span className="text-sm font-medium tabular-nums">
-                            {formatPrice(pkg.priceCents)}
-                          </span>
+                          <Price size="sm">{formatPrice(pkg.priceCents)}</Price>
                           <EditPackageDialog pkg={pkg} />
                         </div>
                       </CardContent>

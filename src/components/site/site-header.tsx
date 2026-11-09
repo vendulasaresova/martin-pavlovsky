@@ -16,6 +16,7 @@ import {
 import { MARKETING_NAV } from "@/components/site/nav";
 import { cn } from "@/lib/utils";
 import { currentPageProps } from "@/design-system/layout/nav";
+import { Logo } from "@/design-system/atoms/logo";
 
 // Flush full-width panel, edge to edge — no pill, no page margin.
 // Transparent (no background/border) until the page scrolls even a
@@ -60,11 +61,8 @@ export function SiteHeader() {
       )}
     >
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-6 px-6">
-        <Link
-          href="/"
-          className="text-sm font-semibold tracking-[0.12em] whitespace-nowrap uppercase"
-        >
-          Martin Pavlovský
+        <Link href="/">
+          <Logo />
         </Link>
 
         {/* Nav + login grouped together on the right, not spread across
@@ -152,8 +150,8 @@ export function SiteHeader() {
               <Menu />
             </SheetTrigger>
             <SheetContent side="right" className="flex w-72 flex-col">
-              <SheetTitle className="p-4 text-sm font-semibold tracking-[0.12em] uppercase">
-                Martin Pavlovský
+              <SheetTitle className="p-4">
+                <Logo />
               </SheetTitle>
               <nav className="flex flex-1 flex-col gap-1 px-2">
                 {MARKETING_NAV.map((item) => (

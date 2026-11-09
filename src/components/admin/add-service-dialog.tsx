@@ -1,8 +1,8 @@
 "use client";
 
 import { createServiceType } from "@/app/admin/services/actions";
-import { FormDialog } from "@/components/admin/form-dialog";
-import { FormSelect } from "@/components/admin/form-select";
+import { FormDialog } from "@/design-system/organisms/form-dialog";
+import { FormSelect } from "@/design-system/molecules/form-select";
 import { Input } from "@/design-system/atoms/input";
 import { Textarea } from "@/design-system/atoms/textarea";
 import { Field } from "@/design-system/molecules/field";
@@ -34,7 +34,7 @@ export function AddServiceDialog() {
           <FormSelect
             id="add-service-category"
             name="category"
-            placeholder="Vyberte kategorii"
+            placeholder="Vyber kategorii"
             className="w-full"
             options={CATEGORY_OPTIONS}
           />
@@ -43,7 +43,7 @@ export function AddServiceDialog() {
           <FormSelect
             id="add-service-mode"
             name="mode"
-            placeholder="Vyberte typ"
+            placeholder="Vyber typ"
             className="w-full"
             options={MODE_OPTIONS}
           />

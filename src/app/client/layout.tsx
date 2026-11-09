@@ -101,14 +101,14 @@ export default async function ClientLayout({ children }: LayoutProps<"/client">)
     ]);
 
   return (
-    <div className="client-theme flex min-h-svh flex-col bg-background">
+    <div className="flex min-h-svh flex-col bg-background">
       <header className="sticky top-0 z-40 bg-background/90 px-4 py-4 backdrop-blur-sm supports-backdrop-filter:bg-background/70 sm:px-6 print:hidden">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <AvatarMenu client={client} />
             <div className="flex flex-col leading-tight">
               <span className="text-xs text-muted-foreground">Vítej zpět</span>
-              <span className="text-sm font-semibold text-foreground">{client.name}</span>
+              <span className="text-sm font-medium text-foreground">{client.name}</span>
             </div>
           </div>
 

@@ -10,7 +10,7 @@ import {
   MacroCalculatorFields,
   type MacroCalculatorPrefill,
 } from "@/components/admin/macro-calculator";
-import { FormDialog } from "@/components/admin/form-dialog";
+import { FormDialog } from "@/design-system/organisms/form-dialog";
 import { MacroSplitRing } from "@/components/nutrition-macro-ring";
 
 const EMPTY_PREFILL: MacroCalculatorPrefill = {

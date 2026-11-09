@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-import { DatePickerField } from "@/components/date-picker-field";
-import { FileDropzone } from "@/components/file-dropzone";
+import { DatePickerField } from "@/design-system/molecules/date-picker-field";
+import { FileDropzone } from "@/design-system/molecules/file-dropzone";
 import { Input } from "@/design-system/atoms/input";
 import {
   InputGroup,

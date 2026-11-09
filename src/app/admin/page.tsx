@@ -230,7 +230,7 @@ export default async function AdminDashboardPage() {
 
           {upcomingEvents.length > 0 && (
             <>
-              <h3 className="mt-1 text-sm font-medium text-muted-foreground">
+              <h3 className="mt-1 text-h4 text-muted-foreground">
                 Další dny
               </h3>
               <ItemList variant="divided">

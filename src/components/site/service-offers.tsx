@@ -13,6 +13,8 @@ import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import type { CollagePhoto, ServiceCatalogItem, ServiceOfferItem } from "@/lib/services-content";
 import { cn } from "@/lib/utils";
 import { TextLink } from "@/design-system/atoms/text-link";
+import { Price } from "@/design-system/atoms/price";
+import { Card } from "@/design-system/molecules/card";
 
 // Extra price lines of an offer (packages, a variant): label left, price
 // right, hairline-divided like the /cenik list, so a card can carry its
@@ -25,7 +27,7 @@ function Variants({ variants }: { variants: NonNullable<ServiceOfferItem["varian
       {variants.map((variant) => (
         <li key={variant.label} className="flex items-baseline justify-between gap-4 py-2">
           <span className="text-muted-foreground">{variant.label}</span>
-          <span className="shrink-0 font-medium tabular-nums">{variant.price}</span>
+          <Price className="shrink-0">{variant.price}</Price>
         </li>
       ))}
     </ul>
@@ -50,14 +52,10 @@ function orderOptions(
   return options;
 }
 
-function Price({ offer, large = false }: { offer: ServiceOfferItem; large?: boolean }) {
+function OfferPrice({ offer, large = false }: { offer: ServiceOfferItem; large?: boolean }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      <span
-        className={cn("font-medium tracking-tight tabular-nums", large ? "text-4xl" : "text-2xl")}
-      >
-        {offer.price}
-      </span>
+      <Price size={large ? "2xl" : "lg"}>{offer.price}</Price>
       {offer.unit && <span className="text-sm text-muted-foreground">{offer.unit}</span>}
     </div>
   );
@@ -93,9 +91,9 @@ function FeaturedOffer({
 }) {
   const options = orderOptions(offer, orderMap);
   return (
-    <div
+    <Card
       className={cn(
-        "grid overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/10 sm:col-span-2",
+        "grid gap-0 py-0 text-base sm:col-span-2",
         offer.tall && "lg:row-span-2",
         offer.photo && "lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]"
       )}
@@ -124,32 +122,34 @@ function FeaturedOffer({
           <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
             {offer.includes.map((item) => (
               <li key={item} className="flex items-start gap-2.5">
-                <Check className="mt-0.5 size-4 shrink-0 text-wine" />
+                <Check className="mt-0.5 size-4 shrink-0 text-foreground" />
                 <span className="text-pretty">{item}</span>
               </li>
             ))}
           </ul>
         )}
+        {/* Same order as the regular cards: variant rows first, then the
+            price with the order button beside it. */}
         <div className="mt-auto flex flex-col gap-4 pt-2">
-          <Price offer={offer} large />
-          {offer.variants && (
-            <Variants variants={offer.variants} />
-          )}
-          {options.length > 0 ? (
-            <PublicOrderSheet
-              trigger="Objednat"
-              title={offer.name}
-              options={options}
-              triggerVariant="default"
-              triggerSize="xl"
-              triggerClassName="w-full justify-center sm:w-fit"
-              prefill={prefill}
-            />
-          ) : (
-            <SiteButton href={bookingHref} className="w-full sm:w-fit">
-              {ctaLabel}
-            </SiteButton>
-          )}
+          {offer.variants && <Variants variants={offer.variants} />}
+          <div className="flex items-end justify-between gap-3">
+            <OfferPrice offer={offer} large />
+            {options.length > 0 ? (
+              <PublicOrderSheet
+                trigger="Objednat"
+                title={offer.name}
+                options={options}
+                triggerVariant="default"
+                triggerSize="xl"
+                triggerClassName="shrink-0"
+                prefill={prefill}
+              />
+            ) : (
+              <SiteButton href={bookingHref} className="shrink-0">
+                {ctaLabel}
+              </SiteButton>
+            )}
+          </div>
         </div>
       </div>
       {offer.photo && (
@@ -157,7 +157,7 @@ function FeaturedOffer({
           <PhotoFill photo={offer.photo} sizes="(min-width: 1024px) 30vw, 100vw" />
         </div>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -176,9 +176,9 @@ function Offer({
 }) {
   const options = orderOptions(offer, orderMap);
   return (
-    <div
+    <Card
       className={cn(
-        "flex flex-col gap-4 rounded-2xl bg-card p-6 ring-1 ring-foreground/10",
+        "gap-4 p-6 text-base",
         offer.wide && "sm:col-span-2 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:p-8"
       )}
     >
@@ -233,7 +233,7 @@ function Offer({
           <Variants variants={offer.variants} />
         )}
         <div className="flex items-end justify-between gap-3">
-          <Price offer={offer} />
+          <OfferPrice offer={offer} />
           {options.length > 0 ? (
             <PublicOrderSheet
               trigger="Objednat"
@@ -244,7 +244,7 @@ function Offer({
           ) : (
             <Link
               href={bookingHref}
-              className="group inline-flex shrink-0 items-center gap-1 text-[15px]"
+              className="group inline-flex shrink-0 items-center gap-1 text-base"
             >
               {/* The underline draws in from the left on hover, as thick as the letters. */}
               <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_0.09em] bg-[position:0_100%] bg-no-repeat pb-0.5 transition-[background-size] duration-300 ease-out group-hover:bg-[length:100%_0.09em] group-focus-visible:bg-[length:100%_0.09em]">
@@ -255,12 +255,12 @@ function Offer({
           )}
         </div>
       </div>
-    </div>
+    </Card>
   );
 }
 
 // "Co nabízím" on /sluzby/[id]: everything the service offers as a mosaic
-// in the site's own language (card surfaces, hairlines, the wine check
+// in the site's own language (card surfaces, hairlines, the check
 // list) — a wide featured card with a photo, smaller cards with the price
 // at the bottom and a quiet "Domluvit" link, photo tiles in between.
 export function ServiceOffers({

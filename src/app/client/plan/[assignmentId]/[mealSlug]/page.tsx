@@ -98,7 +98,7 @@ export default async function ClientMealPage({
 
       {recipes.length > 0 && (
         <div className="flex flex-col gap-3">
-          <h2 className="text-sm font-medium text-muted-foreground">
+          <h2 className="text-h4 text-muted-foreground">
             Příklady jídel
           </h2>
           <div className="flex flex-col gap-3">

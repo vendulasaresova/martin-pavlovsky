@@ -1,7 +1,7 @@
 import { type ComponentType } from "react";
 import { CalendarCheck, GraduationCap, MessageCircle } from "lucide-react";
 
-import { WhatsAppIcon } from "@/components/whatsapp-icon";
+import { WhatsAppIcon } from "@/design-system/atoms/whatsapp-icon";
 import { formatDaysAgo } from "@/lib/date";
 import { TRAINER_WHATSAPP_URL } from "@/lib/constants";
 import { LinkButton } from "@/design-system/atoms/link-button";

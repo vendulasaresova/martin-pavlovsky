@@ -25,6 +25,29 @@ export const Accordion_: StoryObj = {
 }
 
 /** Jedna rozbalovací část se spouštěčem `DisclosureButton`. */
+/** Varianta pro web: řádky oddělené linkou, velký popisek, plus se při otevření otočí na křížek. Časté dotazy a seznam služeb. */
+export const AccordionWeb: StoryObj = {
+  name: "Accordion (web)",
+  render: () => (
+    <div className="max-w-2xl">
+      <Accordion variant="web" defaultValue={["0"]}>
+        <AccordionItem value="0">
+          <AccordionTrigger>Nikdy jsem pořádně necvičila. Není to pro pokročilé?</AccordionTrigger>
+          <AccordionPanel>
+            <p className="max-w-xl text-muted-foreground">Naopak. Většina klientů začíná od nuly nebo po delší pauze.</p>
+          </AccordionPanel>
+        </AccordionItem>
+        <AccordionItem value="1">
+          <AccordionTrigger>Kolik času mi trénink zabere?</AccordionTrigger>
+          <AccordionPanel>
+            <p className="max-w-xl text-muted-foreground">Trénink trvá 75 minut, většinou dvakrát týdně.</p>
+          </AccordionPanel>
+        </AccordionItem>
+      </Accordion>
+    </div>
+  ),
+}
+
 export const Collapsible_: StoryObj = {
   name: "Collapsible",
   render: () => (

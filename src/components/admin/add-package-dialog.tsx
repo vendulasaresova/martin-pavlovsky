@@ -3,8 +3,8 @@
 import { useState } from "react";
 
 import { createServicePackage } from "@/app/admin/services/actions";
-import { FormDialog } from "@/components/admin/form-dialog";
-import { FormSelect } from "@/components/admin/form-select";
+import { FormDialog } from "@/design-system/organisms/form-dialog";
+import { FormSelect } from "@/design-system/molecules/form-select";
 import { PackagePriceFields } from "@/components/admin/package-price-fields";
 import { Input } from "@/design-system/atoms/input";
 import { Field } from "@/design-system/molecules/field";
@@ -23,7 +23,7 @@ export function AddPackageDialog({
         <FormSelect
           id="add-package-service"
           name="serviceTypeId"
-          placeholder="Vyberte službu"
+          placeholder="Vyber službu"
           className="w-full"
           options={services.map((s) => ({ value: s.id, label: s.name }))}
           onValueChange={setServiceId}

@@ -4,9 +4,9 @@ import { useState } from "react";
 
 import { addAvailabilityWindow, createEvent } from "@/app/admin/actions";
 import { ClientCategoryFields } from "@/components/admin/client-category-fields";
-import { FormSelect } from "@/components/admin/form-select";
+import { FormSelect } from "@/design-system/molecules/form-select";
 import { TimePickerField } from "@/components/admin/time-picker-field";
-import { DatePickerField } from "@/components/date-picker-field";
+import { DatePickerField } from "@/design-system/molecules/date-picker-field";
 import { Checkbox } from "@/design-system/atoms/checkbox";
 import { Sheet, SheetBody, SheetContent, SheetFooter, SheetForm, SheetHeader, SheetTitle } from "@/design-system/organisms/sheet";
 import { BOOKING_CATEGORY_LABELS } from "@/lib/constants";
@@ -148,7 +148,7 @@ export function AddEventDialog({
                 <Field label="Jak často" size="sm">
                   <FormSelect
                     name="frequency"
-                    placeholder="Vyberte četnost"
+                    placeholder="Vyber četnost"
                     className="w-full"
                     defaultValue="1"
                     options={FREQUENCY_OPTIONS}

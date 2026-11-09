@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { CircleAlert, FileText, Upload, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { IconButton } from "@/design-system/atoms/icon-button";
 
 function formatSize(bytes: number) {
   return bytes < 1024 * 1024
@@ -79,14 +80,9 @@ export function FileDropzone({
             <span className="truncate text-sm font-medium">{file.name}</span>
             <span className="text-xs text-muted-foreground">{formatSize(file.size)}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => select(null)}
-            aria-label="Odebrat soubor"
-            className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <X className="size-4" />
-          </button>
+          <IconButton size="sm" aria-label="Odebrat soubor" onClick={() => select(null)}>
+            <X />
+          </IconButton>
         </div>
       ) : (
         <label
@@ -108,7 +104,7 @@ export function FileDropzone({
         >
           <Upload className="size-5 text-muted-foreground" strokeWidth={1.5} />
           <span className="text-sm font-medium">
-            Přetáhněte soubor sem nebo <span className="underline underline-offset-2">vyberte</span>
+            Přetáhni soubor sem nebo ho <span className="underline underline-offset-2">vyber</span>
           </span>
           {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
         </label>

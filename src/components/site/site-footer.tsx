@@ -4,9 +4,10 @@ import { Mail, Phone } from "lucide-react";
 import { CookieSettingsLink } from "@/components/site/cookie-consent";
 import { SiteButton } from "@/components/site/site-button";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
-import { WhatsAppIcon } from "@/components/whatsapp-icon";
+import { WhatsAppIcon } from "@/design-system/atoms/whatsapp-icon";
 import { FOOTER_NAV } from "@/components/site/nav";
 import { TRAINER_PHONE_HREF, TRAINER_PHONE_LABEL, TRAINER_WHATSAPP_URL } from "@/lib/constants";
+import { Logo } from "@/design-system/atoms/logo";
 
 // Shared closing block for every marketing page. Inverted surface
 // (bg-inverse/text-inverse-foreground), same as CtaBanner right above it on
@@ -23,9 +24,7 @@ export function SiteFooter() {
       <div className="mx-auto w-full max-w-6xl px-6 py-16">
         <div className="flex flex-col gap-12 sm:flex-row sm:justify-between">
           <div className="flex max-w-xs flex-col gap-4">
-            <span className="text-sm font-semibold tracking-[0.12em] uppercase">
-              Martin Pavlovský
-            </span>
+            <Logo />
             <p className="text-sm opacity-70">
               Výživový poradce, kondiční trenér a masér. Věda a praxe místo
               polopravd — bez výmluv.

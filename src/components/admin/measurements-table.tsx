@@ -4,8 +4,8 @@ import { format } from "date-fns";
 import { cs } from "date-fns/locale";
 
 import { deleteMeasurement } from "@/app/admin/clients/actions";
-import { DeleteIconButton } from "@/components/admin/delete-icon-button";
-import { SHOW_MORE_INITIAL_COUNT } from "@/components/show-more-list";
+import { DeleteIconButton } from "@/design-system/molecules/delete-icon-button";
+import { SHOW_MORE_INITIAL_COUNT } from "@/design-system/molecules/show-more-list";
 import type { ClientMeasurement } from "@/lib/db/queries/measurements";
 import { EmptyState } from "@/design-system/molecules/empty-state";
 import { DataTable } from "@/design-system/organisms/data-table";

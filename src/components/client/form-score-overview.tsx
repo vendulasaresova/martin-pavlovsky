@@ -37,7 +37,7 @@ export function FormScoreOverview({
         </span>
       </span>
       <span className="flex items-baseline gap-1.5">
-        <span className="text-3xl font-semibold tracking-tight text-foreground">
+        <span className="text-3xl font-medium tracking-tight text-foreground">
           {latest.value}
         </span>
         <span className="text-sm text-muted-foreground">

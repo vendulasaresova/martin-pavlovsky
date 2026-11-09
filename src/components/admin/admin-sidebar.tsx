@@ -43,7 +43,7 @@ export function AdminSidebar({
     <Sidebar collapsible="icon">
       <SidebarHeader className="gap-0.5 px-3 pt-3">
         <Eyebrow className="px-0.5 group-data-[collapsible=icon]:hidden">Admin</Eyebrow>
-        <span className="truncate px-0.5 text-sm font-semibold text-sidebar-foreground group-data-[collapsible=icon]:hidden">
+        <span className="truncate px-0.5 text-sm font-medium text-sidebar-foreground group-data-[collapsible=icon]:hidden">
           {providerName}
         </span>
       </SidebarHeader>
@@ -65,7 +65,7 @@ export function AdminSidebar({
                       <span>{tab.label}</span>
                       {showBadge && (
                         <span
-                          className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-medium text-white group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-top-1 group-data-[collapsible=icon]:-right-1 group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:px-0.5 group-data-[collapsible=icon]:text-[10px]"
+                          className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-2xs font-medium text-white group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-top-1 group-data-[collapsible=icon]:-right-1 group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:px-0.5 group-data-[collapsible=icon]:text-2xs"
                         >
                           {attentionCount > 9 ? "9+" : attentionCount}
                         </span>

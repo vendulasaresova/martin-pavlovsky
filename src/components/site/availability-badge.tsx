@@ -4,8 +4,7 @@ import { cn } from "@/lib/utils";
 // Hero status pill on the public site. `accepting` is a manual switch —
 // there's no data source behind it yet.
 //
-// Colour: a green "open" dot, the universal available/online signal. When
-// not accepting, the dot is a muted grey instead, with a different label.
+// Text only, no status dot: a quiet label, not an attention grabber.
 export function AvailabilityBadge({
   accepting = true,
   label,
@@ -17,18 +16,7 @@ export function AvailabilityBadge({
   className?: string;
 }) {
   return (
-    <Badge variant="secondary" className={cn("w-fit gap-2 py-1", className)}>
-      <span className="relative flex size-2 shrink-0">
-        {accepting && (
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75" />
-        )}
-        <span
-          className={cn(
-            "relative inline-flex size-2 rounded-full",
-            accepting ? "bg-success" : "bg-muted-foreground"
-          )}
-        />
-      </span>
+    <Badge variant="secondary" className={cn("w-fit py-1", className)}>
       {label ??
         (accepting
           ? "Aktuálně přijímám nové klienty"

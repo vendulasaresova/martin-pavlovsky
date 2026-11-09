@@ -6,7 +6,7 @@ import {
   deleteServiceType,
   updateServiceType,
 } from "@/app/admin/services/actions";
-import { FormSelect } from "@/components/admin/form-select";
+import { FormSelect } from "@/design-system/molecules/form-select";
 import { Button } from "@/design-system/atoms/button";
 import { ConfirmDialog } from "@/design-system/organisms/confirm-dialog";
 import { Sheet, SheetBody, SheetContent, SheetFooter, SheetForm, SheetHeader, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";
@@ -96,7 +96,7 @@ export function EditServiceDialog({
               <FormSelect
                 name="category"
                 defaultValue={service.category}
-                placeholder="Vyberte kategorii"
+                placeholder="Vyber kategorii"
                 className="w-full"
                 options={CATEGORY_OPTIONS}
               />
@@ -105,7 +105,7 @@ export function EditServiceDialog({
               <FormSelect
                 name="mode"
                 defaultValue={service.defaultMode}
-                placeholder="Vyberte typ"
+                placeholder="Vyber typ"
                 className="w-full"
                 options={MODE_OPTIONS}
               />

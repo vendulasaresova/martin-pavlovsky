@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Zap } from "lucide-react";
 
@@ -12,6 +11,7 @@ import { TRAINER_ACCOUNT_DISPLAY } from "@/lib/payment-qr";
 import { Alert } from "@/design-system/molecules/alert";
 import { StatusBadge } from "@/design-system/molecules/status-badge";
 import { ActionCard } from "@/design-system/molecules/action-card";
+import { PaymentQr } from "@/design-system/organisms/payment-qr";
 
 // A slot freed up by a cancellation (see getFreedSlotForClient) — one click books it
 // directly with createClientBooking, same action BookingSheet's full picker
@@ -74,16 +74,12 @@ export function NextAvailableSlotCard({
           {error && <Alert>{error}</Alert>}
           {booked && <StatusBadge status="confirmed">Zarezervováno</StatusBadge>}
         {booked && qrDataUrl && (
-          <div className="flex flex-col items-start gap-2 rounded-xl bg-chip p-3">
-            <div className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
-              <Image src={qrDataUrl} alt="QR platba" width={140} height={140} unoptimized />
-            </div>
-            <p className="text-xs text-chip-foreground">
-              Zaplať přes QR nebo na účet{" "}
-              <span className="font-medium">{TRAINER_ACCOUNT_DISPLAY}</span> — termín ti
-              držíme 24 hodin.
-            </p>
-          </div>
+          <PaymentQr
+              qrDataUrl={qrDataUrl}
+              account={TRAINER_ACCOUNT_DISPLAY}
+              note="Termín ti držíme 24 hodin."
+              size="sm"
+            />
         )}
         </div>
       )}

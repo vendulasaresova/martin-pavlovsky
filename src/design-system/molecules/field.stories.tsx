@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 
-import { DatePickerField } from "@/components/date-picker-field"
+import { DatePickerField } from "@/design-system/molecules/date-picker-field"
 import { Input } from "@/design-system/atoms/input"
 import { Textarea } from "@/design-system/atoms/textarea"
 import { Field } from "@/design-system/molecules/field"

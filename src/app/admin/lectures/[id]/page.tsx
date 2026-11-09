@@ -6,7 +6,7 @@ import {
   updateLecture,
 } from "@/app/admin/lectures/actions";
 import { AddLectureRegistrationDialog } from "@/components/admin/add-lecture-registration-dialog";
-import { DeleteIconButton } from "@/components/admin/delete-icon-button";
+import { DeleteIconButton } from "@/design-system/molecules/delete-icon-button";
 import { DeleteLectureButton } from "@/components/admin/delete-lecture-button";
 import { ErrorBanner } from "@/components/admin/error-banner";
 import { LectureFormFields } from "@/components/admin/lecture-form-fields";

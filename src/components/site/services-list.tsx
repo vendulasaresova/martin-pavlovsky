@@ -2,13 +2,15 @@
 
 import Image from "next/image";
 import type { ReactNode } from "react";
-import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
-import { Check, ChevronRight, Layers, MapPin, Plus } from "lucide-react";
+import { Check, ChevronRight, Layers, MapPin } from "lucide-react";
 
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { SiteButton } from "@/components/site/site-button";
 import type { ServiceContent } from "@/lib/services-content";
 import { IconChip } from "@/design-system/atoms/icon-chip";
+import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "@/design-system/molecules/accordion";
+import { Card } from "@/design-system/molecules/card";
+import { cn } from "@/lib/utils";
 
 // icon comes in pre-rendered (a ReactNode), not as the LucideIcon component
 // reference ServiceContent normally carries — a function reference isn't
@@ -25,7 +27,7 @@ export type ServiceListItem = Omit<ServiceContent, "icon"> & {
 // Neither a card grid (needs a click per service to see anything) nor
 // alternating photo rows (too close to what the old tabbed panels already
 // looked like, just untabbed) — a flush, hairline-divided list instead,
-// same accordion mechanics and "+" → "×" wine-accent marker as the FAQ
+// the design system's web accordion, same as the FAQ
 // (components/site/faq.tsx). Collapsed it's a scannable price list; opening
 // one reveals the same photo/includes/format/CTA content in place, no
 // navigation, no page fighting for attention with two panels no one's
@@ -40,51 +42,25 @@ export function ServicesList({
   defaultOpen?: boolean;
 }) {
   return (
-    <AccordionPrimitive.Root
+    <Accordion
+      variant="web"
       defaultValue={defaultOpen && services[0] ? [services[0].id] : []}
-      className="divide-y divide-border/60"
     >
       {services.map((service) => {
         return (
-          <AccordionPrimitive.Item key={service.id} value={service.id}>
-            <AccordionPrimitive.Header>
-              <AccordionPrimitive.Trigger className="group/service flex w-full cursor-pointer items-center gap-4 rounded-lg py-6 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset sm:gap-5">
-                <IconChip size="xl" className="transition-colors group-data-[panel-open]/service:bg-wine group-data-[panel-open]/service:text-wine-foreground">
-                  {service.icon}
-                </IconChip>
-                <span className="flex-1 text-lg font-medium tracking-tight text-balance transition-colors group-hover/service:text-wine group-data-[panel-open]/service:text-wine sm:text-xl">
-                  {service.name}
-                </span>
-                <span
-                  aria-hidden
-                  className="relative flex size-8 shrink-0 items-center justify-center rounded-full border border-transparent bg-foreground text-background transition-[transform,background-color,border-color,color] duration-300 ease-out group-data-[panel-open]/service:rotate-45 group-data-[panel-open]/service:border-border group-data-[panel-open]/service:bg-background group-data-[panel-open]/service:text-foreground"
-                >
-                  {/* Slow, quiet "there's more here" nudge — a ring that
-                      breathes outward and fades, not the icon itself, so it
-                      reads as an invitation rather than a loading state.
-                      Hidden via visibility, not display/hidden or opacity —
-                      display:none pauses (and on return, restarts) a running
-                      CSS animation, which desynced this ring from the other
-                      collapsed item's the moment you opened and re-closed
-                      one; opacity would conflict with the animation's own
-                      opacity keyframes. visibility:hidden leaves the
-                      animation's clock running untouched either way, so
-                      every collapsed ring stays in phase no matter what you
-                      click. */}
-                  <span className="absolute inset-0 visible animate-[service-nudge_2s_ease-out_infinite] rounded-full ring-[1.5px] ring-ring group-data-[panel-open]/service:invisible" />
-                  <Plus className="size-4" strokeWidth={2} />
-                </span>
-              </AccordionPrimitive.Trigger>
-            </AccordionPrimitive.Header>
+          <AccordionItem key={service.id} value={service.id}>
+            <AccordionTrigger>
+              <IconChip size="xl">{service.icon}</IconChip>
+              {service.name}
+            </AccordionTrigger>
 
-            <AccordionPrimitive.Panel className="h-[var(--accordion-panel-height)] overflow-hidden transition-[height,opacity] duration-300 ease-out data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0">
-              <div className="pb-8">
-                <div
-                  className={
-                    service.image
-                      ? "grid gap-8 rounded-2xl bg-card p-6 ring-1 ring-foreground/10 lg:grid-cols-[1fr_28rem] lg:p-8"
-                      : "grid gap-8 rounded-2xl bg-card p-6 ring-1 ring-foreground/10 lg:p-8"
-                  }
+            <AccordionPanel>
+              <div className="pb-2">
+                <Card
+                  className={cn(
+                    "grid gap-8 p-6 text-base lg:p-8",
+                    service.image && "lg:grid-cols-[1fr_28rem]"
+                  )}
                 >
                   {service.image && (
                     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl lg:order-2 lg:aspect-auto lg:h-full">
@@ -124,7 +100,7 @@ export function ServicesList({
                         <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
                           {service.pillarOffers.map((item) => (
                             <li key={item} className="flex items-start gap-2.5">
-                              <Check className="mt-0.5 size-4 shrink-0 text-wine" />
+                              <Check className="mt-0.5 size-4 shrink-0 text-foreground" />
                               <span>{item}</span>
                             </li>
                           ))}
@@ -146,12 +122,12 @@ export function ServicesList({
                       </InlineBookingCta>
                     </div>
                   </div>
-                </div>
+                </Card>
               </div>
-            </AccordionPrimitive.Panel>
-          </AccordionPrimitive.Item>
+            </AccordionPanel>
+          </AccordionItem>
         );
       })}
-    </AccordionPrimitive.Root>
+    </Accordion>
   );
 }

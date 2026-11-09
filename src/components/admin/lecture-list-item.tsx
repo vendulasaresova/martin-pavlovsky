@@ -3,6 +3,7 @@ import { ListItem } from "@/design-system/molecules/list-item";
 import { formatLectureWhen } from "@/lib/date";
 import { formatLecturePrice } from "@/lib/db/queries/lectures";
 import { LECTURE_TYPE_LABEL, type LectureType } from "@/lib/lecture-labels";
+import { Price } from "@/design-system/atoms/price";
 
 // One lecture or workshop in an admin list (the Přednášky page, the
 // dashboard's "Nadcházející přednášky"): what, when and where, how many
@@ -37,7 +38,7 @@ export function LectureListItem({
       trailing={
         <>
           <span className="text-sm text-muted-foreground">{registrations} přihlášeno</span>
-          <span className="text-sm font-medium tabular-nums">{formatLecturePrice(lecture.priceCents)}</span>
+          <Price size="sm">{formatLecturePrice(lecture.priceCents)}</Price>
         </>
       }
     />

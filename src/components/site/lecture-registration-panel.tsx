@@ -2,17 +2,16 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2 } from "lucide-react";
 
 import { registerForLecturePublic } from "@/app/actions";
 import { registerForLecture } from "@/app/client/actions";
 import { PaymentSheet } from "@/components/client/payment-sheet";
-import { Badge } from "@/design-system/atoms/badge";
 import { Button } from "@/design-system/atoms/button";
 import { Input } from "@/design-system/atoms/input";
 import { track } from "@/lib/analytics";
 import { Field } from "@/design-system/molecules/field";
 import { Alert } from "@/design-system/molecules/alert";
+import { StatusBadge } from "@/design-system/molecules/status-badge";
 
 // The registration + (optional) payment card on the public lecture detail
 // page (/prednasky/[id]) — replaces what used to be a dialog triggered from
@@ -154,20 +153,14 @@ export function LectureRegistrationPanel({
   // Registered, free lecture — nothing left to do.
   if (!isPaidLecture) {
     return (
-      <Badge variant="wine" className="w-fit">
-        <CheckCircle2 className="size-3.5" strokeWidth={1.75} />
-        Přihlášeno — těšíme se na tebe!
-      </Badge>
+      <StatusBadge status="confirmed" className="w-fit">Přihlášeno — těšíme se na tebe!</StatusBadge>
     );
   }
 
   // Registered, paid lecture, already settled.
   if (initialPaid) {
     return (
-      <Badge variant="wine" className="w-fit">
-        <CheckCircle2 className="size-3.5" strokeWidth={1.75} />
-        Přihlášeno a zaplaceno
-      </Badge>
+      <StatusBadge status="confirmed" className="w-fit">Přihlášeno a zaplaceno</StatusBadge>
     );
   }
 
@@ -175,10 +168,7 @@ export function LectureRegistrationPanel({
   if (!isLoggedIn) {
     return (
       <div className="flex flex-col gap-2">
-        <Badge variant="wine" className="w-fit">
-          <CheckCircle2 className="size-3.5" strokeWidth={1.75} />
-          Registrace přijata
-        </Badge>
+        <StatusBadge status="confirmed" className="w-fit">Registrace přijata</StatusBadge>
         <p className="text-sm text-muted-foreground">
           Online zaplatíš po přihlášení do klientské zóny. Jinak stačí
           zaplatit na místě.
@@ -192,10 +182,7 @@ export function LectureRegistrationPanel({
   // potvrdíme ji" messaging itself).
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-dashed border-border p-4">
-      <Badge variant="wine" className="w-fit">
-        <CheckCircle2 className="size-3.5" strokeWidth={1.75} />
-        Registrace přijata
-      </Badge>
+      <StatusBadge status="confirmed" className="w-fit">Registrace přijata</StatusBadge>
       {qrDataUrl && priceCents != null && (
         <PaymentSheet
           serviceName={lectureTitle}

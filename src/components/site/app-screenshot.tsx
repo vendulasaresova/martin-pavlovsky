@@ -56,8 +56,8 @@ function ScreenshotCollage({ tiles }: { tiles: ScreenshotTile[] }) {
   );
 }
 
-// Client-zone showcase: text column (eyebrow → title → description → wine
-// checklist) next to a screenshot collage. Shared by the homepage and the
+// Client-zone showcase: text column (eyebrow → title → description →
+// check list) next to a screenshot collage. Shared by the homepage and the
 // service detail pages.
 export function AppShowcase({
   eyebrow,
@@ -76,7 +76,7 @@ export function AppShowcase({
     <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
       <div className="flex max-w-xl flex-col gap-3">
         <Eyebrow>{eyebrow}</Eyebrow>
-        <h2 className="text-3xl font-medium tracking-tight text-balance">{title}</h2>
+        <h2 className="text-headline">{title}</h2>
         <p className="text-lg text-muted-foreground text-pretty">{description}</p>
         {items && <FeatureList items={items} className="mt-4" />}
       </div>

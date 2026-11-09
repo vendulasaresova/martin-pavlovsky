@@ -89,8 +89,8 @@ function ScoreRing({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-3xl font-semibold tracking-tight text-foreground">{score}</span>
-        <span className="text-[10px] text-muted-foreground">ze 100</span>
+        <span className="text-3xl font-medium tracking-tight text-foreground">{score}</span>
+        <span className="text-2xs text-muted-foreground">ze 100</span>
       </div>
     </div>
   );
@@ -295,7 +295,7 @@ export function InbodyScoreCard({
           <p className="mt-3 text-xs text-muted-foreground text-pretty">
             Skóre počítám z podílu tuku, svalové hmoty vůči hmotnosti a viscerálního tuku
             podle tvého pohlaví a věku. Čím blíž jsi zdravým hodnotám, tím víc bodů.{" "}
-            <strong className="font-semibold text-foreground">
+            <strong className="font-medium text-foreground">
               Je to ukazatel formy, ne zdravotní diagnóza.
             </strong>
           </p>

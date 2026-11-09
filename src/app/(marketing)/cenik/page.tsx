@@ -22,6 +22,7 @@ import { buildPublicOrderMap } from "@/lib/public-order-map";
 import { getServiceContent } from "@/lib/services-content";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/price";
+import { Price } from "@/design-system/atoms/price";
 
 export const metadata: Metadata = {
   title: "Ceník výživy, tréninku a masáží",
@@ -233,16 +234,14 @@ export default async function PricingPage() {
           {PLANS.map((plan) => (
             <Card
               key={plan.name}
-              className={cn("h-full", plan.highlight && "ring-2 ring-wine/30")}>
+              className={cn("h-full", plan.highlight && "ring-2 ring-foreground/30")}>
               <CardHeader>
                 <CardTitle>{plan.name}</CardTitle>
                 <CardDescription>{plan.description}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-1 flex-col gap-5">
                 <div className="flex flex-col">
-                  <span className="text-3xl font-medium tracking-tight">
-                    {plan.price}
-                  </span>
+                  <Price size="xl">{plan.price}</Price>
                   <span className="text-sm text-muted-foreground">
                     {plan.unit}
                   </span>
@@ -294,9 +293,7 @@ export default async function PricingPage() {
                     {entry.description}
                   </span>
                 </div>
-                <span className="text-sm font-medium text-foreground">
-                  {entry.price}
-                </span>
+                <Price size="sm" className="text-foreground">{entry.price}</Price>
               </li>
             )
           )}

@@ -18,8 +18,8 @@ import {
   updateNutritionPlanMacros,
   updateNutritionRecipe,
 } from "@/app/admin/clients/[id]/nutrition-plan/[planId]/actions";
-import { DeleteIconButton } from "@/components/admin/delete-icon-button";
-import { FormSelect } from "@/components/admin/form-select";
+import { DeleteIconButton } from "@/design-system/molecules/delete-icon-button";
+import { FormSelect } from "@/design-system/molecules/form-select";
 import {
   CepCalculatorFields,
   formatNum,
@@ -1247,7 +1247,7 @@ function RecipeExamplesSection({
 }) {
   return (
     <div className="flex flex-col gap-3 border-t border-border pt-4">
-      <h3 className="text-sm font-medium text-foreground">Příklady jídel</h3>
+      <h3 className="text-h4 text-foreground">Příklady jídel</h3>
       {recipes.length > 0 ? (
         <div className="flex flex-col gap-2">
           {recipes.map((recipe) => (
@@ -1473,7 +1473,7 @@ function MealFoodsDrawer({
               {target.pctOfDaily}% CEP · {Math.round(mealKcal)} kcal
             </Badge>
             {target.requiredScore !== null && (
-              <Badge variant="wine">skóre {target.requiredScore}</Badge>
+              <Badge>skóre {target.requiredScore}</Badge>
             )}
           </div>
         </SheetHeader>
@@ -2113,7 +2113,7 @@ function EditDailyTargetsDrawer({
             ) : (
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm text-muted-foreground">
-                  CEP <span className="font-semibold text-foreground">{Math.round(cep)} kcal</span>
+                  CEP <span className="font-medium text-foreground">{Math.round(cep)} kcal</span>
                 </span>
                 <IconButton
                   type="button"
@@ -2262,7 +2262,7 @@ function DailyTargetsCard({
       <CardContent className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
-            <h3 className="text-sm font-medium text-foreground">Denní cíle</h3>
+            <h3 className="text-h4 text-foreground">Denní cíle</h3>
             {plan.subtitle && (
               <p className="text-xs text-muted-foreground">{plan.subtitle}</p>
             )}

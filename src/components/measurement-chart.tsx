@@ -52,13 +52,13 @@ export function WeightProgressChart({
       ]}
       summary={(hovered) =>
         hovered ? (
-          <span className="font-semibold text-foreground">{kg(hovered.weightKg)}</span>
+          <span className="font-medium text-foreground">{kg(hovered.weightKg)}</span>
         ) : n > 1 ? (
           delta === 0 ? (
             "Beze změny od prvního záznamu"
           ) : (
             <>
-              <span className="font-semibold text-foreground">
+              <span className="font-medium text-foreground">
                 {delta > 0 ? "+" : ""}
                 {kg(delta)}
               </span>{" "}

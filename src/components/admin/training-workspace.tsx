@@ -7,7 +7,7 @@ import {
   TrainingSessionActions,
   type TrainingCopySource,
 } from "@/components/admin/training-content-section";
-import { ShowMoreList } from "@/components/show-more-list";
+import { ShowMoreList } from "@/design-system/molecules/show-more-list";
 import { Card, CardContent } from "@/design-system/molecules/card";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
@@ -170,7 +170,7 @@ export function TrainingWorkspace({
 
           {later.length > 0 && (
             <div className="flex flex-col gap-2">
-              <h3 className="text-sm font-medium text-muted-foreground">Naplánované</h3>
+              <h3 className="text-h4 text-muted-foreground">Naplánované</h3>
               <ShowMoreList
                 items={later}
                 renderItem={(session) => (
@@ -188,7 +188,7 @@ export function TrainingWorkspace({
 
           {past.length > 0 && (
             <div className="flex flex-col gap-2">
-              <h3 className="text-sm font-medium text-muted-foreground">Proběhlé</h3>
+              <h3 className="text-h4 text-muted-foreground">Proběhlé</h3>
               <ShowMoreList
                 items={past}
                 renderItem={(session) => (

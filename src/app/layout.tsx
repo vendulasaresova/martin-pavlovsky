@@ -5,9 +5,19 @@ import type { Metadata } from "next";
 // instead of being fetched from fonts.googleapis.com on every dev boot.
 import { GeistSans as geistSans } from "geist/font/sans";
 import { GeistMono as geistMono } from "geist/font/mono";
+import localFont from "next/font/local";
 import "./globals.css";
-import { TopProgressBar } from "@/components/top-progress-bar";
+import { TopProgressBar } from "@/design-system/layout/top-progress-bar";
 import { SITE_URL } from "@/lib/constants";
+
+// Headings only (text-h1/h2/h3 and the font-heading utility). Variable font,
+// subset to Latin + Czech; weight, width and optical size all live in one file.
+const bricolage = localFont({
+  src: "../design-system/tokens/fonts/BricolageGrotesque-Variable.woff2",
+  variable: "--font-bricolage",
+  weight: "200 800",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -29,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="cs"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         <TopProgressBar />

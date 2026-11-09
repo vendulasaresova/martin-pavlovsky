@@ -260,7 +260,7 @@ export function CepCalculatorFields({
         <Field label="Pohlaví" size="sm">
           <Select value={sex} onValueChange={(v) => setSex(v ?? null)}>
             <SelectTrigger className="w-full">
-              <SelectValue placeholder="Vyberte" />
+              <SelectValue placeholder="Vyber" />
             </SelectTrigger>
             <SelectContent>
               {SEX_OPTIONS.map((option) => (
@@ -289,7 +289,7 @@ export function CepCalculatorFields({
         <Field label="PAL (aktivita)" size="sm">
           <Select value={pal} onValueChange={(v) => setPal(v ?? null)}>
             <SelectTrigger className="w-full">
-              <SelectValue placeholder="Vyberte" />
+              <SelectValue placeholder="Vyber" />
             </SelectTrigger>
             <SelectContent>
               {PAL_OPTIONS.map((option) => (
@@ -309,7 +309,7 @@ export function CepCalculatorFields({
 
       <div className="flex flex-col gap-0.5 rounded-lg bg-card px-3 py-2 text-center ring-1 ring-border">
         <span className="text-xs text-muted-foreground">CEP</span>
-        <span className="text-xl font-semibold text-foreground">
+        <span className="text-xl font-medium text-foreground">
           {cep !== null ? `${Math.round(cep)} kcal` : "—"}
         </span>
       </div>
@@ -412,7 +412,7 @@ export function MacroCalculatorFields({
         ) : (
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm text-muted-foreground">
-              CEP <span className="font-semibold text-foreground">{Math.round(cep ?? 0)} kcal</span>
+              CEP <span className="font-medium text-foreground">{Math.round(cep ?? 0)} kcal</span>
             </span>
             <IconButton
               type="button"

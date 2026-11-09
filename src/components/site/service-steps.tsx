@@ -17,7 +17,7 @@ export function ServiceSteps({ steps }: { steps: ServiceStep[] }) {
           </span>
           <div className="flex flex-col gap-0.5">
             <div className="flex flex-wrap items-center gap-2">
-              <h4 className="text-sm font-medium text-foreground">{step.title}</h4>
+              <h4 className="text-h4 text-foreground">{step.title}</h4>
               {step.tag && (
                 <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
                   {step.tag}

@@ -4,9 +4,9 @@ import { format } from "date-fns";
 import { cs } from "date-fns/locale";
 
 import { deleteInbodyMeasurement } from "@/app/admin/clients/actions";
-import { DeleteIconButton } from "@/components/admin/delete-icon-button";
+import { DeleteIconButton } from "@/design-system/molecules/delete-icon-button";
 import { InbodyDetailDialog } from "@/components/inbody-detail-dialog";
-import { SHOW_MORE_INITIAL_COUNT } from "@/components/show-more-list";
+import { SHOW_MORE_INITIAL_COUNT } from "@/design-system/molecules/show-more-list";
 import type { ClientInbodyMeasurement } from "@/lib/db/queries/inbody";
 import { computeFormScore, type FormScoreProfile } from "@/lib/form-score";
 import { EmptyState } from "@/design-system/molecules/empty-state";

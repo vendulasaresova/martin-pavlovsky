@@ -11,6 +11,7 @@ import type { BookingSlot, DaySlots } from "@/lib/booking-slots";
 import { SlotPicker } from "@/design-system/organisms/slot-picker";
 import { Field } from "@/design-system/molecules/field";
 import { Alert } from "@/design-system/molecules/alert";
+import { Card } from "@/design-system/molecules/card";
 
 export type { DaySlots } from "@/lib/booking-slots";
 
@@ -64,26 +65,28 @@ export function BookingWidget({
 
   if (status === "success") {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-3xl bg-background p-8 text-center text-foreground">
-        <p className="text-lg font-medium">Díky, termín je rezervovaný.</p>
+      <Card className="items-center gap-2 p-8 text-center">
+        <p className="text-h2">Díky, termín je rezervovaný.</p>
         <p className="text-sm text-muted-foreground">
           Potvrzení a detaily ti přijdou na e-mail.
         </p>
-      </div>
+      </Card>
     );
   }
 
   if (daySlots.length === 0) {
     return (
-      <p className="rounded-3xl bg-background p-8 text-center text-sm text-muted-foreground">
-        Momentálně nemám na webu volné termíny. Napiš mi prosím na e-mail
-        nebo na WhatsApp.
-      </p>
+      <Card className="p-8 text-center text-muted-foreground">
+        <p>
+          Momentálně nemám na webu volné termíny. Napiš mi prosím na e-mail
+          nebo na WhatsApp.
+        </p>
+      </Card>
     );
   }
 
   return (
-    <div className="@container flex flex-col gap-5 rounded-3xl bg-background p-6 text-left text-foreground @2xl:p-8">
+    <Card className="@container gap-5 p-6 text-left @2xl:p-8">
       <div className="grid gap-6 @2xl:grid-cols-[auto_1fr] @2xl:items-start">
         <SlotPicker
           days={daySlots}
@@ -141,6 +144,6 @@ export function BookingWidget({
           </Button>
         </form>
       </div>
-    </div>
+    </Card>
   );
 }

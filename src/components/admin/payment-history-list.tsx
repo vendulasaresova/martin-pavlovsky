@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { ShowMoreList } from "@/components/show-more-list";
+import { ShowMoreList } from "@/design-system/molecules/show-more-list";
 import { Badge } from "@/design-system/atoms/badge";
 import { FilterBar, FilterSelect } from "@/design-system/molecules/filter-bar";
 import { SectionHeader } from "@/design-system/molecules/section-header";
@@ -180,7 +180,7 @@ export function PaymentHistoryList({
           initialCount={3}
           itemList="divided"
           renderItem={(payment) => (
-            // Every row here is already settled — same opacity-60 "this
+            // Every row here is already settled — same muted "this
             // part's done" treatment past termíny get elsewhere
             // (event-row.tsx, BookingOrdersHistory's faded cards above),
             // not conditional on status since this list has no

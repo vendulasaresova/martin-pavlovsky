@@ -23,7 +23,6 @@ const badgeVariants = cva(
         // The brand red. Rare and deliberate, never a default (catalog, R1).
         brand: "bg-brand/10 text-brand [a]:hover:bg-brand/20",
         /** @deprecated Placeholder accent: neutral, red in the client zone. Move to `brand` or a neutral variant. */
-        wine: "bg-wine/10 text-wine [a]:hover:bg-wine/20",
         ghost:
           "hover:bg-muted hover:text-muted-foreground",
         link: "text-primary underline-offset-4 hover:underline",

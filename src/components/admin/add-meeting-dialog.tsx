@@ -1,10 +1,10 @@
 "use client";
 
 import { createMeetingEvent } from "@/app/admin/clients/actions";
-import { FormDialog } from "@/components/admin/form-dialog";
-import { FormSelect } from "@/components/admin/form-select";
+import { FormDialog } from "@/design-system/organisms/form-dialog";
+import { FormSelect } from "@/design-system/molecules/form-select";
 import { TimePickerField } from "@/components/admin/time-picker-field";
-import { DatePickerField } from "@/components/date-picker-field";
+import { DatePickerField } from "@/design-system/molecules/date-picker-field";
 import { RichTextEditor } from "@/design-system/organisms/rich-text-editor";
 import { todayDateString } from "@/lib/date";
 import { Field } from "@/design-system/molecules/field";
@@ -26,7 +26,7 @@ export function AddMeetingDialog({
         <FormSelect
           id="meeting-service"
           name="assignmentId"
-          placeholder="Vyberte službu"
+          placeholder="Vyber službu"
           options={assignments.map((a) => ({
             value: a.assignmentId,
             label: a.serviceName,

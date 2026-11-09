@@ -1,23 +1,53 @@
 "use client"
 
+import * as React from "react"
 import type { ReactNode } from "react"
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion"
-import { ChevronDownIcon } from "lucide-react"
+import { ChevronDownIcon, Plus } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-function Accordion({ ...props }: AccordionPrimitive.Root.Props) {
-  return <AccordionPrimitive.Root data-slot="accordion" {...props} />
+type AccordionVariant = "card" | "web"
+
+const VariantContext = React.createContext<AccordionVariant>("card")
+
+/**
+ * Sections that open in place. `variant`: `card` (default; each item a white card with a
+ * chevron, for the client zone and admin) or `web` (rows divided by hairlines, a large label and a
+ * round plus that turns into a cross, for the public site: FAQ, list of services).
+ */
+function Accordion({
+  variant = "card",
+  className,
+  ...props
+}: AccordionPrimitive.Root.Props & { variant?: AccordionVariant }) {
+  return (
+    <VariantContext.Provider value={variant}>
+      <AccordionPrimitive.Root
+        data-slot="accordion"
+        data-variant={variant}
+        className={cn(
+          variant === "web" && "divide-y divide-border/60 border-y border-border/60",
+          className
+        )}
+        {...props}
+      />
+    </VariantContext.Provider>
+  )
 }
 
 function AccordionItem({
   className,
   ...props
 }: AccordionPrimitive.Item.Props) {
+  const variant = React.useContext(VariantContext)
   return (
     <AccordionPrimitive.Item
       data-slot="accordion-item"
-      className={cn("overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10", className)}
+      className={cn(
+        variant === "card" && "overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10",
+        className
+      )}
       {...props}
     />
   )
@@ -35,6 +65,31 @@ function AccordionTrigger({
   // invalid HTML and without also toggling the accordion on every click.
   actions?: ReactNode
 }) {
+  const variant = React.useContext(VariantContext)
+
+  if (variant === "web") {
+    return (
+      <AccordionPrimitive.Header>
+        <AccordionPrimitive.Trigger
+          data-slot="accordion-trigger"
+          className={cn(
+            "group/accordion-trigger flex w-full cursor-pointer items-center gap-4 rounded-lg py-5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset sm:gap-5 sm:py-6",
+            className
+          )}
+          {...props}
+        >
+          <span className="flex flex-1 items-center gap-4 text-h2 text-balance sm:gap-5">{children}</span>
+          <span
+            aria-hidden
+            className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground ring-1 ring-foreground/15 transition-[transform,color,box-shadow] duration-300 ease-out group-hover/accordion-trigger:text-foreground group-hover/accordion-trigger:ring-foreground/30 group-data-[panel-open]/accordion-trigger:rotate-45 group-data-[panel-open]/accordion-trigger:text-foreground"
+          >
+            <Plus className="size-4" strokeWidth={2} />
+          </span>
+        </AccordionPrimitive.Trigger>
+      </AccordionPrimitive.Header>
+    )
+  }
+
   return (
     <AccordionPrimitive.Header className="flex items-center">
       <AccordionPrimitive.Trigger
@@ -58,16 +113,18 @@ function AccordionPanel({
   children,
   ...props
 }: AccordionPrimitive.Panel.Props) {
+  const variant = React.useContext(VariantContext)
   return (
     <AccordionPrimitive.Panel
       data-slot="accordion-panel"
       className={cn(
-        "h-[var(--accordion-panel-height)] overflow-hidden text-sm transition-[height,opacity] duration-300 ease-out data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0",
+        "h-[var(--accordion-panel-height)] overflow-hidden transition-[height,opacity] duration-300 ease-out data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0",
+        variant === "card" && "text-sm",
         className
       )}
       {...props}
     >
-      <div className="px-4 pb-4">{children}</div>
+      <div className={variant === "web" ? "pb-6" : "px-4 pb-4"}>{children}</div>
     </AccordionPrimitive.Panel>
   )
 }

@@ -1,8 +1,8 @@
 import Image from "next/image";
 
-import { FormSelect } from "@/components/admin/form-select";
+import { FormSelect } from "@/design-system/molecules/form-select";
 import { TimePickerField } from "@/components/admin/time-picker-field";
-import { DatePickerField } from "@/components/date-picker-field";
+import { DatePickerField } from "@/design-system/molecules/date-picker-field";
 import { Checkbox } from "@/design-system/atoms/checkbox";
 import { Input } from "@/design-system/atoms/input";
 import { Textarea } from "@/design-system/atoms/textarea";

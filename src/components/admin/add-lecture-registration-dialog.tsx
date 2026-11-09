@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { registerClientForLecture } from "@/app/admin/lectures/actions";
-import { FormDialog } from "@/components/admin/form-dialog";
+import { FormDialog } from "@/design-system/organisms/form-dialog";
 import {
   Combobox,
   ComboboxContent,

@@ -4,7 +4,7 @@ import { BookingWidget, type DaySlots } from "@/components/booking/booking-widge
 import { MassageBooking, type MassageOption } from "@/components/booking/massage-booking";
 import { SiteButton } from "@/components/site/site-button";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
-import { WhatsAppIcon } from "@/components/whatsapp-icon";
+import { WhatsAppIcon } from "@/design-system/atoms/whatsapp-icon";
 import {
   TRAINER_PHONE_HREF,
   TRAINER_PHONE_LABEL,
@@ -89,7 +89,7 @@ export default async function BookingPage({ searchParams }: PageProps<"/rezervac
     <section className="flex flex-1 flex-col bg-inverse text-inverse-foreground">
       <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-6 px-6 py-16 text-center sm:py-20">
         <Eyebrow className="text-inverse-foreground/50">Rezervace</Eyebrow>
-        <h1 className="text-3xl font-medium tracking-tight text-balance sm:text-4xl">
+        <h1 className="text-display">
           {isMassage ? "Objednej se na masáž." : "Domluvme si úvodní setkání."}
         </h1>
         <p className="max-w-md opacity-70 text-pretty">

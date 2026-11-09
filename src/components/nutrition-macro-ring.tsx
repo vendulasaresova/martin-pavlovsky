@@ -1,7 +1,5 @@
-// wine is this app's reserved accent for emphasis/target moments (score
-// badges, active nav state) — a neutral macro breakdown isn't one of those,
-// so all three segments stay grayscale (foreground at three opacities)
-// rather than pulling wine in as "just another chart color."
+// All three segments stay grayscale (foreground at three opacities): the
+// brand red is used rarely and on purpose, never as "just another chart color".
 const MACRO_DEFS = [
   { key: "protein", label: "Bílkoviny", kcalPerG: 4, opacity: 1, dotClassName: "bg-foreground" },
   { key: "carb", label: "Sacharidy", kcalPerG: 4, opacity: 0.6, dotClassName: "bg-foreground/60" },
@@ -99,13 +97,13 @@ export function MacroSplitRing({
           <span
             className={
               size === "sm"
-                ? "text-lg font-semibold tracking-tight text-foreground"
-                : "text-2xl font-semibold tracking-tight text-foreground"
+                ? "text-lg font-medium tracking-tight text-foreground"
+                : "text-2xl font-medium tracking-tight text-foreground"
             }
           >
             {dailyKcal}
           </span>
-          <span className="text-[10px] text-muted-foreground">kcal/den</span>
+          <span className="text-2xs text-muted-foreground">kcal/den</span>
         </div>
       </div>
       <div className="flex w-full max-w-64 flex-col gap-2">

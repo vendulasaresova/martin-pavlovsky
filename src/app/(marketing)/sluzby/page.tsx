@@ -45,11 +45,11 @@ export default function ServicesPage() {
       <Section eyebrow="Vzájemná dohoda" title="Co čekat ode mě, co čekám od tebe.">
         <div className="grid gap-8 sm:grid-cols-2 sm:gap-16">
           <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-medium">Ode mě</h3>
+            <h3 className="text-h4">Ode mě</h3>
             <FeatureList items={FROM_ME} className="text-sm" />
           </div>
           <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-medium">Od tebe</h3>
+            <h3 className="text-h4">Od tebe</h3>
             <FeatureList items={FROM_YOU} className="text-sm" />
           </div>
         </div>

@@ -41,6 +41,8 @@ import {
 } from "@/lib/training-sets";
 import { cn } from "@/lib/utils";
 import { LinkButton } from "@/design-system/atoms/link-button";
+import { Card } from "@/design-system/molecules/card";
+import { IconButton } from "@/design-system/atoms/icon-button";
 
 const toInput = (value: number | string | null | undefined) =>
   value === null || value === undefined ? "" : String(value).replace(".", ",");
@@ -120,10 +122,7 @@ function SetRow({
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <button
-              type="button"
-              className="mx-auto flex size-8 items-center justify-center rounded-full border border-input text-sm font-medium tabular-nums text-foreground hover:bg-muted"
-            />
+            <Button type="button" variant="outline" size="icon" className="mx-auto rounded-full tabular-nums" />
           }
         >
           {label}
@@ -257,14 +256,10 @@ function RestChip({ planId, exercise }: { planId: string; exercise: TrainingPlan
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => setOpen(true)}
-      className="inline-flex items-center gap-1.5 rounded-lg bg-muted px-3 py-2 text-sm"
-    >
+    <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
       <Clock className="size-4" />
       Odpočinek: {label === "—" ? "nastavit" : label}
-    </button>
+    </Button>
   );
 }
 
@@ -375,14 +370,10 @@ function NoteSection({
           autoFocus={!clientNote}
         />
       ) : (
-        <button
-          type="button"
-          onClick={() => setShowClientNote(true)}
-          className="ml-6 inline-flex w-fit items-center gap-1.5 rounded-lg bg-muted px-3 py-1.5 text-sm"
-        >
+        <Button type="button" variant="secondary" size="sm" className="ml-6 w-fit" onClick={() => setShowClientNote(true)}>
           <Eye className="size-4" />
           Vzkaz pro klienta
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -407,7 +398,7 @@ function ExerciseCard({
   const [pending, startTransition] = useTransition();
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-card p-3 ring-1 ring-foreground/10 sm:p-4">
+    <Card className="gap-3 p-3 sm:p-4">
       <div className="flex items-center gap-2">
         {picking ? (
           <div className="flex-1">
@@ -425,16 +416,12 @@ function ExerciseCard({
             />
           </div>
         ) : (
-          <span className="flex-1 text-base font-semibold">{exercise.name}</span>
+          <span className="flex-1 text-h3">{exercise.name}</span>
         )}
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <button
-                type="button"
-                aria-label="Možnosti cviku"
-                className="flex size-9 items-center justify-center rounded-full hover:bg-muted"
-              />
+              <IconButton aria-label="Možnosti cviku" />
             }
           >
             <MoreVertical className="size-5" />
@@ -473,7 +460,7 @@ function ExerciseCard({
         <div className="flex flex-col gap-1.5">
           <div
             className={cn(
-              "grid gap-1.5 text-center text-[11px] font-medium text-muted-foreground uppercase",
+              "grid gap-1.5 text-center text-2xs font-medium text-muted-foreground uppercase",
               gridCols(logMode)
             )}
           >
@@ -509,7 +496,7 @@ function ExerciseCard({
       >
         + Přidat sérii
       </Button>
-    </div>
+    </Card>
   );
 }
 

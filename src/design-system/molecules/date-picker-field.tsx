@@ -56,7 +56,7 @@ export function DatePickerField({
           }
         >
           <CalendarIcon className="opacity-60" />
-          {date ? format(date, "d. M. yyyy", { locale: cs }) : "Vyberte datum"}
+          {date ? format(date, "d. M. yyyy", { locale: cs }) : "Vyber datum"}
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0">
           <Calendar

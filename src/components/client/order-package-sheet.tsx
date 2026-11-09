@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 
 import { orderPackageOrPlan } from "@/app/client/actions";
@@ -22,6 +21,8 @@ import { cn } from "@/lib/utils";
 import { Field } from "@/design-system/molecules/field";
 import { Alert } from "@/design-system/molecules/alert";
 import { formatPrice } from "@/lib/price";
+import { PaymentQr } from "@/design-system/organisms/payment-qr";
+import { PriceSummary } from "@/design-system/molecules/price-summary";
 
 // A package has two options with the same serviceTypeId (5× vs. 10×) — the
 // plain id isn't unique enough for the Select, so packages get the units
@@ -111,36 +112,12 @@ export function OrderPackageSheet({
               </SheetHeader>
 
               <SheetBody>
-                <div className="flex flex-col items-center gap-6">
-                  <div className="flex w-full items-center justify-between border-b pb-4">
-                    <span className="text-sm text-muted-foreground">Částka</span>
-                    <span className="text-lg font-medium tracking-tight">
-                      {formatPrice(confirmedQr.priceCents)}
-                    </span>
-                  </div>
-
-                  <div className="overflow-hidden rounded-2xl ring-1 ring-foreground/10">
-                    <Image
-                      src={confirmedQr.qrDataUrl}
-                      alt="QR platba"
-                      width={240}
-                      height={240}
-                      unoptimized
-                    />
-                  </div>
-
-                  <div className="flex flex-col items-center gap-0.5 text-center text-sm text-muted-foreground">
-                    <span>Naskenuj QR kód bankovní aplikací.</span>
-                    <span>
-                      Nebo pošli ručně na účet{" "}
-                      <span className="font-medium text-foreground">{TRAINER_ACCOUNT_DISPLAY}</span>.
-                    </span>
-                  </div>
-
-                  <p className="rounded-lg bg-muted px-3 py-2 text-center text-xs text-muted-foreground">
-                    Jakmile platbu uvidíme, potvrdíme ji a budeš si moct navolit termíny.
-                  </p>
-                </div>
+                <PaymentQr
+                  qrDataUrl={confirmedQr.qrDataUrl}
+                  amount={formatPrice(confirmedQr.priceCents)}
+                  account={TRAINER_ACCOUNT_DISPLAY}
+                  note="Jakmile platbu uvidíme, potvrdíme ji a budeš si moct navolit termíny."
+                />
               </SheetBody>
 
               <SheetFooter>
@@ -185,21 +162,14 @@ export function OrderPackageSheet({
                   {selected && (
                     <div className="flex flex-col gap-1.5">
                       <p className="text-sm leading-none font-medium">Cena</p>
-                      <div className="flex flex-col items-center gap-1 rounded-2xl border border-dashed bg-transparent p-4 text-center">
-                        <span className="text-lg font-semibold tracking-tight text-foreground">
-                          {formatPrice(selected.priceCents)}
-                        </span>
-                        {selected.kind === "package" && (
-                          <span className="text-xs text-muted-foreground">
-                            platí {formatValidityPeriod(selected.validMonths)} od zaplacení
-                          </span>
-                        )}
-                        {selected.kind === "plan" && selected.priceNote && (
-                          <span className="text-xs text-muted-foreground">
-                            {selected.priceNote}
-                          </span>
-                        )}
-                      </div>
+                      <PriceSummary
+                        price={formatPrice(selected.priceCents)}
+                        caption={
+                          selected.kind === "package"
+                            ? `platí ${formatValidityPeriod(selected.validMonths)} od zaplacení`
+                            : selected.priceNote
+                        }
+                      />
                     </div>
                   )}
 

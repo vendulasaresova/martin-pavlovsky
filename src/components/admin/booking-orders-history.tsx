@@ -1,7 +1,7 @@
 "use client";
 
 import { BookingOrderCard } from "@/components/admin/booking-order-card";
-import { ShowMoreList } from "@/components/show-more-list";
+import { ShowMoreList } from "@/design-system/molecules/show-more-list";
 import type { BookingOrder } from "@/lib/db/queries/payments";
 
 // Just the "hand ShowMoreList a renderItem closure" part pulled out into its

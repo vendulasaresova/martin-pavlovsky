@@ -69,7 +69,7 @@ function TopProgressBarInner() {
     >
       <div
         className={cn(
-          "h-full origin-left bg-wine transition-transform ease-out",
+          "h-full origin-left bg-foreground transition-transform ease-out",
           phase === "loading" && "scale-x-[0.8] duration-[4000ms]",
           phase === "done" && "scale-x-100 duration-200",
           phase === "idle" && "scale-x-0 duration-0"

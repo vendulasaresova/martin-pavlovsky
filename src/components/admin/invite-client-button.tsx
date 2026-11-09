@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { inviteClient } from "@/app/admin/clients/actions";
-import { FormDialog } from "@/components/admin/form-dialog";
+import { FormDialog } from "@/design-system/organisms/form-dialog";
 import { Input } from "@/design-system/atoms/input";
 import { toast } from "@/design-system/organisms/toast";
 import { formatCzechDayMonth } from "@/lib/date";

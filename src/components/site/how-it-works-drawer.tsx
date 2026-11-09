@@ -43,7 +43,7 @@ export function HowItWorksDrawer({
       <SheetContent className="gap-6 p-6 md:p-8">
         <SheetHeader className="pr-8">
           <Eyebrow>Jak to probíhá</Eyebrow>
-          <SheetTitle className="text-2xl font-medium tracking-tight">{name}</SheetTitle>
+          <SheetTitle className="text-h1">{name}</SheetTitle>
         </SheetHeader>
         <SheetBody className="flex flex-col gap-4">
           <ServiceSteps steps={steps} />

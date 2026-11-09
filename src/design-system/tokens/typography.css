@@ -1,13 +1,39 @@
 /*
- * Type roles: one class carries size, line height, weight and tracking, so a heading can't drift
- * per zone. Weight is medium everywhere (catalog, R3). Plain body text keeps Tailwind's text-sm /
- * text-base; these are only for headings.
+ * Type roles: one class carries font, size, line height, weight and tracking, so a heading can't
+ * drift per zone. Headings are set in Bricolage Grotesque (--font-display, globals.css), body text stays Geist.
+ * Weight is medium everywhere (catalog, R3). Plain body text keeps Tailwind's text-sm / text-base;
+ * these are only for headings.
  *
- *   text-h1  page title          24 px
- *   text-h2  section heading     18 px
- *   text-h3  card / panel title  16 px
+ *   text-display   web hero headline     36 px, 48 px from sm
+ *   text-headline  web section headline  30 px
+ *   text-h1        page title            24 px
+ *   text-h2        section heading       18 px
+ *   text-h3        card / panel title    16 px
+ *   text-h4        group label           14 px (e.g. „Naplánované“ over a list)
  */
+@utility text-display {
+  font-family: var(--font-display);
+  font-size: var(--text-4xl);
+  line-height: 1.1;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+  @media (width >= 40rem) {
+    font-size: var(--text-5xl);
+  }
+}
+
+@utility text-headline {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  line-height: 1.15;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+
 @utility text-h1 {
+  font-family: var(--font-display);
   font-size: var(--text-2xl);
   line-height: var(--text-2xl--line-height);
   font-weight: var(--font-weight-medium);
@@ -15,6 +41,7 @@
 }
 
 @utility text-h2 {
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   line-height: var(--text-lg--line-height);
   font-weight: var(--font-weight-medium);
@@ -22,9 +49,24 @@
 }
 
 @utility text-h3 {
+  font-family: var(--font-display);
   font-size: var(--text-base);
   line-height: 1.375;
   font-weight: var(--font-weight-medium);
+}
+
+@utility text-h4 {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Micro labels: chart axes and values, calendar events, the sidebar's count badge. One size
+   instead of the 10 px and 11 px they used to pick from. */
+@theme {
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
 }
 
 /* The Eyebrow label's spacing (was 0.12em / 0.14em in different places) */

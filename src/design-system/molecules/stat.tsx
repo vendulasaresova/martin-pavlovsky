@@ -20,7 +20,7 @@ function Stat({ value, label, caption, size = "md", className }: StatProps) {
   const quiet = "text-xs text-muted-foreground in-data-[variant=inverse]:text-primary-foreground/60"
   return (
     <div data-slot="stat" className={cn("flex flex-col gap-0.5", className)}>
-      <span className={cn("font-semibold tracking-tight tabular-nums", size === "lg" ? "text-3xl" : "text-2xl")}>
+      <span className={cn("font-medium tracking-tight tabular-nums", size === "lg" ? "text-3xl" : "text-2xl")}>
         {value}
       </span>
       <span className={quiet}>{label}</span>

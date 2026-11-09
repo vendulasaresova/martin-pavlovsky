@@ -15,7 +15,7 @@ import { NextLecture } from "@/components/site/next-lecture";
 import { Section } from "@/components/site/page-section";
 import { ServicesAccordion } from "@/components/site/services-accordion";
 import { IconButton } from "@/design-system/atoms/icon-button";
-import { WhatsAppIcon } from "@/components/whatsapp-icon";
+import { WhatsAppIcon } from "@/design-system/atoms/whatsapp-icon";
 import {
   HERO_AVAILABILITY_LABEL,
   TRAINER_WHATSAPP_URL,
@@ -66,9 +66,9 @@ export default async function Home() {
         <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 pt-12 pb-16 sm:pb-20 md:pt-16 lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-20">
           <div className="flex flex-col items-start">
             <AvailabilityBadge accepting label={HERO_AVAILABILITY_LABEL} />
-            <h1 className="mt-6 text-4xl leading-[1.1] font-medium tracking-tight text-balance sm:text-5xl">
+            <h1 className="mt-6 text-display">
               Výživa, trénink a regenerace, které{" "}
-              <span className="text-wine">dávají smysl</span>.
+              dávají smysl.
             </h1>
             <p className="mt-6 text-lg text-muted-foreground text-pretty">
               Výživový poradce, kondiční trenér a masér v Brně i online.
@@ -135,7 +135,7 @@ export default async function Home() {
           {PROOF.map(({ icon: Icon, title, description }) => (
             <div key={title} className="flex flex-col gap-2">
               <Icon className="size-5 shrink-0 text-inverse-foreground/70" strokeWidth={1.5} />
-              <h3 className="font-medium text-inverse-foreground">{title}</h3>
+              <h3 className="text-h3 text-inverse-foreground">{title}</h3>
               <p className="text-sm text-inverse-foreground/70 text-pretty">
                 {description}
               </p>

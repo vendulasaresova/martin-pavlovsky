@@ -11,6 +11,10 @@ import {
   formatHouseholdPortionNote,
   mealMacroTargetGrams,
 } from "@/lib/nutrition-autofill";
+import { Button } from "@/design-system/atoms/button";
+import { PageHeader } from "@/design-system/layout/page-header";
+import { Printer } from "lucide-react";
+import { Badge } from "@/design-system/atoms/badge";
 
 type Recipe = { id: string; mealType: string; name: string; description: string };
 
@@ -26,13 +30,10 @@ type PrintFoodItem = FoodItem & { mealTargetId: string };
 // with the browser's own print engine, which flex/grid cards don't.
 function PrintButton() {
   return (
-    <button
-      type="button"
-      onClick={() => window.print()}
-      className="print:hidden fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full bg-foreground px-5 py-3 text-sm font-medium text-background shadow-lg"
-    >
-      Vytisknout / Uložit jako PDF
-    </button>
+    <Button type="button" variant="outline" onClick={() => window.print()}>
+      <Printer />
+      Vytisknout
+    </Button>
   );
 }
 
@@ -203,11 +204,9 @@ function MealSection({
 
   return (
     <section className="flex flex-col gap-6 print:break-before-page">
-      <h2 className="text-h1 flex items-center gap-3">
+      <h2 className="text-h2 flex items-center gap-3">
         {target.mealType}
-        <span className="rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background">
-          Požadované skóre = {target.requiredScore ?? 3}
-        </span>
+        <Badge>Požadované skóre = {target.requiredScore ?? 3}</Badge>
       </h2>
 
       {macroOrder.map((macro) => {
@@ -235,7 +234,7 @@ function MealSection({
 
       {recipes.length > 0 && (
         <div className="flex flex-col gap-3">
-          <h3 className="text-h2">Příklady {target.mealType.toLowerCase()}</h3>
+          <h3 className="text-h3">Příklady {target.mealType.toLowerCase()}</h3>
           <div className="flex flex-col gap-3">
             {recipes.map((recipe) => (
               <div key={recipe.id} className="flex flex-col gap-1">
@@ -251,12 +250,14 @@ function MealSection({
 }
 
 export function NutritionPlanPrint({
+  assignmentId,
   plan,
   mealTargets,
   foodItems,
   foods,
   recipes,
 }: {
+  assignmentId: string;
   plan: {
     title: string;
     subtitle: string | null;
@@ -287,15 +288,16 @@ export function NutritionPlanPrint({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-10 py-8 print:py-0">
-      <PrintButton />
-
-      <header className="flex flex-col items-center gap-2 text-center">
-        <h1 className="text-4xl font-bold tracking-tight">{plan.title}</h1>
-        <p className="text-muted-foreground">
-          {plan.subtitle ?? "Makra na papíře, chutě na talíři. Kombinuj podle sebe a najdi si svoje oblíbená jídla."}
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 py-8 print:py-0">
+      <PageHeader
+        back={{ href: `/client/plan/${assignmentId}`, label: "Výživový plán" }}
+        title="Výživový plán"
+        description={
+          plan.subtitle ??
+          "Makra na papíře, chutě na talíři. Kombinuj podle sebe a najdi si svoje oblíbená jídla."
+        }
+        actions={<PrintButton />}
+      />
 
       <OverviewTable plan={plan} />
 

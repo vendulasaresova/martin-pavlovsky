@@ -1,7 +1,7 @@
 "use client";
 
 import { deleteEvent, updateEvent } from "@/app/admin/actions";
-import { DatePickerField } from "@/components/date-picker-field";
+import { DatePickerField } from "@/design-system/molecules/date-picker-field";
 import { SubmitButton } from "@/design-system/atoms/submit-button";
 import { TimePickerField } from "@/components/admin/time-picker-field";
 import { Button } from "@/design-system/atoms/button";

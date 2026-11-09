@@ -31,7 +31,7 @@ export function PageHero({
       <div className={cn(CONTAINER, "pt-14 pb-14 sm:pt-20 sm:pb-16")}>
         <div className="flex max-w-2xl flex-col gap-5">
           <Eyebrow>{eyebrow}</Eyebrow>
-          <h1 className="text-4xl font-medium tracking-tight text-balance sm:text-5xl">
+          <h1 className="text-display">
             {title}
           </h1>
           {lead && (
@@ -85,7 +85,7 @@ export function Section({
             <div className="flex max-w-2xl flex-col gap-3">
               {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
               {title && (
-                <h2 className="text-3xl font-medium tracking-tight text-balance">
+                <h2 className="text-headline">
                   {title}
                 </h2>
               )}
@@ -116,7 +116,7 @@ export function FeatureList({
     <ul className={cn("flex flex-col gap-3 text-muted-foreground", className)}>
       {items.map((item) => (
         <li key={item} className="flex items-start gap-2.5">
-          <Check className="mt-0.5 size-4 shrink-0 text-wine" />
+          <Check className="mt-0.5 size-4 shrink-0 text-foreground" />
           <span>{item}</span>
         </li>
       ))}
@@ -148,7 +148,7 @@ export function CtaBanner({
           "flex flex-col items-center gap-6 py-16 text-center sm:py-20"
         )}
       >
-        <h2 className="max-w-xl text-3xl font-medium tracking-tight text-balance">
+        <h2 className="max-w-xl text-headline">
           {title}
         </h2>
         <p className="max-w-md opacity-70 text-pretty">{description}</p>

@@ -16,6 +16,7 @@ import { paymentQrDataUrl } from "@/lib/payment-qr";
 import { BackLink } from "@/design-system/atoms/back-link";
 import { LECTURE_TYPE_LABEL } from "@/lib/lecture-labels";
 import { DescriptionList } from "@/design-system/molecules/description-list";
+import { Price } from "@/design-system/atoms/price";
 
 // Client-zone twin of the public /prednasky/[id] page — same photo + info
 // panel + registration layout, just under the client zone's own header
@@ -90,7 +91,7 @@ export default async function ClientLecturePage({
               items={[
                 { label: "Kdy", icon: <CalendarDays />, value: formatLectureWhen(lecture.startsAt, lecture.endsAt) },
                 { label: "Kde", icon: <MapPin />, value: lecture.location },
-                { label: "Cena", icon: <Ticket />, value: formatLecturePrice(lecture.priceCents), strong: true },
+                { label: "Cena", icon: <Ticket />, value: <Price>{formatLecturePrice(lecture.priceCents)}</Price> },
               ]}
             />
 

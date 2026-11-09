@@ -32,6 +32,7 @@ import {
   type RadarMeasurement,
   type RecommendedRange,
 } from "@/lib/inbody-radar-axes";
+import { Button } from "@/design-system/atoms/button";
 
 const AXES = RADAR_AXES;
 // visx's Polygon computes each vertex as `360/sides * side - rotate`
@@ -428,10 +429,7 @@ export function InbodyRadarChart({
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <button
-              type="button"
-              className="flex items-center gap-1.5 rounded-full border border-input px-2 py-0.5 hover:bg-muted"
-            />
+            <Button type="button" variant="outline" size="sm" />
           }
         >
           <span className="size-2 rounded-full border border-muted-foreground/60" aria-hidden />
@@ -449,10 +447,7 @@ export function InbodyRadarChart({
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <button
-              type="button"
-              className="flex items-center gap-1.5 rounded-full border border-input px-2 py-0.5 hover:bg-muted"
-            />
+            <Button type="button" variant="outline" size="sm" />
           }
         >
           <span className="size-2 rounded-full bg-foreground" aria-hidden />
@@ -483,7 +478,7 @@ export function InbodyRadarChart({
         showRangeTicks={false}
         tickHalfLength={7}
         labelClassName="fill-muted-foreground text-xs font-medium"
-        valueClassName="fill-foreground text-[11px] font-semibold"
+        valueClassName="fill-foreground text-2xs font-medium"
         className="w-full max-w-xs"
       />
     </div>
@@ -535,7 +530,7 @@ export function InbodyRadarChart({
               showRangeTicks
               tickHalfLength={9}
               labelClassName="fill-muted-foreground text-sm font-medium"
-              valueClassName="fill-foreground text-sm font-semibold"
+              valueClassName="fill-foreground text-sm font-medium"
               className="w-full max-w-lg"
             />
             <p className="max-w-sm text-center text-xs text-muted-foreground">

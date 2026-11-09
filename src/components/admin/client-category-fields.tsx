@@ -79,7 +79,7 @@ export function ClientCategoryFields({
             setCategory("");
           }}
         >
-          <ComboboxInput placeholder="Vyberte klienta" className="w-full" />
+          <ComboboxInput placeholder="Vyber klienta" className="w-full" />
           <ComboboxContent>
             <ComboboxEmpty>Žádný klient nenalezen.</ComboboxEmpty>
             <ComboboxList>

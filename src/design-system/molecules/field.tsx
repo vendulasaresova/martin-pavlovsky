@@ -114,6 +114,8 @@ type FieldProps = Omit<React.ComponentProps<"div">, "children"> &
     label: React.ReactNode
     /** Point the label at a specific element id; only needed for custom controls. */
     htmlFor?: string
+    /** A small link on the label's row, right-aligned, e.g. „Zapomenuté heslo?“. */
+    labelAction?: React.ReactNode
     disabled?: boolean
     children: React.ReactNode
   }
@@ -129,6 +131,7 @@ function Field({
   description,
   error,
   htmlFor,
+  labelAction,
   size,
   disabled,
   className,
@@ -166,13 +169,26 @@ function Field({
       {...props}
     >
       <FieldContext.Provider value={context}>
-        <FieldPrimitive.Label
-          id={ids.label}
-          htmlFor={htmlFor ?? customControlId ?? undefined}
-          className={labelVariants({ size })}
-        >
-          {label}
-        </FieldPrimitive.Label>
+        {labelAction ? (
+          <div className="flex items-baseline justify-between gap-3">
+            <FieldPrimitive.Label
+              id={ids.label}
+              htmlFor={htmlFor ?? customControlId ?? undefined}
+              className={labelVariants({ size })}
+            >
+              {label}
+            </FieldPrimitive.Label>
+            <span className="text-xs">{labelAction}</span>
+          </div>
+        ) : (
+          <FieldPrimitive.Label
+            id={ids.label}
+            htmlFor={htmlFor ?? customControlId ?? undefined}
+            className={labelVariants({ size })}
+          >
+            {label}
+          </FieldPrimitive.Label>
+        )}
         {children}
         <Messages description={description} error={error} ids={ids} />
       </FieldContext.Provider>

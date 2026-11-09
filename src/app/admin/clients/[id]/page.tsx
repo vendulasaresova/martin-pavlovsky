@@ -1,6 +1,6 @@
 import { differenceInYears } from "date-fns";
 import { notFound } from "next/navigation";
-import { ArrowDownToLine, Clock, Link2 } from "lucide-react";
+import { Clock, Link2 } from "lucide-react";
 
 import {
   toggleAssignmentPaid,
@@ -20,14 +20,14 @@ import { ClientNotesCard } from "@/components/admin/client-notes-card";
 import { DeleteClientDialog } from "@/components/admin/delete-client-dialog";
 import { EditClientDialog } from "@/components/admin/edit-client-dialog";
 import { ErrorBanner } from "@/components/admin/error-banner";
-import { FormSelect } from "@/components/admin/form-select";
+import { FormSelect } from "@/design-system/molecules/form-select";
 import { InbodyMeasurementsTable } from "@/components/admin/inbody-measurements-table";
 import { IntakeSummaryCard } from "@/components/admin/intake-summary-card";
 import { InviteClientButton } from "@/components/admin/invite-client-button";
 import type { MacroCalculatorPrefill } from "@/components/admin/macro-calculator";
 import { MeasurementsTable } from "@/components/admin/measurements-table";
 import { RecordPaymentDialog } from "@/components/admin/record-payment-dialog";
-import { ChartCard } from "@/components/chart-card";
+import { ChartCard } from "@/design-system/organisms/chart-card";
 import { InbodyCompositionChart } from "@/components/inbody-composition-chart";
 import { InbodyRadarChart } from "@/components/inbody-radar-chart";
 import { InbodyScoreCard } from "@/components/inbody-score-card";
@@ -79,6 +79,7 @@ import { PageHeader } from "@/design-system/layout/page-header";
 import { SectionHeader } from "@/design-system/molecules/section-header";
 import { Stat, StatGroup } from "@/design-system/molecules/stat";
 import { formatPrice } from "@/lib/price";
+import { StatusBadge } from "@/design-system/molecules/status-badge";
 
 // Odehraná setkání = nezrušená, jejichž čas už proběhl. Budoucí se nepočítají.
 function AssignmentCount({
@@ -432,10 +433,7 @@ export default async function ClientDetailPage({
                         <div className="flex items-center gap-2">
                           <span className="font-medium">{assignment.serviceName}</span>
                           {assignment.paidAt ? (
-                            <Badge variant="wine">
-                              <ArrowDownToLine className="size-3.5" strokeWidth={1.75} />
-                              Zaplaceno
-                            </Badge>
+                            <StatusBadge status="paid">Zaplaceno</StatusBadge>
                           ) : assignment.priceCents === 0 ? (
                             <Badge variant="outline">Zdarma</Badge>
                           ) : (
@@ -538,7 +536,7 @@ export default async function ClientDetailPage({
         return (
           <div key={assignment.id} className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-sm font-medium text-muted-foreground">
+              <h3 className="text-h4 text-muted-foreground">
                 {assignment.serviceName}
               </h3>
               <AddNutritionPlanDialog

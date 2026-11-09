@@ -1,10 +1,14 @@
 import { redirect } from "next/navigation";
 
 import { setClientPassword } from "@/app/client/actions";
-import { Button } from "@/design-system/atoms/button";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { createClient } from "@/lib/supabase/server";
 import { Alert } from "@/design-system/molecules/alert";
+import { Field } from "@/design-system/molecules/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/design-system/molecules/input-group";
+import { SubmitButton } from "@/design-system/atoms/submit-button";
+import { Card, CardContent } from "@/design-system/molecules/card";
+import { Lock } from "lucide-react";
 
 export default async function SetPasswordPage({
   searchParams,
@@ -38,25 +42,23 @@ export default async function SetPasswordPage({
           </Alert>
         )}
 
-        <form action={setClientPassword} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="password" className="text-sm font-medium">
-              Heslo
-            </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-              className="h-9 rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
-            />
-          </div>
-          <Button type="submit" size="xl" className="mt-2">
-            Uložit heslo
-          </Button>
-        </form>
+        <Card className="w-full">
+          <CardContent>
+            <form action={setClientPassword} className="flex flex-col gap-4">
+              <Field label="Heslo" description="Aspoň 8 znaků.">
+                <InputGroup>
+                  <InputGroupAddon>
+                    <Lock />
+                  </InputGroupAddon>
+                  <InputGroupInput name="password" type="password" autoComplete="new-password" required minLength={8} />
+                </InputGroup>
+              </Field>
+              <SubmitButton size="xl" className="mt-2 w-full" loadingText="Ukládám…">
+                Uložit heslo
+              </SubmitButton>
+            </form>
+          </CardContent>
+        </Card>
       </div>
     </main>
   );

@@ -3,7 +3,7 @@ import { cs } from "date-fns/locale";
 import { Lock } from "lucide-react";
 
 import { AddMeasurementDialog } from "@/components/client/add-measurement-dialog";
-import { ChartCard } from "@/components/chart-card";
+import { ChartCard } from "@/design-system/organisms/chart-card";
 import { InbodyCompositionChart } from "@/components/inbody-composition-chart";
 import { InbodyRadarChart } from "@/components/inbody-radar-chart";
 import { InbodyDetailDialog } from "@/components/inbody-detail-dialog";

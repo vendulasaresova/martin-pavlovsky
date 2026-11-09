@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { ArrowLeft, Mail } from "lucide-react";
 
 import { requestPasswordReset } from "./actions";
-import { Button } from "@/design-system/atoms/button";
 import { Card, CardContent } from "@/design-system/molecules/card";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { Alert } from "@/design-system/molecules/alert";
 import { TextLink } from "@/design-system/atoms/text-link";
+import { Field } from "@/design-system/molecules/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/design-system/molecules/input-group";
+import { SubmitButton } from "@/design-system/atoms/submit-button";
 
 export const metadata: Metadata = {
   title: "Zapomenuté heslo",
@@ -49,31 +51,23 @@ export default async function ForgottenPasswordPage({
             )}
 
             {wasSent ? (
-              <p className="rounded-xl bg-accent px-4 py-3 text-sm text-accent-foreground">
+              <Alert variant="success">
                 Pokud na ten e-mail existuje účet, poslali jsme na něj odkaz
                 na nastavení nového hesla. Zkontroluj si i spam.
-              </p>
+              </Alert>
             ) : (
               <form action={requestPasswordReset} className="flex flex-col gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="email" className="text-sm font-medium">
-                    E-mail
-                  </label>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <input
-                      id="email"
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      required
-                      className="h-10 w-full rounded-xl border border-input bg-background pr-3 pl-9 text-sm outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
-                    />
-                  </div>
-                </div>
-                <Button type="submit" className="mt-2 h-10">
+                <Field label="E-mail">
+                  <InputGroup>
+                    <InputGroupAddon>
+                      <Mail />
+                    </InputGroupAddon>
+                    <InputGroupInput name="email" type="email" autoComplete="email" required />
+                  </InputGroup>
+                </Field>
+                <SubmitButton size="xl" className="mt-2 w-full" loadingText="Odesílám…">
                   Poslat odkaz
-                </Button>
+                </SubmitButton>
               </form>
             )}
           </CardContent>

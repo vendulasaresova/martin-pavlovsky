@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { CalendarPlus } from "lucide-react";
 
@@ -15,6 +14,8 @@ import { Alert } from "@/design-system/molecules/alert";
 import { ToggleGroup, ToggleGroupItem } from "@/design-system/molecules/toggle-group";
 import { StatusBadge } from "@/design-system/molecules/status-badge";
 import { ActionCard } from "@/design-system/molecules/action-card";
+import { PaymentQr } from "@/design-system/organisms/payment-qr";
+import { formatPrice } from "@/lib/price";
 
 const SNOOZE_DAYS = 21;
 
@@ -86,16 +87,13 @@ export function SlotReminderCard({
           {/* Only when the booking actually needed a fresh payment —
               null when an already-paid balíček covered it outright. */}
           {qrDataUrl && (
-            <div className="flex flex-col items-start gap-2 rounded-xl bg-chip p-3">
-              <div className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
-                <Image src={qrDataUrl} alt="QR platba" width={140} height={140} unoptimized />
-              </div>
-              <p className="text-xs text-chip-foreground">
-                Zaplať přes QR nebo na účet{" "}
-                <span className="font-medium">{TRAINER_ACCOUNT_DISPLAY}</span> — termín ti
-                držíme 24 hodin.
-              </p>
-            </div>
+            <PaymentQr
+              qrDataUrl={qrDataUrl}
+              amount={service.priceCents != null ? formatPrice(service.priceCents) : undefined}
+              account={TRAINER_ACCOUNT_DISPLAY}
+              note="Termín ti držíme 24 hodin."
+              size="sm"
+            />
           )}
         </div>
       ) : (

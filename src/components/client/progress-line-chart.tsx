@@ -46,7 +46,7 @@ export function ProgressLineChart({ points }: { points: ProgressPoint[] }) {
       ]}
       summary={(hovered) => (
         <>
-          <span className="font-semibold text-foreground">{(hovered ?? last).cumulative}</span>{" "}
+          <span className="font-medium text-foreground">{(hovered ?? last).cumulative}</span>{" "}
           {hovered ? "" : "sezení celkem"}
         </>
       )}

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { deleteNutritionPlan } from "@/app/admin/clients/[id]/nutrition-plan/[planId]/actions";
 import type { MacroCalculatorPrefill } from "@/components/admin/macro-calculator";
-import { DeleteIconButton } from "@/components/admin/delete-icon-button";
+import { DeleteIconButton } from "@/design-system/molecules/delete-icon-button";
 import { NutritionPlanEditor } from "@/components/admin/nutrition-plan-editor";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getClientAnamnesis } from "@/lib/db/queries/anamnesis";

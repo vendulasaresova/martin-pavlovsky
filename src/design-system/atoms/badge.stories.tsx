@@ -43,12 +43,3 @@ export const Stavy: Story = {
 
 /** Červená značky: výjimečně a záměrně, nikdy jako výchozí. */
 export const Značka: Story = { args: { variant: "brand", children: "Doporučujeme" } }
-
-/** Zastaralé, nepoužívat v novém kódu. `wine` je mimo klientskou zónu černá, v ní červená. */
-export const Zastaralé: Story = {
-  render: () => (
-    <div className="flex flex-wrap items-center gap-3">
-      <Badge variant="wine">wine</Badge>
-    </div>
-  ),
-}

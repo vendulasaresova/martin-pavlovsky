@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, Dumbbell, Eye } from "lucide-react";
 
-import { ShowMoreList } from "@/components/show-more-list";
+import { ShowMoreList } from "@/design-system/molecules/show-more-list";
 import { Card, CardContent } from "@/design-system/molecules/card";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { formatCzechDate, todayDateString } from "@/lib/date";
@@ -210,7 +210,7 @@ export function ClientTrainingSessions({
         <Card className="[--card-spacing:--spacing(6)]">
           <CardContent className="flex flex-col gap-2">
             <Eyebrow>Další trénink</Eyebrow>
-            <span className="text-xl font-medium tracking-tight text-foreground">
+            <span className="text-h2 text-foreground">
               {formatCzechDate(next.date)}
               <span className="text-muted-foreground"> · {next.time}</span>
             </span>

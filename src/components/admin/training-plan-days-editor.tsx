@@ -17,7 +17,7 @@ import {
   updateTrainingSet,
 } from "@/app/admin/clients/[id]/training-plans/[planId]/actions";
 import { AutoSubmitTextField } from "@/components/admin/auto-submit-text-field";
-import { FormSelect } from "@/components/admin/form-select";
+import { FormSelect } from "@/design-system/molecules/form-select";
 import { MinSecField } from "@/components/admin/min-sec-field";
 import { RpeRangeFields, RpeSelectField } from "@/components/admin/rpe-select-field";
 import { Button } from "@/design-system/atoms/button";
@@ -29,7 +29,7 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/design-system/molecules/combobox";
-import { DeleteIconButton } from "@/components/admin/delete-icon-button";
+import { DeleteIconButton } from "@/design-system/molecules/delete-icon-button";
 import { Input } from "@/design-system/atoms/input";
 import {
   Select,
@@ -593,14 +593,9 @@ function AddExerciseButton({ planId, dayId }: { planId: string; dayId: string })
   const [pending, startTransition] = useTransition();
 
   return (
-    <button
-      type="button"
-      disabled={pending}
-      onClick={() => startTransition(() => addTrainingExercise(planId, dayId))}
-      className="inline-flex w-fit items-center gap-1.5 rounded-xl border border-dashed border-input px-3 py-2 text-sm text-muted-foreground transition-colors hover:border-foreground hover:text-foreground disabled:opacity-50"
-    >
+    <Button type="button" variant="outline" className="w-fit" disabled={pending} onClick={() => startTransition(() => addTrainingExercise(planId, dayId))}>
       {pending ? "Přidávám…" : "+ Přidat cvik"}
-    </button>
+    </Button>
   );
 }
 

@@ -14,7 +14,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-display);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -44,8 +44,6 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --color-wine: var(--wine);
-  --color-wine-foreground: var(--wine-foreground);
   --color-chip: var(--chip);
   --color-inverse: var(--inverse);
   --color-inverse-foreground: var(--inverse-foreground);
@@ -63,6 +61,8 @@
   /* shadcn's default --font-sans: var(--font-sans) is self-referential and never
      resolves; point it at the Geist variable next/font sets in layout.tsx. */
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  /* Headings: Bricolage Grotesque (layout.tsx), Geist behind it while it loads. */
+  --font-display: var(--font-bricolage), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   /* Tight, ~8px corners on cards/inputs/dialogs — rounded-full pill shapes
      (buttons, badges, avatars) don't derive from this scale, so they keep
      their full pill regardless. */
@@ -81,33 +81,13 @@
   }
 }
 
-/* A single soft ring-pulse, then a long quiet pause before it repeats —
-   an affordance nudge (see services-list.tsx's collapsed "+" marker), not
-   a loading indicator, so most of the cycle is still. */
-@keyframes service-nudge {
-  0%,
-  70%,
-  100% {
-    transform: scale(1);
-    opacity: 0;
-  }
-  14% {
-    opacity: 0.75;
-  }
-  /* The visible wave is 0–50% of the cycle: 1s at the 2s duration set on
-     the "+" button in components/site/services-list.tsx. */
-  50% {
-    transform: scale(1.65);
-    opacity: 0;
-  }
-}
-
 /* Printing a výživový plán (nutrition-plan-print.tsx) — plain paper
    margins and forced black-on-white, since a printed/PDF-saved page
    doesn't carry the app's theme tokens (dark mode, tinted surfaces) into
    a kitchen printout, and some printers render light-grey text poorly. */
 @media print {
   @page {
+    size: A4;
     margin: 16mm 14mm;
   }
 

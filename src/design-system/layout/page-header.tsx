@@ -21,12 +21,13 @@ type PageHeaderProps = {
 
 /**
  * The top of a page: optional back link, an eyebrow, the page title (`text-h1`), an optional status beside
- * it, a description under it and actions on the right. One per page, the only `<h1>`.
+ * it, a description under it and actions on the right. One per page, the only `<h1>`. On paper the
+ * back link and the actions are left out.
  */
 function PageHeader({ title, back, eyebrow, description, meta, actions, className }: PageHeaderProps) {
   return (
     <header data-slot="page-header" className={cn("flex flex-col gap-4", className)}>
-      {back && <BackLink href={back.href}>{back.label}</BackLink>}
+      {back && <BackLink href={back.href} className="print:hidden">{back.label}</BackLink>}
       <div className="flex flex-col gap-1">
         {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
         {/* Actions share the title's row, so they line up with the title, not the whole block */}
@@ -35,7 +36,7 @@ function PageHeader({ title, back, eyebrow, description, meta, actions, classNam
             <h1 className="text-h1 text-foreground">{title}</h1>
             {meta}
           </div>
-          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+          {actions && <div className="flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
         </div>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>

@@ -34,8 +34,8 @@ Definice design systému: **které komponenty jsou vyvolené**, kde se používa
 | **Barvy: sémantické** | `primary`, `muted`, `border` … jak je zná shadcn | ✅ |
 | **Barvy: stavy** | `success`, `warning`, `destructive` (+ světlé `-muted` podklady). Ruční `emerald`, `amber` se nahradí s komponentami | ✅ |
 | **Barvy: `selected`** | Jedna barva pro „vybráno“ místo 5 různých | ✅ |
-| **Barvy: `brand`** | Akcent značky, používá se výjimečně. Postupně nahradí `wine` | ✅ |
-| **Typografie** | Role `text-h1` (stránka), `text-h2` (sekce), `text-h3` (karta), `tracking-eyebrow`. Jedna třída nese velikost, váhu i proložení, váha všude `medium` | ✅ |
+| **Barvy: `brand`** | Akcent značky, používá se výjimečně. Starý `wine` je zrušený (R10) | ✅ |
+| **Typografie** | Role `text-display` (hero webu), `text-headline` (sekce webu), `text-h1` (stránka), `text-h2` (sekce), `text-h3` (karta), `text-h4` (popisek skupiny), `tracking-eyebrow`. Jedna třída nese písmo, velikost, váhu i proložení, váha všude `medium`. Nadpisy v Bricolage Grotesque (`--font-display`), text v Geist. Každý nadpis používá roli, žádné ruční `text-3xl font-medium` | ✅ |
 | **Zaoblení** | `item`, `control`, `card`, `dialog` místo libovolných `rounded-xl/2xl/3xl` | 🆕 |
 | **Hustota** | Výška ovládacích prvků podle zóny (admin hustší, web a klient vzdušnější) | 🆕 |
 | **Pohyb** | Respektuje „omezit animace“ v systému, žádné nekonečné animace | ✅ |
@@ -52,7 +52,7 @@ Všechny atomy žijí v `src/design-system/atoms/` a importují se cestou `@/des
 | **LinkButton** | Odkaz, který vypadá jako tlačítko | ● | ● | ● | jako Button; `cta` pro analytiku | `SITE_BUTTON_*` mapy. Web má dál tenký preset `SiteButton` (xl, `cta`, na mobilu celá šířka) | ✅ |
 | **SubmitButton** | Odeslání formuláře, při odesílání „Ukládám…“ | ● | ● | ● | jako Button | `SaveButton`, lokální kopie v `AddTrainingPlanButton` | ✅ |
 | **IconButton** | Tlačítko jen s ikonou, **povinný** český `aria-label` | ● | ● | ● | `xs` `sm` `md` `lg`; výchozí `ghost` | 15 tlačítek `size="icon-*"`. Povinný popisek hned našel zvonek bez jména pro čtečky | ✅ |
-| **Badge** | Krátký štítek | ● | ● | ● | shadcn `default` `secondary` `outline` `destructive` + `muted` `success` `warning` `brand`; zastaralé `wine` | ruční „muted“ přepis (2×) | ✅ |
+| **Badge** | Krátký štítek | ● | ● | ● | shadcn `default` `secondary` `outline` `destructive` + `muted` `success` `warning` `brand` | ruční „muted“ přepis (2×) | ✅ |
 | **IconChip** | Ikona v kulatém podkladu | ● | ● | ● | `sm` `md` `lg` `xl`; tón `neutral` `success` `warning` `danger` | 22 ručních kopií ve 4 velikostech, lokální `IconChip` v `EmptyScheduleCard` | ✅ |
 | **Avatar** | Fotka nebo iniciály v kruhu | · | ● | ● | `sm` `md` `xl` | `AvatarCircle` | ✅ |
 | **Eyebrow** | Malý nadpis velkými písmeny nad titulkem | ● | ● | ● | | | ✅ |
@@ -62,8 +62,9 @@ Všechny atomy žijí v `src/design-system/atoms/` a importují se cestou `@/des
 | **Separator**, **Skeleton** | Oddělovač, zástupný blok při načítání | ● | ● | ● | | | ✅ |
 | **Spinner** | Točící se kolečko | ● | ● | ● | | | ✅ |
 | **Ikony** | `lucide-react` + `WhatsAppIcon` | ● | ● | ● | | | ✅ |
+| **WhatsAppIcon** | Logo WhatsAppu jako ikona | ● | ● | · | velikost a barva jako u ostatních ikon | ikona v `components/` (lucide ji nemá) | ✅ přesunuto |
 
-**Doménové obaly mimo design systém:** `SiteButton` (web), `DeleteIconButton` (admin: `IconButton` + potvrzení + toast, nově ve vlastním souboru `admin/delete-icon-button.tsx`).
+**Předvolba mimo design systém:** `SiteButton` (web): `LinkButton` ve velikosti xl, na mobilu přes celou šířku, vždy označený jako CTA pro analytiku. Zůstává ve `components/site`, protože nese webovou analytiku.
 
 ---
 
@@ -78,9 +79,9 @@ Všechny atomy žijí v `src/design-system/atoms/` a importují se cestou `@/des
 | **TimePickerField** | Čas (hodiny a minuty) | · | · | ● | | | ✅ |
 | **DurationField** | Délka v minutách a sekundách | · | · | ● | | `MinSecField` | 🔧 napojit přes `useFieldGroup` |
 | **InputGroup** | Pole s přílohou (Kč, kg, ikona) | ● | ● | ● | | | ✅ |
-| **FileDropzone** | Nahrání souboru přetažením | · | ● | ● | | | ✅ |
 | **ToggleGroup** | Výběr jedné (radio, šipky) nebo více možností (přepínače) | ● | ● | ● | `chip` `filter` `segmented` `card`; `tone="inverse"` na tmavý pás. Více voleb najednou (`type="multiple"`) má výchozí `filter`: zapnuto = jemná výplň s malou fajfkou, vypnuto = šedý text, bez okraje a stínu, nikdy tmavá výplň | 9 ručních implementací s 5 vzhledy „vybráno“ a 3 modely přístupnosti, Badge `slate`. Přepínač „Tréninky / Moje plány“ jsou odkazy se stejným vzhledem | ✅ |
 | **FilterBar** | Řada filtrů nad seznamem | · | · | ● | `FilterSelect` (rozbalovací pilulka „Služba: Všechny ▾“). Filtr jen tam, kde seznam opravdu potřebuje zúžit | štítky kategorií Trénink/Výživa/Masáž (KZ Termíny, admin) zrušeny jako zbytečné; formulářové selecty v Platbách nahrazeny pilulkami | ✅ |
+| **PriceSummary** | Cena těsně před objednáním | ● | ● | · | čárkovaný rámeček, cena uprostřed, volitelně ovládání (celá částka / záloha) a poznámka | 3 ručně psané rámečky (rezervace, objednání balíčku, objednávka z webu), každý jinak zaoblený a odsazený | ✅ |
 | **Tabs** | Přepínání panelů na stránce | · | ● | ● | vzhled `segmented` sdílený s ToggleGroup | ruční přepínač na `/client/trenink` | 🔧 |
 | **Alert** | Hláška v obsahu stránky | ● | ● | ● | `destructive` `warning` `success` `info`; zavíratelná. Jedna velikost | 13 ručních hlášek ve 2 tvarech, 4 holé červené texty, základ `ErrorBanner`. Nově je čtečky ohlásí | ✅ |
 | **EmptyState** | „Zatím tu nic není“ | · | ● | ● | `inline` (věta) / `card` (karta, volitelně ikona, nadpis, akce) | 21 prázdných seznamů, `EmptyScheduleCard`, zamčené InBody grafy. Čárkovaný okraj se v klientské zóně nikdy nevykresloval, karta proto vypadá tak, jak ji lidé reálně viděli | ✅ |
@@ -88,12 +89,16 @@ Všechny atomy žijí v `src/design-system/atoms/` a importují se cestou `@/des
 | **Card** | Kontejner obsahu | ● | ● | ● | jeden tvar (zaoblená, bez rámečku); `inverse`; `interactive`; `sm` | prop `elevated` (62 míst, teď výchozí), ruční `rounded-2xl/3xl`, CSS přepis karet v klientské zóně, nikdy nevykreslený čárkovaný okraj | ✅ |
 | **Tile** | Karta s ikonou, názvem a šipkou (rozcestník) | ● | ● | · | | | ✅ přesunuto |
 | **SectionHeader** | Nadpis sekce (`text-h2`) + odkaz nebo akce vpravo | ● | ● | ● | `link` (Vše →), `action` | 47 nadpisů sekcí ve 3 zápisech a 2 váhách (teď role `text-h2`), 5 řádků „nadpis + odkaz“ | ✅ |
-| **ShowMoreList** | Seznam se „Zobrazit další“ | · | ● | ● | | | 🔧 přepojit na DisclosureButton |
-| **Accordion** | Rozbalovací seznam | ● | ● | ● | `default` / `flush` (FAQ, služby) | přímé použití primitivu ve `Faq` a `ServicesList` | 🔧 |
+| **Accordion** | Rozbalovací seznam | ● | ● | ● | `card` (KZ, admin) / `web` (časté dotazy, seznam služeb) | přímé použití primitivu ve `Faq` a `ServicesList` | ✅ |
 | **Collapsible** | Jedna rozbalovací část | · | ● | ● | | | ✅ |
 | **Calendar** | Měsíční kalendář | ● | ● | ● | | | ✅ |
 | **Tooltip**, **Popover**, **DropdownMenu** | Plovoucí obsah | ● | ● | ● | | | ✅ |
 | **ChartLegend** | Legenda grafu | · | ● | ● | | 5 ručních kopií; součást `LineChart` | ✅ |
+| **FormSelect** | Výběr z pevného seznamu, odesílaný obyčejným formulářem | · | ● | ● | `autoSubmit` | `admin/form-select` (13 formulářů) | ✅ přesunuto |
+| **DatePickerField** | Výběr data v kalendáři uvnitř `Field` | · | ● | ● | | `components/date-picker-field` (9 míst) | ✅ přesunuto |
+| **FileDropzone** | Nahrání souboru přetažením | · | · | ● | `accept`, `maxBytes`, `hint` | `components/file-dropzone` (InBody report) | ✅ přesunuto |
+| **ShowMoreList** | Pár položek a „Zobrazit další“ | · | ● | ● | `itemList` (karty / řádky) | `components/show-more-list` (8 seznamů) | ✅ přesunuto |
+| **DeleteIconButton** | Ikona koše s potvrzením | · | · | ● | | `admin/delete-icon-button` (7 míst) | ✅ přesunuto |
 
 ---
 
@@ -104,11 +109,13 @@ Všechny atomy žijí v `src/design-system/atoms/` a importují se cestou `@/des
 | **Dialog** | Okno uprostřed pro krátkou věc | ● | ● | ● | | české „Zavřít“, nadpis `text-h3` | ✅ |
 | **Sheet** | Panel zprava (počítač) nebo zespodu (mobil) | ● | ● | ● | `responsive` (výchozí); `SheetHeader` `SheetBody` `SheetFooter` `SheetForm`. **Akce vždy dole v patičce** | `ui/drawer` (13 panelů v adminu), 9× ruční volba strany, 10× ruční hlavička, 7× ruční tělo, 6× ruční patička | ✅ |
 | **ConfirmDialog** (AlertDialog) | Potvrzení nevratné akce | ● | ● | ● | stejné API jako dřív | `ConfirmDialog` nad obyčejným dialogem; teď výstraha pro čtečky, nezavře se kliknutím vedle | ✅ |
-| **FormDialog** | Formulář „+ Přidat …“ v panelu | · | · | ● | `submitDisabled` | postavený na `Sheet`, tlačítko v patičce, stav ukládání; zůstává v `components/admin` | ✅ |
+| **FormDialog** | Formulář „+ Přidat …“ v panelu | · | · | ● | `submitDisabled`, `confirmUnpaid` | postavený na `Sheet`, tlačítko v patičce, stav ukládání; přesunuto z `components/admin` | ✅ přesunuto |
 | **Toast** | Krátké oznámení v rohu | ● | ● | ● | | | ✅ |
 | **DataTable** | Tabulka hodnot se sbalenými staršími řádky | · | ● | ● | `initialVisible`, `history` („Zobrazit starší“), `caption` pro čtečky | `client/data-table`, `HistoryTable`, ručně zkopírovaná logika v `MeasurementsTable` a `InbodyMeasurementsTable`, `ShowMoreCell` | ✅ |
 | **LineChart** | Čárový graf s legendou a najetím myší/dotykem | · | ● | ● | řady plná / čárkovaná / reference; `summary`, `legend`, `size` | 4 kopie kostry grafu (měřítka, ovládání, legenda, datumy). Grafy zůstávají jako tenké obaly se stejným API | ✅ |
+| **ChartCard**, **ChartCrosshair** | Karta grafu, svislá linka a datum pod kurzorem | · | ● | ● | | `components/chart-card`, `components/chart-crosshair` | ✅ přesunuto |
 | **SlotPicker** | Kalendář + výběr volného času | ● | ● | · | jedna podoba: sloupec časů vedle kalendáře, stejně vysoký, posouvá se | 3 kopie (`BookingWidget`, `BookingSheet`, `PublicOrderSheet`), kopie `groupByDay`, měření výšky přes ResizeObserver. Vybraný čas teď čtečka ohlásí | ✅ |
+| **PaymentQr** | Platba bankovním QR | ● | ● | · | `lg` (platební krok v panelu: částka, QR, účet, poznámka), `sm` (malý box v kartě) | 6 ručně psaných kopií (rezervace, objednávka balíčku, objednávka z webu, platba v KZ, 2 karty na přehledu KZ), QR 140 i 240 px | ✅ |
 | **RichTextEditor** | Formátovaný text | · | · | ● | | | ✅ |
 | **Sidebar** | Postranní navigace adminu | · | · | ● | | | ✅ přesunuto (bez příběhu: potřebuje celý layout adminu) |
 
@@ -120,6 +127,7 @@ Všechny atomy žijí v `src/design-system/atoms/` a importují se cestou `@/des
 |---|---|:-:|:-:|:-:|---|:-:|
 | **PageContainer** | Šířka a odsazení stránky | ● | ● | ● | 10× ruční `mx-auto max-w-7xl …` | 🆕 |
 | **PageHeader** | Zpět + eyebrow + nadpis stránky + stav + popis + akce | · | ● | ● | 31 nadpisů stránek v 5 velikostech a 2 vahách; 20 převedeno na komponentu, přihlašovací stránky a stránka jídla mají vlastní tvar | ✅ |
+| **TopProgressBar** | Pruh načítání při přechodu na jinou stránku | ● | ● | ● | `components/top-progress-bar`, jednou v kořenovém layoutu | ✅ přesunuto |
 | **PageHero**, **Section**, **FeatureList**, **CtaBanner** | Bloky marketingových stránek | ● | · | · | dnes 4 komponenty v jednom souboru `site/page-section.tsx` | 🔧 rozdělit |
 | **Navigace** | `SiteHeader`, `SiteFooter`, `ClientBottomNav`, `ClientDesktopNav`, `AdminSidebar` | ● | ● | ● | Zůstávají oddělené (jiný tvar pro jiné zařízení). Sdílí model `NavItem`, funkci `isActive` a `aria-current` | 🔧 |
 
@@ -171,7 +179,7 @@ Střední vrstva: vzory, které se opakují napříč webem, klientskou zónou a
 |---|---|:-:|:-:|:-:|---|:-:|
 | **formatPrice** (`lib/price.ts`) | Cena, jedno formátování: „4 250 Kč“ | ● | ● | ● | 17 kopií `formatPrice` + 3 kopie `formatKc` + 2 ručně složené; měna sjednocená na „Kč“ (dřív místy „CZK“). Komponenta `Price` přijde s `OfferCard`, pokud bude potřeba | ✅ |
 | **TextLink** | Odkaz v obsahu | ● | ● | ● | `inline` (ve větě) / `quiet` (samostatný vedlejší) | 16 odkazů v ~10 stylech; odkaz v `SectionHeader`; 3 ruční „← Zpět“ v adminu přešly do `PageHeader` | ✅ |
-| **AddButton** | Čárkované „+ Přidat cvik / sérii / jídlo“ v editorech | · | · | ● | ruční čárkovaná tlačítka v editorech tréninku a výživy | 📝 |
+| **AddButton** | Čárkované „+ Přidat cvik / sérii / jídlo“ v editorech | · | · | ● | ruční čárkovaná tlačítka; nahrazeno obyčejným `Button variant="outline"`, vlastní komponenta netřeba | 🗑 |
 
 ### Doménové komponenty (sdílené mezi zónami)
 
@@ -190,9 +198,10 @@ Střední vrstva: vzory, které se opakují napříč webem, klientskou zónou a
 | Bloky webu `PageHero`, `Section`, `FeatureList`, `CtaBanner` do design systému | 📝 |
 | `PageContainer` (šířka a okraje stránky podle zóny) | 📝 |
 | `DurationField` (min:s) přes `useFieldGroup` | 📝 |
-| Projít 80 ručních zaoblení a 26 ručních tlačítek | 📝 |
+| Ruční tlačítka (23): kopie převedeny na `Button` / `IconButton`, zbytek záměrně vlastní | ✅ |
+| Ruční zaoblení (~80) přes tokeny zaoblení | 📝 |
 | 20 nefunkčních `dark:` tříd | ✅ smazáno |
-| R10 červená (26× `wine`) | 📝 |
+| R10 červená: `wine` zrušen, všude neutrální barvy nebo `StatusBadge` | ✅ |
 
 ## Rozhodnutí
 
@@ -202,6 +211,8 @@ Střední vrstva: vzory, které se opakují napříč webem, klientskou zónou a
 | R2 | Barva pro „vybráno“ | Tmavě šedá (`selected`). Nesplývá s černým hlavním tlačítkem ani s červenou |
 | R3 | Váha nadpisů | `medium` ve všech zónách |
 | R4 | Tmavý režim | Zrušen. Aplikace je jen světlá |
+| R9 | Animace | Pulzující tečka u „Nabírám nové klienty“ a pulzující „+“ u seznamu služeb zrušeny. Pohyb jen tam, kde něco vysvětluje (otevření akordeonu, načítání) |
+| R10 | Kde smí být červená | `wine` zrušen. Klientská zóna už nemá vlastní barvy: stavy přes `StatusBadge`, fajfky a pruh načítání neutrální. Červená `brand` jen na místech, která schválíme jednotlivě |
 | R11 | Seznamy | Podle hustoty zóny: klientská zóna má každý řádek jako vlastní kartu, admin jednu kartu s oddělovači. Jedna komponenta `ItemList`, dvě podoby |
 
 ## Otevřená rozhodnutí
@@ -212,8 +223,6 @@ Střední vrstva: vzory, které se opakují napříč webem, klientskou zónou a
 | R6 | **Hustota podle zóny** místo volby velikosti tlačítka u každého použití? | Button, Input, Select | Ano: admin hustší, web a klient vzdušnější |
 | R7 | „Zobrazit **starší**“ nebo „Zobrazit **další**“? | DisclosureButton | „Starší“ u časových seznamů, „další“ jinde |
 | R8 | **Prázdné stavy v adminu**: věta, nebo karta s ikonou? | EmptyState | Věta (`inline`), admin je pracovní nástroj |
-| R9 | **Animace** (pulzující tečka, „+“ u služeb): ponechat, omezit, nebo zrušit? | Badge s tečkou, Accordion `flush` | Ponechat, ale jen pár opakování. Při „omezit animace“ v systému se vypnou (hotovo v tokenech) |
-| R10 | **Kde smí být červená?** Dnes je `wine` červená v klientské zóně na řadě míst (graf, štítky, navigace) | Badge `brand`, navigace, grafy | Projdeme místo po místu při migraci |
 
 ## Pořadí práce
 

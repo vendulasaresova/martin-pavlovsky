@@ -23,6 +23,7 @@ import type { NutritionPlanMealTarget } from "@/lib/db/queries/nutrition";
 import { IconChip } from "@/design-system/atoms/icon-chip";
 import { EmptyState } from "@/design-system/molecules/empty-state";
 import { TextLink } from "@/design-system/atoms/text-link";
+import { PageHeader } from "@/design-system/layout/page-header";
 
 export type FoodItem = {
   id: string;
@@ -90,19 +91,23 @@ export function NutritionPlanView({
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-h1 text-foreground">Výživový plán</h2>
-        <div className="flex items-center gap-4">
-          <TextLink
-            href={`/client/plan/${assignmentId}/tisk`}
-            newTab
-           variant="quiet" className="flex shrink-0 items-center gap-1.5 text-sm">
-            <Printer className="size-4" strokeWidth={1.75} />
-            Vytisknout / PDF
-          </TextLink>
-          <NutritionPlanHelp />
-        </div>
-      </div>
+      <PageHeader
+        title="Výživový plán"
+        actions={
+          <>
+            <TextLink
+              href={`/client/plan/${assignmentId}/tisk`}
+              newTab
+              variant="quiet"
+              className="flex shrink-0 items-center gap-1.5 text-sm"
+            >
+              <Printer className="size-4" strokeWidth={1.75} />
+              Vytisknout / PDF
+            </TextLink>
+            <NutritionPlanHelp />
+          </>
+        }
+      />
 
       <Card>
         <CardHeader>
@@ -196,7 +201,7 @@ export function NutritionPlanView({
               .filter((target) => (recipesByMealType.get(target.mealType) ?? []).length > 0)
               .map((target) => (
                 <div key={target.id} className="flex flex-col gap-2">
-                  <h4 className="text-sm font-medium text-muted-foreground">
+                  <h4 className="text-h4 text-muted-foreground">
                     {target.mealType}
                   </h4>
                   <div className="flex flex-col gap-2">

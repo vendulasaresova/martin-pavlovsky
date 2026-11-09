@@ -43,8 +43,8 @@ export function Tile({
             )}
             <h3
               className={cn(
-                "leading-snug font-medium text-foreground",
-                size === "lg" ? "text-lg" : "text-sm"
+                "text-foreground",
+                size === "lg" ? "text-h2" : "text-h4"
               )}
             >
               {title}

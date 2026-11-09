@@ -5,7 +5,7 @@ import Link from "next/link";
 import { setNutritionPlanStatus } from "@/app/admin/clients/[id]/nutrition-plan/[planId]/actions";
 import { Badge } from "@/design-system/atoms/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/design-system/molecules/card";
-import { FormSelect } from "@/components/admin/form-select";
+import { FormSelect } from "@/design-system/molecules/form-select";
 import { MacroSplitRing } from "@/components/nutrition-macro-ring";
 
 const STATUS_OPTIONS = [

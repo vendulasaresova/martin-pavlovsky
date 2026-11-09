@@ -7,7 +7,7 @@ import { curveMonotoneX } from "@visx/curve"
 import { format } from "date-fns"
 import { cs } from "date-fns/locale"
 
-import { ChartCrosshair, ChartCrosshairDate } from "@/components/chart-crosshair"
+import { ChartCrosshair, ChartCrosshairDate } from "@/design-system/organisms/chart-crosshair"
 import { useChartHover } from "@/hooks/use-chart-hover"
 import { cn } from "@/lib/utils"
 
@@ -131,7 +131,7 @@ function LineChart<T>({
     dashed: s.style === "dashed",
     content:
       hovered && !summary && !s.reference ? (
-        <span className="font-semibold text-foreground">{s.format(s.value(hovered, hoveredIndex!))}</span>
+        <span className="font-medium text-foreground">{s.format(s.value(hovered, hoveredIndex!))}</span>
       ) : (
         s.label
       ),
@@ -209,7 +209,7 @@ function LineChart<T>({
           )}
         </svg>
         <div className="relative">
-          <div className={cn("flex justify-between text-[10px] text-muted-foreground", hovered && "invisible")}>
+          <div className={cn("flex justify-between text-2xs text-muted-foreground", hovered && "invisible")}>
             <span>{formatShortDate(date(data[0]))}</span>
             {data.length > 1 && <span>{formatShortDate(date(last))}</span>}
           </div>

@@ -39,7 +39,7 @@ export function ChartCrosshairDate({ xPercent, label }: { xPercent: number; labe
   return (
     <span
       className={cn(
-        "absolute top-0 text-xs font-semibold text-foreground",
+        "absolute top-0 text-xs font-medium text-foreground",
         align === "left" && "left-0",
         align === "right" && "right-0",
         align === "center" && "-translate-x-1/2"

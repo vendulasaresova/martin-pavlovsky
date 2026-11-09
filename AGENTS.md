@@ -14,9 +14,9 @@ UI is built from the design system in `src/design-system/` (catalog and decision
 
 - **Levels:** `tokens/` (colors, type roles), `atoms/`, `molecules/`, `organisms/`, `layout/`. Import by path, e.g. `@/design-system/atoms/button`. Screen-specific components stay in `src/components/{admin,client,site}` and only compose the design system.
 - **One chosen component per job.** Before writing markup, look in the catalog. A pattern that shows up a second time becomes a design-system component; a variant needs a real reason (dense admin, dark band), not a one-off look.
-- **Tokens only:** semantic colors (`bg-primary`, `text-muted-foreground`, `bg-success`, `bg-selected`, `text-brand`), type roles (`text-h1`/`h2`/`h3`). No hex, no Tailwind palette colors (`emerald-600`), no `dark:` (light only). The brand red (`brand`) is used rarely and on purpose, never as a default.
+- **Tokens only:** semantic colors (`bg-primary`, `text-muted-foreground`, `bg-success`, `bg-selected`, `text-brand`), type roles for every heading (`text-display`, `text-headline`, `text-h1`…`text-h4`; they carry the Bricolage Grotesque heading font, never hand-set `text-3xl font-medium`). No hex, no Tailwind palette colors (`emerald-600`), no `dark:` (light only). The brand red (`brand`) is used rarely and on purpose, never as a default.
 - **Forms:** every control inside `Field` (or `Fieldset` for a group); submit with `SubmitButton`. Choices from a small set: `ToggleGroup`. In a `Sheet`, actions go in `SheetFooter`, always at the bottom; a form spans body + footer via `SheetForm`.
 - **Accessibility:** `IconButton` needs a Czech `aria-label`; status is color + icon + text (`StatusBadge`, `Alert`); errors use `Alert` (announced).
 - **Adding a shadcn component:** `npx shadcn add <name>` lands it in `src/design-system/atoms`; move it to its level, keep shadcn's API, add a story.
-- **Every component has a story** in Storybook (Czech, light theme, the client zone via the toolbar).
+- **Every component has a story** in Storybook (Czech, light theme; all zones share one token set).
 
