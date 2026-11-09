@@ -16,6 +16,7 @@ import { ItemList } from "@/design-system/molecules/list-item";
 import { EmptyState } from "@/design-system/molecules/empty-state";
 import { Stat, StatGroup } from "@/design-system/molecules/stat";
 import { formatPrice } from "@/lib/price";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 function isThisMonth(dateIso: string) {
   const d = new Date(dateIso);
@@ -50,7 +51,7 @@ export default async function AdminPaymentsPage() {
   const pendingCount = stornoOrders.length + pendingOrders.length + pendingAssignments.length;
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <PageContainer>
       <PageHeader
         title="Platby a objednávky"
         description="Přehled napříč klienty. Platby chodí přes QR kód nebo hotově — ty tady ručně potvrzuješ."
@@ -131,6 +132,6 @@ export default async function AdminPaymentsPage() {
           <BookingOrdersHistory orders={cancelledOrders} />
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

@@ -1,128 +1,48 @@
-import Image from "next/image";
 import { notFound } from "next/navigation";
-import { CalendarDays, MapPin, Mic, Ticket } from "lucide-react";
 
-import { LectureRegistrationPanel } from "@/components/site/lecture-registration-panel";
+import { LectureDetail } from "@/components/lecture-detail";
 import { FeatureList } from "@/components/site/page-section";
-import { Card, CardContent } from "@/design-system/molecules/card";
+import { PageContainer } from "@/design-system/layout/page-container";
+import { PageHeader } from "@/design-system/layout/page-header";
+import { Card, CardContent, CardHeader, CardTitle } from "@/design-system/molecules/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
-import { formatLectureWhen } from "@/lib/date";
-import {
-  formatLecturePrice,
-  getMyLectureRegistration,
-  getPublishedLectureById,
-} from "@/lib/db/queries/lectures";
-import { paymentQrDataUrl } from "@/lib/payment-qr";
-import { BackLink } from "@/design-system/atoms/back-link";
+import { getLectureDetail } from "@/lib/lecture-detail";
 import { LECTURE_TYPE_LABEL } from "@/lib/lecture-labels";
-import { DescriptionList } from "@/design-system/molecules/description-list";
-import { Price } from "@/design-system/atoms/price";
 
-// Client-zone twin of the public /prednasky/[id] page — same photo + info
-// panel + registration layout, just under the client zone's own header
-// convention (back-link, plain h1) instead of the marketing site's
-// PageHero/Section chrome. The client is always signed in here, so
-// LectureRegistrationPanel is reused as-is with isLoggedIn pinned to true —
-// it already carries the one-click-register + mock-payment logic the
-// public page uses for a logged-in visitor.
+// Client-zone twin of the public /prednasky/[id] page: the same LectureDetail
+// body under the client zone's own frame (PageHeader with a back link, the
+// takeaways in a card) instead of the marketing site's hero and bands.
 export default async function ClientLecturePage({
   params,
 }: PageProps<"/client/prednasky/[id]">) {
   const client = await getCurrentClient();
   const { id } = await params;
 
-  const lecture = await getPublishedLectureById(id);
-  if (!lecture) notFound();
-
-  const registration = await getMyLectureRegistration(lecture.id, client.id);
-  const registrationClosed = lecture.startsAt.getTime() <= new Date().getTime();
-
-  const qrDataUrl =
-    registration && !registration.paidAt && lecture.priceCents !== null
-      ? await paymentQrDataUrl({
-          amountCents: lecture.priceCents,
-          message: `${client.name} - ${lecture.title}`,
-        })
-      : null;
+  const data = await getLectureDetail(id, client);
+  if (!data) notFound();
+  const { lecture } = data;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-6 sm:py-10">
-      <BackLink href="/client/prednasky">Přednášky a workshopy</BackLink>
+    <PageContainer>
+      <PageHeader
+        back={{ href: "/client/prednasky", label: "Přednášky a workshopy" }}
+        eyebrow={LECTURE_TYPE_LABEL[lecture.type]}
+        title={lecture.title}
+        description={lecture.description}
+      />
 
-      <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-muted-foreground">
-          {LECTURE_TYPE_LABEL[lecture.type]}
-        </span>
-        <h1 className="text-h1 text-balance text-foreground">
-          {lecture.title}
-        </h1>
-        {lecture.description && (
-          <p className="text-sm text-pretty text-muted-foreground">
-            {lecture.description}
-          </p>
-        )}
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-stretch">
-        <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl bg-muted lg:aspect-auto lg:h-full">
-          {lecture.imageUrl ? (
-            <Image
-              src={lecture.imageUrl}
-              alt={lecture.title}
-              fill
-              sizes="(min-width: 1024px) 60vw, 100vw"
-              className="object-cover"
-              priority
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <Mic
-                className="size-16 text-muted-foreground/30"
-                strokeWidth={1.25}
-              />
-            </div>
-          )}
-        </div>
-
-        <Card>
-          <CardContent className="flex flex-col gap-6">
-            <DescriptionList
-              layout="icon"
-              items={[
-                { label: "Kdy", icon: <CalendarDays />, value: formatLectureWhen(lecture.startsAt, lecture.endsAt) },
-                { label: "Kde", icon: <MapPin />, value: lecture.location },
-                { label: "Cena", icon: <Ticket />, value: <Price>{formatLecturePrice(lecture.priceCents)}</Price> },
-              ]}
-            />
-
-            <LectureRegistrationPanel
-              lectureId={lecture.id}
-              lectureTitle={lecture.title}
-              isPaidLecture={lecture.priceCents !== null}
-              priceCents={lecture.priceCents}
-              isLoggedIn
-              initialRegistered={!!registration}
-              initialPaid={!!registration?.paidAt}
-              registrationClosed={registrationClosed}
-              qrDataUrl={qrDataUrl}
-            />
-          </CardContent>
-        </Card>
-      </div>
+      <LectureDetail data={data} isLoggedIn />
 
       {lecture.takeaways.length > 0 && (
         <Card>
-          <CardContent className="flex flex-col gap-4">
-            <h2 className="text-h2 text-foreground">
-              Co si z toho odneseš?
-            </h2>
-            <FeatureList
-              items={lecture.takeaways}
-              className="grid max-w-none gap-3 sm:grid-cols-2"
-            />
+          <CardHeader>
+            <CardTitle>Co si z toho odneseš?</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <FeatureList items={lecture.takeaways} className="grid max-w-none gap-3 sm:grid-cols-2" />
           </CardContent>
         </Card>
       )}
-    </div>
+    </PageContainer>
   );
 }

@@ -5,6 +5,8 @@ import { Compass, HeartPulse, Route } from "lucide-react";
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { FeatureList, Section } from "@/components/site/page-section";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
+import { pageContainerVariants } from "@/design-system/layout/page-container";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "O mně: výživový poradce a trenér z Brna",
@@ -48,7 +50,7 @@ export default function AboutPage() {
           foto zarovnané doprava na stejný řádek jako text, ostatní stránky
           na PageHero zůstávají beze změny. */}
       <section className="border-b border-border/60">
-        <div className="mx-auto w-full max-w-6xl px-6 pt-14 pb-14 sm:pt-20 sm:pb-16">
+        <div className={cn(pageContainerVariants({ layout: "plain" }), "pt-14 pb-14 sm:pt-20 sm:pb-16")}>
           <div className="flex flex-wrap items-center justify-between gap-8">
             <div className="flex max-w-2xl flex-col gap-5">
               <Eyebrow>O mně</Eyebrow>
@@ -78,7 +80,7 @@ export default function AboutPage() {
       {/* Tmavý pruh, stejný vzor jako homepage "Proof strip" — přístup
           zaslouží víc váhy než jen další fajfky, tohle ho odliší. */}
       <section className="bg-inverse text-inverse-foreground">
-        <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 py-12 sm:grid-cols-3 sm:py-16">
+        <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-12 py-12 sm:grid-cols-3 sm:py-16")}>
           {APPROACH.map(({ icon: Icon, title, description }) => (
             <div key={title} className="flex flex-col gap-2">
               <Icon className="size-5 shrink-0 text-inverse-foreground/70" strokeWidth={1.5} />

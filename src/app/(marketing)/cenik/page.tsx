@@ -1,15 +1,8 @@
 import type { Metadata } from "next";
 
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
-import { CtaBanner, FeatureList, PageHero, Section } from "@/components/site/page-section";
-import { PublicOrderSheet, type PublicOrderConfig } from "@/components/site/public-order-sheet";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/design-system/molecules/card";
+import { CtaBanner, PageHero, Section } from "@/components/site/page-section";
+import { PublicOrderSheet } from "@/components/site/public-order-sheet";
 import {
   getBookableServices,
   getOrderableCatalog,
@@ -20,9 +13,9 @@ import { SERVICE_PRICING } from "@/lib/constants";
 import { formatValidityPeriod } from "@/lib/packages";
 import { buildPublicOrderMap } from "@/lib/public-order-map";
 import { getServiceContent } from "@/lib/services-content";
-import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/price";
 import { Price } from "@/design-system/atoms/price";
+import { OfferCard } from "@/design-system/organisms/offer-card";
 
 export const metadata: Metadata = {
   title: "Ceník výživy, tréninku a masáží",
@@ -41,6 +34,7 @@ type Plan = {
   unit: string;
   description: string;
   includes: string[];
+  variants?: { label: string; price: string }[];
   highlight?: boolean;
 };
 
@@ -66,6 +60,13 @@ const STATIC_PLANS: Plan[] = [
     name: "Masáž",
     orderKey: "Masáž 30 minut",
     ...SERVICE_PRICING.masaz,
+    // Longer massages as variant rows, the same as on the service page,
+    // instead of one long unit line under the price.
+    unit: "/ 30 min",
+    variants: [
+      { label: "60 minut", price: "900 Kč" },
+      { label: "90 minut", price: "1 200 Kč" },
+    ],
     description: "Klasická a sportovní.",
     includes: getServiceContent("masaz")?.highlights ?? [],
   },
@@ -231,44 +232,37 @@ export default async function PricingPage() {
 
       <Section>
         <div className="grid gap-4 sm:grid-cols-3 sm:items-stretch">
-          {PLANS.map((plan) => (
-            <Card
-              key={plan.name}
-              className={cn("h-full", plan.highlight && "ring-2 ring-foreground/30")}>
-              <CardHeader>
-                <CardTitle>{plan.name}</CardTitle>
-                <CardDescription>{plan.description}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-1 flex-col gap-5">
-                <div className="flex flex-col">
-                  <Price size="xl">{plan.price}</Price>
-                  <span className="text-sm text-muted-foreground">
-                    {plan.unit}
-                  </span>
-                </div>
-                <FeatureList items={plan.includes} className="text-sm" />
-                {orderMap.get(plan.orderKey) ? (
-                  <PublicOrderSheet
-                    trigger="Objednat"
-                    title={plan.name}
-                    options={[
-                      { label: plan.name, config: orderMap.get(plan.orderKey) as PublicOrderConfig },
-                    ]}
-                    triggerVariant={plan.highlight ? "default" : "outline"}
-                    triggerSize="xl"
-                    triggerClassName="mt-auto w-full justify-center"
-                  />
-                ) : (
-                  <InlineBookingCta
-                    variant={plan.highlight ? "primary" : "outline"}
-                    className="mt-auto"
-                  >
-                    Domluvit úvodní setkání
-                  </InlineBookingCta>
-                )}
-              </CardContent>
-            </Card>
-          ))}
+          {PLANS.map((plan) => {
+            const config = orderMap.get(plan.orderKey);
+            return (
+              <OfferCard
+                key={plan.name}
+                eyebrow={plan.highlight ? "Oblíbené" : undefined}
+                name={plan.name}
+                description={plan.description}
+                includes={plan.includes}
+                variants={plan.variants}
+                price={plan.price}
+                unit={plan.unit}
+                className="h-full"
+                cta={
+                  config ? (
+                    <PublicOrderSheet
+                      trigger="Objednat"
+                      title={plan.name}
+                      options={[{ label: plan.name, config }]}
+                      triggerVariant={plan.highlight ? "default" : "outline"}
+                      triggerSize={plan.highlight ? "xl" : "sm"}
+                    />
+                  ) : (
+                    <InlineBookingCta variant={plan.highlight ? "primary" : "outline"}>
+                      Domluvit úvodní setkání
+                    </InlineBookingCta>
+                  )
+                }
+              />
+            );
+          })}
         </div>
       </Section>
 

@@ -15,6 +15,7 @@ import { Button } from "@/design-system/atoms/button";
 import { PageHeader } from "@/design-system/layout/page-header";
 import { Printer } from "lucide-react";
 import { Badge } from "@/design-system/atoms/badge";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 type Recipe = { id: string; mealType: string; name: string; description: string };
 
@@ -288,7 +289,7 @@ export function NutritionPlanPrint({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 py-8 print:py-0">
+    <PageContainer className="print:py-0">
       <PageHeader
         back={{ href: `/client/plan/${assignmentId}`, label: "Výživový plán" }}
         title="Výživový plán"
@@ -323,6 +324,6 @@ export function NutritionPlanPrint({
           recipes={recipesByMealType.get(target.mealType) ?? []}
         />
       ))}
-    </div>
+    </PageContainer>
   );
 }

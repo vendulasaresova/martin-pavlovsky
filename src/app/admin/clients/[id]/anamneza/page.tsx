@@ -21,6 +21,7 @@ import { pairGoalHistory } from "@/lib/goal";
 import { MEAL_ORDER } from "@/lib/nutrition-meal-slugs";
 import { Field, Fieldset } from "@/design-system/molecules/field";
 import { PageHeader } from "@/design-system/layout/page-header";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 // Includes both the original admin-authored options and the ones offered
 // by the client-facing "Něco o mě" wizard (notification-center drawer) — a
@@ -142,7 +143,7 @@ export default async function ClientAnamnesisPage({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <PageContainer>
       <PageHeader
         back={{ href: `/admin/clients/${id}`, label: client.name }}
         title="Vstupní dotazník"
@@ -519,6 +520,6 @@ export default async function ClientAnamnesisPage({
           <SubmitButton size="sm" variant="outline">Uložit dotazník</SubmitButton>
         </div>
       </form>
-    </div>
+    </PageContainer>
   );
 }

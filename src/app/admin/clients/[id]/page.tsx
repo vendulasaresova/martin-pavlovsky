@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { differenceInYears } from "date-fns";
 import { notFound } from "next/navigation";
 import { Clock, Link2 } from "lucide-react";
@@ -80,6 +81,7 @@ import { SectionHeader } from "@/design-system/molecules/section-header";
 import { Stat, StatGroup } from "@/design-system/molecules/stat";
 import { formatPrice } from "@/lib/price";
 import { StatusBadge } from "@/design-system/molecules/status-badge";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 // Odehraná setkání = nezrušená, jejichž čas už proběhl. Budoucí se nepočítají.
 function AssignmentCount({
@@ -323,8 +325,10 @@ export default async function ClientDetailPage({
                 return (
                   <AssignmentRow
                     key={assignment.id}
+                    // Keyed: these elements are built inside the map on the server and
+                    // passed to a client component, where React checks them as list children.
                     title={
-                      <>
+                      <Fragment key="title">
                         <span className="font-medium">{assignment.serviceName}</span>
                         <AssignmentCount
                           assignmentId={assignment.id}
@@ -332,10 +336,10 @@ export default async function ClientDetailPage({
                           validUntil={assignment.validUntil}
                           meetings={meetings}
                         />
-                      </>
+                      </Fragment>
                     }
                     status={
-                      <form action={updateAssignmentStatus.bind(null, assignment.id)}>
+                      <form key="status" action={updateAssignmentStatus.bind(null, assignment.id)}>
                         <FormSelect
                           name="status"
                           defaultValue={assignment.status}
@@ -346,7 +350,7 @@ export default async function ClientDetailPage({
                       </form>
                     }
                     details={
-                      <>
+                      <Fragment key="details">
                         <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
                           {assignment.paidAt ? (
                             <span className="text-foreground">
@@ -380,7 +384,7 @@ export default async function ClientDetailPage({
                             }
                           />
                         )}
-                      </>
+                      </Fragment>
                     }
                   />
                 );
@@ -800,7 +804,7 @@ export default async function ClientDetailPage({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <PageContainer>
       <PageHeader
         title={client.name}
         description={`${client.email}${client.phone ? ` · ${client.phone}` : ""}`}
@@ -854,6 +858,6 @@ export default async function ClientDetailPage({
         objednavky={objednavky}
         nastaveni={nastaveni}
       />
-    </div>
+    </PageContainer>
   );
 }

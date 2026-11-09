@@ -7,6 +7,7 @@ import {
 } from "@/lib/db/queries/client-dashboard";
 import { getBookableServices } from "@/lib/db/queries/services";
 import { PageHeader } from "@/design-system/layout/page-header";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 export default async function ClientTerminyPage() {
   const client = await getCurrentClient();
@@ -25,7 +26,7 @@ export default async function ClientTerminyPage() {
   }));
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 py-6 sm:py-10">
+    <PageContainer>
       <PageHeader
         title="Termíny"
         actions={
@@ -36,6 +37,6 @@ export default async function ClientTerminyPage() {
       />
 
       <TerminyLists upcomingEvents={upcomingEvents} pastEvents={pastEvents} />
-    </div>
+    </PageContainer>
   );
 }

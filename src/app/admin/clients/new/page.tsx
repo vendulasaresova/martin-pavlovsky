@@ -6,10 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/design-system/molecu
 import { Input } from "@/design-system/atoms/input";
 import { Field } from "@/design-system/molecules/field";
 import { PageHeader } from "@/design-system/layout/page-header";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 export default function NewClientPage() {
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+    <PageContainer size="narrow">
       <PageHeader back={{ href: "/admin/clients", label: "Klienti" }} title="Nový klient" />
 
       <ErrorBanner />
@@ -38,6 +39,6 @@ export default function NewClientPage() {
       <p className="text-sm text-muted-foreground">
         Služby přidáš v dalším kroku, na stránce klienta.
       </p>
-    </div>
+    </PageContainer>
   );
 }

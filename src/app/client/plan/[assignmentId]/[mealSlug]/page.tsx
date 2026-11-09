@@ -21,6 +21,7 @@ import { MEAL_TYPE_ICON, mealTypeFromSlug } from "@/lib/nutrition-meal-slugs";
 import { DEFAULT_REQUIRED_SCORE, mealMacroTargetGrams } from "@/lib/nutrition-autofill";
 import { BackLink } from "@/design-system/atoms/back-link";
 import { TextLink } from "@/design-system/atoms/text-link";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 export default async function ClientMealPage({
   params,
@@ -61,7 +62,7 @@ export default async function ClientMealPage({
   const Icon = MEAL_TYPE_ICON[mealType];
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-8">
+    <PageContainer>
       <BackLink href={`/client/plan/${assignmentId}`}>Výživový plán</BackLink>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -115,6 +116,6 @@ export default async function ClientMealPage({
           </div>
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

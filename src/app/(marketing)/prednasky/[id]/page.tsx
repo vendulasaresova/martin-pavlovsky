@@ -1,24 +1,14 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { notFound } from "next/navigation";
-import { CalendarDays, Mic, MapPin, Ticket } from "lucide-react";
 
 import { JsonLd } from "@/components/site/json-ld";
-import { LectureRegistrationPanel } from "@/components/site/lecture-registration-panel";
 import { FeatureList, PageHero, Section } from "@/components/site/page-section";
 import { getOptionalCurrentClient } from "@/lib/auth/get-current-client";
-import { formatLectureWhen } from "@/lib/date";
-import {
-  formatLecturePrice,
-  getMyLectureRegistration,
-  getPublishedLectureById,
-} from "@/lib/db/queries/lectures";
-import { paymentQrDataUrl } from "@/lib/payment-qr";
+import { getPublishedLectureById } from "@/lib/db/queries/lectures";
+import { getLectureDetail } from "@/lib/lecture-detail";
+import { LectureDetail } from "@/components/lecture-detail";
 import { breadcrumbJsonLd, lectureJsonLd } from "@/lib/structured-data";
 import { LECTURE_TYPE_LABEL } from "@/lib/lecture-labels";
-import { DescriptionList } from "@/design-system/molecules/description-list";
-import { Price } from "@/design-system/atoms/price";
-import { Card } from "@/design-system/molecules/card";
 
 export async function generateMetadata({
   params,
@@ -59,26 +49,10 @@ export default async function LecturePage({
   params,
 }: PageProps<"/prednasky/[id]">) {
   const { id } = await params;
-  const lecture = await getPublishedLectureById(id);
-  if (!lecture) notFound();
-
   const client = await getOptionalCurrentClient();
-  const registration = client
-    ? await getMyLectureRegistration(lecture.id, client.id)
-    : null;
-
-  const registrationClosed = lecture.startsAt.getTime() <= new Date().getTime();
-
-  // Same server-rendered QR every other service's payment sheet uses (see
-  // ClientPaymentsSection) — only when there's actually something to show:
-  // registered, paid lecture, logged in, not already settled.
-  const qrDataUrl =
-    client && registration && !registration.paidAt && lecture.priceCents !== null
-      ? await paymentQrDataUrl({
-          amountCents: lecture.priceCents,
-          message: `${client.name} - ${lecture.title}`,
-        })
-      : null;
+  const data = await getLectureDetail(id, client);
+  if (!data) notFound();
+  const { lecture } = data;
 
   return (
     <>
@@ -97,54 +71,7 @@ export default async function LecturePage({
       />
 
       <Section>
-        <div className="grid gap-10 lg:grid-cols-[1fr_22rem] lg:items-stretch">
-          {/* aspect-[3/2] is only a fallback for the stacked mobile layout —
-              at lg+ the grid row's height is driven entirely by the info
-              card (lg:items-stretch), and this stretches to match it
-              (lg:aspect-auto lg:h-full) instead of keeping its own ratio. */}
-          <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl bg-muted lg:aspect-auto lg:h-full">
-            {lecture.imageUrl ? (
-              <Image
-                src={lecture.imageUrl}
-                alt={lecture.title}
-                fill
-                sizes="(min-width: 1024px) 60vw, 100vw"
-                className="object-cover"
-                priority
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center">
-                <Mic
-                  className="size-16 text-muted-foreground/30"
-                  strokeWidth={1.25}
-                />
-              </div>
-            )}
-          </div>
-
-          <Card className="gap-6 p-6">
-            <DescriptionList
-              layout="icon"
-              items={[
-                { label: "Kdy", icon: <CalendarDays />, value: formatLectureWhen(lecture.startsAt, lecture.endsAt) },
-                { label: "Kde", icon: <MapPin />, value: lecture.location },
-                { label: "Cena", icon: <Ticket />, value: <Price>{formatLecturePrice(lecture.priceCents)}</Price> },
-              ]}
-            />
-
-            <LectureRegistrationPanel
-              lectureId={lecture.id}
-              lectureTitle={lecture.title}
-              isPaidLecture={lecture.priceCents !== null}
-              priceCents={lecture.priceCents}
-              isLoggedIn={!!client}
-              initialRegistered={!!registration}
-              initialPaid={!!registration?.paidAt}
-              registrationClosed={registrationClosed}
-              qrDataUrl={qrDataUrl}
-            />
-          </Card>
-        </div>
+        <LectureDetail data={data} isLoggedIn={!!client} />
       </Section>
 
       {lecture.takeaways.length > 0 && (

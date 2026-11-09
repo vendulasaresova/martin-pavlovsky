@@ -8,6 +8,7 @@ import { PageHeader } from "@/design-system/layout/page-header";
 import { ItemList } from "@/design-system/molecules/list-item";
 import { EmptyState } from "@/design-system/molecules/empty-state";
 import { LectureListItem } from "@/components/admin/lecture-list-item";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 export default async function AdminLecturesPage() {
   const provider = await getCurrentProvider();
@@ -17,7 +18,7 @@ export default async function AdminLecturesPage() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <PageContainer>
       <PageHeader
         title="Přednášky a workshopy"
         actions={
@@ -42,6 +43,6 @@ export default async function AdminLecturesPage() {
           ))}
         </ItemList>
       )}
-    </div>
+    </PageContainer>
   );
 }

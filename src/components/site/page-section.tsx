@@ -5,6 +5,7 @@ import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { SiteButton } from "@/components/site/site-button";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { cn } from "@/lib/utils";
+import { pageContainerVariants } from "@/design-system/layout/page-container";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Shared layout primitives for the marketing pages. Every public page is
@@ -12,7 +13,7 @@ import { cn } from "@/lib/utils";
 // eyebrow-over-title rhythm stay identical across the site.
 // ─────────────────────────────────────────────────────────────────────────
 
-const CONTAINER = "mx-auto w-full max-w-6xl px-6";
+const CONTAINER = pageContainerVariants({ layout: "plain" });
 
 // Top-of-page block: eyebrow → h1 → lead → optional actions. One per page.
 export function PageHero({

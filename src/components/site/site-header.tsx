@@ -17,6 +17,7 @@ import { MARKETING_NAV } from "@/components/site/nav";
 import { cn } from "@/lib/utils";
 import { currentPageProps } from "@/design-system/layout/nav";
 import { Logo } from "@/design-system/atoms/logo";
+import { pageContainerVariants } from "@/design-system/layout/page-container";
 
 // Flush full-width panel, edge to edge — no pill, no page margin.
 // Transparent (no background/border) until the page scrolls even a
@@ -60,7 +61,7 @@ export function SiteHeader() {
           : "border-transparent bg-transparent"
       )}
     >
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-6 px-6">
+      <div className={cn(pageContainerVariants({ layout: "plain" }), "flex h-16 items-center justify-between gap-6")}>
         <Link href="/">
           <Logo />
         </Link>

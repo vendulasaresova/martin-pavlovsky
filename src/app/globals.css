@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "../design-system/tokens/colors.css";
 @import "../design-system/tokens/typography.css";
+@import "../design-system/tokens/layout.css";
 
 /* Light only (no dark mode). Mapped to a class nothing sets, so a stray
    `dark:` utility (e.g. from a freshly added shadcn component) stays inert

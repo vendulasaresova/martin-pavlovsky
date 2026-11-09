@@ -125,7 +125,7 @@ Všechny atomy žijí v `src/design-system/atoms/` a importují se cestou `@/des
 
 | Komponenta | K čemu | W | K | A | Nahrazuje | Stav |
 |---|---|:-:|:-:|:-:|---|:-:|
-| **PageContainer** | Šířka a odsazení stránky | ● | ● | ● | 10× ruční `mx-auto max-w-7xl …` | 🆕 |
+| **PageContainer** | Šířka, mezery a odsazení stránky podle zóny (`data-zone` v layoutu, `tokens/layout.css`) | ● | ● | ● | 27 stránek a 8 webových pásů s ruční šířkou (`5xl`/`6xl`/`7xl`), mezery 6/8/10 a odsazení podle stránky. `size="narrow"` pro stránku s jedním formulářem, `layout="plain"` jen pro šířku | ✅ |
 | **PageHeader** | Zpět + eyebrow + nadpis stránky + stav + popis + akce | · | ● | ● | 31 nadpisů stránek v 5 velikostech a 2 vahách; 20 převedeno na komponentu, přihlašovací stránky a stránka jídla mají vlastní tvar | ✅ |
 | **TopProgressBar** | Pruh načítání při přechodu na jinou stránku | ● | ● | ● | `components/top-progress-bar`, jednou v kořenovém layoutu | ✅ přesunuto |
 | **PageHero**, **Section**, **FeatureList**, **CtaBanner** | Bloky marketingových stránek | ● | · | · | dnes 4 komponenty v jednom souboru `site/page-section.tsx` | 🔧 rozdělit |
@@ -187,8 +187,8 @@ Střední vrstva: vzory, které se opakují napříč webem, klientskou zónou a
 |---|---|:-:|:-:|:-:|---|:-:|
 | **LectureCard** | Přednáška / workshop v mřížce (fotka, typ, datum, místo, cena) | ● | ● | · | existuje; popisky typů sdílené (`lib/lecture-labels`) | 🔧 |
 | **LectureListItem** | Přednáška v seznamu adminu (název, typ, kdy, kde, přihlášení, cena) | · | · | ● | 2 kopie: stránka Přednášky a přehled adminu | ✅ |
-| **LectureDetail** | Celý detail přednášky: fotka, popis, údaje, registrace | ● | ● | · | dvě skoro stejné stránky (web 166 řádků, klientská zóna 138) | 📝 |
-| **OfferCard** | Služba s cenou, odrážkami a tlačítkem | ● | ● | · | karty v ceníku, nabídky na stránce služby, objednávka v klientské zóně | 📝 |
+| **LectureDetail** | Tělo detailu přednášky: fotka a karta s údaji a registrací | ● | ● | · | dvě skoro stejné stránky (web 166 řádků, KZ 138); teď `components/lecture-detail.tsx` + načtení dat `lib/lecture-detail.ts`, hlavička a „Co si z toho odneseš?“ podle zóny | ✅ |
+| **OfferCard** | Služba s cenou, odrážkami a tlačítkem | ● | ● | · | `default` / `featured` (Oblíbené); volitelně `media` (snímek nahoře), `sideMedia` (fotka vedle), `wide`. Nahradila karty v ceníku a dvě různé karty nabídek (stránky služeb i objednávka v KZ) | ✅ |
 
 ### Dokončení z vlny 1
 
@@ -196,7 +196,7 @@ Střední vrstva: vzory, které se opakují napříč webem, klientskou zónou a
 |---|:-:|
 | Navigace (web, klientská zóna nahoře i dole, admin): `aria-current`, společný model položky (`layout/nav.ts`) | ✅ |
 | Bloky webu `PageHero`, `Section`, `FeatureList`, `CtaBanner` do design systému | 📝 |
-| `PageContainer` (šířka a okraje stránky podle zóny) | 📝 |
+| `PageContainer` (šířka a okraje stránky podle zóny) | ✅ |
 | `DurationField` (min:s) přes `useFieldGroup` | 📝 |
 | Ruční tlačítka (23): kopie převedeny na `Button` / `IconButton`, zbytek záměrně vlastní | ✅ |
 | Ruční zaoblení (~80) přes tokeny zaoblení | 📝 |

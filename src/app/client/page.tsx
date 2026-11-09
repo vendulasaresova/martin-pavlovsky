@@ -36,6 +36,7 @@ import { computeFormScore } from "@/lib/form-score";
 import { cn } from "@/lib/utils";
 import { SectionHeader } from "@/design-system/molecules/section-header";
 import { Stat } from "@/design-system/molecules/stat";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 function formatMonthDelta(delta: number) {
   if (delta === 0) return "stejně jako minulý měsíc";
@@ -127,7 +128,7 @@ export default async function ClientTodayPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 py-6 sm:gap-10 sm:py-10">
+    <PageContainer>
       {needsIntake && <IntakePromptCard anamnesis={anamnesis} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -247,6 +248,6 @@ export default async function ClientTodayPage() {
           </div>
         )}
       </div>
-    </div>
+    </PageContainer>
   );
 }

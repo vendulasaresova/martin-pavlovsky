@@ -18,6 +18,7 @@ import {
 import { IconChip } from "@/design-system/atoms/icon-chip";
 import { PageHeader } from "@/design-system/layout/page-header";
 import { DataTable } from "@/design-system/organisms/data-table";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 function ExerciseCountLabel(count: number) {
   if (count === 1) return "1 cvik";
@@ -76,7 +77,7 @@ export default async function ClientTrainingPlanPage({
   if (!plan || plan.assignmentId !== assignmentId || plan.sourcePlanId) notFound();
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-8">
+    <PageContainer>
       <PageHeader
         back={{ href: "/client/trenink?tab=plany", label: "Moje plány" }}
         title={plan.title}
@@ -130,6 +131,6 @@ export default async function ClientTrainingPlanPage({
           )}
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/design-system/layout/page-header";
 import { formatPrice } from "@/lib/price";
 import { Price } from "@/design-system/atoms/price";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 // Výživa, pak Trénink, pak Masáže — in that order, not alphabetically or by
 // whatever order Postgres happens to return the category enum in.
@@ -34,7 +35,7 @@ export default async function AdminServicesPage() {
   ]);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <PageContainer>
       <PageHeader
         title="Služby"
         actions={
@@ -132,6 +133,6 @@ export default async function AdminServicesPage() {
           })}
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

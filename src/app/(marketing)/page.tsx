@@ -22,6 +22,8 @@ import {
 } from "@/lib/constants";
 import { getPublishedUpcomingLectures } from "@/lib/db/queries/lectures";
 import { businessJsonLd } from "@/lib/structured-data";
+import { pageContainerVariants } from "@/design-system/layout/page-container";
+import { cn } from "@/lib/utils";
 
 // Title/description come from the root layout's defaults, which are written
 // for this page.
@@ -63,7 +65,7 @@ export default async function Home() {
       <JsonLd data={businessJsonLd()} />
       {/* Hero */}
       <section>
-        <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 pt-12 pb-16 sm:pb-20 md:pt-16 lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-20">
+        <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-12 pt-12 pb-16 sm:pb-20 md:pt-16 lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-20")}>
           <div className="flex flex-col items-start">
             <AvailabilityBadge accepting label={HERO_AVAILABILITY_LABEL} />
             <h1 className="mt-6 text-display">
@@ -131,7 +133,7 @@ export default async function Home() {
 
       {/* Proof strip */}
       <section className="bg-inverse text-inverse-foreground">
-        <div className="mx-auto grid w-full max-w-6xl gap-x-8 gap-y-8 px-6 py-12 sm:grid-cols-2 sm:py-16 lg:grid-cols-4">
+        <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-x-8 gap-y-8 py-12 sm:grid-cols-2 sm:py-16 lg:grid-cols-4")}>
           {PROOF.map(({ icon: Icon, title, description }) => (
             <div key={title} className="flex flex-col gap-2">
               <Icon className="size-5 shrink-0 text-inverse-foreground/70" strokeWidth={1.5} />

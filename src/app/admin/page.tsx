@@ -47,6 +47,7 @@ import { EmptyState } from "@/design-system/molecules/empty-state";
 import { LectureListItem } from "@/components/admin/lecture-list-item";
 import { Stat } from "@/design-system/molecules/stat";
 import { formatPrice } from "@/lib/price";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 // --- small formatting helpers (page-local, same convention as the payments
 // page's StatBlock / the client dashboard's HeroStat) ---
@@ -165,7 +166,7 @@ export default async function AdminDashboardPage() {
     .slice(0, 3);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
+    <PageContainer>
       <PageHeader
         eyebrow="Přehled"
         title={`${greeting(now)}, ${provider.name.split(" ")[0]}`}
@@ -344,6 +345,6 @@ export default async function AdminDashboardPage() {
           </ItemList>
         </section>
       )}
-    </div>
+    </PageContainer>
   );
 }

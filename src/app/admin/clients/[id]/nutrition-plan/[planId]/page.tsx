@@ -14,6 +14,7 @@ import {
   getNutritionRecipes,
 } from "@/lib/db/queries/nutrition";
 import { BackLink } from "@/design-system/atoms/back-link";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 export default async function NutritionPlanEditorPage({
   params,
@@ -52,7 +53,7 @@ export default async function NutritionPlanEditorPage({
   const recipes = await getNutritionRecipes(mealTypes);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <PageContainer>
       <BackLink href={`/admin/clients/${id}?tab=vyziva`}>Zpět na klienta</BackLink>
 
       <div className="flex items-center gap-2">
@@ -76,6 +77,6 @@ export default async function NutritionPlanEditorPage({
         macroPrefill={macroPrefill}
         desiredMealTypes={anamnesis?.desiredMealTypes ?? []}
       />
-    </div>
+    </PageContainer>
   );
 }

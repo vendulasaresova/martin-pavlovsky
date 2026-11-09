@@ -5,10 +5,11 @@ import { LectureFormFields } from "@/components/admin/lecture-form-fields";
 import { Button } from "@/design-system/atoms/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/design-system/molecules/card";
 import { PageHeader } from "@/design-system/layout/page-header";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 export default function NewLecturePage() {
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+    <PageContainer size="narrow">
       <PageHeader back={{ href: "/admin/lectures", label: "Přednášky" }} title="Nová přednáška" />
 
       <ErrorBanner />
@@ -26,6 +27,6 @@ export default function NewLecturePage() {
           </form>
         </CardContent>
       </Card>
-    </div>
+    </PageContainer>
   );
 }

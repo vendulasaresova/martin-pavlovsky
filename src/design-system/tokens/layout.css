@@ -1,0 +1,33 @@
+/*
+ * Page frame per zone: how wide a page is, the gap between its sections and its top/bottom
+ * padding. Each zone's layout sets data-zone on its wrapper; PageContainer reads these, so a page
+ * never picks its own width or rhythm.
+ *
+ *   web     6xl, side padding 24 px, rhythm set by each band
+ *   client  5xl, gap 32 px, padding 24 px (40 px from sm)
+ *   admin   7xl, gap 24 px, padding from the admin layout
+ */
+:root,
+[data-zone="web"] {
+  --page-max: var(--container-6xl);
+  --page-gap: calc(var(--spacing) * 8);
+  --page-pad-x: calc(var(--spacing) * 6);
+  --page-pad-y: 0px;
+  --page-pad-y-sm: 0px;
+}
+
+[data-zone="client"] {
+  --page-max: var(--container-5xl);
+  --page-gap: calc(var(--spacing) * 8);
+  --page-pad-x: 0px;
+  --page-pad-y: calc(var(--spacing) * 6);
+  --page-pad-y-sm: calc(var(--spacing) * 10);
+}
+
+[data-zone="admin"] {
+  --page-max: var(--container-7xl);
+  --page-gap: calc(var(--spacing) * 6);
+  --page-pad-x: 0px;
+  --page-pad-y: 0px;
+  --page-pad-y-sm: 0px;
+}

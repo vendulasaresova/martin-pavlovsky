@@ -17,6 +17,7 @@ import {
   todayDateString,
 } from "@/lib/date";
 import { LinkButton } from "@/design-system/atoms/link-button";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 export default async function AdminCalendarPage({
   searchParams,
@@ -44,7 +45,7 @@ export default async function AdminCalendarPage({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <PageContainer>
       <div>
         <div className="flex items-center gap-1">
           <IconButton
@@ -100,6 +101,6 @@ export default async function AdminCalendarPage({
         availabilityWindows={availabilityWindows}
         availabilityError={availabilityError}
       />
-    </div>
+    </PageContainer>
   );
 }

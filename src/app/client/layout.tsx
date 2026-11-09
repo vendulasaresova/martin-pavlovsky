@@ -20,6 +20,7 @@ import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
 import { getMyNotifications } from "@/lib/db/queries/notifications";
 import { getClientNutritionPlanAssignmentId } from "@/lib/db/queries/nutrition";
 import { getMyTrainingAccess, hasTrainingAccess } from "@/lib/db/queries/training";
+import { PageContainer } from "@/design-system/layout/page-container";
 // Private / internal, never in search results.
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -101,9 +102,9 @@ export default async function ClientLayout({ children }: LayoutProps<"/client">)
     ]);
 
   return (
-    <div className="flex min-h-svh flex-col bg-background">
+    <div data-zone="client" className="flex min-h-svh flex-col bg-background">
       <header className="sticky top-0 z-40 bg-background/90 px-4 py-4 backdrop-blur-sm supports-backdrop-filter:bg-background/70 sm:px-6 print:hidden">
-        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4">
+        <PageContainer layout="plain" className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <AvatarMenu client={client} />
             <div className="flex flex-col leading-tight">
@@ -123,7 +124,7 @@ export default async function ClientLayout({ children }: LayoutProps<"/client">)
               notifications={notifications}
             />
           </div>
-        </div>
+        </PageContainer>
       </header>
       <main className="flex flex-1 flex-col px-4 pb-20 sm:px-6 md:pb-0 print:px-0 print:pb-0">
         {children}

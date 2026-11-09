@@ -27,6 +27,7 @@ import { BackLink } from "@/design-system/atoms/back-link";
 import { EmptyState } from "@/design-system/molecules/empty-state";
 import { toggleGroupItemVariants, toggleGroupVariants } from "@/design-system/molecules/toggle-group-variants";
 import { PageHeader } from "@/design-system/layout/page-header";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 // One plan in "Moje plány" — a card in a two-column grid, opening the
 // plan's full detail.
@@ -184,7 +185,7 @@ export default async function ClientTrainingPage({ searchParams }: PageProps<"/c
     : [];
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 py-8">
+    <PageContainer>
       <BackLink href="/client">Přehled</BackLink>
 
       <div className="flex flex-col gap-4">
@@ -229,6 +230,6 @@ export default async function ClientTrainingPage({ searchParams }: PageProps<"/c
           )}
         </section>
       )}
-    </div>
+    </PageContainer>
   );
 }

@@ -7,6 +7,7 @@ import {
   getNutritionRecipes,
   getNutritionSubstitutions,
 } from "@/lib/db/queries/nutrition";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 export default async function ClientPlanPage({
   params,
@@ -24,7 +25,7 @@ export default async function ClientPlanPage({
   ]);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-8">
+    <PageContainer>
       <NutritionPlanView
         assignmentId={assignmentId}
         plan={data.plan}
@@ -33,6 +34,6 @@ export default async function ClientPlanPage({
         recipes={recipes}
         substitutions={substitutions}
       />
-    </div>
+    </PageContainer>
   );
 }

@@ -20,6 +20,7 @@ import { Alert } from "@/design-system/molecules/alert";
 import { EmptyState } from "@/design-system/molecules/empty-state";
 import { PageHeader } from "@/design-system/layout/page-header";
 import { DataTable } from "@/design-system/organisms/data-table";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 function formatWeight(kg: number) {
   return kg.toLocaleString("cs-CZ", { maximumFractionDigits: 1 });
@@ -128,7 +129,7 @@ export default async function ClientMereniPage({
   const inbodyUnlocked = baselineInbody !== null && latestInbody !== null;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 py-6 sm:py-10">
+    <PageContainer>
       <PageHeader
         title="Měření"
         actions={
@@ -227,6 +228,6 @@ export default async function ClientMereniPage({
         emptyText="Zatím žádné InBody měření."
         action={<AddMeasurementDialog defaultKind="inbody" compact />}
       />
-    </div>
+    </PageContainer>
   );
 }

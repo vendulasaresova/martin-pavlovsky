@@ -20,6 +20,7 @@ import {
   getTrainingPlanDetail,
 } from "@/lib/db/queries/training";
 import { BackLink } from "@/design-system/atoms/back-link";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 // The trainer's own classic-split vocabulary — covers whole-body, upper/
 // lower, push/pull/legs, and a full bro-split, so almost any variant a
@@ -77,7 +78,7 @@ export default async function TrainingPlanEditorPage({
     : [new Map(), { private: {}, client: {} }];
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <PageContainer>
       <BackLink href={`/admin/clients/${id}?tab=trenink${isInstance ? "" : "&view=plany"}`}>Zpět na klienta</BackLink>
 
       <div className="flex items-center gap-2">
@@ -130,6 +131,6 @@ export default async function TrainingPlanEditorPage({
           lastPerformanceByExerciseName={lastPerformanceByExerciseName}
         />
       )}
-    </div>
+    </PageContainer>
   );
 }

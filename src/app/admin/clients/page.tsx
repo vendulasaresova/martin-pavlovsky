@@ -6,13 +6,14 @@ import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { listClientsForProvider } from "@/lib/db/queries/clients";
 import { LinkButton } from "@/design-system/atoms/link-button";
 import { PageHeader } from "@/design-system/layout/page-header";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 export default async function ClientsPage() {
   const provider = await getCurrentProvider();
   const clients = await listClientsForProvider(provider.id);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <PageContainer>
       <PageHeader
         title="Klienti"
         actions={
@@ -54,6 +55,6 @@ export default async function ClientsPage() {
           ))}
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

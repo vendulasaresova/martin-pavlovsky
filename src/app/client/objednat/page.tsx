@@ -10,6 +10,7 @@ import {
 import { buildPublicOrderMap } from "@/lib/public-order-map";
 import { SERVICES_CONTENT, withLiveBundlePrices } from "@/lib/services-content";
 import { PageHeader } from "@/design-system/layout/page-header";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -34,7 +35,7 @@ export default async function ClientOrderPage() {
   const orderMap = buildPublicOrderMap(bookable, orderable, packages);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 py-6 sm:py-10">
+    <PageContainer>
       <PageHeader title="Objednat" description="Cokoliv dalšího si můžeš rovnou objednat tady — platba stejně jako na webu, přes QR kód." />
 
       {SERVICES_CONTENT.map((service) => {
@@ -55,6 +56,6 @@ export default async function ClientOrderPage() {
           </section>
         );
       })}
-    </div>
+    </PageContainer>
   );
 }

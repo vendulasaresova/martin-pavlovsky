@@ -20,6 +20,7 @@ import { getLectureById, getRegistrationsForLecture } from "@/lib/db/queries/lec
 import { LinkButton } from "@/design-system/atoms/link-button";
 import { EmptyState } from "@/design-system/molecules/empty-state";
 import { PageHeader } from "@/design-system/layout/page-header";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 export default async function EditLecturePage({
   params,
@@ -36,7 +37,7 @@ export default async function EditLecturePage({
   ]);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <PageContainer>
       <PageHeader back={{ href: "/admin/lectures", label: "Přednášky" }} title={lecture.title} />
 
       <ErrorBanner />
@@ -127,6 +128,6 @@ export default async function EditLecturePage({
           </CardContent>
         </Card>
       </div>
-    </div>
+    </PageContainer>
   );
 }

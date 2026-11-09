@@ -8,6 +8,8 @@ import { WhatsAppIcon } from "@/design-system/atoms/whatsapp-icon";
 import { FOOTER_NAV } from "@/components/site/nav";
 import { TRAINER_PHONE_HREF, TRAINER_PHONE_LABEL, TRAINER_WHATSAPP_URL } from "@/lib/constants";
 import { Logo } from "@/design-system/atoms/logo";
+import { pageContainerVariants } from "@/design-system/layout/page-container";
+import { cn } from "@/lib/utils";
 
 // Shared closing block for every marketing page. Inverted surface
 // (bg-inverse/text-inverse-foreground), same as CtaBanner right above it on
@@ -21,7 +23,7 @@ import { Logo } from "@/design-system/atoms/logo";
 export function SiteFooter() {
   return (
     <footer className="bg-inverse text-inverse-foreground">
-      <div className="mx-auto w-full max-w-6xl px-6 py-16">
+      <div className={cn(pageContainerVariants({ layout: "plain" }), "py-16")}>
         <div className="flex flex-col gap-12 sm:flex-row sm:justify-between">
           <div className="flex max-w-xs flex-col gap-4">
             <Logo />

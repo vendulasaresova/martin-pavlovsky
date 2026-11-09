@@ -11,6 +11,7 @@ import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { getMyAnamnesis } from "@/lib/db/queries/anamnesis";
 import { Alert } from "@/design-system/molecules/alert";
 import { PageHeader } from "@/design-system/layout/page-header";
+import { PageContainer } from "@/design-system/layout/page-container";
 
 function formatWeight(kg: number) {
   return kg.toLocaleString("cs-CZ", { maximumFractionDigits: 1 });
@@ -28,7 +29,7 @@ export default async function ClientProfilPage({
   const errorMessage = Array.isArray(error) ? error[0] : error;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 py-6 sm:py-10">
+    <PageContainer>
       <PageHeader back={{ href: "/client", label: "Přehled" }} title="Profil" />
 
       {errorMessage && (
@@ -79,6 +80,6 @@ export default async function ClientProfilPage({
           Odhlásit se
         </Button>
       </form>
-    </div>
+    </PageContainer>
   );
 }
