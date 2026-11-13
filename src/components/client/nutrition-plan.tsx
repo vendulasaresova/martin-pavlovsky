@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Printer } from "lucide-react";
+import { ArrowRight, BookOpen, Printer } from "lucide-react";
 
 import {
   Accordion,
@@ -15,6 +15,7 @@ import {
   CardTitle,
 } from "@/design-system/molecules/card";
 import { MACRO_ICON } from "@/lib/nutrition-macro-icons";
+import { NutritionGuideEntry } from "@/components/client/nutrition-guide-entry";
 import { NutritionPlanHelp } from "@/components/client/nutrition-plan-help";
 import { MacroSplitRing } from "@/components/nutrition-macro-ring";
 import { MEAL_ORDER, MEAL_TYPE_ICON, MEAL_TYPE_TO_SLUG } from "@/lib/nutrition-meal-slugs";
@@ -104,6 +105,14 @@ export function NutritionPlanView({
               <Printer className="size-4" strokeWidth={1.75} />
               Vytisknout / PDF
             </TextLink>
+            <TextLink
+              href={`/client/plan/${assignmentId}/pruvodce`}
+              variant="quiet"
+              className="flex shrink-0 items-center gap-1.5 text-sm"
+            >
+              <BookOpen className="size-4" strokeWidth={1.75} />
+              Průvodce výživou
+            </TextLink>
             <NutritionPlanHelp />
           </>
         }
@@ -122,6 +131,8 @@ export function NutritionPlanView({
           />
         </CardContent>
       </Card>
+
+      <NutritionGuideEntry assignmentId={assignmentId} />
 
       <div className="flex flex-col gap-3">
         <h3 className="text-h2 text-foreground">Jídla dne</h3>

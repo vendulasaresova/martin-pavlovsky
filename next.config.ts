@@ -1,3 +1,4 @@
+import createMDX from "@next/mdx";
 import type { NextConfig } from "next";
 
 // Deliberately derived from the env var, not hardcoded to *.supabase.co —
@@ -13,6 +14,9 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   : null;
 
 const nextConfig: NextConfig = {
+  // .md/.mdx: the client zone's Průvodce výživou chapters (src/content/vyziva),
+  // imported as components — see src/mdx-components.tsx for their styling.
+  pageExtensions: ["js", "jsx", "md", "mdx", "ts", "tsx"],
   // Lets the dev server accept requests from the phone on the local
   // network (Next.js blocks cross-origin dev requests by default).
   allowedDevOrigins: ["192.168.1.16"],
@@ -48,4 +52,13 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+const withMDX = createMDX({
+  extension: /\.(md|mdx)$/,
+  options: {
+    // Tables (e.g. raw vs cooked weights). By name, not imported: Turbopack
+    // only takes plugins as serializable strings.
+    remarkPlugins: ["remark-gfm"],
+  },
+});
+
+export default withMDX(nextConfig);
