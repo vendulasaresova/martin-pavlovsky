@@ -2,6 +2,7 @@ import { Apple, Dumbbell, HandHeart, type LucideIcon } from "lucide-react";
 
 import { SERVICE_PRICING } from "@/lib/constants";
 import { formatPrice } from "@/lib/price";
+import type { OrderGroupId } from "@/lib/public-order-map";
 
 // Hardcoded, not DB-backed — service_types only carries what booking needs
 // (price/duration/category), not the marketing copy below. Shared by the
@@ -35,6 +36,10 @@ export type ServiceOfferItem = {
   // plán" only needs "S výživovým omezením" in its own plain price list,
   // but the select has no such title alongside it to borrow context from.
   variants?: { label: string; price: string; orderLabel?: string }[];
+  // Ordered as one of a group of sibling services (ORDER_GROUPS in
+  // public-order-map.ts): the sheet offers all of them with this card's
+  // own service preselected — the massages, 30 / 60 / 90 min.
+  orderGroup?: OrderGroupId;
   // How the card's own headline price is called in the order sheet's
   // variant select, next to the variants ("1 konzultace" beside
   // "3 konzultace"…) — only needed on a card that has variants.
@@ -515,6 +520,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         kind: "offer",
         featured: true,
         name: "Masáž 60 minut",
+        orderGroup: "masaz",
         tall: true,
         price: "900 Kč",
         description:
@@ -528,12 +534,14 @@ export const SERVICES_CONTENT: ServiceContent[] = [
       {
         kind: "offer",
         name: "Masáž 30 minut",
+        orderGroup: "masaz",
         price: "500 Kč",
         description: "Na jednu konkrétní partii, třeba šíji nebo bedra.",
       },
       {
         kind: "offer",
         name: "Masáž 90 minut",
+        orderGroup: "masaz",
         price: "1 200 Kč",
         description: "Celé tělo, nebo víc času na hlubší práci.",
       },

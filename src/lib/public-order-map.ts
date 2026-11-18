@@ -1,4 +1,4 @@
-import type { PublicOrderConfig } from "@/components/site/public-order-sheet";
+import type { PublicOrderConfig, PublicOrderOption } from "@/components/site/public-order-sheet";
 import type { BookableService, OrderableOption, ServicePackage } from "@/lib/db/queries/services";
 
 // Matches services-content.ts's offer names/variant labels to a real,
@@ -122,4 +122,27 @@ export function buildPublicOrderMap(
   }
 
   return map;
+}
+
+// Services ordered from one shared sheet with a variant select, wherever
+// they're offered: the order sheet lists every member (that resolves in
+// orderMap) so the client can still switch, e.g. from a 60 to a 30 min
+// massage. `title` names the sheet, since the chosen variant can change.
+export const ORDER_GROUPS = {
+  masaz: {
+    title: "Masáž",
+    members: ["Masáž 30 minut", "Masáž 60 minut", "Masáž 90 minut"],
+  },
+} as const;
+
+export type OrderGroupId = keyof typeof ORDER_GROUPS;
+
+export function orderGroupOptions(
+  group: OrderGroupId,
+  orderMap: Map<string, PublicOrderConfig>
+): PublicOrderOption[] {
+  return ORDER_GROUPS[group].members.flatMap((name) => {
+    const config = orderMap.get(name);
+    return config ? [{ label: name, config }] : [];
+  });
 }

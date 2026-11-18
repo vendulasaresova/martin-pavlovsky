@@ -63,7 +63,7 @@ function AccessLinkOffer({ email, intake = false }: { email: string; intake?: bo
         </span>
         <span className="text-sm text-muted-foreground">
           {intake
-            ? "Pošlu ti odkaz do klientské zóny, kde vstupní anamnézu (krátký dotazník o tvém zdraví a návycích) vyplníš. Potřebuji ji nejpozději 24 hodin před úvodní konzultací."
+            ? "Pošlu ti odkaz do klientské zóny, kde v klidu vyplníš vstupní anamnézu, krátký dotazník o tvém zdraví a návycích. Stačí, když ji budu mít nejpozději 24 hodin před úvodní konzultací."
             : "Pošlu ti odkaz na nastavení hesla do klientské zóny."}
         </span>
       </div>
@@ -133,6 +133,7 @@ export function PublicOrderSheet({
   triggerVariant = "outline",
   triggerSize = "sm",
   prefill,
+  defaultOption,
 }: {
   trigger: React.ReactNode;
   title: string;
@@ -147,10 +148,15 @@ export function PublicOrderSheet({
   // different client record instead of this one), and there's no reason to
   // offer AccessLinkOffer at the end since they're already signed in.
   prefill?: { name: string; email: string; phone: string | null };
+  // Variant preselected when the sheet opens (and after it's reset), e.g.
+  // the massage tile that was clicked; the client can still change it.
+  // Without it, a sheet with several variants starts with none chosen.
+  defaultOption?: number;
 }) {
   const hasChoice = options.length > 1;
+  const initialOption = defaultOption ?? (hasChoice ? null : 0);
   const [open, setOpen] = useState(false);
-  const [optionIndex, setOptionIndex] = useState<number | null>(hasChoice ? null : 0);
+  const [optionIndex, setOptionIndex] = useState<number | null>(initialOption);
   // Tagged with the service they were fetched for — switching variant can
   // switch the service (konzultace ↔ balíček, plán ↔ plán s omezením).
   const [slotData, setSlotData] = useState<{ key: string; days: DaySlots[] } | null>(null);
@@ -202,7 +208,7 @@ export function PublicOrderSheet({
       setResult(null);
       setError(null);
       setSelectedSlot(null);
-      setOptionIndex(hasChoice ? null : 0);
+      setOptionIndex(initialOption);
     }
     setOpen(next);
   }
@@ -303,8 +309,9 @@ export function PublicOrderSheet({
                   )}
                   {!prefill && <AccessLinkOffer email={result.email} intake={result.intake} />}
                   {prefill && result.intake && (
-                    <Alert variant="info">
-                      Nezapomeň v klientské zóně vyplnit vstupní anamnézu, nejpozději 24 hodin před úvodní konzultací.
+                    <Alert variant="info" title="Dobré vědět">
+                      Vstupní anamnézu v klidu vyplníš v klientské zóně. Stačí, když ji budu mít nejpozději
+                      24 hodin před úvodní konzultací.
                     </Alert>
                   )}
                 </div>
@@ -385,12 +392,11 @@ export function PublicOrderSheet({
                       <Fieldset legend="Termín úvodní konzultace">
                         {slotContent}
                         {intake && (
-                          <Alert variant="info">
-                            Před úvodní konzultací prosím vyplň vstupní anamnézu, nejpozději 24 hodin
-                            předem.{" "}
+                          <Alert variant="info" title="Dobré vědět">
                             {prefill
-                              ? "Najdeš ji v klientské zóně."
-                              : "Po objednávce si založíš přístup do klientské zóny a anamnézu najdeš tam."}
+                              ? "Vstupní anamnézu v klidu vyplníš v klientské zóně."
+                              : "Po objednávce si založíš přístup do klientské zóny a v klidu tam vyplníš vstupní anamnézu."}{" "}
+                            Stačí, když ji budu mít nejpozději 24 hodin před úvodní konzultací.
                           </Alert>
                         )}
                       </Fieldset>

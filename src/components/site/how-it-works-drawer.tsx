@@ -22,6 +22,8 @@ export function HowItWorksDrawer({
   bookingHref,
   ctaLabel,
   orderOptions,
+  orderDefault,
+  orderTitle,
   prefill,
 }: {
   name: string;
@@ -29,6 +31,9 @@ export function HowItWorksDrawer({
   bookingHref: string;
   ctaLabel: string;
   orderOptions?: PublicOrderOption[];
+  // Preselected variant and sheet title, as on the card's own Objednat.
+  orderDefault?: number;
+  orderTitle?: string;
   prefill?: { name: string; email: string; phone: string | null };
 }) {
   return (
@@ -50,8 +55,9 @@ export function HowItWorksDrawer({
         {orderOptions && orderOptions.length > 0 ? (
           <PublicOrderSheet
             trigger="Objednat"
-            title={name}
+            title={orderTitle ?? name}
             options={orderOptions}
+            defaultOption={orderDefault}
             triggerVariant="default"
             triggerSize="xl"
             triggerClassName="w-full justify-center sm:w-fit"

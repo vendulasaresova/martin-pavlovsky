@@ -29,3 +29,13 @@ export const Varianty: Story = {
 
 /** Zavíratelná, např. chyba z adminové akce (`ErrorBanner`). */
 export const Zavíratelná: Story = { args: { onDismiss: () => {} } }
+
+/** S nadpisem: přátelská poznámka, ne pokyn (např. v objednávce výživového plánu). */
+export const SNadpisem: Story = {
+  args: {
+    variant: "info",
+    title: "Dobré vědět",
+    children:
+      "Po objednávce si založíš přístup do klientské zóny a v klidu tam vyplníš vstupní anamnézu. Stačí, když ji budu mít nejpozději 24 hodin před úvodní konzultací.",
+  },
+}

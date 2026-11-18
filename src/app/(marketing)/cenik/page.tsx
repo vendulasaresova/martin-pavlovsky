@@ -13,7 +13,7 @@ import {
 } from "@/lib/db/queries/services";
 import { SERVICE_PRICING } from "@/lib/constants";
 import { formatValidityPeriod } from "@/lib/packages";
-import { buildPublicOrderMap } from "@/lib/public-order-map";
+import { buildPublicOrderMap, orderGroupOptions, type OrderGroupId } from "@/lib/public-order-map";
 import { getServiceContent } from "@/lib/services-content";
 import { formatPrice } from "@/lib/price";
 import { Price } from "@/design-system/atoms/price";
@@ -32,6 +32,9 @@ type Plan = {
   // — the DB-matching service/bundle name, not necessarily this card's own
   // display `name` (e.g. "Trénink" card orders as "Osobní trénink").
   orderKey: string;
+  // Ordered via a group (ORDER_GROUPS): the sheet lists all its services
+  // with none preselected, so the client picks the length themselves.
+  orderGroup?: OrderGroupId;
   price: string;
   unit: string;
   description: string;
@@ -61,6 +64,7 @@ const STATIC_PLANS: Plan[] = [
   {
     name: "Masáž",
     orderKey: "Masáž 30 minut",
+    orderGroup: "masaz",
     ...SERVICE_PRICING.masaz,
     // Longer massages as variant rows, the same as on the service page,
     // instead of one long unit line under the price.
@@ -236,6 +240,11 @@ export default async function PricingPage() {
         <div className="grid gap-4 sm:grid-cols-3 sm:items-stretch">
           {PLANS.map((plan) => {
             const config = orderMap.get(plan.orderKey);
+            const options = plan.orderGroup
+              ? orderGroupOptions(plan.orderGroup, orderMap)
+              : config
+                ? [{ label: plan.name, config }]
+                : [];
             return (
               <OfferCard
                 key={plan.name}
@@ -248,11 +257,11 @@ export default async function PricingPage() {
                 unit={plan.unit}
                 className="h-full"
                 cta={
-                  config ? (
+                  options.length > 0 ? (
                     <PublicOrderSheet
                       trigger="Objednat"
                       title={plan.name}
-                      options={[{ label: plan.name, config }]}
+                      options={options}
                       triggerVariant={plan.highlight ? "default" : "outline"}
                       triggerSize={plan.highlight ? "xl" : "sm"}
                     />

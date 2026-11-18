@@ -10,6 +10,7 @@ import {
 } from "@/components/site/public-order-sheet";
 import { SiteButton } from "@/components/site/site-button";
 import type { CollagePhoto, ServiceCatalogItem, ServiceOfferItem } from "@/lib/services-content";
+import { ORDER_GROUPS, orderGroupOptions } from "@/lib/public-order-map";
 import { cn } from "@/lib/utils";
 import { TextLink } from "@/design-system/atoms/text-link";
 import { OfferCard } from "@/design-system/organisms/offer-card";
@@ -17,11 +18,22 @@ import { OfferCard } from "@/design-system/organisms/offer-card";
 // Everything a card can be ordered as, for the sheet's variant select: the
 // card's own headline offer first (if orderable), then each orderable
 // variant row, looked up in orderMap (buildPublicOrderMap) by name.
-function orderOptions(
+function orderSetup(
   offer: ServiceOfferItem,
   orderMap?: Map<string, PublicOrderConfig>
-): PublicOrderOption[] {
-  if (!orderMap) return [];
+): { options: PublicOrderOption[]; defaultOption?: number; title: string } {
+  if (!orderMap) return { options: [], title: offer.name };
+  // A grouped service (the massages): every sibling as a variant, this
+  // card's own one preselected, the sheet named after the group.
+  if (offer.orderGroup) {
+    const options = orderGroupOptions(offer.orderGroup, orderMap);
+    const own = options.findIndex((option) => option.label === offer.name);
+    return {
+      options,
+      defaultOption: own === -1 ? undefined : own,
+      title: ORDER_GROUPS[offer.orderGroup].title,
+    };
+  }
   const options: PublicOrderOption[] = [];
   const main = orderMap.get(offer.name);
   if (main) options.push({ label: offer.orderLabel ?? offer.name, config: main });
@@ -29,7 +41,7 @@ function orderOptions(
     const config = orderMap.get(`${offer.name}::${variant.label}`);
     if (config) options.push({ label: variant.orderLabel ?? variant.label, config });
   }
-  return options;
+  return { options, title: offer.name };
 }
 
 function PhotoFill({ photo, sizes }: { photo: CollagePhoto; sizes: string }) {
@@ -60,7 +72,7 @@ function FeaturedOffer({
   orderMap?: Map<string, PublicOrderConfig>;
   prefill?: { name: string; email: string; phone: string | null };
 }) {
-  const options = orderOptions(offer, orderMap);
+  const { options, defaultOption, title } = orderSetup(offer, orderMap);
   return (
     <OfferCard
       size="featured"
@@ -80,6 +92,8 @@ function FeaturedOffer({
             bookingHref={bookingHref}
             ctaLabel={ctaLabel}
             orderOptions={options}
+            orderDefault={defaultOption}
+            orderTitle={title}
             prefill={prefill}
           />
         )
@@ -88,8 +102,9 @@ function FeaturedOffer({
         options.length > 0 ? (
           <PublicOrderSheet
             trigger="Objednat"
-            title={offer.name}
+            title={title}
             options={options}
+            defaultOption={defaultOption}
             triggerVariant="default"
             triggerSize="xl"
             prefill={prefill}
@@ -118,7 +133,7 @@ function Offer({
   orderMap?: Map<string, PublicOrderConfig>;
   prefill?: { name: string; email: string; phone: string | null };
 }) {
-  const options = orderOptions(offer, orderMap);
+  const { options, defaultOption, title } = orderSetup(offer, orderMap);
   return (
     <OfferCard
       name={offer.name}
@@ -151,6 +166,8 @@ function Offer({
             bookingHref={bookingHref}
             ctaLabel={ctaLabel}
             orderOptions={options}
+            orderDefault={defaultOption}
+            orderTitle={title}
             prefill={prefill}
           />
         )
@@ -164,7 +181,13 @@ function Offer({
       }
       cta={
         options.length > 0 ? (
-          <PublicOrderSheet trigger="Objednat" title={offer.name} options={options} prefill={prefill} />
+          <PublicOrderSheet
+            trigger="Objednat"
+            title={title}
+            options={options}
+            defaultOption={defaultOption}
+            prefill={prefill}
+          />
         ) : (
           <Link href={bookingHref} className="group inline-flex items-center gap-1 text-base">
             {/* The underline draws in from the left on hover, as thick as the letters. */}

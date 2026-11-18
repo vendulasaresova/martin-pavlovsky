@@ -22,10 +22,12 @@ const alertVariants = cva(
 
 const ICON = { destructive: CircleAlert, warning: TriangleAlert, success: CircleCheck, info: Info }
 
-type AlertProps = Omit<React.ComponentProps<"div">, "role"> &
+type AlertProps = Omit<React.ComponentProps<"div">, "role" | "title"> &
   VariantProps<typeof alertVariants> & {
     /** Shows a close button; the caller hides the alert. */
     onDismiss?: () => void
+    /** Short bold heading above the message, e.g. „Dobré vědět“ for a friendly note. */
+    title?: React.ReactNode
   }
 
 /**
@@ -34,7 +36,7 @@ type AlertProps = Omit<React.ComponentProps<"div">, "role"> &
  * Errors and warnings are announced right away (`role="alert"`), the rest politely
  * (`role="status"`). For a short message that floats over the page, use a toast.
  */
-function Alert({ variant, onDismiss, className, children, ...props }: AlertProps) {
+function Alert({ variant, onDismiss, title, className, children, ...props }: AlertProps) {
   const Icon = ICON[variant ?? "destructive"]
   const urgent = !variant || variant === "destructive" || variant === "warning"
   return (
@@ -45,7 +47,10 @@ function Alert({ variant, onDismiss, className, children, ...props }: AlertProps
       {...props}
     >
       <Icon aria-hidden />
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="min-w-0 flex-1">
+        {title && <p className="font-medium">{title}</p>}
+        {children}
+      </div>
       {onDismiss && (
         <IconButton
           aria-label="Zavřít"
