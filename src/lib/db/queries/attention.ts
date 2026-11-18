@@ -4,6 +4,7 @@ import {
   ClipboardCheck,
   CreditCard,
   Dumbbell,
+  Gift,
   GraduationCap,
   Target,
   UserPlus,
@@ -30,6 +31,7 @@ import {
   getRecentClientIntakes,
   getRecentSelfClaims,
 } from "@/lib/db/queries/admin-dashboard";
+import { getPendingVoucherPayments, type PendingVoucherPayment } from "@/lib/db/queries/gift-vouchers";
 import {
   getLecturesForProvider,
   getRegistrationCountsForLectures,
@@ -87,6 +89,7 @@ type AttentionInputs = {
   registrationCounts: Map<string, number>;
   pendingBookingPayments: PendingBookingPayment[];
   pendingBookingRefunds: PendingBookingRefund[];
+  pendingVoucherPayments: PendingVoucherPayment[];
   now: Date;
   rangeEnd: Date;
 };
@@ -252,6 +255,18 @@ export function buildAttentionItems(inputs: AttentionInputs): AttentionItem[] {
     });
   }
 
+  for (const voucher of inputs.pendingVoucherPayments) {
+    attention.push({
+      key: `voucher-payment-${voucher.id}`,
+      icon: Gift,
+      title: voucher.buyerName ?? voucher.code,
+      detail: `Poukaz čeká na platbu · ${voucher.serviceName ?? voucher.code}${
+        voucher.priceCents != null ? ` · ${formatPrice(voucher.priceCents)}` : ""
+      }`,
+      href: "/admin/poukazy",
+    });
+  }
+
   return attention;
 }
 
@@ -275,6 +290,7 @@ export async function getAttentionItems(providerId: string): Promise<AttentionIt
     lectures,
     pendingBookingPayments,
     pendingBookingRefunds,
+    pendingVoucherPayments,
   ] = await Promise.all([
     getRecentClientIntakes(providerId),
     getRecentSelfClaims(providerId),
@@ -284,6 +300,7 @@ export async function getAttentionItems(providerId: string): Promise<AttentionIt
     getLecturesForProvider(providerId),
     getPendingBookingPayments(providerId),
     getPendingBookingRefunds(providerId),
+    getPendingVoucherPayments(providerId),
   ]);
   const registrationCounts = await getRegistrationCountsForLectures(
     lectures.map((lecture) => lecture.id)
@@ -299,6 +316,7 @@ export async function getAttentionItems(providerId: string): Promise<AttentionIt
     registrationCounts,
     pendingBookingPayments,
     pendingBookingRefunds,
+    pendingVoucherPayments,
     now,
     rangeEnd,
   });

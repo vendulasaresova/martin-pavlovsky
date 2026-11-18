@@ -2,7 +2,19 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 
 import { StatusBadge } from "@/design-system/molecules/status-badge"
 
-const STATUSES = ["paid", "confirmed", "pending", "refundPending", "failed", "cancelled", "refunded"] as const
+const STATUSES = [
+  "paid",
+  "confirmed",
+  "pending",
+  "refundPending",
+  "failed",
+  "cancelled",
+  "refunded",
+  "unsold",
+  "active",
+  "redeemed",
+  "expired",
+] as const
 
 const meta = {
   title: "Molekuly/Zpětná vazba/StatusBadge",

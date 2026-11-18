@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import type { IntakeAnswers } from "@/components/client/intake-wizard";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
@@ -17,6 +18,17 @@ import {
   parseMeasurementInput,
 } from "@/lib/db/mutations/measurements";
 import { insertClientNotification } from "@/lib/db/mutations/notifications";
+import { scheduleLectureEmails } from "@/lib/email/lecture";
+import { paymentBlock } from "@/lib/email/payment-block";
+import { sendEmail } from "@/lib/email/send";
+import {
+  bookingConfirmationEmail,
+  orderConfirmationEmail,
+  trainerBookingCancelledEmail,
+  trainerIntakeSubmittedEmail,
+  trainerNewBookingEmail,
+  trainerNewOrderEmail,
+} from "@/lib/email/templates";
 import { paymentQrDataUrl } from "@/lib/payment-qr";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -70,9 +82,9 @@ export async function submitMyAnamnesis(answers: IntakeAnswers) {
   // which is an initial value, not a "change," so nothing gets logged then.
   const { data: existing } = await supabase
     .from("client_anamnesis")
-    .select("primaryGoal:primary_goal, targetWeightKg:target_weight_kg")
+    .select("primaryGoal:primary_goal, targetWeightKg:target_weight_kg, submittedAt:submitted_by_client_at")
     .eq("client_id", client.id)
-    .maybeSingle<{ primaryGoal: string | null; targetWeightKg: number | null }>();
+    .maybeSingle<{ primaryGoal: string | null; targetWeightKg: number | null; submittedAt: string | null }>();
 
   const { error } = await supabase.from("client_anamnesis").upsert(
     {
@@ -184,6 +196,13 @@ export async function submitMyAnamnesis(answers: IntakeAnswers) {
   // can be opened from any /client/* page, not just the overview. The
   // caller (IntakeWizard) closes the drawer itself and calls router.refresh()
   // to pick up the now-dismissed notification without a full navigation.
+  // Martin hears about the first real submission (drafts don't count), so
+  // he can start on the plan.
+  if (!existing?.submittedAt) {
+    const notice = trainerIntakeSubmittedEmail({ clientName: client.name, clientId: client.id });
+    after(() => sendEmail(notice));
+  }
+
   revalidatePath("/client");
   revalidatePath(`/admin/clients/${client.id}`);
   revalidatePath(`/admin/clients/${client.id}/anamneza`);
@@ -338,15 +357,38 @@ export async function createClientBooking(input: {
     .eq("id", eventId)
     .maybeSingle<{ depositAmountCents: number | null; serviceType: { name: string } | null }>();
 
-  if (!event || event.depositAmountCents === null) {
-    // Already covered by a paid assignment/balíček — nothing to pay, no QR.
-    return { ok: true as const, qrDataUrl: null };
-  }
+  const serviceName = event?.serviceType?.name ?? "Rezervace";
+  const startsAt = new Date(input.startsAtISO);
+  const amountCents = event?.depositAmountCents ?? null;
+  const paymentMessage = `${client.name} - ${serviceName}`;
+  const qrDataUrl =
+    amountCents === null ? null : await paymentQrDataUrl({ amountCents, message: paymentMessage });
 
-  const qrDataUrl = await paymentQrDataUrl({
-    amountCents: event.depositAmountCents,
-    message: `${client.name} - ${event.serviceType?.name ?? "Rezervace"}`,
+  // Confirmation to the client, a heads-up to Martin.
+  after(async () => {
+    await sendEmail(
+      bookingConfirmationEmail({
+        to: client.email,
+        serviceName,
+        startsAt,
+        payment: amountCents === null || !qrDataUrl ? null : await paymentBlock(amountCents, paymentMessage, qrDataUrl),
+        inZone: true,
+      })
+    );
+    await sendEmail(
+      trainerNewBookingEmail({
+        serviceName,
+        startsAt,
+        amountCents,
+        client: { name: client.name, email: client.email, phone: client.phone },
+        clientId: client.id,
+        message: input.message?.trim() || null,
+        source: "zone",
+      })
+    );
   });
+
+  // Already covered by a paid assignment/balíček: nothing to pay, no QR.
   return { ok: true as const, qrDataUrl };
 }
 
@@ -399,10 +441,32 @@ export async function orderPackageOrPlan(input: {
   revalidatePath("/client/platby");
   revalidatePath("/client");
 
-  const qrDataUrl = await paymentQrDataUrl({
-    amountCents: assignment.priceCents,
-    message: `${client.name} - ${assignment.serviceType?.name ?? "Objednávka"}`,
+  const serviceName = input.units
+    ? `${assignment.serviceType?.name ?? "Služba"}, balíček ${input.units}×`
+    : (assignment.serviceType?.name ?? "Objednávka");
+  const paymentMessage = `${client.name} - ${assignment.serviceType?.name ?? "Objednávka"}`;
+  const amountCents = assignment.priceCents;
+  const qrDataUrl = await paymentQrDataUrl({ amountCents, message: paymentMessage });
+
+  after(async () => {
+    await sendEmail(
+      orderConfirmationEmail({
+        to: client.email,
+        serviceName,
+        startsAt: null,
+        payment: await paymentBlock(amountCents, paymentMessage, qrDataUrl),
+      })
+    );
+    await sendEmail(
+      trainerNewOrderEmail({
+        serviceName,
+        amountCents,
+        startsAt: null,
+        client: { name: client.name, email: client.email, phone: client.phone },
+      })
+    );
   });
+
   return { ok: true as const, qrDataUrl };
 }
 
@@ -429,7 +493,7 @@ export async function cancelMyBooking(eventId: string) {
   const { data: event } = await supabase
     .from("calendar_events")
     .select(
-      "clientId:client_id, startsAt:starts_at, status, paidAt:paid_at, depositAmountCents:deposit_amount_cents"
+      "clientId:client_id, startsAt:starts_at, status, paidAt:paid_at, depositAmountCents:deposit_amount_cents, serviceType:service_types(name)"
     )
     .eq("id", eventId)
     .maybeSingle<{
@@ -438,6 +502,7 @@ export async function cancelMyBooking(eventId: string) {
       status: string;
       paidAt: string | null;
       depositAmountCents: number | null;
+      serviceType: { name: string } | null;
     }>();
 
   if (!event || event.clientId !== client.id) {
@@ -466,6 +531,15 @@ export async function cancelMyBooking(eventId: string) {
   if (error) {
     return { ok: false as const, error: "Termín se nepodařilo zrušit. Zkus to prosím znovu." };
   }
+
+  const notice = trainerBookingCancelledEmail({
+    serviceName: event.serviceType?.name ?? "Termín",
+    startsAt: new Date(event.startsAt),
+    clientName: client.name,
+    clientId: client.id,
+    refundCents,
+  });
+  after(() => sendEmail(notice));
 
   revalidatePath("/client/terminy");
   revalidatePath("/client");
@@ -605,6 +679,8 @@ export async function registerForLecture(lectureId: string) {
   revalidatePath("/client");
   revalidatePath("/client/prednasky");
   revalidatePath(`/prednasky/${lectureId}`);
+  const client = await getCurrentClient();
+  await scheduleLectureEmails(supabase, lectureId, { name: client.name, email: client.email, phone: client.phone });
   return { ok: true as const };
 }
 

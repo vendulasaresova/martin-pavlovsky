@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { getProviderContext } from "@/lib/auth/get-current-provider";
 import { isValidDateString, todayDateString } from "@/lib/date";
+import { schedulePaymentReceivedEmail } from "@/lib/email/admin-events";
 import { redirectWithError } from "@/lib/redirect-with-error";
 import { createClient } from "@/lib/supabase/server";
 
@@ -265,9 +266,9 @@ export async function recordLecturePayment(
 
   const { data: registration } = await supabase
     .from("lecture_registrations")
-    .select("lectureId:lecture_id, lecture:lectures!inner ( providerId:provider_id )")
+    .select("lectureId:lecture_id, clientId:client_id, lecture:lectures!inner ( providerId:provider_id, title )")
     .eq("id", registrationId)
-    .maybeSingle<{ lectureId: string; lecture: { providerId: string } }>();
+    .maybeSingle<{ lectureId: string; clientId: string; lecture: { providerId: string; title: string } }>();
 
   if (!registration || registration.lecture.providerId !== provider.id) {
     redirect("/admin/lectures");
@@ -307,6 +308,12 @@ export async function recordLecturePayment(
       "Platba byla zaznamenána, ale stav se nepodařilo aktualizovat."
     );
   }
+
+  await schedulePaymentReceivedEmail(supabase, {
+    clientId: registration.clientId,
+    what: registration.lecture.title,
+    amountCents,
+  });
 
   revalidatePath(`/admin/lectures/${registration.lectureId}`);
 }

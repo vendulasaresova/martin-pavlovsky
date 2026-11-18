@@ -252,7 +252,7 @@ otp_expiry = 172800
 
 # Uncomment to customize email template
 [auth.email.template.invite]
-subject = "Vaše klientská zóna je připravená"
+subject = "Tvoje klientská zóna je připravená"
 content_path = "./supabase/templates/invite.html"
 
 [auth.email.template.recovery]

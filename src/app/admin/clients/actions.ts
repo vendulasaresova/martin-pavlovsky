@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { getProviderContext } from "@/lib/auth/get-current-provider";
 import { isValidDateString, todayDateString } from "@/lib/date";
@@ -17,6 +18,14 @@ import {
   parseMeasurementInput,
 } from "@/lib/db/mutations/measurements";
 import { insertClientNotification } from "@/lib/db/mutations/notifications";
+import {
+  eventEmailContext,
+  scheduleCancelledEmail,
+  scheduleMovedEmail,
+  schedulePaymentReceivedEmail,
+} from "@/lib/email/admin-events";
+import { sendEmail } from "@/lib/email/send";
+import { planReadyEmail } from "@/lib/email/templates";
 import { duplicateTrainingPlan } from "@/lib/db/mutations/training";
 import { validUntilFromToday } from "@/lib/packages";
 import { redirectWithError } from "@/lib/redirect-with-error";
@@ -191,11 +200,10 @@ export async function updateClientNotes(clientId: string, formData: FormData) {
 // in a row with no visible change. invited_at (clients.invitedAt) is what
 // actually persists "already sent" across reloads — authUserId alone only
 // fills in once the client finishes signing up, which can be days later.
-// `salutation` is the oslovení the admin confirmed in the invite dialog
-// ("paní Nováková") — saved on the client and handed to the invite e-mail
-// template as user metadata ({{ .Data.salutation }}, supabase/templates/
-// invite.html). Empty = the template's plain "Dobrý den,".
-export async function inviteClient(clientId: string, salutation: string) {
+// The invite greets with a plain „Ahoj,“ (tykání, like the rest of the
+// app), so no oslovení is passed any more; clients.salutation stays in
+// the table, unused.
+export async function inviteClient(clientId: string) {
   const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
@@ -210,13 +218,8 @@ export async function inviteClient(clientId: string, salutation: string) {
     return { ok: false as const, error: "Tenhle klient už je v klientské zóně." };
   }
 
-  const cleanSalutation = salutation.trim() || null;
-  await supabase.from("clients").update({ salutation: cleanSalutation }).eq("id", clientId);
-
   const admin = createAdminClient();
-  const { data: invited, error } = await admin.auth.admin.inviteUserByEmail(client.email, {
-    data: { salutation: cleanSalutation },
-  });
+  const { error } = await admin.auth.admin.inviteUserByEmail(client.email);
 
   if (error) {
     return {
@@ -226,15 +229,6 @@ export async function inviteClient(clientId: string, salutation: string) {
           ? "Tento e-mail už má Supabase Auth účet (možná od jiné role)."
           : "Pozvánku se nepodařilo odeslat.",
     };
-  }
-
-  // A re-send to a still-unconfirmed user may keep the metadata stored by
-  // the first invite, so a corrected oslovení is also written onto the auth
-  // user explicitly — guaranteed to apply from the next send on.
-  if (invited.user && invited.user.user_metadata?.salutation !== cleanSalutation) {
-    await admin.auth.admin.updateUserById(invited.user.id, {
-      user_metadata: { ...invited.user.user_metadata, salutation: cleanSalutation },
-    });
   }
 
   const invitedAt = new Date().toISOString();
@@ -911,10 +905,10 @@ export async function recordManualPayment(
 
   const { data: assignment } = await supabase
     .from("client_service_assignments")
-    .select("clientId:client_id, currency")
+    .select("clientId:client_id, currency, serviceType:service_types(name)")
     .eq("id", assignmentId)
     .eq("provider_id", provider.id)
-    .maybeSingle();
+    .maybeSingle<{ clientId: string; currency: string; serviceType: { name: string } | null }>();
 
   if (!assignment) redirect("/admin/clients");
 
@@ -959,6 +953,12 @@ export async function recordManualPayment(
       "Platba byla zaznamenána, ale stav se nepodařilo aktualizovat."
     );
   }
+
+  await schedulePaymentReceivedEmail(supabase, {
+    clientId: assignment.clientId,
+    what: assignment.serviceType?.name ?? "Služba",
+    amountCents,
+  });
 
   revalidatePath(`/admin/clients/${assignment.clientId}`);
   revalidatePath("/admin/payments");
@@ -1007,13 +1007,20 @@ export async function confirmBookingPayment(clientId: string, eventId: string) {
 
   const { data: event } = await supabase
     .from("calendar_events")
-    .select("assignmentId:assignment_id, depositAmountCents:deposit_amount_cents")
+    .select(
+      "assignmentId:assignment_id, depositAmountCents:deposit_amount_cents, startsAt:starts_at, serviceType:service_types(name)"
+    )
     .eq("id", eventId)
     .eq("client_id", clientId)
     .eq("provider_id", provider.id)
     .not("deposit_amount_cents", "is", null)
     .is("paid_at", null)
-    .maybeSingle<{ assignmentId: string | null; depositAmountCents: number }>();
+    .maybeSingle<{
+      assignmentId: string | null;
+      depositAmountCents: number;
+      startsAt: string;
+      serviceType: { name: string } | null;
+    }>();
 
   if (!event) {
     redirectWithError(`/admin/clients/${clientId}?tab=setkani`, "Platbu se nepodařilo potvrdit.");
@@ -1058,6 +1065,15 @@ export async function confirmBookingPayment(clientId: string, eventId: string) {
       .is("paid_at", null);
   }
 
+  if (event) {
+    await schedulePaymentReceivedEmail(supabase, {
+      clientId,
+      what: event.serviceType?.name ?? "Rezervace",
+      amountCents: event.depositAmountCents,
+      startsAt: new Date(event.startsAt),
+    });
+  }
+
   revalidatePath(`/admin/clients/${clientId}`);
   revalidatePath("/admin");
   revalidatePath("/admin/payments");
@@ -1077,10 +1093,10 @@ export async function confirmPublicOrder(assignmentId: string, formData: FormDat
 
   const { data: assignment } = await supabase
     .from("client_service_assignments")
-    .select("clientId:client_id, currency")
+    .select("clientId:client_id, currency, serviceType:service_types(name)")
     .eq("id", assignmentId)
     .eq("provider_id", provider.id)
-    .maybeSingle();
+    .maybeSingle<{ clientId: string; currency: string; serviceType: { name: string } | null }>();
 
   if (!assignment) redirect("/admin/clients");
 
@@ -1128,6 +1144,12 @@ export async function confirmPublicOrder(assignmentId: string, formData: FormDat
       .update({ paid_at: paidAt })
       .eq("assignment_id", linked.id);
   }
+
+  await schedulePaymentReceivedEmail(supabase, {
+    clientId: assignment.clientId,
+    what: assignment.serviceType?.name ?? "Objednávka",
+    amountCents,
+  });
 
   revalidatePath(`/admin/clients/${assignment.clientId}`);
   revalidatePath("/admin/payments");
@@ -1323,6 +1345,7 @@ export async function updateMeetingEvent(
     redirectWithError(`/admin/clients/${clientId}?tab=setkani`, "Konec musí být po začátku.");
   }
 
+  const before = await eventEmailContext(supabase, eventId);
   const { error } = await supabase
     .from("calendar_events")
     .update({
@@ -1342,6 +1365,7 @@ export async function updateMeetingEvent(
     );
   }
 
+  scheduleMovedEmail(before, startsAt);
   revalidatePath(`/admin/clients/${clientId}`);
   revalidatePath("/admin/calendar");
 }
@@ -1353,6 +1377,7 @@ export async function deleteMeetingEvent(
   const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
+  const before = await eventEmailContext(supabase, eventId);
   const { error } = await supabase
     .from("calendar_events")
     .delete()
@@ -1367,6 +1392,51 @@ export async function deleteMeetingEvent(
     );
   }
 
+  scheduleCancelledEmail(before);
   revalidatePath(`/admin/clients/${clientId}`);
   revalidatePath("/admin/calendar");
+}
+
+// "Plán je hotový, dát vědět" in the plan editors: a plan exists (and is
+// visible to the client) from the moment it's created, usually still
+// empty, so the e-mail goes out only when Martin says it's ready.
+export async function notifyPlanReady(
+  clientId: string,
+  kind: "nutrition" | "training",
+  planId: string
+) {
+  const { provider, supabase } = await getProviderContext();
+  await assertOwnsClient(supabase, clientId, provider.id);
+
+  const { data: client } = await supabase
+    .from("clients")
+    .select("email")
+    .eq("id", clientId)
+    .maybeSingle<{ email: string }>();
+  if (!client?.email) return { ok: false as const, error: "Klient nemá e-mail." };
+
+  let title = "Výživový plán";
+  let path = "/client";
+  if (kind === "nutrition") {
+    const { data: plan } = await supabase
+      .from("nutrition_plans")
+      .select("assignmentId:assignment_id")
+      .eq("id", planId)
+      .maybeSingle<{ assignmentId: string }>();
+    if (!plan) return { ok: false as const, error: "Plán se nepodařilo najít." };
+    path = `/client/plan/${plan.assignmentId}`;
+  } else {
+    const { data: plan } = await supabase
+      .from("training_plans")
+      .select("title")
+      .eq("id", planId)
+      .maybeSingle<{ title: string }>();
+    if (!plan) return { ok: false as const, error: "Plán se nepodařilo najít." };
+    title = plan.title;
+    path = "/client/trenink?tab=plany";
+  }
+
+  const email = planReadyEmail({ to: client.email, kind, title, path });
+  after(() => sendEmail(email));
+  return { ok: true as const };
 }

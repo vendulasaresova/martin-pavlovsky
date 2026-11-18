@@ -46,15 +46,13 @@ async function sendClientAccessInvite(email: string) {
 
   const { data: client } = await admin
     .from("clients")
-    .select("id, salutation, authUserId:auth_user_id")
+    .select("id, authUserId:auth_user_id")
     .eq("email", email)
-    .maybeSingle<{ id: string; salutation: string | null; authUserId: string | null }>();
+    .maybeSingle<{ id: string; authUserId: string | null }>();
 
   if (!client || client.authUserId) return;
 
-  const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-    data: { salutation: client.salutation },
-  });
+  const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email);
 
   // Already has an auth account under this e-mail from some other role,
   // or a fluke — either way, nothing left to do; the caller still shows

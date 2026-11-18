@@ -47,6 +47,7 @@ import { EmptyState } from "@/design-system/molecules/empty-state";
 import { LectureListItem } from "@/components/admin/lecture-list-item";
 import { Stat } from "@/design-system/molecules/stat";
 import { formatPrice } from "@/lib/price";
+import { getPendingVoucherPayments } from "@/lib/db/queries/gift-vouchers";
 import { PageContainer } from "@/design-system/layout/page-container";
 
 // --- small formatting helpers (page-local, same convention as the payments
@@ -88,6 +89,7 @@ export default async function AdminDashboardPage() {
     nearGoal,
     pendingBookingPayments,
     pendingBookingRefunds,
+    pendingVoucherPayments,
   ] = await Promise.all([
     getEventsInRange(provider.id, rangeStart, rangeEnd),
     listClientsForProvider(provider.id),
@@ -100,6 +102,7 @@ export default async function AdminDashboardPage() {
     getClientsNearGoalWeight(provider.id),
     getPendingBookingPayments(provider.id),
     getPendingBookingRefunds(provider.id),
+    getPendingVoucherPayments(provider.id),
   ]);
   const registrationCounts = await getRegistrationCountsForLectures(
     lectures.map((lecture) => lecture.id)
@@ -152,6 +155,7 @@ export default async function AdminDashboardPage() {
     registrationCounts,
     pendingBookingPayments,
     pendingBookingRefunds,
+    pendingVoucherPayments,
     now,
     rangeEnd,
   });

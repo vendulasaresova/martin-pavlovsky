@@ -11,6 +11,8 @@ import {
   getPendingAssignmentOrders,
   getUnpaidAssignmentsSummary,
 } from "@/lib/db/queries/payments";
+import { GiftVoucherRow } from "@/components/admin/gift-voucher-row";
+import { getGiftVouchersForProvider, getVoucherServices } from "@/lib/db/queries/gift-vouchers";
 import { PageHeader } from "@/design-system/layout/page-header";
 import { ItemList } from "@/design-system/molecules/list-item";
 import { EmptyState } from "@/design-system/molecules/empty-state";
@@ -26,12 +28,18 @@ function isThisMonth(dateIso: string) {
 
 export default async function AdminPaymentsPage() {
   const provider = await getCurrentProvider();
-  const [payments, unpaid, orders, pendingAssignments] = await Promise.all([
+  const [payments, unpaid, orders, pendingAssignments, vouchers, voucherServices] = await Promise.all([
     getPaymentsForProvider(provider.id),
     getUnpaidAssignmentsSummary(provider.id),
     getBookingOrdersForProvider(provider.id),
     getPendingAssignmentOrders(provider.id),
+    getGiftVouchersForProvider(provider.id),
+    getVoucherServices(),
   ]);
+  // Dárkové poukazy bought on the web, waiting for the transfer — the same
+  // row (and confirm button) as on /admin/poukazy.
+  const pendingVouchers = vouchers.filter((v) => v.status === "pending_payment");
+  const services = voucherServices.map(({ id, name, voucherPriceCents }) => ({ id, name, priceCents: voucherPriceCents }));
 
   const succeeded = payments.filter((p) => p.status === "succeeded");
   // Every succeeded payment so far has been CZK (no multi-currency support
@@ -48,7 +56,8 @@ export default async function AdminPaymentsPage() {
   // left to show that Platby za služby doesn't already (see
   // bookingOrderBucket's own comment).
   const cancelledOrders = orders.filter((o) => bookingOrderBucket(o) === "history");
-  const pendingCount = stornoOrders.length + pendingOrders.length + pendingAssignments.length;
+  const pendingCount =
+    stornoOrders.length + pendingOrders.length + pendingAssignments.length + pendingVouchers.length;
 
   return (
     <PageContainer>
@@ -99,6 +108,9 @@ export default async function AdminPaymentsPage() {
             ))}
             {pendingAssignments.map((order) => (
               <AssignmentOrderCard key={order.id} order={order} />
+            ))}
+            {pendingVouchers.map((voucher) => (
+              <GiftVoucherRow key={voucher.id} voucher={voucher} services={services} />
             ))}
           </ItemList>
         )}

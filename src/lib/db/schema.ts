@@ -419,7 +419,7 @@ export const payments = pgTable(
   "payments",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    // Exactly one of assignmentId/lectureRegistrationId is set per row —
+    // Exactly one of assignmentId/lectureRegistrationId/giftVoucherId is set per row —
     // enforced by the two RPCs that are the only insert path
     // (create_client_payment / create_lecture_payment, see 0026 and the
     // accompanying lecture-payment migration), not a DB constraint, same
@@ -433,6 +433,11 @@ export const payments = pgTable(
       () => lectureRegistrations.id,
       { onDelete: "cascade" }
     ),
+    // A paid dárkový poukaz (0102 migration): no assignment, the service
+    // is booked only when the voucher is redeemed.
+    giftVoucherId: uuid("gift_voucher_id").references((): AnyPgColumn => giftVouchers.id, {
+      onDelete: "cascade",
+    }),
     amountCents: integer("amount_cents").notNull(),
     currency: text("currency").notNull().default("CZK"),
     status: paymentStatusEnum("status").notNull().default("pending"),
@@ -472,6 +477,22 @@ export const payments = pgTable(
       using: sql`lecture_registration_id in (
         select id from lecture_registrations where client_id = current_client_id()
       )`,
+    }),
+    pgPolicy("payments_select_provider_voucher", {
+      for: "select",
+      to: "authenticated",
+      using: sql`gift_voucher_id in (select id from gift_vouchers where provider_id in (select id from providers where auth_user_id = auth.uid()))`,
+    }),
+    pgPolicy("payments_insert_provider_voucher", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`gift_voucher_id in (select id from gift_vouchers where provider_id in (select id from providers where auth_user_id = auth.uid()))`,
+    }),
+    pgPolicy("payments_update_provider_voucher", {
+      for: "update",
+      to: "authenticated",
+      using: sql`gift_voucher_id in (select id from gift_vouchers where provider_id in (select id from providers where auth_user_id = auth.uid()))`,
+      withCheck: sql`gift_voucher_id in (select id from gift_vouchers where provider_id in (select id from providers where auth_user_id = auth.uid()))`,
     }),
     pgPolicy("payments_select_provider_lecture", {
       for: "select",
@@ -564,6 +585,9 @@ export const calendarEvents = pgTable(
     // Null for every other event; a free booking starts null too, until
     // the admin ticks it off.
     freeBookingAckedAt: timestamp("free_booking_acked_at", { withTimezone: true }),
+    // The day-before reminder e-mail went out (0104 migration, see
+    // app/api/cron/pripominky).
+    reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
   },
   () => [
     pgPolicy("events_select_provider", {
@@ -1967,6 +1991,85 @@ export const lectureRegistrations = pgTable(
         select id from lectures
         where provider_id in (select id from providers where auth_user_id = auth.uid())
       )`,
+    }),
+  ]
+).enableRLS();
+
+// Dárkové poukazy (0102 migration, see its header for the whole life of a
+// voucher). The public side (/poukaz) never reads this table: anon goes
+// through get_gift_voucher / buy_gift_voucher / redeem_gift_voucher, which
+// only look a voucher up by its full, random code.
+export const giftVoucherStatusEnum = pgEnum("gift_voucher_status", [
+  "inactive",
+  "pending_payment",
+  "active",
+  "redeemed",
+  "cancelled",
+]);
+
+export const giftVouchers = pgTable(
+  "gift_vouchers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    providerId: uuid("provider_id")
+      .notNull()
+      .references(() => providers.id, { onDelete: "cascade" }),
+    // MP-26-7KQ4, from generate_gift_voucher_code().
+    code: text("code").notNull().unique(),
+    // Running number for Martin's own records („č. 042“), from
+    // gift_voucher_serial_seq.
+    serial: integer("serial").notNull().unique(),
+    // Null only on a printed voucher not sold yet.
+    serviceTypeId: uuid("service_type_id").references(() => serviceTypes.id, {
+      onDelete: "restrict",
+    }),
+    // The service's price when the voucher was bought.
+    priceCents: integer("price_cents"),
+    status: giftVoucherStatusEnum("status").notNull().default("inactive"),
+    // print (a batch for a counter), web (bought on /poukaz/koupit), admin
+    // (Martin issued it to a known buyer).
+    source: text("source").notNull().default("print"),
+    buyerName: text("buyer_name"),
+    buyerEmail: text("buyer_email"),
+    buyerPhone: text("buyer_phone"),
+    dedication: text("dedication"),
+    // When a web purchase was started (pending_payment since then).
+    requestedAt: timestamp("requested_at", { withTimezone: true }),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    // 12 months from activation (GIFT_VOUCHER_VALID_MONTHS).
+    validUntil: date("valid_until"),
+    redeemedAt: timestamp("redeemed_at", { withTimezone: true }),
+    redeemedClientId: uuid("redeemed_client_id").references(() => clients.id, {
+      onDelete: "set null",
+    }),
+    redeemedEventId: uuid("redeemed_event_id").references(() => calendarEvents.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    pgPolicy("gift_vouchers_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    pgPolicy("gift_vouchers_insert_provider", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    pgPolicy("gift_vouchers_update_provider", {
+      for: "update",
+      to: "authenticated",
+      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+      withCheck: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
+    }),
+    pgPolicy("gift_vouchers_delete_provider", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`provider_id in (select id from providers where auth_user_id = auth.uid())`,
     }),
   ]
 ).enableRLS();

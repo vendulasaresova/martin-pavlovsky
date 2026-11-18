@@ -2,7 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export type PaymentRecord = {
   id: string;
-  assignmentId: string;
+  // Null for a dárkový poukaz payment (gift_voucher_id instead).
+  assignmentId: string | null;
   amountCents: number;
   currency: string;
   status: "pending" | "succeeded" | "failed" | "canceled";
@@ -66,7 +67,7 @@ export async function getLatestPaymentsByAssignment(
 
   const latest = new Map<string, PaymentRecord>();
   for (const row of data ?? []) {
-    if (!latest.has(row.assignmentId)) latest.set(row.assignmentId, row);
+    if (row.assignmentId && !latest.has(row.assignmentId)) latest.set(row.assignmentId, row);
   }
   return latest;
 }
@@ -105,7 +106,6 @@ export async function getPaymentsForProvider(
   if (assignmentError) throw assignmentError;
 
   const assignmentIds = (assignmentRows ?? []).map((a) => a.id);
-  if (assignmentIds.length === 0) return [];
 
   const labelsByAssignment = new Map(
     (assignmentRows ?? []).map((a) => [
@@ -119,24 +119,57 @@ export async function getPaymentsForProvider(
     ])
   );
 
-  const { data, error } = await supabase
-    .from("payments")
-    .select(PAYMENT_COLUMNS)
-    .in("assignment_id", assignmentIds)
-    .order("created_at", { ascending: false })
-    .returns<PaymentRecord[]>();
+  const [{ data, error }, { data: voucherData, error: voucherError }] = await Promise.all([
+    assignmentIds.length === 0
+      ? Promise.resolve({ data: [] as PaymentRecord[], error: null })
+      : supabase
+          .from("payments")
+          .select(PAYMENT_COLUMNS)
+          .in("assignment_id", assignmentIds)
+          .returns<PaymentRecord[]>(),
+    // Paid dárkové poukazy (0102 migration): the buyer stands in for the
+    // client, the voucher's service for the service. RLS
+    // (payments_select_provider_voucher) scopes them to this provider.
+    supabase
+      .from("payments")
+      .select(
+        `${PAYMENT_COLUMNS}, voucher:gift_vouchers!inner ( code, buyerName:buyer_name, service:service_types ( name, category ) )`
+      )
+      .not("gift_voucher_id", "is", null)
+      .returns<
+        (PaymentRecord & {
+          voucher: {
+            code: string;
+            buyerName: string | null;
+            service: { name: string; category: string } | null;
+          };
+        })[]
+      >(),
+  ]);
 
   if (error) throw error;
+  if (voucherError) throw voucherError;
 
-  return (data ?? []).map((row) => ({
+  const assignmentPayments: PaymentWithClient[] = (data ?? []).map((row) => ({
     ...row,
-    ...(labelsByAssignment.get(row.assignmentId) ?? {
+    ...((row.assignmentId && labelsByAssignment.get(row.assignmentId)) || {
       clientId: null,
       clientName: "—",
       serviceName: "—",
       serviceCategory: null,
     }),
   }));
+  const voucherPayments: PaymentWithClient[] = (voucherData ?? []).map(({ voucher, ...row }) => ({
+    ...row,
+    clientId: null,
+    clientName: voucher.buyerName ?? `Poukaz ${voucher.code}`,
+    serviceName: `Dárkový poukaz: ${voucher.service?.name ?? "služba"}`,
+    serviceCategory: voucher.service?.category ?? null,
+  }));
+
+  return [...assignmentPayments, ...voucherPayments].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  );
 }
 
 export type BookingOrder = {

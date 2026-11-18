@@ -11,9 +11,8 @@ import {
   formatHouseholdPortionNote,
   mealMacroTargetGrams,
 } from "@/lib/nutrition-autofill";
-import { Button } from "@/design-system/atoms/button";
+import { PrintButton } from "@/design-system/atoms/print-button";
 import { PageHeader } from "@/design-system/layout/page-header";
-import { Printer } from "lucide-react";
 import { Badge } from "@/design-system/atoms/badge";
 import { PageContainer } from "@/design-system/layout/page-container";
 
@@ -29,15 +28,6 @@ type PrintFoodItem = FoodItem & { mealTargetId: string };
 // be printed/saved as one document and read away from the app (fridge,
 // kitchen counter). Plain <table>s, not cards — they paginate correctly
 // with the browser's own print engine, which flex/grid cards don't.
-function PrintButton() {
-  return (
-    <Button type="button" variant="outline" onClick={() => window.print()}>
-      <Printer />
-      Vytisknout
-    </Button>
-  );
-}
-
 function OverviewTable({
   plan,
 }: {

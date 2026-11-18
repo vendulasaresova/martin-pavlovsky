@@ -4,40 +4,32 @@ import { useState } from "react";
 
 import { inviteClient } from "@/app/admin/clients/actions";
 import { FormDialog } from "@/design-system/organisms/form-dialog";
-import { Input } from "@/design-system/atoms/input";
 import { toast } from "@/design-system/organisms/toast";
 import { formatCzechDayMonth } from "@/lib/date";
-import { suggestSalutation } from "@/lib/salutation";
-import { Field } from "@/design-system/molecules/field";
 
 // Click feedback that survives a page reload, not just the one redirect —
 // see inviteClient's own comment for why that's what actually fixes "I
 // clicked Pozvat three times because nothing seemed to happen."
-// Sending goes through a small dialog: the invite e-mail greets the client
-// by oslovení ("Dobrý den, paní Nováková,"), which the admin confirms first
-// — prefilled from the saved one, or guessed from the name.
+// Sending goes through a small confirm dialog (an e-mail goes out). The
+// invite greets with a plain „Ahoj,“, so there's no oslovení to fill in.
 export function InviteClientButton({
   clientId,
-  clientName,
   invitedAt,
-  salutation,
 }: {
   clientId: string;
-  clientName: string;
   invitedAt: string | null;
-  salutation: string | null;
 }) {
   const [localInvitedAt, setLocalInvitedAt] = useState(invitedAt);
-  const [value, setValue] = useState(salutation ?? suggestSalutation(clientName));
 
   const dialog = (
     <FormDialog
       trigger={localInvitedAt ? "Poslat znovu" : "Pozvat do klientské zóny"}
       triggerVariant={localInvitedAt ? "ghost" : "outline"}
       title="Pozvat do klientské zóny"
+      description="Klientovi přijde e-mail s odkazem, kde si nastaví heslo a dostane se do klientské zóny."
       submitLabel="Odeslat pozvánku"
       action={async () => {
-        const result = await inviteClient(clientId, value);
+        const result = await inviteClient(clientId);
         if (result.ok) {
           toast.success(localInvitedAt ? "Pozvánka odeslána znovu." : "Pozvánka odeslána.");
           setLocalInvitedAt(result.invitedAt);
@@ -46,21 +38,7 @@ export function InviteClientButton({
         }
       }}
     >
-      <Field label="Oslovení v e-mailu" htmlFor="invite-salutation">
-        <Input
-          id="invite-salutation"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="paní Nováková / pane Nováku"
-        />
-        <p className="text-xs text-muted-foreground">
-          Zkontrolujte tvar (5. pád). Prázdné = jen „Dobrý den,“.
-        </p>
-      </Field>
-      <div className="rounded-box bg-muted px-3 py-2.5 text-sm">
-        <span className="text-muted-foreground">Mail začne: </span>
-        Dobrý den{value.trim() ? `, ${value.trim()}` : ""},
-      </div>
+      {null}
     </FormDialog>
   );
 

@@ -1,5 +1,5 @@
 import type * as React from "react"
-import { CircleCheck, CircleSlash, CircleX, Clock, Undo2 } from "lucide-react"
+import { CalendarX, CircleCheck, CircleDashed, CircleSlash, CircleX, Clock, Gift, Undo2 } from "lucide-react"
 
 import { Badge } from "@/design-system/atoms/badge"
 
@@ -13,6 +13,11 @@ const STATUS = {
   failed: { variant: "destructive", icon: CircleX, label: "Selhalo" },
   cancelled: { variant: "muted", icon: CircleSlash, label: "Zrušeno" },
   refunded: { variant: "muted", icon: Undo2, label: "Vráceno" },
+  // Dárkové poukazy: printed but not sold yet, ready to use, used, past its date
+  unsold: { variant: "outline", icon: CircleDashed, label: "Neprodáno" },
+  active: { variant: "success", icon: CircleCheck, label: "Aktivní" },
+  redeemed: { variant: "muted", icon: Gift, label: "Uplatněno" },
+  expired: { variant: "muted", icon: CalendarX, label: "Propadlo" },
 } as const
 
 type Status = keyof typeof STATUS
@@ -26,7 +31,7 @@ type StatusBadgeProps = {
 
 /**
  * A status as color + icon + text: `paid`, `confirmed`, `pending`, `refundPending`, `failed`,
- * `cancelled`, `refunded`. Use it for every booking, order and payment status so the same
+ * `cancelled`, `refunded`, and for gift vouchers `unsold`, `active`, `redeemed`, `expired`. Use it for every booking, order and payment status so the same
  * state looks the same in the client zone and in admin.
  */
 function StatusBadge({ status, children, className }: StatusBadgeProps) {

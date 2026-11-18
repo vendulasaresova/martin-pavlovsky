@@ -32,7 +32,7 @@ import { currentPageProps } from "@/design-system/layout/nav";
 // and money below.
 const GROUPS: { label: string; hrefs: string[] }[] = [
   { label: "Hlavní", hrefs: ["/admin", "/admin/calendar", "/admin/clients"] },
-  { label: "Správa", hrefs: ["/admin/services", "/admin/payments", "/admin/lectures"] },
+  { label: "Správa", hrefs: ["/admin/services", "/admin/payments", "/admin/poukazy", "/admin/lectures"] },
 ];
 
 // Replaces the old AdminNav (desktop pill) + AdminBottomNav (mobile fixed

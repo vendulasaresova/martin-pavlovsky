@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getProviderContext } from "@/lib/auth/get-current-provider";
+import { eventEmailContext, scheduleCancelledEmail, scheduleMovedEmail } from "@/lib/email/admin-events";
 import { isValidDateString, shiftDateString, todayDateString } from "@/lib/date";
 import { redirectWithError } from "@/lib/redirect-with-error";
 
@@ -120,6 +121,7 @@ export async function updateEvent(eventId: string, formData: FormData) {
     redirectWithError("/admin/calendar", "Konec musí být po začátku.");
   }
 
+  const before = await eventEmailContext(supabase, eventId);
   const { error } = await supabase
     .from("calendar_events")
     .update({
@@ -134,6 +136,7 @@ export async function updateEvent(eventId: string, formData: FormData) {
     redirectWithError("/admin/calendar", "Událost se nepodařilo uložit.");
   }
 
+  scheduleMovedEmail(before, startsAt);
   revalidatePath("/admin/calendar");
   revalidatePath("/admin");
 }
@@ -141,6 +144,7 @@ export async function updateEvent(eventId: string, formData: FormData) {
 export async function deleteEvent(eventId: string, _formData: FormData) {
   const { provider, supabase } = await getProviderContext();
 
+  const before = await eventEmailContext(supabase, eventId);
   const { error } = await supabase
     .from("calendar_events")
     .delete()
@@ -151,6 +155,7 @@ export async function deleteEvent(eventId: string, _formData: FormData) {
     redirectWithError("/admin/calendar", "Událost se nepodařilo smazat.");
   }
 
+  scheduleCancelledEmail(before);
   revalidatePath("/admin/calendar");
   revalidatePath("/admin");
 }

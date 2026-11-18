@@ -24,7 +24,7 @@
   <body style="margin:0; padding:0; background-color:#f1f4f8; -webkit-font-smoothing:antialiased;">
     <!-- Preheader: náhled textu v seznamu e-mailů -->
     <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent;">
-      Vaše klientská zóna je připravená, stačí si nastavit heslo.
+      Tvoje klientská zóna je připravená, stačí si nastavit heslo.
     </div>
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f1f4f8;">
@@ -48,11 +48,11 @@
                 </p>
 
                 <h1 style="margin:0 0 20px 0; font-family:'Bricolage Grotesque', 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:28px; line-height:1.2; font-weight:500; letter-spacing:-0.02em; color:#080a0d;">
-                  Dobrý den{{ if .Data.salutation }}, {{ .Data.salutation }}{{ end }},
+                  Ahoj,
                 </h1>
 
                 <p style="margin:0 0 20px 0; font-size:16px; line-height:1.6; color:#4f565f;">
-                  děkuji, že jdeme do spolupráce spolu. Připravil jsem Vám klientskou zónu, kde budete mít všechno pohromadě, v telefonu i na počítači:
+                  díky, že jdeme do spolupráce spolu. Připravil jsem ti klientskou zónu, kde budeš mít všechno pohromadě, v telefonu i na počítači:
                 </p>
                 <!-- Výčet s fajfkami jako „Co nabízím“ na webu -->
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px 0;">
@@ -62,7 +62,7 @@
                   </tr>
                   <tr>
                     <td valign="top" style="padding:0 12px 10px 0; font-size:15px; line-height:1.6; color:#080a0d;">&#10003;</td>
-                    <td style="padding:0 0 10px 0; font-size:15px; line-height:1.6; color:#4f565f;"><strong style="font-weight:600; color:#080a0d;">Měření</strong> a jak se Vám mění čísla v čase</td>
+                    <td style="padding:0 0 10px 0; font-size:15px; line-height:1.6; color:#4f565f;"><strong style="font-weight:600; color:#080a0d;">Měření</strong> a jak se ti mění čísla v čase</td>
                   </tr>
                   <tr>
                     <td valign="top" style="padding:0 12px 10px 0; font-size:15px; line-height:1.6; color:#080a0d;">&#10003;</td>
@@ -88,7 +88,7 @@
                   </tr>
                 </table>
                 <p style="margin:24px 0 0 0; font-size:14px; line-height:1.6; color:#6c747f;">
-                  Odkaz platí jen omezenou dobu. Kdyby vypršel nebo cokoli nefungovalo, stačí odpovědět na tento e-mail a pošlu nový.
+                  Odkaz platí jen omezenou dobu. Kdyby vypršel nebo cokoli nefungovalo, stačí odpovědět na tenhle e-mail a pošlu nový.
                 </p>
                 <!-- Podpis -->
                 <p style="margin:32px 0 0 0; font-size:16px; line-height:1.6; color:#4f565f;">
@@ -104,7 +104,7 @@
                 </table>
 
                 <p style="margin:0; font-size:12px; line-height:1.6; color:#6c747f;">
-                  Tlačítko nefunguje? Zkopírujte tento odkaz do prohlížeče:<br />
+                  Tlačítko nefunguje? Zkopíruj tenhle odkaz do prohlížeče:<br />
                   <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite" style="color:#4f565f; word-break:break-all;">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=invite</a>
                 </p>
               </td>
@@ -113,7 +113,7 @@
             <!-- Patička -->
             <tr>
               <td style="padding:24px 4px 0 4px; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:1.6; color:#6c747f;">
-                Tento e-mail Vám přišel, protože Vás Martin Pavlovský pozval do klientské zóny. Pokud pozvánku nečekáte, můžete ho klidně ignorovat.<br />
+                Tenhle e-mail ti přišel, protože tě Martin Pavlovský pozval do klientské zóny. Pokud pozvánku nečekáš, klidně ho ignoruj.<br />
                 <a href="{{ .SiteURL }}" style="color:#4f565f; text-decoration:underline;">martinpavlovsky.cz</a>
               </td>
             </tr>

@@ -1,12 +1,22 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 
 import { getPublicAvailableSlots } from "@/lib/db/queries/availability";
 import { getIntroConsultationService } from "@/lib/db/queries/services";
 import { paymentQrDataUrl } from "@/lib/payment-qr";
 import { createClient } from "@/lib/supabase/server";
 import { INTAKE_LEAD_HOURS } from "@/lib/constants";
+import { sendEmail } from "@/lib/email/send";
+import { scheduleLectureEmails } from "@/lib/email/lecture";
+import { paymentBlock } from "@/lib/email/payment-block";
+import {
+  bookingConfirmationEmail,
+  orderConfirmationEmail,
+  trainerNewBookingEmail,
+  trainerNewOrderEmail,
+} from "@/lib/email/templates";
 
 // Client-callable wrapper so BookingSheet (client zone) can refetch slots
 // itself whenever the selected service changes — slot width/spacing now
@@ -67,6 +77,31 @@ export async function createPublicBooking(input: {
           : "Rezervaci se nepodařilo uložit. Zkus to prosím znovu.",
     };
   }
+
+  // The confirmation the booking page promises, and a heads-up to Martin.
+  const { data: service } = await supabase
+    .from("service_types")
+    .select("name, priceCents:price_cents")
+    .eq("id", input.serviceTypeId)
+    .maybeSingle<{ name: string; priceCents: number | null }>();
+  const startsAt = new Date(input.startsAtISO);
+  const client = { name: input.name.trim(), email: input.email.trim(), phone: input.phone.trim() || null };
+  const serviceName = service?.name ?? "Rezervace";
+  after(async () => {
+    await sendEmail(
+      bookingConfirmationEmail({ to: client.email, serviceName, startsAt, priceCents: service?.priceCents })
+    );
+    await sendEmail(
+      trainerNewBookingEmail({
+        serviceName,
+        startsAt,
+        amountCents: service?.priceCents ?? null,
+        client,
+        message: input.message.trim() || null,
+        source: "web",
+      })
+    );
+  });
 
   return { ok: true as const };
 }
@@ -136,6 +171,39 @@ export async function createPublicOrder(input: {
     };
   }
 
+  // The order confirmation for the client (with the payment QR when there's
+  // something to pay) and a heads-up to Martin.
+  const { data: service } = await supabase
+    .from("service_types")
+    .select("name, slug, durationMinutes:duration_minutes")
+    .eq("id", input.serviceTypeId)
+    .maybeSingle<{ name: string; slug: string; durationMinutes: number | null }>();
+  const serviceName = input.bundle
+    ? `Balíček Výživa (${service?.name ?? "plán"})`
+    : input.units
+      ? `${service?.name ?? "Služba"}, balíček ${input.units}×`
+      : (service?.name ?? "Služba");
+  const orderClient = { name: input.name.trim(), email: input.email.trim(), phone: input.phone.trim() || null };
+  const orderStartsAt = input.startsAtISO ? new Date(input.startsAtISO) : null;
+  const orderAmount = data.out_total_price_cents;
+  const orderMessage = `${input.name} - objednávka z webu`;
+  const isPlan = !!service && service.durationMinutes === null;
+  after(async () => {
+    await sendEmail(
+      orderConfirmationEmail({
+        to: orderClient.email,
+        serviceName,
+        startsAt: orderStartsAt,
+        slotLabel: isPlan ? "Úvodní konzultace" : "Termín",
+        payment: orderAmount === null ? null : await paymentBlock(orderAmount, orderMessage),
+        intake: !!service?.slug.startsWith("nutricni-plan"),
+      })
+    );
+    await sendEmail(
+      trainerNewOrderEmail({ serviceName, amountCents: orderAmount, startsAt: orderStartsAt, client: orderClient })
+    );
+  });
+
   if (data.out_total_price_cents === null) {
     return { ok: true as const, qrDataUrl: null, amountCents: null };
   }
@@ -184,5 +252,10 @@ export async function registerForLecturePublic(input: {
   }
 
   revalidatePath(`/prednasky/${input.lectureId}`);
+  scheduleLectureEmails(supabase, input.lectureId, {
+    name: input.name.trim(),
+    email: input.email.trim(),
+    phone: input.phone.trim() || null,
+  });
   return { ok: true as const };
 }

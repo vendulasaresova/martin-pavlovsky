@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { deleteNutritionPlan } from "@/app/admin/clients/[id]/nutrition-plan/[planId]/actions";
 import type { MacroCalculatorPrefill } from "@/components/admin/macro-calculator";
 import { DeleteIconButton } from "@/design-system/molecules/delete-icon-button";
+import { NotifyPlanReadyButton } from "@/components/admin/notify-plan-ready-button";
 import { NutritionPlanEditor } from "@/components/admin/nutrition-plan-editor";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getClientAnamnesis } from "@/lib/db/queries/anamnesis";
@@ -60,6 +61,7 @@ export default async function NutritionPlanEditorPage({
         <h1 className="text-h1 flex-1">
           {plan.title}
         </h1>
+        <NotifyPlanReadyButton clientId={id} kind="nutrition" planId={planId} />
         <DeleteIconButton
           label="Smazat plán"
           confirmMessage="Smazat celý tento výživový plán, včetně jídel a potravin?"
