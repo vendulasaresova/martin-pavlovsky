@@ -835,7 +835,12 @@ export default async function ClientDetailPage({
                   <Link2 />
                 </Badge>
               ) : (
-                <InviteClientButton clientId={client.id} invitedAt={client.invitedAt} />
+                <InviteClientButton
+                  clientId={client.id}
+                  clientName={client.name}
+                  invitedAt={client.invitedAt}
+                  salutation={client.salutation}
+                />
               )}
           </>
         }

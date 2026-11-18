@@ -25,7 +25,7 @@ export async function getOptionalCurrentClient() {
 
   const { data: client } = await supabase
     .from("clients")
-    .select("id, name, email, phone, avatarUrl:avatar_url")
+    .select("id, name, email, phone, avatarUrl:avatar_url, salutation")
     .eq("auth_user_id", user.id)
     .maybeSingle();
 

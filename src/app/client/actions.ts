@@ -369,6 +369,7 @@ export async function createClientBooking(input: {
     await sendEmail(
       bookingConfirmationEmail({
         to: client.email,
+        salutation: client.salutation,
         serviceName,
         startsAt,
         payment: amountCents === null || !qrDataUrl ? null : await paymentBlock(amountCents, paymentMessage, qrDataUrl),
@@ -452,6 +453,7 @@ export async function orderPackageOrPlan(input: {
     await sendEmail(
       orderConfirmationEmail({
         to: client.email,
+        salutation: client.salutation,
         serviceName,
         startsAt: null,
         payment: await paymentBlock(amountCents, paymentMessage, qrDataUrl),
@@ -680,7 +682,12 @@ export async function registerForLecture(lectureId: string) {
   revalidatePath("/client/prednasky");
   revalidatePath(`/prednasky/${lectureId}`);
   const client = await getCurrentClient();
-  await scheduleLectureEmails(supabase, lectureId, { name: client.name, email: client.email, phone: client.phone });
+  await scheduleLectureEmails(supabase, lectureId, {
+    name: client.name,
+    email: client.email,
+    phone: client.phone,
+    salutation: client.salutation,
+  });
   return { ok: true as const };
 }
 

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 
+import { usableSalutation } from "@/lib/salutation";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Lets a client who already exists as a clients row (from a booking/order,
@@ -46,13 +47,16 @@ async function sendClientAccessInvite(email: string) {
 
   const { data: client } = await admin
     .from("clients")
-    .select("id, authUserId:auth_user_id")
+    .select("id, salutation, authUserId:auth_user_id")
     .eq("email", email)
-    .maybeSingle<{ id: string; authUserId: string | null }>();
+    .maybeSingle<{ id: string; salutation: string | null; authUserId: string | null }>();
 
   if (!client || client.authUserId) return;
 
-  const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email);
+  // The saved oslovení, if Martin confirmed one before; „Ahoj,“ otherwise.
+  const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+    data: { salutation: usableSalutation(client.salutation) },
+  });
 
   // Already has an auth account under this e-mail from some other role,
   // or a fluke — either way, nothing left to do; the caller still shows

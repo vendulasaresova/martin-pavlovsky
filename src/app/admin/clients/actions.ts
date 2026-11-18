@@ -29,6 +29,7 @@ import { planReadyEmail } from "@/lib/email/templates";
 import { duplicateTrainingPlan } from "@/lib/db/mutations/training";
 import { validUntilFromToday } from "@/lib/packages";
 import { redirectWithError } from "@/lib/redirect-with-error";
+import { usableSalutation } from "@/lib/salutation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -200,10 +201,11 @@ export async function updateClientNotes(clientId: string, formData: FormData) {
 // in a row with no visible change. invited_at (clients.invitedAt) is what
 // actually persists "already sent" across reloads — authUserId alone only
 // fills in once the client finishes signing up, which can be days later.
-// The invite greets with a plain „Ahoj,“ (tykání, like the rest of the
-// app), so no oslovení is passed any more; clients.salutation stays in
-// the table, unused.
-export async function inviteClient(clientId: string) {
+// `salutation` is the oslovení the admin confirmed in the invite dialog,
+// the first name in the vocative („Jano“): saved on the client (every later
+// e-mail greets with it, see lib/salutation.ts) and handed to the invite
+// template as user metadata ({{ .Data.salutation }}). Empty = „Ahoj,“.
+export async function inviteClient(clientId: string, salutation: string) {
   const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
@@ -218,8 +220,13 @@ export async function inviteClient(clientId: string) {
     return { ok: false as const, error: "Tenhle klient už je v klientské zóně." };
   }
 
+  const cleanSalutation = usableSalutation(salutation);
+  await supabase.from("clients").update({ salutation: cleanSalutation }).eq("id", clientId);
+
   const admin = createAdminClient();
-  const { error } = await admin.auth.admin.inviteUserByEmail(client.email);
+  const { data: invited, error } = await admin.auth.admin.inviteUserByEmail(client.email, {
+    data: { salutation: cleanSalutation },
+  });
 
   if (error) {
     return {
@@ -229,6 +236,15 @@ export async function inviteClient(clientId: string) {
           ? "Tento e-mail už má Supabase Auth účet (možná od jiné role)."
           : "Pozvánku se nepodařilo odeslat.",
     };
+  }
+
+  // A re-send to a still-unconfirmed user may keep the metadata stored by
+  // the first invite, so a corrected oslovení is also written onto the auth
+  // user explicitly — guaranteed to apply from the next send on.
+  if (invited.user && invited.user.user_metadata?.salutation !== cleanSalutation) {
+    await admin.auth.admin.updateUserById(invited.user.id, {
+      user_metadata: { ...invited.user.user_metadata, salutation: cleanSalutation },
+    });
   }
 
   const invitedAt = new Date().toISOString();
@@ -1410,9 +1426,9 @@ export async function notifyPlanReady(
 
   const { data: client } = await supabase
     .from("clients")
-    .select("email")
+    .select("email, salutation")
     .eq("id", clientId)
-    .maybeSingle<{ email: string }>();
+    .maybeSingle<{ email: string; salutation: string | null }>();
   if (!client?.email) return { ok: false as const, error: "Klient nemá e-mail." };
 
   let title = "Výživový plán";
@@ -1436,7 +1452,7 @@ export async function notifyPlanReady(
     path = "/client/trenink?tab=plany";
   }
 
-  const email = planReadyEmail({ to: client.email, kind, title, path });
+  const email = planReadyEmail({ to: client.email, salutation: client.salutation, kind, title, path });
   after(() => sendEmail(email));
   return { ok: true as const };
 }

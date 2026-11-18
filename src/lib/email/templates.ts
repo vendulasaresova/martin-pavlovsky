@@ -8,6 +8,7 @@ import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
 import { GIFT_VOUCHER_VALID_MONTHS, formatVoucherDate } from "@/lib/gift-vouchers";
 import { TRAINER_ACCOUNT_DISPLAY } from "@/lib/payment-qr";
 import { formatPrice } from "@/lib/price";
+import { greeting } from "@/lib/salutation";
 
 const QR_CID = "platba-qr";
 
@@ -240,6 +241,8 @@ export type PaymentBlock = { amountCents: number; message: string; qrPngBase64: 
 // something is still to pay, the account and the QR inline.
 function clientEmail(v: {
   to: string;
+  // „Jano“ → „Ahoj Jano,“ (clients.salutation); without it just „Ahoj,“.
+  salutation?: string | null;
   subject: string;
   preheader: string;
   eyebrow: string;
@@ -265,13 +268,13 @@ function clientEmail(v: {
     preheader: v.preheader,
     eyebrow: v.eyebrow,
     heading: v.heading,
-    body: paragraph(`Ahoj,<br />${v.intro}`) + details(v.rows) + paymentHtml + (v.after ?? ""),
+    body: paragraph(`${esc(greeting(v.salutation))}<br />${v.intro}`) + details(v.rows) + paymentHtml + (v.after ?? ""),
     closing: v.closing ?? "Měj se",
     footer: v.footer,
   });
   const strip = (s: string) => s.replace(/<[^>]+>/g, "").replaceAll("&nbsp;", " ");
   const text = [
-    `Ahoj,\n${strip(v.intro)}`,
+    `${greeting(v.salutation)}\n${strip(v.intro)}`,
     v.rows.map(([l, val]) => `${l}: ${strip(val)}`).join("\n"),
     v.payment
       ? `K zaplacení: ${formatPrice(v.payment.amountCents)}\nÚčet: ${TRAINER_ACCOUNT_DISPLAY}\nZpráva pro příjemce: ${v.payment.message}`
@@ -306,6 +309,7 @@ function zoneLink(path: string, label: string) {
 // payment details when something is to pay.
 export function bookingConfirmationEmail(v: {
   to: string;
+  salutation?: string | null;
   serviceName: string;
   startsAt: Date;
   priceCents?: number | null;
@@ -319,6 +323,7 @@ export function bookingConfirmationEmail(v: {
   if (!v.payment && v.priceCents) rows.push(["Cena", formatPrice(v.priceCents)]);
   return clientEmail({
     to: v.to,
+    salutation: v.salutation,
     subject: `Rezervace: ${v.serviceName}, ${when(v.startsAt)}`,
     preheader: `${v.serviceName}, ${when(v.startsAt)}.`,
     eyebrow: "Rezervace",
@@ -344,6 +349,7 @@ export function bookingConfirmationEmail(v: {
 // and what to pay, or that it's already covered.
 export function orderConfirmationEmail(v: {
   to: string;
+  salutation?: string | null;
   serviceName: string;
   startsAt: Date | null;
   slotLabel?: string;
@@ -355,6 +361,7 @@ export function orderConfirmationEmail(v: {
   if (!v.payment) rows.push(["Platba", "Už máš zaplaceno z dřívějška"]);
   return clientEmail({
     to: v.to,
+    salutation: v.salutation,
     subject: `Objednávka: ${v.serviceName}`,
     preheader: v.payment ? `Zbývá zaplatit ${formatPrice(v.payment.amountCents)}.` : "Objednávka je uložená.",
     eyebrow: "Objednávka",
@@ -374,7 +381,13 @@ export function orderConfirmationEmail(v: {
   });
 }
 
-export function paymentReceivedEmail(v: { to: string; what: string; amountCents: number; startsAt?: Date | null }): Email {
+export function paymentReceivedEmail(v: {
+  to: string;
+  salutation?: string | null;
+  what: string;
+  amountCents: number;
+  startsAt?: Date | null;
+}): Email {
   const rows: [string, string][] = [
     ["Za", esc(v.what)],
     ["Částka", formatPrice(v.amountCents)],
@@ -382,6 +395,7 @@ export function paymentReceivedEmail(v: { to: string; what: string; amountCents:
   if (v.startsAt) rows.push(["Termín", when(v.startsAt)]);
   return clientEmail({
     to: v.to,
+    salutation: v.salutation,
     subject: `Platba přijata: ${v.what}`,
     preheader: `${formatPrice(v.amountCents)} za ${v.what}, díky.`,
     eyebrow: "Platba",
@@ -395,6 +409,7 @@ export function paymentReceivedEmail(v: { to: string; what: string; amountCents:
 
 export function lectureRegistrationEmail(v: {
   to: string;
+  salutation?: string | null;
   title: string;
   startsAt: Date;
   location: string;
@@ -409,6 +424,7 @@ export function lectureRegistrationEmail(v: {
   if (!v.payment && v.priceCents) rows.push(["Cena", formatPrice(v.priceCents)]);
   return clientEmail({
     to: v.to,
+    salutation: v.salutation,
     subject: `Přihláška: ${v.title}`,
     preheader: `${when(v.startsAt)}, ${v.location}.`,
     eyebrow: "Přihláška",
@@ -421,9 +437,15 @@ export function lectureRegistrationEmail(v: {
   });
 }
 
-export function bookingCancelledEmail(v: { to: string; serviceName: string; startsAt: Date }): Email {
+export function bookingCancelledEmail(v: {
+  to: string;
+  salutation?: string | null;
+  serviceName: string;
+  startsAt: Date;
+}): Email {
   return clientEmail({
     to: v.to,
+    salutation: v.salutation,
     subject: `Termín zrušen: ${v.serviceName}, ${when(v.startsAt)}`,
     preheader: `${v.serviceName}, ${when(v.startsAt)} se neuskuteční.`,
     eyebrow: "Zrušený termín",
@@ -438,9 +460,16 @@ export function bookingCancelledEmail(v: { to: string; serviceName: string; star
   });
 }
 
-export function bookingMovedEmail(v: { to: string; serviceName: string; from: Date; to_: Date }): Email {
+export function bookingMovedEmail(v: {
+  to: string;
+  salutation?: string | null;
+  serviceName: string;
+  from: Date;
+  to_: Date;
+}): Email {
   return clientEmail({
     to: v.to,
+    salutation: v.salutation,
     subject: `Termín přesunut: ${v.serviceName}, ${when(v.to_)}`,
     preheader: `Nový termín: ${when(v.to_)}.`,
     eyebrow: "Změna termínu",
@@ -456,10 +485,17 @@ export function bookingMovedEmail(v: { to: string; serviceName: string; from: Da
   });
 }
 
-export function planReadyEmail(v: { to: string; kind: "nutrition" | "training"; title: string; path: string }): Email {
+export function planReadyEmail(v: {
+  to: string;
+  salutation?: string | null;
+  kind: "nutrition" | "training";
+  title: string;
+  path: string;
+}): Email {
   const what = v.kind === "nutrition" ? "výživový plán" : "tréninkový plán";
   return clientEmail({
     to: v.to,
+    salutation: v.salutation,
     subject: `Tvůj ${what} je připravený`,
     preheader: `${v.title} najdeš v klientské zóně.`,
     eyebrow: v.kind === "nutrition" ? "Výživa" : "Trénink",
@@ -471,9 +507,16 @@ export function planReadyEmail(v: { to: string; kind: "nutrition" | "training"; 
   });
 }
 
-export function reminderEmail(v: { to: string; serviceName: string; startsAt: Date; notes?: string | null }): Email {
+export function reminderEmail(v: {
+  to: string;
+  salutation?: string | null;
+  serviceName: string;
+  startsAt: Date;
+  notes?: string | null;
+}): Email {
   return clientEmail({
     to: v.to,
+    salutation: v.salutation,
     subject: `Zítra: ${v.serviceName} v ${formatCzechTime(v.startsAt)}`,
     preheader: `Připomínám zítřejší termín, ${when(v.startsAt)}.`,
     eyebrow: "Připomínka",

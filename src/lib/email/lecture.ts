@@ -11,7 +11,7 @@ import { lectureRegistrationEmail, trainerLectureRegistrationEmail } from "@/lib
 export async function scheduleLectureEmails(
   supabase: SupabaseClient,
   lectureId: string,
-  client: { name: string; email: string; phone: string | null }
+  client: { name: string; email: string; phone: string | null; salutation?: string | null }
 ) {
   const { data: lecture } = await supabase
     .from("lectures")
@@ -24,6 +24,7 @@ export async function scheduleLectureEmails(
     await sendEmail(
       lectureRegistrationEmail({
         to: client.email,
+        salutation: client.salutation,
         title: lecture.title,
         startsAt,
         location: lecture.location,

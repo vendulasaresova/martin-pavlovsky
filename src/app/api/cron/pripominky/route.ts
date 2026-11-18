@@ -23,13 +23,20 @@ export async function GET(request: NextRequest) {
   const supabase = createAdminClient();
   const { data: events, error } = await supabase
     .from("calendar_events")
-    .select("id, startsAt:starts_at, client:clients(email), serviceType:service_types(name)")
+    .select("id, startsAt:starts_at, client:clients(email, salutation), serviceType:service_types(name)")
     .eq("status", "booked")
     .not("client_id", "is", null)
     .is("reminder_sent_at", null)
     .gte("starts_at", from.toISOString())
     .lte("starts_at", to.toISOString())
-    .returns<{ id: string; startsAt: string; client: { email: string } | null; serviceType: { name: string } | null }[]>();
+    .returns<
+      {
+        id: string;
+        startsAt: string;
+        client: { email: string; salutation: string | null } | null;
+        serviceType: { name: string } | null;
+      }[]
+    >();
 
   if (error) {
     console.error("[cron/pripominky]", error);
@@ -49,6 +56,7 @@ export async function GET(request: NextRequest) {
     await sendEmail(
       reminderEmail({
         to: event.client.email,
+        salutation: event.client.salutation,
         serviceName: event.serviceType?.name ?? "Setkání",
         startsAt: new Date(event.startsAt),
       })

@@ -48,7 +48,7 @@
                 </p>
 
                 <h1 style="margin:0 0 20px 0; font-family:'Bricolage Grotesque', 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:28px; line-height:1.2; font-weight:500; letter-spacing:-0.02em; color:#080a0d;">
-                  Ahoj,
+                  Ahoj{{ if .Data.salutation }} {{ .Data.salutation }}{{ end }},
                 </h1>
 
                 <p style="margin:0 0 20px 0; font-size:16px; line-height:1.6; color:#4f565f;">

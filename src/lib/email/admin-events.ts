@@ -12,6 +12,7 @@ import { bookingCancelledEmail, bookingMovedEmail, paymentReceivedEmail } from "
 export type EventEmailContext = {
   startsAt: Date;
   clientEmail: string;
+  salutation: string | null;
   serviceName: string;
 };
 
@@ -20,23 +21,33 @@ export type EventEmailContext = {
 export async function eventEmailContext(supabase: SupabaseClient, eventId: string): Promise<EventEmailContext | null> {
   const { data } = await supabase
     .from("calendar_events")
-    .select("startsAt:starts_at, status, client:clients(email), serviceType:service_types(name)")
+    .select("startsAt:starts_at, status, client:clients(email, salutation), serviceType:service_types(name)")
     .eq("id", eventId)
     .maybeSingle<{
       startsAt: string;
       status: string;
-      client: { email: string } | null;
+      client: { email: string; salutation: string | null } | null;
       serviceType: { name: string } | null;
     }>();
   if (!data?.client?.email || data.status === "cancelled") return null;
   const startsAt = new Date(data.startsAt);
   if (startsAt.getTime() <= Date.now()) return null;
-  return { startsAt, clientEmail: data.client.email, serviceName: data.serviceType?.name ?? "Setkání" };
+  return {
+    startsAt,
+    clientEmail: data.client.email,
+    salutation: data.client.salutation,
+    serviceName: data.serviceType?.name ?? "Setkání",
+  };
 }
 
 export function scheduleCancelledEmail(ctx: EventEmailContext | null) {
   if (!ctx) return;
-  const email = bookingCancelledEmail({ to: ctx.clientEmail, serviceName: ctx.serviceName, startsAt: ctx.startsAt });
+  const email = bookingCancelledEmail({
+    to: ctx.clientEmail,
+    salutation: ctx.salutation,
+    serviceName: ctx.serviceName,
+    startsAt: ctx.startsAt,
+  });
   after(() => sendEmail(email));
 }
 
@@ -45,6 +56,7 @@ export function scheduleMovedEmail(ctx: EventEmailContext | null, newStartsAt: D
   if (!ctx || ctx.startsAt.getTime() === newStartsAt.getTime()) return;
   const email = bookingMovedEmail({
     to: ctx.clientEmail,
+    salutation: ctx.salutation,
     serviceName: ctx.serviceName,
     from: ctx.startsAt,
     to_: newStartsAt,
@@ -58,10 +70,16 @@ export async function schedulePaymentReceivedEmail(
 ) {
   const { data: client } = await supabase
     .from("clients")
-    .select("email")
+    .select("email, salutation")
     .eq("id", v.clientId)
-    .maybeSingle<{ email: string }>();
+    .maybeSingle<{ email: string; salutation: string | null }>();
   if (!client?.email) return;
-  const email = paymentReceivedEmail({ to: client.email, what: v.what, amountCents: v.amountCents, startsAt: v.startsAt });
+  const email = paymentReceivedEmail({
+    to: client.email,
+    salutation: client.salutation,
+    what: v.what,
+    amountCents: v.amountCents,
+    startsAt: v.startsAt,
+  });
   after(() => sendEmail(email));
 }
