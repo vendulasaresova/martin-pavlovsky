@@ -65,7 +65,7 @@ export default async function Home() {
       <JsonLd data={businessJsonLd()} />
       {/* Hero */}
       <section>
-        <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-12 pt-12 pb-16 sm:pb-20 md:pt-16 lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-20")}>
+        <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-12 pt-10 pb-12 sm:pb-16 md:pt-12 lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-16")}>
           <div className="flex flex-col items-start">
             <AvailabilityBadge accepting label={HERO_AVAILABILITY_LABEL} />
             <h1 className="mt-6 text-display">

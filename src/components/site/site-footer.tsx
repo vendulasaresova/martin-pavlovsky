@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 export function SiteFooter() {
   return (
     <footer className="bg-inverse text-inverse-foreground">
-      <div className={cn(pageContainerVariants({ layout: "plain" }), "py-16")}>
+      <div className={cn(pageContainerVariants({ layout: "plain" }), "py-12")}>
         <div className="flex flex-col gap-12 sm:flex-row sm:justify-between">
           <div className="flex max-w-xs flex-col gap-4">
             <Logo />

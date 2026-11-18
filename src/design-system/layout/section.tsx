@@ -30,8 +30,19 @@ function Section({
 }) {
   const hasHeader = eyebrow || title || description || action
   return (
-    <section data-slot="section" id={id} className={cn(bordered && "border-b border-border/60", className)}>
-      <div className={cn(pageContainerVariants({ layout: "plain" }), "py-16 sm:py-20")}>
+    <section
+      data-slot="section"
+      id={id}
+      className={cn(
+        bordered && "border-b border-border/60",
+        // Straight under a PageHero the band starts closer: the hero's own
+        // hairline already separates them, and the full top padding left the
+        // page's content starting half a screen down.
+        "[[data-slot=page-hero]+&]:*:pt-10 sm:[[data-slot=page-hero]+&]:*:pt-12",
+        className
+      )}
+    >
+      <div className={cn(pageContainerVariants({ layout: "plain" }), "py-12 sm:py-16")}>
         {hasHeader && (
           <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
             <div className="flex max-w-2xl flex-col gap-3">

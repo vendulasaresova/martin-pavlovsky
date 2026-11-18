@@ -22,7 +22,7 @@ function CtaBanner({
       <div
         className={cn(
           pageContainerVariants({ layout: "plain" }),
-          "flex flex-col items-center gap-6 py-16 text-center sm:py-20"
+          "flex flex-col items-center gap-6 py-12 text-center sm:py-16"
         )}
       >
         <h2 className="max-w-xl text-headline">{title}</h2>

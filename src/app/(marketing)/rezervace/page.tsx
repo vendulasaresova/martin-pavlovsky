@@ -87,7 +87,7 @@ export default async function BookingPage({ searchParams }: PageProps<"/rezervac
 
   return (
     <section className="flex flex-1 flex-col bg-inverse text-inverse-foreground">
-      <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-6 px-6 py-16 text-center sm:py-20">
+      <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-6 px-6 py-12 text-center sm:py-16">
         <Eyebrow className="text-inverse-foreground/50">Rezervace</Eyebrow>
         <h1 className="text-display">
           {isMassage ? "Objednej se na masáž." : "Domluvme si úvodní setkání."}

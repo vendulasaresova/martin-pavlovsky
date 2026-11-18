@@ -27,7 +27,9 @@ function Accordion({
         data-slot="accordion"
         data-variant={variant}
         className={cn(
-          variant === "web" && "divide-y divide-border/60 border-y border-border/60",
+          // Hairlines only between rows, none above the first or below the
+          // last: the surrounding Section already draws its own.
+          variant === "web" && "divide-y divide-border/60",
           className
         )}
         {...props}
@@ -46,6 +48,9 @@ function AccordionItem({
       data-slot="accordion-item"
       className={cn(
         variant === "card" && "overflow-hidden rounded-box bg-card ring-1 ring-foreground/10",
+        // No line above the first web row any more, so its top padding
+        // would only add empty space under the section's own padding.
+        variant === "web" && "first:[&_[data-slot=accordion-trigger]]:pt-0",
         className
       )}
       {...props}

@@ -51,8 +51,8 @@ export default function AboutPage() {
           foto zarovnané doprava na stejný řádek jako text, ostatní stránky
           na PageHero zůstávají beze změny. */}
       <section className="border-b border-border/60">
-        <div className={cn(pageContainerVariants({ layout: "plain" }), "pt-14 pb-14 sm:pt-20 sm:pb-16")}>
-          <div className="flex flex-wrap items-center justify-between gap-8">
+        <div className={cn(pageContainerVariants({ layout: "plain" }), "pt-10 pb-10 sm:pt-12 sm:pb-12")}>
+          <div className="flex flex-wrap items-start justify-between gap-8">
             <div className="flex max-w-2xl flex-col gap-5">
               <Eyebrow>O mně</Eyebrow>
               <h1 className="text-display">

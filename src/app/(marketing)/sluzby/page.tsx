@@ -15,9 +15,10 @@ export const metadata: Metadata = {
 };
 
 const FROM_ME = [
-  "Odpovím do 24 hodin v pracovní dny. Nebudeš čekat na zprávu celý týden.",
-  "Řeknu ti na rovinu, když něco nedává smysl, i kdyby to znamenalo míň sezení.",
   "Plán dostaneš v aplikaci. Můžeš se k němu kdykoliv vrátit, i po skončení spolupráce. A klidně si ho vytisknout.",
+  "Řeknu ti na rovinu, když něco nedává smysl, i kdyby to znamenalo míň sezení.",
+  "Odpovím do 24 hodin v pracovní dny. Nebudeš čekat na zprávu celý týden.",
+  "Drobné úpravy plánu jsou v ceně.",
 ];
 
 const FROM_YOU = [
