@@ -158,8 +158,8 @@ export type ServiceContent = {
 
 // Shared "Jak to probíhá" steps of the výživa offers (Martin's wording).
 const STEP_ANAMNEZA: ServiceStep = {
-  title: "Vyplníš anamnézu",
-  body: "Před konzultací ti pošlu online anamnézu. Vyplníš ji v klidu doma, zabere ti pár minut a zjistím z ní tvůj zdravotní stav, jídelní návyky, pohyb, spánek a co od spolupráce čekáš. Na konzultaci vše projdeme a půjdeme rovnou k věci.",
+  title: "Vyplníš vstupní anamnézu",
+  body: "Před konzultací ti pošlu online vstupní anamnézu. Vyplníš ji v klidu doma, zabere ti pár minut a zjistím z ní tvůj zdravotní stav, jídelní návyky, pohyb, spánek a co od spolupráce čekáš. Na konzultaci vše projdeme a půjdeme rovnou k věci.",
 };
 const STEP_VSTUPNI: ServiceStep = {
   title: "InBody měření a konzultace",

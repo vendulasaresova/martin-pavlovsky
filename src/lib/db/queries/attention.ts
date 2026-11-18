@@ -107,7 +107,7 @@ export function buildAttentionItems(inputs: AttentionInputs): AttentionItem[] {
       key: `intake-${intake.clientId}`,
       icon: ClipboardCheck,
       title: intake.clientName,
-      detail: `Vstupní dotazník odeslán · ${relativeDays(intake.submittedAt)}`,
+      detail: `Vstupní anamnéza odeslána · ${relativeDays(intake.submittedAt)}`,
       href: `/admin/clients/${intake.clientId}/anamneza`,
       intakeClientId: intake.clientId,
     });

@@ -823,7 +823,7 @@ export default async function ClientDetailPage({
                 size="sm"
                 variant="outline"
               >
-                Vstupní dotazník
+                Vstupní anamnéza
               </LinkButton>
               {client.authUserId ? (
                 <Badge

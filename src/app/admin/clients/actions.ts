@@ -1178,7 +1178,7 @@ export async function acknowledgeClientIntake(clientId: string) {
     .eq("client_id", clientId);
 
   if (error) {
-    redirectWithError("/admin", "Nepodařilo se odkliknout dotazník.");
+    redirectWithError("/admin", "Nepodařilo se odkliknout vstupní anamnézu.");
   }
 
   // "layout" so the sidebar badge (computed in admin/layout.tsx, wraps

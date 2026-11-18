@@ -27,10 +27,10 @@ export function IntakePromptCard({ anamnesis }: { anamnesis: MyAnamnesis | null 
         variant="inverse"
         icon={<ClipboardList strokeWidth={1.5} />}
         title="Ještě jsme spolu nezačali"
-        description="Vyplň krátký dotazník o sobě, podle něj ti sestavím první plán a domluvíme si úvodní konzultaci."
+        description="Vyplň vstupní anamnézu, krátký dotazník o tvém zdraví a návycích. Podle ní ti sestavím první plán a domluvíme si úvodní konzultaci."
         action={
           <Button type="button" size="xl" variant="secondary" onClick={() => setWizardOpen(true)}>
-            Vyplnit dotazník
+            Vyplnit vstupní anamnézu
           </Button>
         }
       />

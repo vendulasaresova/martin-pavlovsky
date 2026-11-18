@@ -28,7 +28,7 @@ import { EmptyState } from "@/design-system/molecules/empty-state";
 // One entry per ClientNotificationType (see lib/db/mutations/notifications.ts)
 // — a new trigger point just adds a row here, no schema change needed.
 const NOTIFICATION_COPY: Record<string, { icon: LucideIcon; title: string }> = {
-  intake_completed: { icon: ClipboardCheck, title: "Vyplnil(a) jsi dotazník" },
+  intake_completed: { icon: ClipboardCheck, title: "Vstupní anamnéza je odeslaná" },
   nutrition_plan_assigned: { icon: Apple, title: "Nový výživový plán" },
   training_plan_assigned: { icon: Dumbbell, title: "Nový tréninkový plán" },
   measurement_added: { icon: Ruler, title: "Nové měření" },
@@ -157,7 +157,7 @@ export function NotificationCenter({
                       </IconChip>
                     }
                     title="Něco o mě"
-                    description="Vyplň krátký dotazník, ať ti to sedne na míru."
+                    description="Vyplň vstupní anamnézu, ať ti to sedne na míru."
                   />
                 )}
                 {notifications.map((notification) => (

@@ -70,6 +70,7 @@ export function buildPublicOrderMap(
       serviceTypeId: option.serviceTypeId,
       konzultaceServiceTypeId,
       priceCents: option.priceCents,
+      requiresIntake: option.serviceName.startsWith("Nutriční plán"),
     });
   }
 
@@ -95,6 +96,7 @@ export function buildPublicOrderMap(
         konzultaceServiceTypeId,
         priceCents: bundlePrice,
         lockedBundle: true,
+        requiresIntake: true,
       });
     }
     if (planOmezeni && bundleOmezeniPrice != null) {
@@ -104,6 +106,7 @@ export function buildPublicOrderMap(
         konzultaceServiceTypeId,
         priceCents: bundleOmezeniPrice,
         lockedBundle: true,
+        requiresIntake: true,
       });
 
       // "Nutriční plán" itself also carries this as a plain variant row

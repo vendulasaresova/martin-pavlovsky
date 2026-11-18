@@ -22,6 +22,7 @@ import { Alert } from "@/design-system/molecules/alert";
 import { groupSlotsByDay, type BookingSlot, type DaySlots } from "@/lib/booking-slots";
 import { SlotPicker } from "@/design-system/organisms/slot-picker";
 import { formatPrice } from "@/lib/price";
+import { INTAKE_LEAD_HOURS } from "@/lib/constants";
 import { TextLink } from "@/design-system/atoms/text-link";
 import { Price } from "@/design-system/atoms/price";
 import { PaymentQr } from "@/design-system/organisms/payment-qr";
@@ -32,7 +33,9 @@ import { PriceSummary } from "@/design-system/molecules/price-summary";
 // click, instead of a detour through /zalozit-pristup to retype it. The
 // password is then set from that e-mail's link (see sendAccessLinkAfterOrder
 // for why it can't be set right here).
-function AccessLinkOffer({ email }: { email: string }) {
+// `intake`: a nutrition plan was ordered, so the access link's real point is
+// the vstupní dotazník that has to be filled in before the úvodní konzultace.
+function AccessLinkOffer({ email, intake = false }: { email: string; intake?: boolean }) {
   const [isPending, startTransition] = useTransition();
   const [sent, setSent] = useState(false);
 
@@ -41,7 +44,8 @@ function AccessLinkOffer({ email }: { email: string }) {
       <div className="flex w-full flex-col gap-1 rounded-box bg-muted px-4 py-3 text-center text-sm">
         <span className="font-medium text-foreground">Hotovo, odkaz je na cestě.</span>
         <span className="text-muted-foreground">
-          Najdeš ho v e-mailu {email}, mrkni případně i do spamu. Už přístup máš?{" "}
+          Najdeš ho v e-mailu {email}, mrkni případně i do spamu.
+          {intake && " Po nastavení hesla tě v klientské zóně čeká vstupní anamnéza."} Už přístup máš?{" "}
           <TextLink href="/login">
             Přihlas se
           </TextLink>
@@ -54,9 +58,13 @@ function AccessLinkOffer({ email }: { email: string }) {
   return (
     <div className="flex w-full flex-col items-center gap-3 rounded-box border px-4 py-4 text-center">
       <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-foreground">Chceš mít objednávku na očích?</span>
+        <span className="text-sm font-medium text-foreground">
+          {intake ? "Další krok: vstupní anamnéza" : "Chceš mít objednávku na očích?"}
+        </span>
         <span className="text-sm text-muted-foreground">
-          Pošlu ti odkaz na nastavení hesla do klientské zóny.
+          {intake
+            ? "Pošlu ti odkaz do klientské zóny, kde vstupní anamnézu (krátký dotazník o tvém zdraví a návycích) vyplníš. Potřebuji ji nejpozději 24 hodin před úvodní konzultací."
+            : "Pošlu ti odkaz na nastavení hesla do klientské zóny."}
         </span>
       </div>
       <Button
@@ -94,6 +102,10 @@ export type PublicOrderConfig =
       // The "Balíček Výživa" card: the 6-konzultace bundle — priceCents is
       // already the bundle price in this case.
       lockedBundle?: boolean;
+      // Nutrition plans (incl. Balíček Výživa): the vstupní dotazník comes
+      // before the úvodní konzultace, so its slots start INTAKE_LEAD_HOURS
+      // out and the sheet says so (buildPublicOrderMap sets it).
+      requiresIntake?: boolean;
     };
 
 // One orderable variant of a card ("3 konzultace", "S výživovým omezením").
@@ -141,9 +153,7 @@ export function PublicOrderSheet({
   const [optionIndex, setOptionIndex] = useState<number | null>(hasChoice ? null : 0);
   // Tagged with the service they were fetched for — switching variant can
   // switch the service (konzultace ↔ balíček, plán ↔ plán s omezením).
-  const [slotData, setSlotData] = useState<{ serviceTypeId: string; days: DaySlots[] } | null>(
-    null
-  );
+  const [slotData, setSlotData] = useState<{ key: string; days: DaySlots[] } | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<BookingSlot | null>(null);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -151,6 +161,7 @@ export function PublicOrderSheet({
     qrDataUrl: string | null;
     amountCents: number | null;
     email: string;
+    intake: boolean;
   } | null>(null);
 
   const config = optionIndex === null ? null : options[optionIndex].config;
@@ -161,23 +172,29 @@ export function PublicOrderSheet({
       : config?.kind === "plan"
         ? config.konzultaceServiceTypeId
         : null;
-  const daySlots =
-    slotData && slotData.serviceTypeId === slotServiceTypeId ? slotData.days : null;
+  const intake = config?.kind === "plan" && !!config.requiresIntake;
+  // The same konzultace service can be shown with and without the intake
+  // lead time, so both make up the cache key.
+  const slotKey = slotServiceTypeId ? `${slotServiceTypeId}:${intake}` : null;
+  const daySlots = slotData && slotData.key === slotKey ? slotData.days : null;
 
   useEffect(() => {
-    if (!open || !slotServiceTypeId || slotData?.serviceTypeId === slotServiceTypeId) return;
+    if (!open || !slotServiceTypeId || !slotKey || slotData?.key === slotKey) return;
     let cancelled = false;
     getAvailableSlotsForService(slotServiceTypeId).then((slots) => {
       if (cancelled) return;
+      const earliest = intake ? Date.now() + INTAKE_LEAD_HOURS * 60 * 60 * 1000 : 0;
       const grouped = groupSlotsByDay(
-        slots.map((slot) => ({ startsAt: new Date(slot.startsAt), endsAt: new Date(slot.endsAt) }))
+        slots
+          .map((slot) => ({ startsAt: new Date(slot.startsAt), endsAt: new Date(slot.endsAt) }))
+          .filter((slot) => slot.startsAt.getTime() >= earliest)
       );
-      setSlotData({ serviceTypeId: slotServiceTypeId, days: grouped });
+      setSlotData({ key: slotKey, days: grouped });
     });
     return () => {
       cancelled = true;
     };
-  }, [open, slotServiceTypeId, slotData]);
+  }, [open, slotServiceTypeId, slotKey, intake, slotData]);
 
   function handleOpenChange(next: boolean) {
     if (!next) {
@@ -214,7 +231,7 @@ export function PublicOrderSheet({
         setError(res.error);
         return;
       }
-      setResult({ qrDataUrl: res.qrDataUrl, amountCents: res.amountCents ?? null, email });
+      setResult({ qrDataUrl: res.qrDataUrl, amountCents: res.amountCents ?? null, email, intake });
     });
   }
 
@@ -284,7 +301,12 @@ export function PublicOrderSheet({
                       />
                     </>
                   )}
-                  {!prefill && <AccessLinkOffer email={result.email} />}
+                  {!prefill && <AccessLinkOffer email={result.email} intake={result.intake} />}
+                  {prefill && result.intake && (
+                    <Alert variant="info">
+                      Nezapomeň v klientské zóně vyplnit vstupní anamnézu, nejpozději 24 hodin před úvodní konzultací.
+                    </Alert>
+                  )}
                 </div>
               </SheetBody>
               <SheetFooter>
@@ -360,7 +382,18 @@ export function PublicOrderSheet({
                       it. A plán keeps one: its slot is the úvodní konzultace. */}
                   {needsSlot &&
                     (config?.kind === "plan" ? (
-                      <Fieldset legend="Termín úvodní konzultace">{slotContent}</Fieldset>
+                      <Fieldset legend="Termín úvodní konzultace">
+                        {slotContent}
+                        {intake && (
+                          <Alert variant="info">
+                            Před úvodní konzultací prosím vyplň vstupní anamnézu, nejpozději 24 hodin
+                            předem.{" "}
+                            {prefill
+                              ? "Najdeš ji v klientské zóně."
+                              : "Po objednávce si založíš přístup do klientské zóny a anamnézu najdeš tam."}
+                          </Alert>
+                        )}
+                      </Fieldset>
                     ) : (
                       slotContent
                     ))}

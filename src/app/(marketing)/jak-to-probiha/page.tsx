@@ -20,8 +20,8 @@ const STEPS: { title: string; body: string; tag?: string }[] = [
     tag: "Zdarma, nepovinné",
   },
   {
-    title: "Anamnéza",
-    body: "U výživy nejdřív podrobná anamnéza, ať konzultace jde rovnou k věci.",
+    title: "Vstupní anamnéza",
+    body: "U výživy nejdřív podrobná vstupní anamnéza, ať konzultace jde rovnou k věci.",
   },
   {
     title: "Konzultace",

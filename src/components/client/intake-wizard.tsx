@@ -608,7 +608,7 @@ export function IntakeWizard({
     // step content instead of scrolling within the sheet's bounded height.
     <div className="flex min-h-0 flex-1 flex-col">
       <SheetHeader>
-        <Eyebrow>Něco o mě</Eyebrow>
+        <Eyebrow>Vstupní anamnéza</Eyebrow>
         <h1 className="text-h2">
           {STEP_TITLES[step]}
         </h1>

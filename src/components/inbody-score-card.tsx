@@ -156,7 +156,7 @@ export function InbodyScoreCard({
         <CardContent className="flex h-full flex-col items-center justify-center gap-2 text-center">
           <span className="text-sm font-medium text-foreground">Skóre formy</span>
           <span className="text-sm text-muted-foreground text-pretty">
-            Doplň v anamnéze pohlaví a datum narození, ať můžu Skóre formy spočítat.
+            Doplň ve vstupní anamnéze pohlaví a datum narození, ať můžu Skóre formy spočítat.
           </span>
         </CardContent>
       </Card>

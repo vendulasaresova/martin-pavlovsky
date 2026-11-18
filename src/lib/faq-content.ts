@@ -22,7 +22,7 @@ export const FAQ_CONTENT: FaqEntry[] = [
   },
   {
     q: "Kolik času mi výživa zabere?",
-    a: "Na začátku vyplníš anamnézu, změříš se na InBody a sejdeme se na 45minutové vstupní konzultaci. Pak zhruba jednou za 3 týdny kontrolní konzultace na cca 30 minut, online, takže nemusíš nikam jezdit. Po domluvě i osobně. V běžném dni nejde o čas navíc. Nevaříš víc, vaříš jinak.",
+    a: "Na začátku vyplníš vstupní anamnézu, změříš se na InBody a sejdeme se na 45minutové vstupní konzultaci. Pak zhruba jednou za 3 týdny kontrolní konzultace na cca 30 minut, online, takže nemusíš nikam jezdit. Po domluvě i osobně. V běžném dni nejde o čas navíc. Nevaříš víc, vaříš jinak.",
     services: ["vyziva"],
   },
   {

@@ -136,7 +136,7 @@ export async function submitMyAnamnesis(answers: IntakeAnswers) {
   );
 
   if (error) {
-    return { error: "Dotazník se nepodařilo uložit. Zkus to prosím znovu." };
+    return { error: "Vstupní anamnézu se nepodařilo uložit. Zkus to prosím znovu." };
   }
 
   if (
@@ -168,7 +168,7 @@ export async function submitMyAnamnesis(answers: IntakeAnswers) {
         client_id: client.id,
         measured_at: new Date().toISOString().slice(0, 10),
         weight_kg: answers.currentWeightKg,
-        note: "Ze vstupního dotazníku",
+        note: "Ze vstupní anamnézy",
       });
     }
   }

@@ -146,7 +146,7 @@ export default async function ClientAnamnesisPage({
     <PageContainer>
       <PageHeader
         back={{ href: `/admin/clients/${id}`, label: client.name }}
-        title="Vstupní dotazník"
+        title="Vstupní anamnéza"
         meta={
           a?.submittedByClientAt && (
             <Badge variant="outline">
@@ -517,7 +517,7 @@ export default async function ClientAnamnesisPage({
         </Card>
 
         <div>
-          <SubmitButton size="sm" variant="outline">Uložit dotazník</SubmitButton>
+          <SubmitButton size="sm" variant="outline">Uložit anamnézu</SubmitButton>
         </div>
       </form>
     </PageContainer>

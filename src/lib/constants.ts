@@ -52,3 +52,10 @@ export const HERO_AVAILABILITY_LABEL = "Nabírám nové klienty";
 // plain empty-schedule card instead. Lives here, not in that client
 // component, so the server page can read the plain string.
 export const SLOT_REMINDER_SNOOZE_COOKIE = "slot_reminder_snoozed";
+
+// A nutrition plan's úvodní konzultace (Nutriční plán, Balíček Výživa) can't
+// be booked sooner than this from the website: the client fills in the
+// vstupní dotazník (anamnéza) first, at least 24 h ahead, and this leaves
+// them room to do it. Enforced in the order sheet's calendar and again in
+// createPublicOrder (app/actions.ts).
+export const INTAKE_LEAD_HOURS = 48;

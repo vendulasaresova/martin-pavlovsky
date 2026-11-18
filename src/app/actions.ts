@@ -6,6 +6,7 @@ import { getPublicAvailableSlots } from "@/lib/db/queries/availability";
 import { getIntroConsultationService } from "@/lib/db/queries/services";
 import { paymentQrDataUrl } from "@/lib/payment-qr";
 import { createClient } from "@/lib/supabase/server";
+import { INTAKE_LEAD_HOURS } from "@/lib/constants";
 
 // Client-callable wrapper so BookingSheet (client zone) can refetch slots
 // itself whenever the selected service changes — slot width/spacing now
@@ -87,6 +88,24 @@ export async function createPublicOrder(input: {
   startsAtISO: string | null;
 }) {
   const supabase = await createClient();
+
+  // A nutrition plan's úvodní konzultace needs the vstupní dotazník first,
+  // so it can't start sooner than INTAKE_LEAD_HOURS from now — the order
+  // sheet's calendar already hides earlier slots, this is the backstop.
+  if (input.startsAtISO) {
+    const { data: service } = await supabase
+      .from("service_types")
+      .select("slug")
+      .eq("id", input.serviceTypeId)
+      .maybeSingle();
+    const earliest = Date.now() + INTAKE_LEAD_HOURS * 60 * 60 * 1000;
+    if (service?.slug?.startsWith("nutricni-plan") && new Date(input.startsAtISO).getTime() < earliest) {
+      return {
+        ok: false as const,
+        error: "Úvodní konzultaci k výživovému plánu si můžeš rezervovat nejdřív za 2 dny, ať stihneš vyplnit vstupní anamnézu.",
+      };
+    }
+  }
 
   const { data, error } = await supabase
     .rpc("create_public_order", {

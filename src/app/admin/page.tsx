@@ -277,7 +277,7 @@ export default async function AdminDashboardPage() {
                   ? {
                       id: item.intakeClientId,
                       action: acknowledgeClientIntake,
-                      label: "Označit dotazník jako vyřízený",
+                      label: "Označit vstupní anamnézu jako vyřízenou",
                     }
                   : item.selfClaimClientId
                     ? {

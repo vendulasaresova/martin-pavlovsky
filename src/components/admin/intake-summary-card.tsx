@@ -20,18 +20,18 @@ export function IntakeSummaryCard({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Vyhodnocení vstupního dotazníku</CardTitle>
+          <CardTitle>Vyhodnocení vstupní anamnézy</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">
-            Klient zatím nevyplnil vstupní dotazník.
+            Klient zatím nevyplnil vstupní anamnézu.
           </p>
           <LinkButton
             href={`/admin/clients/${clientId}/anamneza`}
             size="sm"
             variant="outline"
           >
-            Otevřít dotazník
+            Otevřít anamnézu
           </LinkButton>
         </CardContent>
       </Card>
@@ -57,7 +57,7 @@ export function IntakeSummaryCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Vyhodnocení vstupního dotazníku</CardTitle>
+        <CardTitle>Vyhodnocení vstupní anamnézy</CardTitle>
       </CardHeader>
       <CardContent>
         {rows.length === 0 ? (
