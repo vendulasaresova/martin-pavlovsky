@@ -11,8 +11,11 @@ type ActionCardProps = {
   description?: React.ReactNode
   /** The next step: usually one `xl` Button or LinkButton. Right on a computer, below on a phone. */
   action?: React.ReactNode
-  /** `inverse`: the dark card, for the one thing that blocks everything else (intake). */
-  variant?: "default" | "inverse"
+  /**
+   * `emphasis`: a darker slate card with dark text, for the one next step that matters
+   * (the intake prompt). `inverse`: the black card, kept for dark bands.
+   */
+  variant?: "default" | "inverse" | "emphasis"
   className?: string
   /** Extra content under the row, e.g. the QR code after booking. */
   children?: React.ReactNode
@@ -27,10 +30,10 @@ function ActionCard({ icon, title, description, action, variant = "default", cla
   return (
     <Card data-slot="action-card" variant={variant} className={className}>
       <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-10">
           <div className="flex items-center gap-3">
             {icon && (
-              <IconChip size="lg" tone={inverse ? "inverse" : "neutral"}>
+              <IconChip size="lg" tone={inverse ? "inverse" : variant === "emphasis" ? "emphasis" : "neutral"}>
                 {icon}
               </IconChip>
             )}

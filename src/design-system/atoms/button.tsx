@@ -11,6 +11,10 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
+        // A step the client still has to take (the intake): the main button that every few
+        // seconds beats twice, like a heartbeat (five times, then still). At most one per screen; still when reduced motion is asked for.
+        attention:
+          "bg-primary text-primary-foreground hover:bg-primary/80 motion-safe:animate-attention focus-visible:animate-none",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
         secondary:
@@ -48,7 +52,8 @@ const buttonVariants = cva(
 )
 
 /**
- * The one button. `variant`: `default` (main action), `outline`, `secondary`, `ghost`,
+ * The one button. `variant`: `default` (main action), `attention` (a step
+ * still to do, pulses; one per screen), `outline`, `secondary`, `ghost`,
  * `destructive`, `link`, and `inverse` / `inverse-ghost` on dark bands. `size`: `sm` and `default`
  * for dense admin, `xl` for the site and client zone. `loading` disables it and
  * shows a spinner, with `loadingText` („Ukládám…“) in place of the label if given. For a link use

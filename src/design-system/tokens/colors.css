@@ -41,6 +41,11 @@
   --card-foreground: var(--ink-950);
   --popover: var(--ink-0);
   --popover-foreground: var(--ink-950);
+  /* Emphasised surface: the soft grey of the muted cards, with dark text, for the one
+     next step that matters (the intake prompt). Its icon sits in a white circle. Calmer
+     than inverse. */
+  --emphasis: var(--ink-100);
+  --emphasis-foreground: var(--ink-950);
   /* Contrast bands (proof strip, CTA banner, footer) */
   --inverse: var(--ink-950);
   --inverse-foreground: var(--ink-50);
@@ -95,6 +100,8 @@
 }
 
 @theme inline {
+  --color-emphasis: var(--emphasis);
+  --color-emphasis-foreground: var(--emphasis-foreground);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-selected: var(--selected);

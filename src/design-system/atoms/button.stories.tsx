@@ -10,7 +10,7 @@ const meta = {
   component: Button,
   args: { children: "Uložit" },
   argTypes: {
-    variant: { control: "select", options: [...VARIANTS, "inverse", "inverse-ghost"] },
+    variant: { control: "select", options: [...VARIANTS, "attention", "inverse", "inverse-ghost"] },
     size: { control: "select", options: ["sm", "default", "xl"] },
     loading: { control: "boolean" },
   },
@@ -31,6 +31,14 @@ export const Varianty: Story = {
       ))}
     </div>
   ),
+}
+
+/**
+ * Krok, který klient ještě musí udělat (vstupní anamnéza): hlavní tlačítko, které jednou za pár
+ * sekund dvakrát rychle za sebou „ťukne“, jako tep; po 5 opakováních se uklidní. Nejvýš jedno na obrazovce; při omezení animací v systému nepulzuje.
+ */
+export const Upozornění: Story = {
+  args: { variant: "attention", size: "xl", children: "Vyplnit vstupní anamnézu" },
 }
 
 /** Na tmavých pásech (CTA banner, patička). */

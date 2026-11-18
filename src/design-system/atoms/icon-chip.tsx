@@ -18,6 +18,8 @@ const iconChipVariants = cva(
         success: "bg-success-muted text-success",
         warning: "bg-warning-muted text-warning",
         danger: "bg-destructive-muted text-destructive",
+        // On the grey Card variant="emphasis": the page background lifts the icon off it
+        emphasis: "bg-background text-foreground",
         // On the dark Card variant="inverse"
         inverse: "bg-primary-foreground/10 text-primary-foreground",
       },

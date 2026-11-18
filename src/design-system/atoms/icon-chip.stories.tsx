@@ -9,7 +9,7 @@ const meta = {
   args: { children: <Dumbbell strokeWidth={1.5} /> },
   argTypes: {
     size: { control: "select", options: ["sm", "md", "lg", "xl"] },
-    tone: { control: "select", options: ["neutral", "success", "warning", "danger"] },
+    tone: { control: "select", options: ["neutral", "success", "warning", "danger", "emphasis"] },
   },
 } satisfies Meta<typeof IconChip>
 
@@ -39,6 +39,16 @@ export const VŘádku: Story = {
         <span className="text-sm font-medium">Osobní trénink</span>
         <span className="text-sm text-muted-foreground">Út 12. 11. · 17:00</span>
       </div>
+    </div>
+  ),
+}
+
+/** Na zvýrazněné kartě (Card variant="emphasis") má kruh barvu pozadí stránky, aby ikona nesplývala s podkladem. */
+export const NaZvýrazněnéKartě: Story = {
+  render: (args) => (
+    <div className="flex items-center gap-3 rounded-card bg-emphasis p-4">
+      <IconChip {...args} size="lg" tone="emphasis" />
+      <span className="text-sm font-medium text-emphasis-foreground">Ještě jsme spolu nezačali</span>
     </div>
   ),
 }

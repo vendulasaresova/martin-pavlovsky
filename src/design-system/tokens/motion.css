@@ -1,0 +1,28 @@
+/*
+ * Motion. Only one loop so far: `animate-attention`, used by Button variant="attention"
+ * (an action the client still has to do): every few seconds the button beats twice in quick
+ * succession, like a heartbeat, then rests. It plays five
+ * times after the page loads and then stays still, so it reminds without nagging. It animates `scale` (not transform), so the button's own
+ * press nudge (translate) still works; the layout around it never moves. Wrap it in
+ * `motion-safe:`.
+ */
+@theme {
+  --animate-attention: attention-pulse 4s ease-in-out 5;
+
+  @keyframes attention-pulse {
+    /* Two quick beats at the start of each cycle (the second a touch smaller), then a
+       long rest. */
+    0%,
+    9%,
+    18%,
+    100% {
+      scale: 1;
+    }
+    4.5% {
+      scale: 1.06;
+    }
+    13.5% {
+      scale: 1.045;
+    }
+  }
+}

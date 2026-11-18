@@ -17,7 +17,7 @@ function Card({
   ...props
 }: React.ComponentProps<"div"> & {
   size?: "default" | "sm"
-  variant?: "default" | "inverse"
+  variant?: "default" | "inverse" | "emphasis"
   interactive?: boolean
 }) {
   return (
@@ -28,6 +28,7 @@ function Card({
       className={cn(
         "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-card bg-card py-(--card-spacing) text-sm text-card-foreground [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-card *:[img:last-child]:rounded-b-card",
         variant === "inverse" && "bg-primary text-primary-foreground",
+        variant === "emphasis" && "bg-emphasis text-emphasis-foreground",
         interactive &&
           "shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:shadow-md",
         className

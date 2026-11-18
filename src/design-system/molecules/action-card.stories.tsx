@@ -26,7 +26,21 @@ export const Výchozí: StoryObj = {
   ),
 }
 
-/** Tmavá varianta jen pro to jediné, co blokuje všechno ostatní (dotazník na začátku). */
+/** Zvýrazněná: tmavší slate s tmavým textem pro ten jeden další krok, na kterém záleží (vstupní anamnéza). */
+export const Zvýrazněná: StoryObj = {
+  render: () => (
+    <ActionCard
+      className="max-w-2xl"
+      variant="emphasis"
+      icon={<ClipboardList strokeWidth={1.5} />}
+      title="Ještě jsme spolu nezačali"
+      description="Vyplň vstupní anamnézu, krátký dotazník o tvém zdraví a návycích. Podle ní ti sestavím první plán."
+      action={<Button size="xl">Vyplnit vstupní anamnézu</Button>}
+    />
+  ),
+}
+
+/** Tmavá varianta, pro tmavé pásy a výjimečné případy. */
 export const Inverzní: StoryObj = {
   render: () => (
     <ActionCard
