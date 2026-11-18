@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarPlus } from "lucide-react";
+import { CalendarPlus, ChevronRight } from "lucide-react";
 
 import { createClientBooking } from "@/app/client/actions";
 import { BookingSheet } from "@/components/client/booking-sheet";
@@ -121,7 +121,12 @@ export function SlotReminderCard({
             )}
             <BookingSheet
               services={[service]}
-              triggerLabel="Další termíny →"
+              triggerLabel={
+                <>
+                  Další termíny
+                  <ChevronRight aria-hidden />
+                </>
+              }
               triggerVariant="ghost"
             />
             <Button

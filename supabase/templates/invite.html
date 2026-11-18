@@ -4,91 +4,117 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
     <title>Pozvánka do klientské zóny</title>
+    <!-- Web fonts as on martinpavlovsky.cz (Apple Mail, iOS); Gmail and Outlook
+         fall back to the system font listed after them in each font-family. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+    <!-- Phones: less padding around the card, so the text keeps its width. -->
+    <style>
+      @media (max-width: 480px) {
+        .mp-card { padding: 32px 24px 28px 24px !important; }
+        .mp-outer { padding: 28px 12px 36px 12px !important; }
+      }
+    </style>
   </head>
-  <body style="margin:0; padding:0; background-color:#f3f4f7; -webkit-font-smoothing:antialiased;">
+  <!-- Generated with the same layout as the other auth e-mails in this folder.
+       Colors are the site's ink scale: 50 #f1f4f8 page, 0 #ffffff card,
+       100 #e4e8ed lines, 500 #6c747f muted, 600 #4f565f body, 950 #080a0d ink. -->
+  <body style="margin:0; padding:0; background-color:#f1f4f8; -webkit-font-smoothing:antialiased;">
     <!-- Preheader: náhled textu v seznamu e-mailů -->
     <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent;">
-      Vaše klientská zóna je připravená — stačí si nastavit heslo.
+      Vaše klientská zóna je připravená, stačí si nastavit heslo.
     </div>
 
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f3f4f7;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f1f4f8;">
       <tr>
-        <td align="center" style="padding:40px 16px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+        <td class="mp-outer" align="center" style="padding:40px 16px 48px 16px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:640px;">
 
-            <!-- Značka -->
+            <!-- Logo, jako v hlavičce webu -->
             <tr>
-              <td align="center" style="padding:0 0 24px 0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:15px; font-weight:600; letter-spacing:-0.01em; color:#16181d;">
+              <td style="padding:0 4px 28px 4px; font-family:'Bricolage Grotesque', 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:13px; font-weight:600; letter-spacing:0.14em; text-transform:uppercase; color:#080a0d;">
                 Martin Pavlovský
               </td>
             </tr>
 
             <!-- Karta -->
             <tr>
-              <td style="background-color:#ffffff; border:1px solid #dcdee4; border-radius:12px; padding:40px 36px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+              <td class="mp-card" style="background-color:#ffffff; border:1px solid #e4e8ed; border-radius:16px; padding:48px 48px 40px 48px; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
 
-                <p style="margin:0 0 12px 0; font-size:12px; font-weight:500; letter-spacing:0.08em; text-transform:uppercase; color:#636a78;">
+                <p style="margin:0 0 14px 0; font-size:12px; font-weight:500; letter-spacing:0.14em; text-transform:uppercase; color:#6c747f;">
                   Klientská zóna
                 </p>
 
-                <p style="margin:0 0 16px 0; font-size:15px; line-height:1.6; color:#16181d;">
+                <h1 style="margin:0 0 20px 0; font-family:'Bricolage Grotesque', 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:28px; line-height:1.2; font-weight:500; letter-spacing:-0.02em; color:#080a0d;">
                   Dobrý den{{ if .Data.salutation }}, {{ .Data.salutation }}{{ end }},
-                </p>
+                </h1>
 
-                <p style="margin:0 0 16px 0; font-size:15px; line-height:1.6; color:#3d424d;">
+                <p style="margin:0 0 20px 0; font-size:16px; line-height:1.6; color:#4f565f;">
                   děkuji, že jdeme do spolupráce spolu. Připravil jsem Vám klientskou zónu, kde budete mít všechno pohromadě, v telefonu i na počítači:
                 </p>
-
-                <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px 0;">
-                  <tr><td style="padding:0 0 6px 0; font-size:15px; line-height:1.6; color:#3d424d;">•&nbsp;&nbsp;<strong style="color:#16181d;">plán</strong> výživy nebo tréninku, podle toho, co spolu řešíme,</td></tr>
-                  <tr><td style="padding:0 0 6px 0; font-size:15px; line-height:1.6; color:#3d424d;">•&nbsp;&nbsp;<strong style="color:#16181d;">měření</strong> a jak se Vám mění čísla v čase,</td></tr>
-                  <tr><td style="padding:0 0 6px 0; font-size:15px; line-height:1.6; color:#3d424d;">•&nbsp;&nbsp;<strong style="color:#16181d;">termíny</strong> našich setkání,</td></tr>
-                  <tr><td style="padding:0; font-size:15px; line-height:1.6; color:#3d424d;">•&nbsp;&nbsp;<strong style="color:#16181d;">platby</strong> a jejich přehled.</td></tr>
+                <!-- Výčet s fajfkami jako „Co nabízím“ na webu -->
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px 0;">
+                  <tr>
+                    <td valign="top" style="padding:0 12px 10px 0; font-size:15px; line-height:1.6; color:#080a0d;">&#10003;</td>
+                    <td style="padding:0 0 10px 0; font-size:15px; line-height:1.6; color:#4f565f;"><strong style="font-weight:600; color:#080a0d;">Plán</strong> výživy nebo tréninku, podle toho, co spolu řešíme</td>
+                  </tr>
+                  <tr>
+                    <td valign="top" style="padding:0 12px 10px 0; font-size:15px; line-height:1.6; color:#080a0d;">&#10003;</td>
+                    <td style="padding:0 0 10px 0; font-size:15px; line-height:1.6; color:#4f565f;"><strong style="font-weight:600; color:#080a0d;">Měření</strong> a jak se Vám mění čísla v čase</td>
+                  </tr>
+                  <tr>
+                    <td valign="top" style="padding:0 12px 10px 0; font-size:15px; line-height:1.6; color:#080a0d;">&#10003;</td>
+                    <td style="padding:0 0 10px 0; font-size:15px; line-height:1.6; color:#4f565f;"><strong style="font-weight:600; color:#080a0d;">Termíny</strong> našich setkání</td>
+                  </tr>
+                  <tr>
+                    <td valign="top" style="padding:0 12px 0 0; font-size:15px; line-height:1.6; color:#080a0d;">&#10003;</td>
+                    <td style="padding:0; font-size:15px; line-height:1.6; color:#4f565f;"><strong style="font-weight:600; color:#080a0d;">Platby</strong> a jejich přehled</td>
+                  </tr>
                 </table>
-
-                <p style="margin:0 0 28px 0; font-size:15px; line-height:1.6; color:#3d424d;">
+                <p style="margin:0 0 24px 0; font-size:16px; line-height:1.6; color:#4f565f;">
                   Stačí kliknout na tlačítko níže a nastavit si heslo. Zabere to minutu.
                 </p>
-
                 <!-- Tlačítko -->
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td align="center" bgcolor="#16181d" style="border-radius:999px;">
+                    <td align="center" bgcolor="#080a0d" style="border-radius:999px;">
                       <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite"
-                         style="display:inline-block; padding:14px 28px; font-size:15px; font-weight:600; color:#ffffff; text-decoration:none; border-radius:999px;">
-                        Nastavit přístup&nbsp;&rarr;
+                         style="display:inline-block; padding:15px 30px; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:15px; font-weight:500; color:#ffffff; text-decoration:none; border-radius:999px;">
+                        Nastavit přístup&nbsp;&rsaquo;
                       </a>
                     </td>
                   </tr>
                 </table>
-
-                <p style="margin:28px 0 0 0; font-size:14px; line-height:1.6; color:#3d424d;">
+                <p style="margin:24px 0 0 0; font-size:14px; line-height:1.6; color:#6c747f;">
                   Odkaz platí jen omezenou dobu. Kdyby vypršel nebo cokoli nefungovalo, stačí odpovědět na tento e-mail a pošlu nový.
                 </p>
-
-                <p style="margin:24px 0 0 0; font-size:15px; line-height:1.6; color:#3d424d;">
-                  Těším se na spolupráci.<br />
-                  <strong style="color:#16181d;">Martin Pavlovský</strong>
+                <!-- Podpis -->
+                <p style="margin:32px 0 0 0; font-size:16px; line-height:1.6; color:#4f565f;">
+                  Těším se na spolupráci.
+                </p>
+                <p style="margin:2px 0 0 0; font-family:'Bricolage Grotesque', 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:18px; line-height:1.4; font-weight:500; letter-spacing:-0.01em; color:#080a0d;">
+                  Martin Pavlovský
                 </p>
 
                 <!-- Oddělovač -->
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 20px 0;">
-                  <tr><td style="border-top:1px solid #e6e8ec; font-size:0; line-height:0;">&nbsp;</td></tr>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:32px 0 18px 0;">
+                  <tr><td style="border-top:1px solid #e4e8ed; font-size:0; line-height:0;">&nbsp;</td></tr>
                 </table>
 
-                <p style="margin:0; font-size:12px; line-height:1.6; color:#8a909c;">
+                <p style="margin:0; font-size:12px; line-height:1.6; color:#6c747f;">
                   Tlačítko nefunguje? Zkopírujte tento odkaz do prohlížeče:<br />
-                  <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite" style="color:#636a78; word-break:break-all;">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=invite</a>
+                  <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite" style="color:#4f565f; word-break:break-all;">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=invite</a>
                 </p>
               </td>
             </tr>
 
             <!-- Patička -->
             <tr>
-              <td align="center" style="padding:24px 16px 0 16px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:1.6; color:#8a909c;">
-                Tento e-mail Vám přišel, protože Vás Martin Pavlovský pozval do klientské zóny.<br />
-                Pokud pozvánku nečekáte, můžete ho klidně ignorovat.
+              <td style="padding:24px 4px 0 4px; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:1.6; color:#6c747f;">
+                Tento e-mail Vám přišel, protože Vás Martin Pavlovský pozval do klientské zóny. Pokud pozvánku nečekáte, můžete ho klidně ignorovat.<br />
+                <a href="{{ .SiteURL }}" style="color:#4f565f; text-decoration:underline;">martinpavlovsky.cz</a>
               </td>
             </tr>
 

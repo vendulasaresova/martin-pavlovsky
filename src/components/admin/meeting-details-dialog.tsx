@@ -1,5 +1,7 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
+
 import {
   confirmBookingPayment,
   deleteMeetingEvent,
@@ -181,7 +183,8 @@ export function MeetingDetailsDialog({
                 size="sm"
                 className="self-start"
               >
-                {meeting.trainingPlanId ? "Obsah tréninku →" : "Připravit trénink →"}
+                {meeting.trainingPlanId ? "Obsah tréninku" : "Připravit trénink"}
+                <ChevronRight aria-hidden />
               </LinkButton>
             )}
               <Field label="Datum">
