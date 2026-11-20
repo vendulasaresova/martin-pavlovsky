@@ -14,11 +14,8 @@ import { JsonLd } from "@/components/site/json-ld";
 import { NextLecture } from "@/components/site/next-lecture";
 import { Section } from "@/design-system/layout/section";
 import { ServicesAccordion } from "@/components/site/services-accordion";
-import { IconButton } from "@/design-system/atoms/icon-button";
-import { WhatsAppIcon } from "@/design-system/atoms/whatsapp-icon";
 import {
   HERO_AVAILABILITY_LABEL,
-  TRAINER_WHATSAPP_URL,
 } from "@/lib/constants";
 import { getPublishedUpcomingLectures } from "@/lib/db/queries/lectures";
 import { businessJsonLd } from "@/lib/structured-data";
@@ -65,8 +62,10 @@ export default async function Home() {
       <JsonLd data={businessJsonLd()} />
       {/* Hero */}
       <section>
-        <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-12 pt-10 pb-12 sm:pb-16 md:pt-12 lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-16")}>
-          <div className="flex flex-col items-start">
+        {/* No bottom padding: the cut-out photo stands on the dark proof strip
+            below, cut off at the waist by its edge. */}
+        <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-6 pt-10 md:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-12 lg:pt-0")}>
+          <div className="flex flex-col items-start lg:self-center lg:pb-16">
             <AvailabilityBadge accepting label={HERO_AVAILABILITY_LABEL} />
             <h1 className="mt-6 text-display">
               Výživa, trénink a regenerace, které{" "}
@@ -81,52 +80,17 @@ export default async function Home() {
             </InlineBookingCta>
           </div>
 
-          <div className="relative mx-auto w-full max-w-xs sm:max-w-sm lg:mr-0 lg:max-w-md">
-            <div className="relative aspect-square w-full overflow-hidden rounded-card ring-1 ring-foreground/10">
-              <Image
-                src="/photo-hero-bench.jpg"
-                alt="Martin Pavlovský, kondiční trenér, v posilovně v Brně"
-                fill
-                priority
-                sizes="(min-width: 1024px) 45vw, 90vw"
-                className="object-cover object-[center_60%]"
-              />
-            </div>
+          <div className="relative mx-auto w-full max-w-lg self-end sm:max-w-xl lg:-mr-10 lg:max-w-none">
+            <Image
+              src="/hero-martin.png"
+              alt="Martin Pavlovský s notebookem a činkou, výživový poradce a kondiční trenér"
+              width={2000}
+              height={1916}
+              priority
+              sizes="(min-width: 1024px) 680px, (min-width: 640px) 576px, 100vw"
+              className="block h-auto w-full"
+            />
 
-            <div className="absolute inset-x-6 bottom-6 flex items-center justify-between gap-3 rounded-card border border-foreground/10 bg-background/70 p-4 backdrop-blur-md">
-              <div className="flex items-center gap-3">
-                <div className="relative size-10 shrink-0 overflow-hidden rounded-full ring-1 ring-foreground/10">
-                  <Image
-                    src="/photo-portrait.jpg"
-                    alt="Martin Pavlovský, výživový poradce a trenér"
-                    fill
-                    sizes="40px"
-                    className="object-cover"
-                  />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">Martin Pavlovský</p>
-                  <p className="text-xs text-muted-foreground">
-                    Poradce · trenér · masér
-                  </p>
-                </div>
-              </div>
-              <IconButton
-                variant="outline"
-                aria-label="Napsat na WhatsAppu"
-                nativeButton={false}
-                className="size-11 border-transparent bg-white/35 text-foreground shadow-none transition-colors hover:bg-white/45"
-                render={
-                  <a
-                    href={TRAINER_WHATSAPP_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                }
-              >
-                <WhatsAppIcon className="size-5" />
-              </IconButton>
-            </div>
           </div>
         </div>
       </section>
