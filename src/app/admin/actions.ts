@@ -5,6 +5,14 @@ import { redirect } from "next/navigation";
 
 import { getProviderContext } from "@/lib/auth/get-current-provider";
 import { eventEmailContext, scheduleCancelledEmail, scheduleMovedEmail } from "@/lib/email/admin-events";
+import {
+  appliesOnDate,
+  isRepeating,
+  planAvailabilityChange,
+  type AvailabilityChange,
+  type AvailabilityRow,
+  type AvailabilityScope,
+} from "@/lib/availability-edit";
 import { isValidDateString, shiftDateString, todayDateString } from "@/lib/date";
 import { redirectWithError } from "@/lib/redirect-with-error";
 
@@ -267,19 +275,132 @@ export async function addAvailabilityWindow(formData: FormData) {
   revalidatePath("/");
 }
 
-export async function deleteAvailabilityWindow(id: string, _formData: FormData) {
+type AvailabilityEditResult = { error?: string };
+
+const AVAILABILITY_COLUMNS =
+  "id, weekday, startTime:start_time, endTime:end_time, categories, startDate:start_date, recurrenceUnit:recurrence_unit, intervalWeeks:interval_weeks, endDate:end_date";
+
+// Replaces one Dostupnost row with the rows planAvailabilityChange worked
+// out (see lib/availability-edit.ts): the new ones go in first, then the
+// old one is deleted, so a failure half-way never leaves the day without
+// its block. If the delete fails, the inserted rows are taken out again.
+async function applyAvailabilityChange(
+  id: string,
+  scope: AvailabilityScope,
+  date: string | null,
+  change: AvailabilityChange | null
+): Promise<AvailabilityEditResult> {
   const { provider, supabase } = await getProviderContext();
 
-  const { error } = await supabase
+  const { data: current } = await supabase
+    .from("availability_windows")
+    .select(AVAILABILITY_COLUMNS)
+    .eq("id", id)
+    .eq("provider_id", provider.id)
+    .maybeSingle<AvailabilityRow & { id: string; startDate: string | null }>();
+  if (!current) return { error: "Blok už neexistuje. Obnov stránku." };
+
+  const row: AvailabilityRow = {
+    ...current,
+    startDate: current.startDate ?? todayDateString(),
+    startTime: current.startTime.slice(0, 5),
+    endTime: current.endTime.slice(0, 5),
+  };
+
+  if (scope !== "all" && isRepeating(row)) {
+    if (!date || !isValidDateString(date) || !appliesOnDate(row, date)) {
+      return { error: "Tento den do opakování nepatří. Obnov stránku." };
+    }
+  }
+
+  const rows = planAvailabilityChange(row, { scope, date, change });
+
+  let insertedIds: string[] = [];
+  if (rows.length > 0) {
+    const { data: inserted, error } = await supabase
+      .from("availability_windows")
+      .insert(
+        rows.map((r) => ({
+          provider_id: provider.id,
+          weekday: r.weekday,
+          start_time: r.startTime,
+          end_time: r.endTime,
+          start_date: r.startDate,
+          recurrence_unit: r.recurrenceUnit,
+          interval_weeks: r.intervalWeeks,
+          end_date: r.endDate,
+          categories: r.categories,
+        }))
+      )
+      .select("id");
+    if (error) return { error: "Změnu se nepodařilo uložit." };
+    insertedIds = (inserted ?? []).map((r) => r.id as string);
+  }
+
+  const { error: deleteError } = await supabase
     .from("availability_windows")
     .delete()
     .eq("id", id)
     .eq("provider_id", provider.id);
-
-  if (error) {
-    redirectWithError("/admin/calendar", "Blok se nepodařilo smazat.");
+  if (deleteError) {
+    if (insertedIds.length > 0) {
+      await supabase.from("availability_windows").delete().in("id", insertedIds);
+    }
+    return { error: "Změnu se nepodařilo uložit." };
   }
 
   revalidatePath("/admin/calendar");
   revalidatePath("/");
+  return {};
+}
+
+function parseScope(value: string): AvailabilityScope {
+  return value === "single" || value === "following" ? value : "all";
+}
+
+export async function updateAvailabilityWindow(
+  id: string,
+  date: string | null,
+  formData: FormData
+): Promise<AvailabilityEditResult> {
+  const scope = parseScope(String(formData.get("scope") ?? "all"));
+  const startTime = String(formData.get("startTime") ?? "");
+  const endTime = String(formData.get("endTime") ?? "");
+  const categories = formData
+    .getAll("categories")
+    .map(String)
+    .filter((value): value is (typeof AVAILABILITY_CATEGORIES)[number] =>
+      (AVAILABILITY_CATEGORIES as readonly string[]).includes(value)
+    );
+
+  if (!startTime || !endTime || timeToMinutes(startTime) >= timeToMinutes(endTime)) {
+    return { error: "Konec musí být po začátku." };
+  }
+  if (categories.length === 0) return { error: "Vyber, na co blok platí." };
+
+  const change: AvailabilityChange = { startTime, endTime, categories };
+
+  // Only sent when the form shows them (a change that keeps repeating).
+  if (formData.has("frequency")) {
+    const frequency = String(formData.get("frequency"));
+    if (!(FREQUENCY_VALUES as readonly string[]).includes(frequency)) {
+      return { error: "Neplatná četnost opakování." };
+    }
+    change.frequency = frequency as AvailabilityChange["frequency"];
+  }
+  if (formData.has("endDate")) {
+    const endDate = String(formData.get("endDate") ?? "");
+    if (endDate && !isValidDateString(endDate)) return { error: "Neplatné datum konce." };
+    change.endDate = endDate || null;
+  }
+
+  return applyAvailabilityChange(id, scope, date, change);
+}
+
+export async function deleteAvailabilityWindow(
+  id: string,
+  scope: AvailabilityScope,
+  date: string | null
+): Promise<AvailabilityEditResult> {
+  return applyAvailabilityChange(id, scope, date, null);
 }

@@ -1,8 +1,10 @@
 "use client";
 
+import { Pencil } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { AddEventDialog, type AddEventMode } from "@/components/admin/add-event-dialog";
+import { AvailabilityEditSheet } from "@/components/admin/availability-edit-sheet";
 import { AvailabilityListDialog } from "@/components/admin/availability-list-dialog";
 import {
   EventDetailsDialog,
@@ -98,6 +100,12 @@ export function WeekCalendar({
     mode?: AddEventMode;
   } | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  // The Dostupnost block being edited, and the day it was clicked on (null
+  // when opened from the list: the whole series).
+  const [editAvailability, setEditAvailability] = useState<{
+    window: (typeof availabilityWindows)[number];
+    date: string | null;
+  } | null>(null);
   // Click-and-drag-to-create state: null when not dragging. `columnTop` is
   // the day column's viewport offset captured at pointerdown, so pointermove
   // (which keeps firing on this element via setPointerCapture even once the
@@ -206,6 +214,7 @@ export function WeekCalendar({
           windows={availabilityWindows}
           loadError={availabilityError}
           onAddClick={() => setAddDialog({ date: todayDateStr, mode: "block" })}
+          onEdit={(window) => setEditAvailability({ window, date: null })}
         />
         <Button size="sm" onClick={() => setAddDialog({ date: todayDateStr })}>
           Přidat
@@ -279,16 +288,34 @@ export function WeekCalendar({
                   );
                   if (clampedEnd <= clampedStart) return null;
 
+                  const timeLabel = `${w.startTime.slice(0, 5)}–${w.endTime.slice(0, 5)}`;
                   return (
                     <div
                       key={w.id}
-                      aria-hidden="true"
                       className="pointer-events-none absolute inset-x-0 bg-foreground/5"
                       style={{
                         top: (clampedStart / 60) * HOUR_HEIGHT,
                         height: ((clampedEnd - clampedStart) / 60) * HOUR_HEIGHT,
                       }}
-                    />
+                    >
+                      {/* The shaded block itself stays click-through (a
+                          click there adds an event); this corner button
+                          edits the block for this very day. Above events
+                          so it stays reachable when one starts here. */}
+                      <button
+                        type="button"
+                        aria-label={`Upravit dostupnost ${formatCzechWeekdayShort(day)} ${timeLabel}`}
+                        title={`Upravit dostupnost ${timeLabel}`}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditAvailability({ window: w, date: day });
+                        }}
+                        className="pointer-events-auto absolute top-1 right-1 z-20 flex size-6 items-center justify-center rounded-full bg-background/90 text-muted-foreground ring-1 ring-border transition-colors hover:bg-background hover:text-foreground"
+                      >
+                        <Pencil className="size-3" strokeWidth={2} />
+                      </button>
+                    </div>
                   );
                 })}
 
@@ -394,6 +421,12 @@ export function WeekCalendar({
           assignments={assignments}
         />
       )}
+
+      <AvailabilityEditSheet
+        window={editAvailability?.window ?? null}
+        date={editAvailability?.date ?? null}
+        onOpenChange={(open) => !open && setEditAvailability(null)}
+      />
 
       <EventDetailsDialog
         event={selectedEvent}
