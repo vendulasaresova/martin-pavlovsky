@@ -89,23 +89,7 @@ export default async function Home() {
         {/* No bottom padding: the cut-out photo stands on the dark proof strip
             below, cut off at the waist by its edge. */}
         <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-6 pt-10 md:pt-12 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-12 lg:pt-0")}>
-          <div className="flex flex-col items-start pb-12 sm:pb-0 lg:self-center lg:pb-6">
-            {/* On a phone the big photo would push the headline and button
-                below the fold, so the cut-out sits in a full-width card (the
-                status pill's tone) at the top instead, seen first, with the
-                text running full width below it. From sm up the big photo
-                shows instead. */}
-            <div className="relative mb-8 h-64 w-full overflow-hidden rounded-2xl bg-secondary sm:hidden">
-              <Image
-                src="/hero-martin-ruce.png"
-                alt="Martin Pavlovský se založenýma rukama, výživový poradce a kondiční trenér"
-                width={1000}
-                height={1762}
-                priority
-                sizes="200px"
-                className="absolute bottom-0 left-1/2 h-[94%] w-auto max-w-none -translate-x-1/2"
-              />
-            </div>
+          <div className="flex flex-col items-start pb-12 sm:pb-0 lg:self-center lg:pb-0">
             {/* The status pill: above the headline from sm up, on a phone
                 just the dot and text, centered over the full-width button
                 (below). */}
@@ -122,6 +106,22 @@ export default async function Home() {
               Výživový poradce, kondiční trenér a masér v Brně i online.
               Nejen pro sportovce, pro každého, komu na tom záleží.
             </p>
+            {/* On a phone the big photo would push the headline and button
+                below the fold, so the cut-out sits in a full-width card (the
+                status pill's tone) under the headline and subheading, right
+                above the status and button. From sm up the big photo
+                shows instead. */}
+            <div className="relative mt-8 h-64 w-full overflow-hidden rounded-2xl bg-secondary sm:hidden">
+              <Image
+                src="/hero-martin-ruce.png"
+                alt="Martin Pavlovský se založenýma rukama, výživový poradce a kondiční trenér"
+                width={1000}
+                height={1762}
+                priority
+                sizes="200px"
+                className="absolute top-[6%] left-1/2 h-[106%] w-auto max-w-none -translate-x-1/2"
+              />
+            </div>
             <AvailabilityBadge
               accepting
               label={HERO_AVAILABILITY_LABEL}
@@ -132,10 +132,17 @@ export default async function Home() {
             </InlineBookingCta>
           </div>
 
-          <div className="relative mx-auto hidden w-full max-w-lg self-end sm:block sm:max-w-xl lg:-mr-10 lg:max-w-none">
+          {/* Clipped at the bottom edge only (the photo is pushed a little
+              below it, so the torso reads shorter); the glow stays free at
+              the top and sides. */}
+          <div
+            className="relative mx-auto hidden w-full max-w-lg self-end sm:block sm:max-w-xl lg:-mr-10 lg:max-w-none"
+            style={{ clipPath: "inset(-100vh -100vw 0 -100vw)" }}
+          >
             {/* Portrait cut-out: height-capped and centered, in a box the
-                size of the photo so the glow lines up with it. */}
-            <div className="relative mx-auto mt-8 aspect-[1400/2467] h-[30rem] lg:mt-12 lg:h-[34rem]">
+                size of the photo so the glow lines up with it; its bottom 9%
+                hangs below the clip edge so the torso reads shorter. */}
+            <div className="relative mx-auto mt-8 -mb-[2.9rem] aspect-[1400/2467] h-[32rem] lg:mt-12 lg:-mb-[3.3rem] lg:h-[37rem]">
               <HeroGlow />
               <Image
                 src="/hero-martin-ruce.png"
