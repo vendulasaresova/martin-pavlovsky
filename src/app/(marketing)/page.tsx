@@ -89,7 +89,7 @@ export default async function Home() {
         {/* No bottom padding: the cut-out photo stands on the dark proof strip
             below, cut off at the waist by its edge. */}
         <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-6 pt-10 md:pt-12 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-12 lg:pt-0")}>
-          <div className="flex flex-col items-start pb-12 sm:pb-0 lg:self-center lg:pb-0">
+          <div className="flex flex-col items-start pb-12 sm:pb-0 lg:self-center lg:pb-4">
             {/* The status pill: above the headline from sm up, on a phone
                 just the dot and text, centered over the full-width button
                 (below). */}
