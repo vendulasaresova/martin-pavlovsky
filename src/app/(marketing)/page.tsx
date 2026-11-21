@@ -88,17 +88,12 @@ export default async function Home() {
       <section className="overflow-x-clip">
         {/* No bottom padding: the cut-out photo stands on the dark proof strip
             below, cut off at the waist by its edge. */}
-        <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-6 pt-10 md:pt-12 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-12 lg:pt-0")}>
+        <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-6 pt-6 md:pt-12 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-12 lg:pt-0")}>
           <div className="flex flex-col items-start pb-12 sm:pb-0 lg:self-center lg:pb-4">
-            {/* The status pill: above the headline from sm up, on a phone
-                just the dot and text, centered over the full-width button
-                (below). */}
-            <AvailabilityBadge
-              accepting
-              label={HERO_AVAILABILITY_LABEL}
-              className="hidden sm:inline-flex"
-            />
-            <h1 className="text-display sm:mt-6">
+            {/* The status pill: above the headline, same on phone as on
+                larger screens. */}
+            <AvailabilityBadge accepting label={HERO_AVAILABILITY_LABEL} />
+            <h1 className="text-display mt-4 sm:mt-6">
               Výživa, trénink a regenerace, které{" "}
               dávají smysl.
             </h1>
@@ -122,12 +117,7 @@ export default async function Home() {
                 className="absolute top-[6%] left-1/2 h-[106%] w-auto max-w-none -translate-x-1/2"
               />
             </div>
-            <AvailabilityBadge
-              accepting
-              label={HERO_AVAILABILITY_LABEL}
-              className="mt-8 self-center border-0 bg-transparent px-0 sm:hidden"
-            />
-            <InlineBookingCta className="mt-3 sm:mt-10">
+            <InlineBookingCta className="mt-8 sm:mt-10">
               Domluvit úvodní setkání
             </InlineBookingCta>
           </div>
