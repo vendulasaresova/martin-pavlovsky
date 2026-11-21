@@ -82,10 +82,10 @@ export default async function Home() {
 
           <div className="relative mx-auto w-full max-w-lg self-end sm:max-w-xl lg:-mr-10 lg:max-w-none">
             <Image
-              src="/hero-martin.png"
+              src="/hero-martin-upravena.png"
               alt="Martin Pavlovský s notebookem a činkou, výživový poradce a kondiční trenér"
               width={2000}
-              height={1916}
+              height={1917}
               priority
               sizes="(min-width: 1024px) 680px, (min-width: 640px) 576px, 100vw"
               className="block h-auto w-full"
