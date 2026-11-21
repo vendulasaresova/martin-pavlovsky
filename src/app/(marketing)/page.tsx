@@ -51,6 +51,30 @@ const PROOF = [
   },
 ];
 
+// Martin's own outline, grown all round in a tone halfway between the status
+// pill's ink-100 and ink-200 and fading out, placed behind the cut-out so he
+// doesn't sit flat on the background. The mask is the cut-out's alpha grown
+// and feathered (320px of padding at 1000px wide on the sides and top; below
+// the shoulders it runs straight down past the edge, widening slightly,
+// instead of curling back in to the waist), generated once from
+// hero-martin-upravena.png. It's 164% of the photo's width and sits on the
+// same bottom edge, so drop it into a relative box the photo fills.
+function HeroGlow() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute bottom-0 left-[-32%] -z-10 aspect-[1640/1279] w-[164%]"
+      style={{
+        backgroundColor: "color-mix(in srgb, var(--ink-100), var(--ink-200))",
+        maskImage: "url(/hero-martin-silueta.png)",
+        maskSize: "100% 100%",
+        WebkitMaskImage: "url(/hero-martin-silueta.png)",
+        WebkitMaskSize: "100% 100%",
+      }}
+    />
+  );
+}
+
 export default async function Home() {
   const lectures = await getPublishedUpcomingLectures().catch((error) => {
     console.error("getPublishedUpcomingLectures failed:", error);
@@ -61,7 +85,7 @@ export default async function Home() {
     <>
       <JsonLd data={businessJsonLd()} />
       {/* Hero */}
-      <section>
+      <section className="overflow-x-clip">
         {/* No bottom padding: the cut-out photo stands on the dark proof strip
             below, cut off at the waist by its edge. */}
         <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-6 pt-10 md:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-12 lg:pt-0")}>
@@ -109,20 +133,7 @@ export default async function Home() {
           </div>
 
           <div className="relative mx-auto hidden w-full max-w-lg self-end sm:block sm:max-w-xl lg:-mr-10 lg:max-w-none">
-            {/* A very soft neutral glow behind the cut-out so it doesn't sit
-                on a flat, single-tone background on a big monitor — ink-300
-                (the design system's own neutral scale), not brand red:
-                that's reserved for rare, individually-approved spots, not a
-                default decorative wash. Shows through the PNG's transparent
-                edges, fading out well before the container's own edge. */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 -z-10"
-              style={{
-                background:
-                  "radial-gradient(60% 60% at 50% 42%, color-mix(in oklch, var(--ink-300) 45%, transparent) 0%, transparent 72%)",
-              }}
-            />
+            <HeroGlow />
             <Image
               src="/hero-martin-upravena.png"
               alt="Martin Pavlovský s notebookem a činkou, výživový poradce a kondiční trenér"
