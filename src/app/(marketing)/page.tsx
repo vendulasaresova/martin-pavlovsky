@@ -89,7 +89,7 @@ export default async function Home() {
         {/* No bottom padding: the cut-out photo stands on the dark proof strip
             below, cut off at the waist by its edge. */}
         <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-6 pt-10 md:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-12 lg:pt-0")}>
-          <div className="flex flex-col items-start pb-12 sm:pb-0 lg:self-center lg:pb-16">
+          <div className="flex flex-col items-start pb-12 sm:pb-0 lg:self-center lg:pb-6">
             {/* On a phone the big photo would push the headline and button
                 below the fold, so the cut-out sits in a full-width card (the
                 status pill's tone) at the top instead, seen first, with the
