@@ -57,18 +57,18 @@ const PROOF = [
 // and feathered (320px of padding at 1000px wide on the sides and top; below
 // the shoulders it runs straight down past the edge, widening slightly,
 // instead of curling back in to the waist), generated once from
-// hero-martin-upravena.png. It's 164% of the photo's width and sits on the
+// hero-martin-ruce.png. It's 164% of the photo's width and sits on the
 // same bottom edge, so drop it into a relative box the photo fills.
 function HeroGlow() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute bottom-0 left-[-32%] -z-10 aspect-[1640/1279] w-[164%]"
+      className="pointer-events-none absolute bottom-0 left-[-32%] -z-10 aspect-[1640/2081] w-[164%]"
       style={{
         backgroundColor: "color-mix(in srgb, var(--ink-100), var(--ink-200))",
-        maskImage: "url(/hero-martin-silueta.png)",
+        maskImage: "url(/hero-martin-ruce-silueta.png)",
         maskSize: "100% 100%",
-        WebkitMaskImage: "url(/hero-martin-silueta.png)",
+        WebkitMaskImage: "url(/hero-martin-ruce-silueta.png)",
         WebkitMaskSize: "100% 100%",
       }}
     />
@@ -88,7 +88,7 @@ export default async function Home() {
       <section className="overflow-x-clip">
         {/* No bottom padding: the cut-out photo stands on the dark proof strip
             below, cut off at the waist by its edge. */}
-        <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-6 pt-10 md:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-12 lg:pt-0")}>
+        <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-6 pt-10 md:pt-12 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-12 lg:pt-0")}>
           <div className="flex flex-col items-start pb-12 sm:pb-0 lg:self-center lg:pb-6">
             {/* On a phone the big photo would push the headline and button
                 below the fold, so the cut-out sits in a full-width card (the
@@ -97,13 +97,13 @@ export default async function Home() {
                 shows instead. */}
             <div className="relative mb-8 h-64 w-full overflow-hidden rounded-2xl bg-secondary sm:hidden">
               <Image
-                src="/hero-martin-upravena.png"
-                alt="Martin Pavlovský s notebookem a činkou, výživový poradce a kondiční trenér"
-                width={2000}
-                height={1917}
+                src="/hero-martin-ruce.png"
+                alt="Martin Pavlovský se založenýma rukama, výživový poradce a kondiční trenér"
+                width={1000}
+                height={1762}
                 priority
-                sizes="100vw"
-                className="absolute bottom-0 left-1/2 h-[106%] w-auto max-w-none -translate-x-[54%]"
+                sizes="200px"
+                className="absolute bottom-0 left-1/2 h-[94%] w-auto max-w-none -translate-x-1/2"
               />
             </div>
             {/* The status pill: above the headline from sm up, on a phone
@@ -133,16 +133,20 @@ export default async function Home() {
           </div>
 
           <div className="relative mx-auto hidden w-full max-w-lg self-end sm:block sm:max-w-xl lg:-mr-10 lg:max-w-none">
-            <HeroGlow />
-            <Image
-              src="/hero-martin-upravena.png"
-              alt="Martin Pavlovský s notebookem a činkou, výživový poradce a kondiční trenér"
-              width={2000}
-              height={1917}
-              priority
-              sizes="(min-width: 1024px) 680px, (min-width: 640px) 576px, 100vw"
-              className="block h-auto w-full"
-            />
+            {/* Portrait cut-out: height-capped and centered, in a box the
+                size of the photo so the glow lines up with it. */}
+            <div className="relative mx-auto mt-8 aspect-[1400/2467] h-[30rem] lg:mt-12 lg:h-[34rem]">
+              <HeroGlow />
+              <Image
+                src="/hero-martin-ruce.png"
+                alt="Martin Pavlovský se založenýma rukama, výživový poradce a kondiční trenér"
+                width={1000}
+                height={1762}
+                priority
+                sizes="320px"
+                className="block h-full w-full"
+              />
+            </div>
 
           </div>
         </div>
