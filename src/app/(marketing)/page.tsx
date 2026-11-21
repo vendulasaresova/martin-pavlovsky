@@ -65,9 +65,32 @@ export default async function Home() {
         {/* No bottom padding: the cut-out photo stands on the dark proof strip
             below, cut off at the waist by its edge. */}
         <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-6 pt-10 md:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-12 lg:pt-0")}>
-          <div className="flex flex-col items-start lg:self-center lg:pb-16">
-            <AvailabilityBadge accepting label={HERO_AVAILABILITY_LABEL} />
-            <h1 className="mt-6 text-display">
+          <div className="flex flex-col items-start pb-12 sm:pb-0 lg:self-center lg:pb-16">
+            {/* On a phone the big photo would push the headline and button
+                below the fold, so the cut-out sits in a full-width card (the
+                status pill's tone) at the top instead, seen first, with the
+                text running full width below it. From sm up the big photo
+                shows instead. */}
+            <div className="relative mb-8 h-64 w-full overflow-hidden rounded-2xl bg-secondary sm:hidden">
+              <Image
+                src="/hero-martin-upravena.png"
+                alt="Martin Pavlovský s notebookem a činkou, výživový poradce a kondiční trenér"
+                width={2000}
+                height={1917}
+                priority
+                sizes="100vw"
+                className="absolute bottom-0 left-1/2 h-[106%] w-auto max-w-none -translate-x-[54%]"
+              />
+            </div>
+            {/* The status pill: above the headline from sm up, on a phone
+                just the dot and text, centered over the full-width button
+                (below). */}
+            <AvailabilityBadge
+              accepting
+              label={HERO_AVAILABILITY_LABEL}
+              className="hidden sm:inline-flex"
+            />
+            <h1 className="text-display sm:mt-6">
               Výživa, trénink a regenerace, které{" "}
               dávají smysl.
             </h1>
@@ -75,12 +98,31 @@ export default async function Home() {
               Výživový poradce, kondiční trenér a masér v Brně i online.
               Nejen pro sportovce, pro každého, komu na tom záleží.
             </p>
-            <InlineBookingCta className="mt-10">
+            <AvailabilityBadge
+              accepting
+              label={HERO_AVAILABILITY_LABEL}
+              className="mt-8 self-center border-0 bg-transparent px-0 sm:hidden"
+            />
+            <InlineBookingCta className="mt-3 sm:mt-10">
               Domluvit úvodní setkání
             </InlineBookingCta>
           </div>
 
-          <div className="relative mx-auto w-full max-w-lg self-end sm:max-w-xl lg:-mr-10 lg:max-w-none">
+          <div className="relative mx-auto hidden w-full max-w-lg self-end sm:block sm:max-w-xl lg:-mr-10 lg:max-w-none">
+            {/* A very soft neutral glow behind the cut-out so it doesn't sit
+                on a flat, single-tone background on a big monitor — ink-300
+                (the design system's own neutral scale), not brand red:
+                that's reserved for rare, individually-approved spots, not a
+                default decorative wash. Shows through the PNG's transparent
+                edges, fading out well before the container's own edge. */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 -z-10"
+              style={{
+                background:
+                  "radial-gradient(60% 60% at 50% 42%, color-mix(in oklch, var(--ink-300) 45%, transparent) 0%, transparent 72%)",
+              }}
+            />
             <Image
               src="/hero-martin-upravena.png"
               alt="Martin Pavlovský s notebookem a činkou, výživový poradce a kondiční trenér"
