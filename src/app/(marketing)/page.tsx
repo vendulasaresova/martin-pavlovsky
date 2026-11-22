@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import {
   LineChart,
   MessageCircle,
@@ -9,6 +8,11 @@ import {
 
 import { AppShowcase } from "@/components/site/app-screenshot";
 import { AvailabilityBadge } from "@/components/site/availability-badge";
+import {
+  HeroCutoutCard,
+  HeroCutoutFigure,
+  type HeroCutoutPhoto,
+} from "@/components/site/hero-cutout";
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { JsonLd } from "@/components/site/json-ld";
 import { NextLecture } from "@/components/site/next-lecture";
@@ -45,29 +49,11 @@ const PROOF = [
   },
 ];
 
-// Martin's own outline, grown all round in a tone halfway between the status
-// pill's ink-100 and ink-200 and fading out, placed behind the cut-out so he
-// doesn't sit flat on the background. The mask is the cut-out's alpha grown
-// and feathered (320px of padding at 1000px wide on the sides and top; below
-// the shoulders it runs straight down past the edge, widening slightly,
-// instead of curling back in to the waist), generated once from
-// hero-martin-ruce.png. It's 164% of the photo's width and sits on the
-// same bottom edge, so drop it into a relative box the photo fills.
-function HeroGlow() {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute bottom-0 left-[-32%] -z-10 aspect-[1640/2081] w-[164%]"
-      style={{
-        backgroundColor: "color-mix(in srgb, var(--ink-100), var(--ink-200))",
-        maskImage: "url(/hero-martin-ruce-silueta.png)",
-        maskSize: "100% 100%",
-        WebkitMaskImage: "url(/hero-martin-ruce-silueta.png)",
-        WebkitMaskSize: "100% 100%",
-      }}
-    />
-  );
-}
+const HERO_PHOTO: HeroCutoutPhoto = {
+  src: "/hero-martin-ruce.png",
+  silhouette: "/hero-martin-ruce-silueta.png",
+  alt: "Martin Pavlovský se založenýma rukama, výživový poradce a kondiční trenér",
+};
 
 // Title/description come from the root layout's defaults, which are written
 // for this page.
@@ -102,50 +88,14 @@ export default async function Home() {
               Nejen pro sportovce, pro každého, komu na tom záleží.
             </p>
             {/* On a phone the big photo would push the headline and button
-                below the fold, so the cut-out sits in a full-width card (the
-                status pill's tone) under the headline and subheading, right
-                above the status and button. From sm up the big photo
-                shows instead. */}
-            <div className="relative mt-8 h-64 w-full overflow-hidden rounded-2xl bg-secondary sm:hidden">
-              <Image
-                src="/hero-martin-ruce.png"
-                alt="Martin Pavlovský se založenýma rukama, výživový poradce a kondiční trenér"
-                width={1000}
-                height={1762}
-                priority
-                sizes="200px"
-                className="absolute top-[6%] left-1/2 h-[106%] w-auto max-w-none -translate-x-1/2"
-              />
-            </div>
+                below the fold, so it sits in a card under the subheading. */}
+            <HeroCutoutCard photo={HERO_PHOTO} className="mt-8" />
             <InlineBookingCta className="mt-8 sm:mt-10">
               Domluvit úvodní setkání
             </InlineBookingCta>
           </div>
 
-          {/* Clipped at the bottom edge only (the photo is pushed a little
-              below it, so the torso reads shorter); the glow stays free at
-              the top and sides. */}
-          <div
-            className="relative mx-auto hidden w-full max-w-lg self-end sm:block sm:max-w-xl lg:-mr-10 lg:max-w-none"
-            style={{ clipPath: "inset(-100vh -100vw 0 -100vw)" }}
-          >
-            {/* Portrait cut-out: height-capped and centered, in a box the
-                size of the photo so the glow lines up with it; its bottom 9%
-                hangs below the clip edge so the torso reads shorter. */}
-            <div className="relative mx-auto mt-8 -mb-[2.9rem] aspect-[1400/2467] h-[32rem] lg:mt-12 lg:-mb-[3.3rem] lg:h-[37rem]">
-              <HeroGlow />
-              <Image
-                src="/hero-martin-ruce.png"
-                alt="Martin Pavlovský se založenýma rukama, výživový poradce a kondiční trenér"
-                width={1000}
-                height={1762}
-                priority
-                sizes="320px"
-                className="block h-full w-full"
-              />
-            </div>
-
-          </div>
+          <HeroCutoutFigure photo={HERO_PHOTO} />
         </div>
       </section>
 

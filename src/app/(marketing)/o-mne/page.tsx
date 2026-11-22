@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { Compass, HeartPulse, Route } from "lucide-react";
 
+import { CutoutCard, HeroCutoutCard } from "@/components/site/hero-cutout";
 import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { FeatureList } from "@/design-system/molecules/feature-list";
 import { Section } from "@/design-system/layout/section";
@@ -44,37 +44,39 @@ const ACHIEVEMENTS = [
   "Praxe: specialista v nutriční poradně Nutriadapt, trenér plážového volejbalu, profesionální volejbalista, výživový poradce, kondiční trenér a masér na volné noze přes 6 let",
 ];
 
+const HERO_PHOTO = {
+  src: "/o-mne-martin-karta.png",
+  alt: "Martin Pavlovský, výživový poradce, kondiční trenér a masér z Brna",
+};
+
 export default function AboutPage() {
   return (
     <>
-      {/* Vlastní hero jen pro tuhle stránku (ne sdílený PageHero) — kulaté
-          foto zarovnané doprava na stejný řádek jako text, ostatní stránky
-          na PageHero zůstávají beze změny. */}
-      <section className="border-b border-border/60">
-        <div className={cn(pageContainerVariants({ layout: "plain" }), "pt-10 pb-10 sm:pt-12 sm:pb-12")}>
-          <div className="flex flex-wrap items-start justify-between gap-8">
-            <div className="flex max-w-2xl flex-col gap-5">
-              <Eyebrow>O mně</Eyebrow>
-              <h1 className="text-display">
-                Kdo za tím stojí.
-              </h1>
-              <p className="text-lg text-muted-foreground text-pretty">
-                Jsem Martin Pavlovský, výživový poradce, kondiční trenér a masér.
-              </p>
-              <div className="mt-2 flex w-full flex-wrap items-center gap-3">
-                <InlineBookingCta>Domluvit úvodní setkání</InlineBookingCta>
-              </div>
-            </div>
-            <div className="relative size-44 shrink-0 overflow-hidden rounded-full ring-1 ring-foreground/10 sm:size-64">
-              <Image
-                src="/me.jpeg"
-                alt="Martin Pavlovský, výživový poradce, kondiční trenér a masér z Brna"
-                fill
-                sizes="256px"
-                className="object-cover"
-              />
-            </div>
+      {/* Fotka v šedé kartě jako hero úvodní stránky na mobilu: na mobilu
+          pod podnadpisem, od sm výš vpravo vedle textu. */}
+      <section className="overflow-x-clip">
+        <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-6 pt-10 pb-10 sm:pt-12 sm:pb-12 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-12")}>
+          <div className="flex flex-col items-start">
+            <Eyebrow>O mně</Eyebrow>
+            <h1 className="mt-5 text-display">Kdo za tím stojí.</h1>
+            <p className="mt-5 text-lg text-muted-foreground text-pretty">
+              Ahoj, jmenuju se Martin Pavlovský, ale ve sportu mi nikdo neřekne
+              jinak než Vidli. Jsem výživový poradce, kondiční trenér a masér
+              z Brna. Pomáhám lidem jíst, trénovat a regenerovat tak, aby to
+              dávalo smysl a vydrželo jim to co nejdéle, a to i ve shonu
+              každodenního života.
+            </p>
+            <HeroCutoutCard photo={HERO_PHOTO} className="mt-8" />
+            <InlineBookingCta className="mt-8 sm:mt-7">
+              Domluvit úvodní setkání
+            </InlineBookingCta>
           </div>
+          {/* Od sm výš stejná šedá karta jako na mobilu, jen větší, vpravo
+              vedle textu. */}
+          <HeroCutoutCard
+            photo={HERO_PHOTO}
+            className="hidden sm:block sm:h-80 lg:h-96 lg:max-w-md lg:justify-self-end"
+          />
         </div>
       </section>
 
@@ -97,7 +99,7 @@ export default function AboutPage() {
       <Section>
         <div className="grid gap-10 sm:grid-cols-2">
           <div className="flex flex-col gap-4">
-            <h3 className="text-h3">O mně</h3>
+            <h2 className="text-h1">O mně</h2>
             <div className="flex flex-col gap-4 text-sm text-muted-foreground text-pretty">
               <p>
                 Vystudoval jsem Fakultu sportovních studií Masarykovy
@@ -117,10 +119,36 @@ export default function AboutPage() {
             </div>
           </div>
           <div className="flex flex-col gap-3">
-            <h3 className="text-h3">Ve zkratce</h3>
+            <h2 className="text-h1">Ve zkratce</h2>
             <FeatureList items={ACHIEVEMENTS} className="text-sm" />
           </div>
         </div>
+      </Section>
+
+      {/* Jeden citát s fotkou: jak pracuju, v jedné myšlence. */}
+      <Section>
+        <figure className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] md:gap-12">
+          <CutoutCard
+            photo={{
+              src: "/o-mne-data-vyrez.png",
+              alt: "Martin Pavlovský s činkou v jedné ruce a notebookem v druhé",
+              width: 1000,
+              height: 1044,
+            }}
+            sizes="(min-width: 768px) 28rem, 90vw"
+            className="mx-auto aspect-[4/3] w-full max-w-md"
+          />
+          <div className="flex flex-col gap-6">
+            <blockquote className="text-headline text-balance">
+              „Pracuju s daty, ne s dojmy. Měření ukáže, co funguje, a já pak
+              hledám balanc, který zvládneš držet. Aby ses cítil dobře dnes
+              a k lékaři chodil jen na preventivku.“
+            </blockquote>
+            <figcaption className="text-sm text-muted-foreground">
+              Martin Pavlovský
+            </figcaption>
+          </div>
+        </figure>
       </Section>
     </>
   );
