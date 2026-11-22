@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
@@ -25,10 +26,12 @@ async function loadProvider(
 // Re-derives the provider from the current Supabase session — called from
 // admin/layout.tsx and independently from every admin server action, since
 // a server action never trusts a client-submitted provider/owner id.
-export async function getCurrentProvider() {
+// Wrapped in React's cache: one auth check and one providers lookup per
+// request, however many server components ask.
+export const getCurrentProvider = cache(async () => {
   const supabase = await createClient();
   return loadProvider(supabase);
-}
+});
 
 // Same lookup as getCurrentProvider, but also hands back the Supabase
 // client it used to make it — the common shape a server action needs

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
@@ -15,7 +16,10 @@ export async function getCurrentClient() {
 // lecture page that offers one-click registration to a logged-in client
 // and a name/email form to everyone else) where "not a client" is a normal
 // state to render around, not an error to bounce away from.
-export async function getOptionalCurrentClient() {
+// Wrapped in React's cache, so the layout and the page of one request share
+// one auth check and one clients lookup instead of each making their own
+// round trip to Supabase.
+export const getOptionalCurrentClient = cache(async () => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -30,4 +34,4 @@ export async function getOptionalCurrentClient() {
     .maybeSingle();
 
   return client;
-}
+});

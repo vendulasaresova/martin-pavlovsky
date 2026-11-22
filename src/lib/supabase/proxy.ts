@@ -32,9 +32,13 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims verifies the session's JWT locally against the project's
+  // signing keys (it only calls the Auth server when it has to, e.g. to
+  // refresh the session), instead of getUser's network round trip on every
+  // request. Enough for the proxy's "logged in or not" redirect; pages and
+  // actions still check the user against the Auth server themselves.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims ? { id: data.claims.sub } : null;
 
   return { response, user };
 }
