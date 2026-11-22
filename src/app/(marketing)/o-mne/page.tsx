@@ -55,7 +55,7 @@ export default function AboutPage() {
       {/* Fotka v šedé kartě jako hero úvodní stránky na mobilu: na mobilu
           pod podnadpisem, od sm výš vpravo vedle textu. */}
       <section className="overflow-x-clip">
-        <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-6 pt-10 pb-10 sm:pt-12 sm:pb-12 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-12")}>
+        <div className={cn(pageContainerVariants({ layout: "plain" }), "grid gap-6 pt-10 pb-10 sm:pt-12 sm:pb-12 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-28")}>
           <div className="flex flex-col items-start">
             <Eyebrow>O mně</Eyebrow>
             <h1 className="mt-5 text-display">Kdo za tím stojí.</h1>
@@ -66,7 +66,7 @@ export default function AboutPage() {
               dávalo smysl a vydrželo jim to co nejdéle, a to i ve shonu
               každodenního života.
             </p>
-            <HeroCutoutCard photo={HERO_PHOTO} className="mt-8" />
+            <HeroCutoutCard photo={HERO_PHOTO} className="mt-12" />
             <InlineBookingCta className="mt-8 sm:mt-7">
               Domluvit úvodní setkání
             </InlineBookingCta>
@@ -141,11 +141,11 @@ export default function AboutPage() {
           <div className="flex flex-col gap-6">
             <blockquote className="text-headline text-balance">
               „Pracuju s daty, ne s dojmy. Měření ukáže, co funguje, a já pak
-              hledám balanc, který zvládneš držet. Aby ses cítil dobře dnes
-              a k lékaři chodil jen na preventivku.“
+              hledám balanc, který zvládneš držet. Aby ses cítil dobře, tvoje
+              tělo fungovalo a k lékaři chodil jen na preventivku.“
             </blockquote>
             <figcaption className="text-sm text-muted-foreground">
-              Martin Pavlovský
+              – Martin Pavlovský
             </figcaption>
           </div>
         </figure>
