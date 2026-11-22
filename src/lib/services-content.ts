@@ -1,4 +1,4 @@
-import { Apple, Dumbbell, HandHeart, type LucideIcon } from "lucide-react";
+import { Apple, Bandage, Dumbbell, HandHeart, type LucideIcon } from "lucide-react";
 
 import { SERVICE_PRICING } from "@/lib/constants";
 import { formatPrice } from "@/lib/price";
@@ -159,6 +159,27 @@ export type ServiceContent = {
   // and /sluzby: a general intro, the "Co nabízím" list and an "od" price,
   // instead of the detail page's single-product intro and price.
   listOverview?: ServiceContextOverride;
+  // The services overview (/sluzby in full, the homepage shortened): what a
+  // visitor wants to know first, i.e. is this for me, what do I get out of
+  // it and how can I start. Built from OfferCard, see services-overview.tsx.
+  overview?: ServiceOverview;
+};
+
+export type ServiceOverview = {
+  // What the service actually is, in one or two plain sentences, under the
+  // service name on the /sluzby card.
+  summary: string;
+  // Two sentences under the title on the homepage card.
+  teaser: string;
+  forWhom: string[];
+  gains: string[];
+  // The photo beside the card on /sluzby; defaults to listPhoto, then the
+  // first gallery photo.
+  photo?: CollagePhoto;
+  // The photo on top of the card on the homepage, in a wide, low frame;
+  // defaults to listPhoto, then the first gallery photo.
+  cardPhoto?: CollagePhoto;
+  place: string;
 };
 
 // Shared "Jak to probíhá" steps of the výživa offers (Martin's wording).
@@ -207,6 +228,23 @@ export const SERVICES_CONTENT: ServiceContent[] = [
       ],
       price: "500 Kč",
       unit: "/ konzultace",
+    },
+    overview: {
+      summary:
+        "Výživový plán na míru a pravidelné konzultace. Postavený podle tvého měření na InBody, bez počítání kalorií.",
+      teaser:
+        "Žádné zázračné diety ani počítání kalorií. Plán postavím podle tvého měření na InBody a tvého režimu, takže ho zvládneš držet i v rušném týdnu.",
+      forWhom: [
+        "Diety ti vydržely pár týdnů a pak se všechno vrátilo.",
+        "Nechceš počítat kalorie ani se vzdávat jídla, které máš rád.",
+        "Sportuješ a chceš, aby ti jídlo pomáhalo s výkonem.",
+      ],
+      gains: [
+        "Plán podle tvého měření na InBody, ne podle tabulky.",
+        "Jídlo si skládáš podle chuti. Žádné počítání kalorií, žádné odříkání.",
+        "Na WhatsAppu se mě můžeš zeptat, kdykoli něco neklape.",
+      ],
+      place: "Online, nebo osobně · InBody měření v Brně-Modřicích",
     },
     seoTitle: "Výživový poradce Brno i online",
     seoDescription:
@@ -353,6 +391,36 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         "Trénink, který dává smysl a navazuje. Trénuj se mnou v gymu, nebo sám podle plánu na míru, v posilovně i doma.",
       pillarOffers: ["Osobní trénink", "Tréninkový plán", "Balíčky tréninků"],
       unit: "/ trénink",
+    },
+    overview: {
+      summary:
+        "Osobní trénink se mnou v BlackField gym, nebo tréninkový plán na míru, podle kterého trénuješ sám.",
+      teaser:
+        "Žádné náhodné cvičení. Každý trénink navazuje na ten předchozí, technika sedí a pokrok vidíš v aplikaci. Se mnou v gymu, nebo sám podle plánu.",
+      forWhom: [
+        "Chodíš do posilovny, ale nevíš, jestli děláš správné věci.",
+        "Začínáš a chceš se to naučit pořádně a bezpečně.",
+        "Máš vlastní cíl, třeba sílu, postavu nebo výkon ve sportu.",
+      ],
+      gains: [
+        "Každý trénink navazuje na ten předchozí, žádné náhodné cviky.",
+        "Technika, která tě nebude bolet.",
+        "Pokrok vidíš v aplikaci, týden po týdnu.",
+      ],
+      photo: {
+        src: "/photo-hero-bench.jpg",
+        alt: "Martin Pavlovský při tlaku s jednoručkami na lavici",
+        // The whole person in frame, from the dumbbells to the shoes.
+        position: "55% 70%",
+      },
+      cardPhoto: {
+        src: "/photo-hero-bench.jpg",
+        alt: "Martin Pavlovský při tlaku s jednoručkami na lavici",
+        // The low frame can't hold the whole person: keep the dumbbells and
+        // the press in view.
+        position: "50% 45%",
+      },
+      place: "BlackField gym, náměstí SNP, Brno",
     },
     seoTitle: "Osobní a kondiční trenér Brno",
     seoDescription:
@@ -520,6 +588,20 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         kind: "offer",
         featured: true,
         name: "Masáž 60 minut",
+        howItWorks: [
+          {
+            title: "Vybereš si délku a termín",
+            body: "30, 60, nebo 90 minut. Termín si zarezervuješ online.",
+          },
+          {
+            title: "Probereme, co tě trápí",
+            body: "Než začnu, zeptám se na tvůj zdravotní stav, trénink a místa, která bolí nebo jsou ztuhlá.",
+          },
+          {
+            title: "Masáž podle toho, co tělo potřebuje",
+            body: "Klasická, nebo sportovní, v plně vybaveném centru Cesta integrity v Jundrově. S sebou nic nepotřebuješ.",
+          },
+        ],
         orderGroup: "masaz",
         tall: true,
         price: "900 Kč",
@@ -546,6 +628,23 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         description: "Celé tělo, nebo víc času na hlubší práci.",
       },
     ],
+    overview: {
+      summary:
+        "Klasická a sportovní masáž na 30, 60 nebo 90 minut. Pro regeneraci po tréninku i po dni u počítače.",
+      teaser:
+        "Uleví ztuhlým svalům po tréninku i zádům po dni u počítače. Přijít můžeš, i když nechodíš na trénink ani na výživu.",
+      forWhom: [
+        "Po tréninku máš ztuhlé svaly a dlouho se z toho dostáváš.",
+        "Celý den sedíš u počítače a bolí tě záda nebo šíje.",
+        "Nechodíš na trénink ani na výživu, jen si chceš odpočinout.",
+      ],
+      gains: [
+        "Nejdřív probereme, co tě trápí, a zaměřím se přesně tam.",
+        "S sebou nic nepotřebuješ, všechno je připravené.",
+        "Přijít můžeš i bez tréninku nebo výživy.",
+      ],
+      place: "Cesta integrity, Brno-Jundrov",
+    },
     seoTitle: "Klasické a sportovní masáže Brno",
     seoDescription:
       "Klasická a sportovní masáž v Brně-Jundrově. Tělo, které se dobře regeneruje, dostane z tréninku víc.",
@@ -554,6 +653,103 @@ export const SERVICES_CONTENT: ServiceContent[] = [
       "Masáž zaměřená na to, co tělo zrovna potřebuje",
       "Plně vybavené centrum Cesta integrity, nic si nemusíš brát s sebou",
       "Délka podle potřeby: 30, 60 nebo 90 minut",
+    ],
+  },
+  // Not one of the three pillars (on the overview it shares a row with
+  // masáž). Not in the booking system yet, so every CTA is „Domluvit“.
+  {
+    id: "kineziotejping",
+    icon: Bandage,
+    name: "Kineziotejping",
+    price: "350 Kč",
+    unit: "/ jedna partie",
+    intro:
+      "Pružný tejp, který podpoří přetížený sval nebo kloub a nebrání ti v pohybu. Hodí se při bolesti zad, kolene nebo ramene, při návratu ke sportu i do běžného dne. Než nalepím první proužek, probereme, co tě trápí. A když tejp smysl nedává, řeknu ti to na rovinu.",
+    highlights: [
+      "Podpora přetíženého svalu nebo kloubu bez omezení pohybu",
+      "Vydrží několik dní, i při tréninku a ve sprše",
+      "Na začátku probereme, co tě trápí a kde",
+      "Přijít může každý, nemusíš být klient tréninku ani výživy",
+    ],
+    format: "Cesta integrity, Brno-Jundrov, nebo kde spolu trénujeme",
+    detailFormat: "Cesta integrity, Brno-Jundrov, nebo kde spolu trénujeme",
+    ctaLabel: "Domluvit tejpování",
+    listOverview: {
+      intro:
+        "Pružný tejp pro přetížené svaly a klouby. Podpoří tě při tréninku i v běžném dni.",
+      pillarOffers: ["Jedna partie", "Více partií najednou", "Tejpování k masáži"],
+      unit: "/ jedna partie",
+    },
+    catalog: [
+      {
+        kind: "offer",
+        featured: true,
+        name: "Tejpování jedné partie",
+        howItWorks: [
+          {
+            title: "Domluvíme se",
+            body: "Napíšeš mi, co tě trápí, a domluvíme termín. V Cesta integrity v Jundrově, nebo tam, kde spolu trénujeme.",
+          },
+          {
+            title: "Probereme, co tě trápí",
+            body: "Zeptám se, kde a kdy to bolí a co děláš. Když tejp smysl nedává, řeknu ti to na rovinu.",
+          },
+          {
+            title: "Nalepím tejp a ukážu ti, jak s ním zacházet",
+            body: "Tejp vydrží zhruba 3 až 5 dní, i při tréninku a ve sprše. Ukážu ti, jak ho po pár dnech šetrně sundat.",
+          },
+        ],
+        tall: true,
+        price: "350 Kč",
+        unit: "cca 20 min",
+        description:
+          "Jedno místo, které potřebuje podporu: koleno, kotník, rameno, šíje, nebo bedra.",
+        includes: [
+          "Na začátku probereme, co tě trápí",
+          "Ukážu ti, jak s tejpem zacházet a kdy ho sundat",
+          "Tejp vydrží zhruba 3 až 5 dní",
+        ],
+      },
+      {
+        kind: "offer",
+        name: "Více partií",
+        price: "550 Kč",
+        unit: "cca 35 min",
+        description: "Dvě a víc míst najednou, třeba záda a ramena, nebo obě kolena.",
+      },
+      {
+        kind: "offer",
+        name: "Tejpování k masáži",
+        price: "+ 200 Kč",
+        unit: "k jakékoliv masáži",
+        description:
+          "Po masáži nalepím tejp na místo, na kterém jsme pracovali, ať úleva vydrží déle.",
+      },
+    ],
+    overview: {
+      summary:
+        "Tejpování přetížených svalů a kloubů pružným tejpem. Jedna partie, víc míst najednou, nebo k masáži.",
+      teaser:
+        "Pružný tejp ulevuje přetíženým místům při tréninku i v běžném dni. Hodí se třeba při bolesti zad, kolene nebo při návratu ke sportu.",
+      forWhom: [
+        "Máš přetížené koleno, rameno nebo záda.",
+        "Vracíš se ke sportu po pauze nebo po zranění.",
+        "Chceš, aby úleva po masáži vydržela déle.",
+      ],
+      gains: [
+        "Na začátku probereme, co tě trápí.",
+        "Tejp vydrží zhruba 3 až 5 dní, i při tréninku a ve sprše.",
+        "Ukážu ti, jak s ním zacházet a kdy ho sundat.",
+      ],
+      place: "Cesta integrity, Brno-Jundrov, nebo kde spolu trénujeme",
+    },
+    seoTitle: "Kineziotejping Brno",
+    seoDescription:
+      "Kineziotejping v Brně-Jundrově nebo při tréninku. Podpora přetížených svalů a kloubů od 350 Kč za jednu partii.",
+    includes: [
+      "Rozbor toho, co tě trápí, než začneme",
+      "Tejpování jedné nebo více partií",
+      "Rady, jak s tejpem zacházet a kdy ho sundat",
     ],
   },
 ];

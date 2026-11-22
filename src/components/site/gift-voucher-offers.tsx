@@ -80,13 +80,14 @@ export function GiftVoucherOffers({ services }: { services: VoucherService[] }) 
             description={tile.description}
             variants={options.map((o) => ({ label: o.name, price: formatPrice(o.priceCents) }))}
             price={`od ${formatPrice(cheapest)}`}
-            cta={
+            action={(button) => (
               <GiftVoucherBuySheet
                 services={options}
                 title={`Poukaz: ${tile.name}`}
                 trigger="Koupit poukaz"
+                triggerVariant={button.variant}
               />
-            }
+            )}
           />
         );
       })}

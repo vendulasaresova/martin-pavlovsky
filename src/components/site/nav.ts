@@ -2,7 +2,7 @@
 // pill header (site-header.tsx) and the footer (site-footer.tsx) so the two
 // can't drift. Route-group pages under src/app/(marketing) keep their clean
 // top-level URLs (the "(marketing)" folder is not a segment).
-import { Apple, Dumbbell, HandHeart, type LucideIcon } from "lucide-react";
+import { Apple, Bandage, Dumbbell, HandHeart, type LucideIcon } from "lucide-react";
 
 export type MarketingNavItem = {
   href: string;
@@ -19,6 +19,7 @@ export const MARKETING_NAV: MarketingNavItem[] = [
       { href: "/sluzby/vyziva", label: "Výživa", icon: Apple },
       { href: "/sluzby/trenink", label: "Trénink", icon: Dumbbell },
       { href: "/sluzby/masaz", label: "Masáže", icon: HandHeart },
+      { href: "/sluzby/kineziotejping", label: "Kineziotejping", icon: Bandage },
     ],
   },
   { href: "/cenik", label: "Ceník" },

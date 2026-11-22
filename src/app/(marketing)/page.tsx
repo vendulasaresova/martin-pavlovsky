@@ -13,7 +13,7 @@ import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { JsonLd } from "@/components/site/json-ld";
 import { NextLecture } from "@/components/site/next-lecture";
 import { Section } from "@/design-system/layout/section";
-import { ServicesAccordion } from "@/components/site/services-accordion";
+import { ServicesOverview } from "@/components/site/services-overview";
 import {
   HERO_AVAILABILITY_LABEL,
 } from "@/lib/constants";
@@ -21,12 +21,6 @@ import { getPublishedUpcomingLectures } from "@/lib/db/queries/lectures";
 import { businessJsonLd } from "@/lib/structured-data";
 import { pageContainerVariants } from "@/design-system/layout/page-container";
 import { cn } from "@/lib/utils";
-
-// Title/description come from the root layout's defaults, which are written
-// for this page.
-export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-};
 
 const PROOF = [
   {
@@ -74,6 +68,12 @@ function HeroGlow() {
     />
   );
 }
+
+// Title/description come from the root layout's defaults, which are written
+// for this page.
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function Home() {
   const lectures = await getPublishedUpcomingLectures().catch((error) => {
@@ -168,10 +168,10 @@ export default async function Home() {
       <Section
         id="sluzby"
         eyebrow="Služby"
-        title="Tři pilíře, jeden plán."
+        title="Víc pilířů, jeden cíl."
         description="Vyber si jeden. Nebo je spoj do jednoho plánu."
       >
-        <ServicesAccordion context="home" />
+        <ServicesOverview variant="brief" context="home" />
       </Section>
 
       {/* Client zone */}

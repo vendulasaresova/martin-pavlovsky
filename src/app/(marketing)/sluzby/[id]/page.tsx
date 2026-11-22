@@ -45,12 +45,14 @@ const OFFERS_TITLE: Record<string, string> = {
   vyziva: "Od jednoho plánu po celou spolupráci.",
   trenink: "Se mnou v gymu, nebo sám podle plánu.",
   masaz: "Tři délky, klasická, nebo sportovní.",
+  kineziotejping: "Jedno místo, víc míst, nebo k masáži.",
 };
 
 const FAQ_TITLE: Record<string, string> = {
   vyziva: "Otázky k výživě.",
   trenink: "Otázky k tréninku.",
   masaz: "Otázky k masáži.",
+  kineziotejping: "Otázky k tejpování.",
 };
 
 // Detail page for one service — same shape as /prednasky/[id] (photo + info

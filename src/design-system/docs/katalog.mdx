@@ -89,7 +89,7 @@ Všechny atomy žijí v `src/design-system/atoms/` a importují se cestou `@/des
 | **Card** | Kontejner obsahu | ● | ● | ● | jeden tvar (zaoblená, bez rámečku); `inverse`; `interactive`; `sm` | prop `elevated` (62 míst, teď výchozí), ruční `rounded-2xl/3xl`, CSS přepis karet v klientské zóně, nikdy nevykreslený čárkovaný okraj | ✅ |
 | **Tile** | Karta s ikonou, názvem a šipkou (rozcestník) | ● | ● | · | | | ✅ přesunuto |
 | **SectionHeader** | Nadpis sekce (`text-h2`) + odkaz nebo akce vpravo | ● | ● | ● | `link` (Vše →), `action` | 47 nadpisů sekcí ve 3 zápisech a 2 váhách (teď role `text-h2`), 5 řádků „nadpis + odkaz“ | ✅ |
-| **Accordion** | Rozbalovací seznam | ● | ● | ● | `card` (KZ, admin) / `web` (časté dotazy, seznam služeb) | přímé použití primitivu ve `Faq` a `ServicesList` | ✅ |
+| **Accordion** | Rozbalovací seznam | ● | ● | ● | `card` (KZ, admin) / `web` (časté dotazy) | přímé použití primitivu ve `Faq` (seznam služeb je teď z `OfferCard`) | ✅ |
 | **Collapsible** | Jedna rozbalovací část | · | ● | ● | | | ✅ |
 | **Calendar** | Měsíční kalendář | ● | ● | ● | | | ✅ |
 | **Tooltip**, **Popover**, **DropdownMenu** | Plovoucí obsah | ● | ● | ● | | | ✅ |
@@ -188,7 +188,7 @@ Střední vrstva: vzory, které se opakují napříč webem, klientskou zónou a
 | **LectureCard** | Přednáška / workshop v mřížce (fotka, typ, datum, místo, cena) | ● | ● | · | existuje; popisky typů sdílené (`lib/lecture-labels`) | 🔧 |
 | **LectureListItem** | Přednáška v seznamu adminu (název, typ, kdy, kde, přihlášení, cena) | · | · | ● | 2 kopie: stránka Přednášky a přehled adminu | ✅ |
 | **LectureDetail** | Tělo detailu přednášky: fotka a karta s údaji a registrací | ● | ● | · | dvě skoro stejné stránky (web 166 řádků, KZ 138); teď `components/lecture-detail.tsx` + načtení dat `lib/lecture-detail.ts`, hlavička a „Co si z toho odneseš?“ podle zóny | ✅ |
-| **OfferCard** | Služba s cenou, odrážkami a tlačítkem | ● | ● | · | `default` / `featured` (Oblíbené); volitelně `media` (snímek nahoře), `sideMedia` (fotka vedle), `wide`. Nahradila karty v ceníku a dvě různé karty nabídek (stránky služeb i objednávka v KZ) | ✅ |
+| **OfferCard** | Služba s cenou, odrážkami a tlačítkem | ● | ● | · | `default` / `featured` (větší název a cena); `popular` („Oblíbené“ + plné tlačítko); volitelně `media` (snímek nahoře), `sideMedia` (fotka vedle), `wide`. **Tlačítko určuje karta:** `action` dostane styl (plné u `popular`, jinak obrysové, vždy `xl`), stránka dodá jen akci a sloveso: „Objednat“, „Domluvit“, „Zjistit víc“, „Koupit poukaz“. Popisek ceny vždy pod cenou. Nahradila karty v ceníku a dvě různé karty nabídek (stránky služeb i objednávka v KZ); používá ji i přehled služeb | ✅ |
 
 ### Dokončení z vlny 1
 

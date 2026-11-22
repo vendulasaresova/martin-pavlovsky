@@ -248,7 +248,7 @@ export default async function PricingPage() {
             return (
               <OfferCard
                 key={plan.name}
-                eyebrow={plan.highlight ? "Oblíbené" : undefined}
+                popular={plan.highlight}
                 name={plan.name}
                 description={plan.description}
                 includes={plan.includes}
@@ -256,18 +256,18 @@ export default async function PricingPage() {
                 price={plan.price}
                 unit={plan.unit}
                 className="h-full"
-                cta={
+                action={(button) =>
                   options.length > 0 ? (
                     <PublicOrderSheet
                       trigger="Objednat"
                       title={plan.name}
                       options={options}
-                      triggerVariant={plan.highlight ? "default" : "outline"}
-                      triggerSize={plan.highlight ? "xl" : "sm"}
+                      triggerVariant={button.variant}
+                      triggerSize={button.size}
                     />
                   ) : (
-                    <InlineBookingCta variant={plan.highlight ? "primary" : "outline"}>
-                      Domluvit úvodní setkání
+                    <InlineBookingCta variant={button.variant === "default" ? "primary" : "outline"}>
+                      Domluvit
                     </InlineBookingCta>
                   )
                 }

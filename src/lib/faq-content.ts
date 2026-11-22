@@ -9,6 +9,21 @@ export type FaqEntry = {
 
 export const FAQ_CONTENT: FaqEntry[] = [
   {
+    q: "Jak dlouho tejp vydrží?",
+    a: "Obvykle 3 až 5 dní. Můžeš s ním normálně trénovat i se sprchovat. Po sprše ho jen jemně osuš ručníkem, netři ho.",
+    services: ["kineziotejping"],
+  },
+  {
+    q: "Bolí nalepení nebo sundání tejpu?",
+    a: "Nalepení nebolí. Sundávej ho pomalu a ve směru růstu chloupků, nejlíp po sprše, kdy lepidlo povolí.",
+    services: ["kineziotejping"],
+  },
+  {
+    q: "Pomůže tejp na každou bolest?",
+    a: "Ne. Tejp je podpora, ne léčba. Ulevit může přetíženým svalům a kloubům, ale s čerstvým zraněním nebo silnou bolestí patří první krok k lékaři. Když tejp smysl nedává, řeknu ti to na rovinu.",
+    services: ["kineziotejping"],
+  },
+  {
     q: "Nikdy jsem pořádně necvičil/a. Není to pro pokročilé?",
     a: "Naopak. Většina klientů začíná od nuly nebo po delší pauze. Tréninky i plán stavím podle tvé aktuální kondice a cílů.",
     services: ["trenink"],

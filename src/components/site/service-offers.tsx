@@ -1,6 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 
 import { HowItWorksDrawer } from "@/components/site/how-it-works-drawer";
 import {
@@ -8,12 +6,12 @@ import {
   type PublicOrderConfig,
   type PublicOrderOption,
 } from "@/components/site/public-order-sheet";
-import { SiteButton } from "@/components/site/site-button";
 import type { CollagePhoto, ServiceCatalogItem, ServiceOfferItem } from "@/lib/services-content";
 import { ORDER_GROUPS, orderGroupOptions } from "@/lib/public-order-map";
 import { cn } from "@/lib/utils";
 import { TextLink } from "@/design-system/atoms/text-link";
-import { OfferCard } from "@/design-system/organisms/offer-card";
+import { OfferCard, type OfferActionStyle } from "@/design-system/organisms/offer-card";
+import { LinkButton } from "@/design-system/atoms/link-button";
 
 // Everything a card can be ordered as, for the sheet's variant select: the
 // card's own headline offer first (if orderable), then each orderable
@@ -42,6 +40,41 @@ function orderSetup(
     if (config) options.push({ label: variant.orderLabel ?? variant.label, config });
   }
   return { options, title: offer.name };
+}
+
+// The card's one action: „Objednat“ when it can be ordered right here,
+// otherwise „Domluvit“ (the intro call, or masáž's own booking). Same button
+// either way; OfferCard decides how it looks.
+function OfferAction({
+  button,
+  options,
+  defaultOption,
+  title,
+  bookingHref,
+  prefill,
+}: {
+  button: OfferActionStyle;
+  options: PublicOrderOption[];
+  defaultOption?: number;
+  title: string;
+  bookingHref: string;
+  prefill?: { name: string; email: string; phone: string | null };
+}) {
+  return options.length > 0 ? (
+    <PublicOrderSheet
+      trigger="Objednat"
+      title={title}
+      options={options}
+      defaultOption={defaultOption}
+      triggerVariant={button.variant}
+      triggerSize={button.size}
+      prefill={prefill}
+    />
+  ) : (
+    <LinkButton href={bookingHref} cta variant={button.variant} size={button.size}>
+      Domluvit
+    </LinkButton>
+  );
 }
 
 function PhotoFill({ photo, sizes }: { photo: CollagePhoto; sizes: string }) {
@@ -76,7 +109,7 @@ function FeaturedOffer({
   return (
     <OfferCard
       size="featured"
-      eyebrow="Oblíbené"
+      popular
       name={offer.name}
       description={offer.description}
       includes={offer.includes}
@@ -98,21 +131,16 @@ function FeaturedOffer({
           />
         )
       }
-      cta={
-        options.length > 0 ? (
-          <PublicOrderSheet
-            trigger="Objednat"
-            title={title}
-            options={options}
-            defaultOption={defaultOption}
-            triggerVariant="default"
-            triggerSize="xl"
-            prefill={prefill}
-          />
-        ) : (
-          <SiteButton href={bookingHref}>{ctaLabel}</SiteButton>
-        )
-      }
+      action={(button) => (
+        <OfferAction
+          button={button}
+          options={options}
+          defaultOption={defaultOption}
+          title={title}
+          bookingHref={bookingHref}
+          prefill={prefill}
+        />
+      )}
       sideMedia={
         offer.photo && <PhotoFill photo={offer.photo} sizes="(min-width: 1024px) 30vw, 100vw" />
       }
@@ -179,25 +207,16 @@ function Offer({
           </TextLink>
         )
       }
-      cta={
-        options.length > 0 ? (
-          <PublicOrderSheet
-            trigger="Objednat"
-            title={title}
-            options={options}
-            defaultOption={defaultOption}
-            prefill={prefill}
-          />
-        ) : (
-          <Link href={bookingHref} className="group inline-flex items-center gap-1 text-base">
-            {/* The underline draws in from the left on hover, as thick as the letters. */}
-            <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_0.09em] bg-[position:0_100%] bg-no-repeat pb-0.5 transition-[background-size] duration-300 ease-out group-hover:bg-[length:100%_0.09em] group-focus-visible:bg-[length:100%_0.09em]">
-              Domluvit
-            </span>
-            <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
-        )
-      }
+      action={(button) => (
+        <OfferAction
+          button={button}
+          options={options}
+          defaultOption={defaultOption}
+          title={title}
+          bookingHref={bookingHref}
+          prefill={prefill}
+        />
+      )}
     />
   );
 }

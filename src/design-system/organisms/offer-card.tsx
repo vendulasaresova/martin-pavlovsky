@@ -8,11 +8,14 @@ import { cn } from "@/lib/utils"
 
 type OfferVariant = { label: string; price: string }
 
+/** How the card's one action button looks: the card decides, the page only supplies the action. */
+type OfferActionStyle = { variant: "default" | "outline"; size: "xl" }
+
 type OfferCardProps = {
   name: string
   description?: React.ReactNode
-  /** Small label above the name, e.g. „Oblíbené“. */
-  eyebrow?: React.ReactNode
+  /** The offer you most want to sell: „Oblíbené“ above the name and a filled action button. */
+  popular?: boolean
   /** Next to the name, top right, e.g. the „Jak to probíhá“ button. */
   aside?: React.ReactNode
   /** What's included, a check list. */
@@ -21,17 +24,21 @@ type OfferCardProps = {
   variants?: OfferVariant[]
   /** The headline price, e.g. „2 990 Kč“ or „od 3 325 Kč“. */
   price: string
-  /** Under or next to the price, e.g. „/ trénink cca 75 min“. */
+  /** Under the price, e.g. „/ trénink cca 75 min“. */
   unit?: string
-  /** The order button. One per card, bottom right next to the price. */
-  cta: React.ReactNode
+  /**
+   * The one action, bottom right next to the price. Gets the button style to use (filled on a
+   * popular card, outline otherwise, always `xl`), so every card's button looks the same; the
+   * page only picks the action and its label: „Objednat“, „Domluvit“, „Zjistit víc“, „Koupit poukaz“.
+   */
+  action: (button: OfferActionStyle) => React.ReactNode
   /** Anything between the header and the list, e.g. a „Ukázka plánu“ link. */
   extra?: React.ReactNode
   /** A picture at the top of the card (an app screenshot). */
   media?: React.ReactNode
   /** A photo beside the content, filling the card's height (featured offer). */
   sideMedia?: React.ReactNode
-  /** `featured`: the service you most want to sell, bigger name and price. */
+  /** `featured`: bigger name and price, for the service's main offer on its page. */
   size?: "default" | "featured"
   /** Two columns from lg: text left, price and button right. */
   wide?: boolean
@@ -46,13 +53,13 @@ type OfferCardProps = {
 function OfferCard({
   name,
   description,
-  eyebrow,
+  popular = false,
   aside,
   includes,
   variants,
   price,
   unit,
-  cta,
+  action,
   extra,
   media,
   sideMedia,
@@ -82,7 +89,7 @@ function OfferCard({
         {/* The text keeps its own column, so the aside never has the description running under it. */}
         <div className="flex items-start justify-between gap-8">
           <div className={cn("flex flex-col", featured ? "gap-2" : "gap-1.5")}>
-            {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+            {popular && <Eyebrow>Oblíbené</Eyebrow>}
             <h3 className={cn("text-balance", featured ? "text-h1" : "text-h2")}>{name}</h3>
             {description && (
               <p className={cn("text-pretty text-muted-foreground", !featured && "text-sm")}>{description}</p>
@@ -112,11 +119,12 @@ function OfferCard({
             </ul>
           )}
           <div className="flex items-end justify-between gap-3">
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            {/* The unit always goes under the price, never beside it, so no card wraps differently. */}
+            <div className="flex flex-col gap-0.5">
               <Price size={featured ? "2xl" : "lg"}>{price}</Price>
               {unit && <span className="text-sm text-muted-foreground">{unit}</span>}
             </div>
-            <div className="shrink-0">{cta}</div>
+            <div className="shrink-0">{action({ variant: popular ? "default" : "outline", size: "xl" })}</div>
           </div>
         </div>
       </div>
@@ -127,4 +135,4 @@ function OfferCard({
 }
 
 export { OfferCard }
-export type { OfferCardProps, OfferVariant }
+export type { OfferActionStyle, OfferCardProps, OfferVariant }

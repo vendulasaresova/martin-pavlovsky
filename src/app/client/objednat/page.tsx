@@ -38,7 +38,7 @@ export default async function ClientOrderPage() {
     <PageContainer>
       <PageHeader title="Objednat" description="Cokoliv dalšího si můžeš rovnou objednat tady. Platí se stejně jako na webu, přes QR kód." />
 
-      {SERVICES_CONTENT.map((service) => {
+      {SERVICES_CONTENT.filter((service) => service.id !== "kineziotejping").map((service) => {
         const catalog = withLiveBundlePrices(service.catalog ?? [], packages);
         if (catalog.length === 0) return null;
         return (

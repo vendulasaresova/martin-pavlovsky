@@ -4,7 +4,7 @@ import { InlineBookingCta } from "@/components/site/inline-booking-panel";
 import { FeatureList } from "@/design-system/molecules/feature-list";
 import { PageHero } from "@/design-system/layout/page-hero";
 import { Section } from "@/design-system/layout/section";
-import { ServicesAccordion } from "@/components/site/services-accordion";
+import { ServicesOverview } from "@/components/site/services-overview";
 import { SiteButton } from "@/components/site/site-button";
 
 export const metadata: Metadata = {
@@ -42,7 +42,7 @@ export default function ServicesPage() {
       </PageHero>
 
       <Section>
-        <ServicesAccordion context="sluzby" />
+        <ServicesOverview variant="full" />
       </Section>
 
       <Section eyebrow="Vzájemná dohoda" title="Co čekat ode mě, co čekám od tebe.">
