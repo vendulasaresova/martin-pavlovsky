@@ -55,3 +55,6 @@ next-env.d.ts
 # storybook
 /storybook-static
 *storybook.log
+
+# Local secrets kept next to the analysis notes, never committed
+analysis/cron_secret.txt
