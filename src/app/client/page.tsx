@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { cookies } from "next/headers";
+import { Activity, CalendarCheck } from "lucide-react";
 
 import { EmptyScheduleCard } from "@/components/client/empty-schedule-card";
 import { EventList } from "@/components/client/event-row";
@@ -9,6 +10,8 @@ import { NextAvailableSlotCard } from "@/components/client/next-available-slot-c
 import { OrderMoreCard } from "@/components/client/order-more-card";
 import { SlotReminderCard } from "@/components/client/slot-reminder-card";
 import { ProgressLineChart } from "@/components/client/progress-line-chart";
+import { EmptyState } from "@/design-system/molecules/empty-state";
+import { IconChip } from "@/design-system/atoms/icon-chip";
 import { LectureCard } from "@/components/lecture-card";
 import { Card, CardContent } from "@/design-system/molecules/card";
 import { getCurrentClient } from "@/lib/auth/get-current-client";
@@ -151,20 +154,36 @@ export default async function ClientTodayPage() {
               </p>
             </div>
 
-            <div className="flex gap-4 border-t border-primary-foreground/10 pt-5 sm:gap-8 sm:pt-6">
-              <Stat size="lg" value={stats.daysSinceStart ?? "—"} label="dní v programu" />
-              <Stat
-                size="lg"
-                value={stats.trainingThisMonth ?? "—"}
-                label="tréninků tento měsíc"
-                caption={formatMonthDelta(stats.trainingMonthDelta)}
-              />
-              <Stat
-                size="lg"
-                value={stats.totalCompleted ?? "—"}
-                label="celkem absolvováno"
-              />
-            </div>
+            {/* Before the first visit every number would be 0 or „—“: the same
+                widget empty state as the chart beside it instead. */}
+            {stats.daysSinceStart == null && !stats.trainingThisMonth && !stats.totalCompleted ? (
+              <div className="flex items-start gap-3 border-t border-primary-foreground/10 pt-7 sm:pt-8">
+                <IconChip size="lg" tone="inverse">
+                  <CalendarCheck strokeWidth={1.5} />
+                </IconChip>
+                <div className="flex flex-col gap-1">
+                  <h3 className="text-h3 text-primary-foreground">Tady uvidíš svoje čísla</h3>
+                  <p className="text-sm text-pretty text-primary-foreground/70">
+                    Dny v programu a odcvičené tréninky se začnou počítat po první návštěvě.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex gap-4 border-t border-primary-foreground/10 pt-5 sm:gap-8 sm:pt-6">
+                <Stat size="lg" value={stats.daysSinceStart ?? "—"} label="dní v programu" />
+                <Stat
+                  size="lg"
+                  value={stats.trainingThisMonth ?? "—"}
+                  label="tréninků tento měsíc"
+                  caption={formatMonthDelta(stats.trainingMonthDelta)}
+                />
+                <Stat
+                  size="lg"
+                  value={stats.totalCompleted ?? "—"}
+                  label="celkem absolvováno"
+                />
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -175,7 +194,18 @@ export default async function ClientTodayPage() {
             ) : (
               <>
                 <span className="text-xs text-muted-foreground">Absolvované návštěvy</span>
-                <ProgressLineChart points={stats.progressSeries} />
+                <ProgressLineChart
+                  points={stats.progressSeries}
+                  empty={
+                    <EmptyState
+                      variant="placeholder"
+                      icon={<Activity strokeWidth={1.5} />}
+                      title="Tady uvidíš svůj pokrok"
+                    >
+                      Po prvním tréninku nebo konzultaci tu začnou přibývat tvoje návštěvy.
+                    </EmptyState>
+                  }
+                />
               </>
             )}
           </CardContent>

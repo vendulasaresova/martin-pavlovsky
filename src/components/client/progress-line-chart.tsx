@@ -1,5 +1,7 @@
 "use client";
 
+import type * as React from "react";
+
 import { LineChart } from "@/design-system/organisms/line-chart";
 
 export type ProgressPoint = { date: string; cumulative: number };
@@ -16,7 +18,14 @@ export type ProgressPoint = { date: string; cumulative: number };
 // own running total instead of an external target weight) — solid running
 // above it means recently faster than their own average, below means
 // slower. No fabricated external benchmark either way.
-export function ProgressLineChart({ points }: { points: ProgressPoint[] }) {
+export function ProgressLineChart({
+  points,
+  empty,
+}: {
+  points: ProgressPoint[];
+  /** Shown instead of the plain sentence when there's no session yet. */
+  empty?: React.ReactNode;
+}) {
   const max = Math.max(1, ...points.map((p) => p.cumulative));
   const last = points[points.length - 1];
   const count = (value: number) => String(Math.round(value));
@@ -27,6 +36,7 @@ export function ProgressLineChart({ points }: { points: ProgressPoint[] }) {
       date={(p) => p.date}
       label="Absolvovaná sezení"
       emptyText="Zatím žádná sezení."
+      empty={empty}
       yDomain={[0, max * 1.15]}
       legend={points.length > 1}
       series={[

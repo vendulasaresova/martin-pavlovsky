@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import { cs } from "date-fns/locale";
-import { Lock } from "lucide-react";
+import { ChartPie, Scale } from "lucide-react";
 
 import { AddMeasurementDialog } from "@/components/client/add-measurement-dialog";
 import { ChartCard } from "@/design-system/organisms/chart-card";
@@ -165,7 +165,15 @@ export default async function ClientMereniPage({
 
           <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <ChartCard title="Hmotnost">
-              <WeightProgressChart measurements={measurements} targetWeightKg={targetWeightKg} />
+              <WeightProgressChart
+                measurements={measurements}
+                targetWeightKg={targetWeightKg}
+                empty={
+                  <EmptyState variant="placeholder" icon={<Scale strokeWidth={1.5} />} title="Tady uvidíš svou hmotnost">
+                    Graf se ukáže po prvním vážení. Přidáš ho tlačítkem Přidat měření.
+                  </EmptyState>
+                }
+              />
             </ChartCard>
             <ChartCard title="Tělesné složení">
               <InbodyCompositionChart measurements={inbodyMeasurements} />
@@ -203,13 +211,26 @@ export default async function ClientMereniPage({
           </div>
         </>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <ChartCard title="Hmotnost">
-            <WeightProgressChart measurements={measurements} />
+            <WeightProgressChart
+              measurements={measurements}
+                empty={
+                  <EmptyState variant="placeholder" icon={<Scale strokeWidth={1.5} />} title="Tady uvidíš svou hmotnost">
+                    Graf se ukáže po prvním vážení. Přidáš ho tlačítkem Přidat měření.
+                  </EmptyState>
+                }
+            />
           </ChartCard>
-          <EmptyState variant="card" icon={<Lock strokeWidth={1.5} />} title="InBody grafy">
-            Odemknou se po prvním InBody měření.
-          </EmptyState>
+          <ChartCard title="Tělesné složení">
+            <EmptyState
+              variant="placeholder"
+              icon={<ChartPie strokeWidth={1.5} />}
+              title="Tady uvidíš své tělesné složení"
+            >
+              Grafy tuku, svalů a skóre formy se ukážou po prvním InBody měření.
+            </EmptyState>
+          </ChartCard>
         </div>
       )}
 

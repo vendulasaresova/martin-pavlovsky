@@ -1,5 +1,7 @@
 "use client";
 
+import type * as React from "react";
+
 import { LineChart } from "@/design-system/organisms/line-chart";
 import type { ClientMeasurement } from "@/lib/db/queries/measurements";
 
@@ -15,10 +17,13 @@ export function WeightProgressChart({
   measurements,
   targetWeightKg,
   className,
+  empty,
 }: {
   measurements: ClientMeasurement[];
   targetWeightKg?: number | null;
   className?: string;
+  /** Shown instead of the plain sentence when there's no weigh-in yet. */
+  empty?: React.ReactNode;
 }) {
   const hasTarget = targetWeightKg != null;
   const n = measurements.length;
@@ -32,6 +37,7 @@ export function WeightProgressChart({
       date={(m) => m.measuredAt}
       label="Vývoj hmotnosti"
       emptyText="Zatím žádná měření."
+      empty={empty}
       className={className}
       legend={hasTarget}
       series={[

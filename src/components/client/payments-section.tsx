@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Package } from "lucide-react";
 
 import { OrderPackageSheet } from "@/components/client/order-package-sheet";
 import { PaymentSheet } from "@/components/client/payment-sheet";
@@ -70,9 +71,9 @@ export async function ClientPaymentsSection({ clientId }: { clientId: string }) 
           <OrderPackageSheet options={orderableOptions} />
         </div>
         {payable.length === 0 ? (
-          <EmptyState variant="card">
-              Zatím nemáš žádnou placenou službu.
-            </EmptyState>
+          <EmptyState variant="card" icon={<Package strokeWidth={1.5} />} title="Zatím žádná služba">
+            Plán nebo balíček, který si objednáš, uvidíš tady i s platbou a platností.
+          </EmptyState>
         ) : (
           <ItemList>
             {payable.map((assignment) => {

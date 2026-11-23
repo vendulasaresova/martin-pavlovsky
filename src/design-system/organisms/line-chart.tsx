@@ -47,6 +47,8 @@ type LineChartProps<T> = {
   /** What the chart shows, for screen readers, e.g. „Vývoj hmotnosti“. */
   label: string
   emptyText?: string
+  /** Replaces the plain empty sentence, e.g. an `EmptyState variant="placeholder"`. */
+  empty?: React.ReactNode
   onHoveredIndexChange?: (index: number | null) => void
   className?: string
 }
@@ -91,6 +93,7 @@ function LineChart<T>({
   size = "md",
   label,
   emptyText = "Zatím žádná data.",
+  empty,
   onHoveredIndexChange,
   className,
 }: LineChartProps<T>) {
@@ -112,6 +115,7 @@ function LineChart<T>({
   )
 
   if (data.length === 0) {
+    if (empty) return <div className={className}>{empty}</div>
     return (
       <div className={cn("flex h-24 items-center justify-center text-sm text-muted-foreground", className)}>
         {emptyText}

@@ -6,13 +6,14 @@ import { useRouter } from "next/navigation";
 import { copyTrainingContent, createBlankTraining } from "@/app/admin/clients/actions";
 import { Button } from "@/design-system/atoms/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/design-system/organisms/dialog";
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/design-system/organisms/sheet";
 import { toast } from "@/design-system/organisms/toast";
 import { LinkButton } from "@/design-system/atoms/link-button";
 import { ToggleGroup, ToggleGroupItem } from "@/design-system/molecules/toggle-group";
@@ -114,25 +115,26 @@ export function TrainingSessionActions({
           picker; with content "Upravit" goes to the editor and "Změnit"
           opens the picker — one consistent pair, no extra buttons. */}
       {(canChange || !trainingPlanId) && (
-      <Dialog open={copyOpen} onOpenChange={setCopyOpen}>
-          <DialogTrigger
+      <Sheet open={copyOpen} onOpenChange={setCopyOpen}>
+          <SheetTrigger
             render={
               <Button size="sm" variant={trainingPlanId ? "outline" : "default"} disabled={isPending} />
             }
           >
             {/* An empty training says so on its one button. */}
             {trainingPlanId ? "Změnit" : "Naplánovat trénink"}
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>{trainingPlanId ? "Změnit obsah tréninku" : "Naplánovat trénink"}</DialogTitle>
-            </DialogHeader>
+          </SheetTrigger>
+          <SheetContent>
+            <SheetHeader>
+              <SheetTitle>{trainingPlanId ? "Změnit obsah tréninku" : "Naplánovat trénink"}</SheetTitle>
+            </SheetHeader>
+            <SheetBody>
             <ToggleGroup
               variant="card"
               aria-label="Z čeho vyjít"
               value={sourceId}
               onValueChange={setSourceId}
-              className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto"
+              className="flex flex-col gap-4"
             >
               <SourceOption
                 source={{
@@ -168,7 +170,8 @@ export function TrainingSessionActions({
                 </div>
               )}
             </ToggleGroup>
-            <DialogFooter>
+            </SheetBody>
+            <SheetFooter>
               <Button
                 type="button"
                 size="sm"
@@ -184,9 +187,9 @@ export function TrainingSessionActions({
               >
                 {sourceId === NEW_TRAINING ? "Vytvořit" : "Zkopírovat"}
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </SheetFooter>
+          </SheetContent>
+        </Sheet>
       )}
     </div>
   );

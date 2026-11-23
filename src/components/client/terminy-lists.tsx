@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarPlus } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { EventRow, type ClientEvent } from "@/components/client/event-row";
@@ -30,9 +31,13 @@ export function TerminyLists({
       <section className="flex flex-col gap-4">
         <SectionLabel>Naplánované</SectionLabel>
         {upcomingEvents.length === 0 ? (
-          <EmptyState variant="card">
-              Zatím nemáš naplánovaný žádný termín.
-            </EmptyState>
+          <EmptyState
+            variant="card"
+            icon={<CalendarPlus strokeWidth={1.5} />}
+            title="Žádný naplánovaný termín"
+          >
+            Až si domluvíš trénink, konzultaci nebo masáž, uvidíš ho tady.
+          </EmptyState>
         ) : (
           <ItemList>
             {upcomingEvents.map((event) => (

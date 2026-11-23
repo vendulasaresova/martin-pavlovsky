@@ -11,14 +11,17 @@ import {
 } from "@/components/measurement-form-fields";
 import { Button } from "@/design-system/atoms/button";
 import { IconButton } from "@/design-system/atoms/icon-button";
+import { SubmitButton } from "@/design-system/atoms/submit-button";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/design-system/organisms/dialog";
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetFooter,
+  SheetForm,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/design-system/organisms/sheet";
 
 // Single entry point for both a home weigh-in and an InBody scan — the
 // kind is picked inside the form (see MeasurementFormFields). `compact`
@@ -34,21 +37,21 @@ export function AddMeasurementDialog({
   const [open, setOpen] = useState(false);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Sheet open={open} onOpenChange={setOpen}>
       {compact ? (
-        <DialogTrigger render={<IconButton variant="ghost" aria-label="Přidat měření" />}>
+        <SheetTrigger render={<IconButton variant="ghost" aria-label="Přidat měření" />}>
           <Plus />
-        </DialogTrigger>
+        </SheetTrigger>
       ) : (
-        <DialogTrigger render={<Button size="xl" variant="outline" />}>
+        <SheetTrigger render={<Button size="xl" variant="outline" />}>
           + Přidat měření
-        </DialogTrigger>
+        </SheetTrigger>
       )}
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Přidat měření</DialogTitle>
-        </DialogHeader>
-        <form
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Přidat měření</SheetTitle>
+        </SheetHeader>
+        <SheetForm
           action={async (formData) => {
             await submitMeasurement(formData, {
               weight: addMyMeasurement,
@@ -56,14 +59,17 @@ export function AddMeasurementDialog({
             });
             setOpen(false);
           }}
-          className="flex flex-col gap-4"
         >
-          <MeasurementFormFields idPrefix="client-measurement" defaultKind={defaultKind} />
-          <DialogFooter>
-            <Button type="submit" size="xl">Přidat</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          <SheetBody className="flex flex-col gap-4">
+            <MeasurementFormFields idPrefix="client-measurement" defaultKind={defaultKind} />
+          </SheetBody>
+          <SheetFooter>
+            <SubmitButton size="xl" loadingText="Přidávám…">
+              Přidat
+            </SubmitButton>
+          </SheetFooter>
+        </SheetForm>
+      </SheetContent>
+    </Sheet>
   );
 }
