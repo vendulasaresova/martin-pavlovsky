@@ -1,6 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Clock,
+  Coffee,
+  Flame,
+  Footprints,
+  HeartPulse,
+  Salad,
+  Target,
+  User,
+  Utensils,
+  Wheat,
+} from "lucide-react";
 
 import { saveMyAnamnesisDraft, submitMyAnamnesis } from "@/app/client/actions";
 import { Button } from "@/design-system/atoms/button";
@@ -9,11 +22,19 @@ import { Input } from "@/design-system/atoms/input";
 import { Label } from "@/design-system/atoms/label";
 import { RadioGroup, RadioGroupItem } from "@/design-system/molecules/radio-group";
 import { Textarea } from "@/design-system/atoms/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/design-system/molecules/select";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
+import { Stepper } from "@/design-system/molecules/stepper";
+import { DatePickerField } from "@/design-system/molecules/date-picker-field";
 import type { MyAnamnesis } from "@/lib/db/queries/anamnesis";
 import { MEAL_ORDER } from "@/lib/nutrition-meal-slugs";
 import { Alert } from "@/design-system/molecules/alert";
-import { SheetBody, SheetFooter, SheetHeader } from "@/design-system/organisms/sheet";
 
 export type IntakeAnswers = {
   sex: string | null;
@@ -141,9 +162,8 @@ function fromExisting(existing: MyAnamnesis | null): IntakeAnswers {
 }
 
 // Where the wizard opens — a client who filled in a few steps, saved a
-// draft (every "Další" writes one), and came back later (a real reload,
-// not just reopening the sheet — see keepMounted on its Sheet for that
-// case) used to always land back on "Základní údaje" even though their
+// draft (every "Další" writes one), and came back later used to always
+// land back on "Základní údaje" even though their
 // answers were still there underneath, which reads exactly like having
 // lost everything. Walks the same rules isStepValid uses below, stopping
 // at the first step that isn't actually complete yet, so a resumed
@@ -237,6 +257,25 @@ function computeResumeStep(existing: MyAnamnesis | null): number {
   }
   return STEP_TITLES.length - 1;
 }
+
+// Birth years offered by the date picker's year dropdown.
+const BIRTH_YEAR_TO = new Date().getFullYear() - 12;
+const BIRTH_YEAR_FROM = BIRTH_YEAR_TO - 88;
+
+// One icon per step, for the Stepper beside the form (same order as
+// STEP_TITLES below).
+const STEP_ICONS = [
+  <User key="0" />,
+  <Target key="1" />,
+  <HeartPulse key="2" />,
+  <Wheat key="3" />,
+  <Clock key="4" />,
+  <Footprints key="5" />,
+  <Utensils key="6" />,
+  <Salad key="7" />,
+  <Coffee key="8" />,
+  <Flame key="9" />,
+];
 
 const STEP_TITLES = [
   "Základní údaje",
@@ -362,6 +401,45 @@ function TextField({
   );
 }
 
+// A choice from a few options in one field, for when a radio list next to a
+// text input would sit badly (Pohlaví beside Datum narození).
+function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+  placeholder,
+  required,
+}: {
+  label: string;
+  value: string | null;
+  onChange: (value: string) => void;
+  options: string[];
+  placeholder?: string;
+  required?: boolean;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <FieldLabel required={required}>
+        <label htmlFor={id}>{label}</label>
+      </FieldLabel>
+      <Select value={value ?? null} onValueChange={(v) => v && onChange(v)}>
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option} value={option}>
+              {option}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
 function TextAreaField({
   label,
   value,
@@ -422,13 +500,17 @@ const HEALTH_ISSUE_OPTIONS = [
   "Něco jiného",
 ];
 
+// The intake questionnaire on its own page (/client/anamneza), one step at
+// a time: it used to live in a side sheet, which was cramped for this many
+// steps. When it's sent, the client goes to `doneHref`.
 export function IntakeWizard({
   existing,
-  onSubmitted,
+  doneHref,
 }: {
   existing: MyAnamnesis | null;
-  onSubmitted?: () => void;
+  doneHref: string;
 }) {
+  const router = useRouter();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(() => computeResumeStep(existing));
   const [answers, setAnswers] = useState<IntakeAnswers>(() => fromExisting(existing));
@@ -560,15 +642,21 @@ export function IntakeWizard({
     // click feel laggy for no benefit the client can see.
     void saveMyAnamnesisDraft(answers);
     setStep((s) => Math.min(s + 1, STEP_TITLES.length - 1));
-    scrollRef.current?.scrollTo({ top: 0 });
+    scrollRef.current?.scrollIntoView({ block: "start" });
+  }
+  // Back to a step already done (the Stepper's dots).
+  function goTo(index: number) {
+    if (index >= step) return;
+    setStep(index);
+    scrollRef.current?.scrollIntoView({ block: "start" });
   }
   function goBack() {
     setStep((s) => Math.max(s - 1, 0));
-    scrollRef.current?.scrollTo({ top: 0 });
+    scrollRef.current?.scrollIntoView({ block: "start" });
   }
 
   // Catches progress on whatever step the client was mid-typing when they
-  // closed the sheet — goNext above only checkpoints a step once they
+  // left the page — goNext above only checkpoints a step once they
   // actually move past it. Kept in a ref, synced every render by its own
   // effect, so the unmount effect below never needs to re-run (and
   // re-attach a new cleanup) on every keystroke — it only reads the ref's
@@ -597,77 +685,100 @@ export function IntakeWizard({
         setSubmitError(result.error);
         return;
       }
-      onSubmitted?.();
+      router.push(doneHref);
+      router.refresh();
     });
   }
 
   return (
-    // min-h-0 overrides the flex-item default of min-height:auto (sized to
-    // content), which is what was silently defeating the overflow-y-auto
-    // region below — without it, this column just grows to fit all the
-    // step content instead of scrolling within the sheet's bounded height.
-    <div className="flex min-h-0 flex-1 flex-col">
-      <SheetHeader>
+    // scroll-mt clears the sticky client header when a step change scrolls
+    // back to the top of the questionnaire.
+    // flex-1 so Zpět / Další sit at the bottom of the page even on a short
+    // step; scroll-mt clears the sticky client header when a step change
+    // scrolls back to the top.
+    <div ref={scrollRef} className="flex flex-1 scroll-mt-24 flex-col gap-8">
+      {/* From sm the steps as dots across the top (done ones can be
+          clicked to go back); on a phone, where ten dots don't fit, a
+          progress bar under the title. */}
+      <Stepper
+        steps={STEP_TITLES.map((label, i) => ({ label, icon: STEP_ICONS[i] }))}
+        current={step}
+        onStepClick={goTo}
+        className="hidden sm:block"
+      />
+      <div className="flex flex-col gap-3">
         <Eyebrow>Vstupní anamnéza</Eyebrow>
-        <h1 className="text-h2">
+        <h1 className="text-h1">
           {STEP_TITLES[step]}
         </h1>
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted sm:hidden">
           <div
             className="h-full rounded-full bg-primary transition-all"
             style={{ width: `${((step + 1) / STEP_TITLES.length) * 100}%` }}
           />
         </div>
-      </SheetHeader>
+      </div>
 
-      <SheetBody ref={scrollRef}>
+      <div>
         <div className="flex flex-col gap-6">
           {step === 0 && (
             <>
-              <RadioField
-                label="Pohlaví"
-                value={answers.sex}
-                onChange={(v) => set("sex", v)}
-                options={["Žena", "Muž", "Jiné"]}
-                required
-              />
-              <TextField
-                label="Datum narození"
-                type="date"
-                value={answers.birthDate}
-                onChange={(v) => set("birthDate", v)}
-                required
-              />
-              <TextField
-                label="Výška"
-                type="number"
-                value={answers.heightCm}
-                onChange={(v) => set("heightCm", v === "" ? null : Number(v))}
-                placeholder="Např. 170 cm"
-                required
-              />
-              <TextField
-                label="Hmotnost"
-                type="number"
-                value={answers.currentWeightKg}
-                onChange={(v) => set("currentWeightKg", v === "" ? null : Number(v))}
-                placeholder="Např. 70 kg"
-                required
-              />
-              <TextField
-                label="Obvod pasu"
-                type="number"
-                value={answers.waistCm}
-                onChange={(v) => set("waistCm", v === "" ? null : Number(v))}
-                placeholder="Např. 90 cm"
-              />
-              <TextField
-                label="Obvod boků"
-                type="number"
-                value={answers.hipCm}
-                onChange={(v) => set("hipCm", v === "" ? null : Number(v))}
-                placeholder="Např. 102 cm"
-              />
+              <div className="grid gap-6 sm:grid-cols-2">
+                <SelectField
+                  label="Pohlaví"
+                  value={answers.sex}
+                  onChange={(v) => set("sex", v)}
+                  options={["Žena", "Muž", "Jiné"]}
+                  placeholder="Vyber"
+                  required
+                />
+                <div className="flex flex-col gap-1.5">
+                  <FieldLabel required>
+                    <label htmlFor="intake-birth-date">Datum narození</label>
+                  </FieldLabel>
+                  <DatePickerField
+                    id="intake-birth-date"
+                    name="birthDate"
+                    defaultValue={answers.birthDate ?? undefined}
+                    onValueChange={(v) => set("birthDate", v)}
+                    years={[BIRTH_YEAR_FROM, BIRTH_YEAR_TO]}
+                  />
+                </div>
+              </div>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <TextField
+                  label="Výška"
+                  type="number"
+                  value={answers.heightCm}
+                  onChange={(v) => set("heightCm", v === "" ? null : Number(v))}
+                  placeholder="Např. 170 cm"
+                  required
+                />
+                <TextField
+                  label="Hmotnost"
+                  type="number"
+                  value={answers.currentWeightKg}
+                  onChange={(v) => set("currentWeightKg", v === "" ? null : Number(v))}
+                  placeholder="Např. 70 kg"
+                  required
+                />
+              </div>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <TextField
+                  label="Obvod pasu"
+                  type="number"
+                  value={answers.waistCm}
+                  onChange={(v) => set("waistCm", v === "" ? null : Number(v))}
+                  placeholder="Např. 90 cm"
+                />
+                <TextField
+                  label="Obvod boků"
+                  type="number"
+                  value={answers.hipCm}
+                  onChange={(v) => set("hipCm", v === "" ? null : Number(v))}
+                  placeholder="Např. 102 cm"
+                />
+              </div>
             </>
           )}
 
@@ -1067,12 +1178,18 @@ export function IntakeWizard({
 
           {step === 7 && (
             <>
-              <TextAreaField label="Snídaně" value={answers.breakfastDescription} onChange={(v) => set("breakfastDescription", v)} placeholder="Co si obvykle dáváš k snídani?" />
-              <TextAreaField label="Dopolední svačina" value={answers.morningSnackDescription} onChange={(v) => set("morningSnackDescription", v)} placeholder="Svačíš dopoledne? Co si na ni obvykle dáváš?" />
-              <TextAreaField label="Oběd" value={answers.lunchDescription} onChange={(v) => set("lunchDescription", v)} placeholder="Co obvykle jíš k obědu?" />
-              <TextAreaField label="Odpolední svačina" value={answers.afternoonSnackDescription} onChange={(v) => set("afternoonSnackDescription", v)} placeholder="Svačíš odpoledne? Co si na ni obvykle dáváš?" />
-              <TextAreaField label="Večeře" value={answers.dinnerDescription} onChange={(v) => set("dinnerDescription", v)} placeholder="Co obvykle jíš k večeři?" />
-              <TextAreaField label="Druhá večeře" value={answers.secondDinnerDescription} onChange={(v) => set("secondDinnerDescription", v)} placeholder="Dáváš si i druhou večeři? Co si na ni obvykle dáváš?" />
+              <div className="grid gap-6 sm:grid-cols-2">
+                <TextAreaField label="Snídaně" value={answers.breakfastDescription} onChange={(v) => set("breakfastDescription", v)} placeholder="Co si obvykle dáváš k snídani?" />
+                <TextAreaField label="Dopolední svačina" value={answers.morningSnackDescription} onChange={(v) => set("morningSnackDescription", v)} placeholder="Svačíš dopoledne? Co si na ni obvykle dáváš?" />
+              </div>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <TextAreaField label="Oběd" value={answers.lunchDescription} onChange={(v) => set("lunchDescription", v)} placeholder="Co obvykle jíš k obědu?" />
+                <TextAreaField label="Odpolední svačina" value={answers.afternoonSnackDescription} onChange={(v) => set("afternoonSnackDescription", v)} placeholder="Svačíš odpoledne? Co si na ni obvykle dáváš?" />
+              </div>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <TextAreaField label="Večeře" value={answers.dinnerDescription} onChange={(v) => set("dinnerDescription", v)} placeholder="Co obvykle jíš k večeři?" />
+                <TextAreaField label="Druhá večeře" value={answers.secondDinnerDescription} onChange={(v) => set("secondDinnerDescription", v)} placeholder="Dáváš si i druhou večeři? Co si na ni obvykle dáváš?" />
+              </div>
               <CheckboxGroupField
                 label="Která jídla bys chtěl/a mít zařazené v jídelníčku?"
                 value={answers.desiredMealTypes}
@@ -1191,9 +1308,9 @@ export function IntakeWizard({
             </Alert>
           )}
         </div>
-      </SheetBody>
+      </div>
 
-      <SheetFooter className="flex-row justify-between sm:justify-between">
+      <div className="mt-auto flex justify-between gap-3">
         <Button type="button" size="xl" variant="outline" onClick={goBack} disabled={step === 0}>
           Zpět
         </Button>
@@ -1211,7 +1328,7 @@ export function IntakeWizard({
             Další
           </Button>
         )}
-      </SheetFooter>
+      </div>
     </div>
   );
 }

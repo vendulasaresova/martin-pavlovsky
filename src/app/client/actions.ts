@@ -192,10 +192,9 @@ export async function submitMyAnamnesis(answers: IntakeAnswers) {
     await insertClientNotification(supabase, client.id, "intake_completed");
   }
 
-  // No redirect here — this runs from the notification-center drawer, which
-  // can be opened from any /client/* page, not just the overview. The
-  // caller (IntakeWizard) closes the drawer itself and calls router.refresh()
-  // to pick up the now-dismissed notification without a full navigation.
+  // No redirect here: the caller (IntakeWizard on /client/anamneza)
+  // navigates on itself and calls router.refresh() to pick up the
+  // now-dismissed prompt.
   // Martin hears about the first real submission (drafts don't count), so
   // he can start on the plan.
   if (!existing?.submittedAt) {

@@ -90,12 +90,13 @@ Všechny atomy žijí v `src/design-system/atoms/` a importují se cestou `@/des
 | **Tile** | Karta s ikonou, názvem a šipkou (rozcestník) | ● | ● | · | | | ✅ přesunuto |
 | **SectionHeader** | Nadpis sekce (`text-h2`) + odkaz nebo akce vpravo | ● | ● | ● | `link` (Vše →), `action` | 47 nadpisů sekcí ve 3 zápisech a 2 váhách (teď role `text-h2`), 5 řádků „nadpis + odkaz“ | ✅ |
 | **Accordion** | Rozbalovací seznam | ● | ● | ● | `card` (KZ, admin) / `web` (časté dotazy) | přímé použití primitivu ve `Faq` (seznam služeb je teď z `OfferCard`) | ✅ |
+| **Stepper** | Kroky vícekrokového formuláře v řadě nahoře | · | ● | · | hotový krok černý s fajfkou (kliknutím zpět), aktuální černý s ikonou, další břidlicové (`emphasis`) s ikonou; název v tooltipu | vstupní anamnéza na vlastní stránce (`/client/anamneza`), dřív jen ukazatel postupu | ✅ |
 | **Collapsible** | Jedna rozbalovací část | · | ● | ● | | | ✅ |
 | **Calendar** | Měsíční kalendář | ● | ● | ● | | | ✅ |
 | **Tooltip**, **Popover**, **DropdownMenu** | Plovoucí obsah | ● | ● | ● | | | ✅ |
 | **ChartLegend** | Legenda grafu | · | ● | ● | | 5 ručních kopií; součást `LineChart` | ✅ |
 | **FormSelect** | Výběr z pevného seznamu, odesílaný obyčejným formulářem | · | ● | ● | `autoSubmit` | `admin/form-select` (13 formulářů) | ✅ přesunuto |
-| **DatePickerField** | Výběr data v kalendáři uvnitř `Field` | · | ● | ● | | `components/date-picker-field` (9 míst) | ✅ přesunuto |
+| **DatePickerField** | Výběr data v kalendáři uvnitř `Field` (`years`: měsíc a rok z rozbalovacích seznamů, např. datum narození) | · | ● | ● | | `components/date-picker-field` (9 míst) | ✅ přesunuto |
 | **FileDropzone** | Nahrání souboru přetažením | · | · | ● | `accept`, `maxBytes`, `hint` | `components/file-dropzone` (InBody report) | ✅ přesunuto |
 | **ShowMoreList** | Pár položek a „Zobrazit další“ | · | ● | ● | `itemList` (karty / řádky) | `components/show-more-list` (8 seznamů) | ✅ přesunuto |
 | **DeleteIconButton** | Ikona koše s potvrzením | · | · | ● | | `admin/delete-icon-button` (7 míst) | ✅ přesunuto |

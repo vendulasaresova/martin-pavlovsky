@@ -132,7 +132,7 @@ export default async function ClientTodayPage() {
 
   return (
     <PageContainer>
-      {needsIntake && <IntakePromptCard anamnesis={anamnesis} />}
+      {needsIntake && <IntakePromptCard />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Card variant="inverse" className="relative overflow-hidden">

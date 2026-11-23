@@ -131,7 +131,6 @@ async function HeaderContent() {
         <DesktopNav nutritionPlanAssignmentId={nutritionPlanAssignmentId} hasTraining={hasTraining} />
         <NotificationCenter
           needsIntake={!myAnamnesis?.submittedByClientAt}
-          existing={myAnamnesis}
           notifications={notifications}
         />
       </div>

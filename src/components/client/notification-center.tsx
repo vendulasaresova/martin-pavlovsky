@@ -13,11 +13,9 @@ import {
 } from "lucide-react";
 
 import { markNotificationsRead } from "@/app/client/actions";
-import { IntakeWizard } from "@/components/client/intake-wizard";
 import { IconButton } from "@/design-system/atoms/icon-button";
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
-import type { MyAnamnesis } from "@/lib/db/queries/anamnesis";
 import type { ClientNotification } from "@/lib/db/queries/notifications";
 import { formatCzechDayMonth } from "@/lib/date";
 import { cn } from "@/lib/utils";
@@ -71,22 +69,16 @@ function NotificationRow({
 
 export function NotificationCenter({
   needsIntake,
-  existing,
   notifications,
 }: {
   needsIntake: boolean;
-  existing: MyAnamnesis | null;
   notifications: ClientNotification[];
 }) {
   const router = useRouter();
   const [listOpen, setListOpen] = useState(false);
-  const [wizardOpen, setWizardOpen] = useState(false);
-  // Optimistic — hides the intake CTA the instant the wizard is submitted,
-  // without waiting for the router.refresh() below to land.
-  const [dismissed, setDismissed] = useState(false);
   const [, startTransition] = useTransition();
 
-  const showIntakeCta = needsIntake && !dismissed;
+  const showIntakeCta = needsIntake;
   const hasUnread = notifications.some((n) => !n.readAt);
 
   return (
@@ -149,7 +141,7 @@ export function NotificationCenter({
                   <ListItem
                     onActivate={() => {
                       setListOpen(false);
-                      setWizardOpen(true);
+                      router.push("/client/anamneza");
                     }}
                     leading={
                       <IconChip size="sm">
@@ -173,21 +165,6 @@ export function NotificationCenter({
         </SheetContent>
       </Sheet>
 
-      <Sheet open={wizardOpen} onOpenChange={setWizardOpen}>
-        <SheetContent
-         
-        >
-          <SheetTitle className="sr-only">Něco o mě</SheetTitle>
-          <IntakeWizard
-            existing={existing}
-            onSubmitted={() => {
-              setWizardOpen(false);
-              setDismissed(true);
-              router.refresh();
-            }}
-          />
-        </SheetContent>
-      </Sheet>
     </>
   );
 }

@@ -1,8 +1,8 @@
-import { LogOut } from "lucide-react";
+import { ClipboardList, LogOut } from "lucide-react";
 
 import { logout } from "@/app/login/actions";
 import { Avatar } from "@/design-system/atoms/avatar";
-import { EditGoalSheet } from "@/components/client/edit-goal-sheet";
+import { LinkButton } from "@/design-system/atoms/link-button";
 import { EditProfileDialog } from "@/components/client/edit-profile-dialog";
 import { ClientPaymentsSection } from "@/components/client/payments-section";
 import { Button } from "@/design-system/atoms/button";
@@ -68,7 +68,10 @@ export default async function ClientProfilPage({
               <span className="text-sm text-muted-foreground">Zatím nevyplněno.</span>
             )}
           </div>
-          <EditGoalSheet existing={anamnesis} />
+          <LinkButton href="/client/anamneza" size="xl" variant="outline" className="w-fit">
+            <ClipboardList />
+            Něco o mě
+          </LinkButton>
         </CardContent>
       </Card>
 
