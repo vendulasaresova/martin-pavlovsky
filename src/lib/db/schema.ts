@@ -48,6 +48,7 @@ export const serviceCategoryEnum = pgEnum("service_category", [
   "trenink",
   "vyziva",
   "regenerace",
+  "kineziotejping",
 ]);
 export const availabilityRecurrenceUnitEnum = pgEnum(
   "availability_recurrence_unit",

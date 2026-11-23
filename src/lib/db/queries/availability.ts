@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 
-export type BookingCategory = "trenink" | "vyziva" | "regenerace";
+export type BookingCategory = "trenink" | "vyziva" | "regenerace" | "kineziotejping";
 export type AvailabilityRecurrenceUnit = "day" | "week";
 
 export async function getAvailabilityWindows(providerId: string) {

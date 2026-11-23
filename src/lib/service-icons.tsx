@@ -1,4 +1,4 @@
-import { Apple, Dumbbell, HandHeart, type LucideIcon } from "lucide-react";
+import { Apple, Bandage, Dumbbell, HandHeart, type LucideIcon } from "lucide-react";
 
 // Exported directly (not just via getServiceIcon) so callers can do
 // `SERVICE_ICONS[category] ?? Dumbbell` as a plain member access — a
@@ -8,6 +8,7 @@ export const SERVICE_ICONS: Record<string, LucideIcon> = {
   trenink: Dumbbell,
   vyziva: Apple,
   regenerace: HandHeart,
+  kineziotejping: Bandage,
 };
 
 export function getServiceIcon(category: string): LucideIcon {

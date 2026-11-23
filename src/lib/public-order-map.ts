@@ -133,6 +133,10 @@ export const ORDER_GROUPS = {
     title: "Masáž",
     members: ["Masáž 30 minut", "Masáž 60 minut", "Masáž 90 minut"],
   },
+  kineziotejping: {
+    title: "Kineziotejping",
+    members: ["Tejpování jedné partie", "Tejpování více partií"],
+  },
 } as const;
 
 export type OrderGroupId = keyof typeof ORDER_GROUPS;

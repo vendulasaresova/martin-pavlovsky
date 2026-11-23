@@ -29,7 +29,7 @@ import {
   trainerNewBookingEmail,
   trainerNewOrderEmail,
 } from "@/lib/email/templates";
-import { paymentQrDataUrl } from "@/lib/payment-qr";
+import { buildOrderMessage, paymentQrDataUrl } from "@/lib/payment-qr";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -359,7 +359,7 @@ export async function createClientBooking(input: {
   const serviceName = event?.serviceType?.name ?? "Rezervace";
   const startsAt = new Date(input.startsAtISO);
   const amountCents = event?.depositAmountCents ?? null;
-  const paymentMessage = `${client.name} - ${serviceName}`;
+  const paymentMessage = buildOrderMessage({ email: client.email, subject: serviceName });
   const qrDataUrl =
     amountCents === null ? null : await paymentQrDataUrl({ amountCents, message: paymentMessage });
 
@@ -444,7 +444,7 @@ export async function orderPackageOrPlan(input: {
   const serviceName = input.units
     ? `${assignment.serviceType?.name ?? "Služba"}, balíček ${input.units}×`
     : (assignment.serviceType?.name ?? "Objednávka");
-  const paymentMessage = `${client.name} - ${assignment.serviceType?.name ?? "Objednávka"}`;
+  const paymentMessage = buildOrderMessage({ email: client.email, subject: serviceName });
   const amountCents = assignment.priceCents;
   const qrDataUrl = await paymentQrDataUrl({ amountCents, message: paymentMessage });
 

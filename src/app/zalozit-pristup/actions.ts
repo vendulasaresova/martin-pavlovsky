@@ -2,8 +2,10 @@
 
 import { redirect } from "next/navigation";
 
+import { accessLinkFallbackPath, verifyClientAccessLink } from "@/lib/client-access-link";
 import { usableSalutation } from "@/lib/salutation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 // Lets a client who already exists as a clients row (from a booking/order,
 // or one the admin typed in by hand) send themselves the exact same invite
@@ -70,4 +72,75 @@ async function sendClientAccessInvite(email: string) {
       self_requested_at: new Date().toISOString(),
     })
     .eq("id", client.id);
+}
+
+// The button on /zalozit-pristup/odkaz (the signed link from an order
+// e-mail). Does what accepting an invite does in /auth/confirm, but without
+// the client waiting for a second e-mail: mints the invite token server-side
+// (generateLink sends nothing), verifies it into a session right here, claims
+// the clients row and lands on /client/set-password.
+export async function claimAccessFromLink(formData: FormData) {
+  const check = verifyClientAccessLink({
+    e: String(formData.get("e") ?? ""),
+    x: String(formData.get("x") ?? ""),
+    s: String(formData.get("s") ?? ""),
+  });
+  if (!check.ok) redirect(accessLinkFallbackPath(check));
+
+  const email = check.email;
+  const admin = createAdminClient();
+  const { data: client } = await admin
+    .from("clients")
+    .select("id, salutation, authUserId:auth_user_id")
+    .eq("email", email)
+    .maybeSingle<{ id: string; salutation: string | null; authUserId: string | null }>();
+
+  if (!client) redirect(`/zalozit-pristup?${new URLSearchParams({ email })}`);
+  if (client.authUserId) {
+    redirect(`/login?${new URLSearchParams({ error: "Účet už máš, stačí se přihlásit." })}`);
+  }
+
+  // A first-timer gets an invite. Someone already invited but who never
+  // finished (an auth user exists, unconfirmed) gets a magic link to the
+  // same user instead, since a second invite for an existing user is
+  // refused. A confirmed auth user under this e-mail belongs to someone who
+  // can already sign in (or to another role): never sign in as them here.
+  let tokenHash: string;
+  let type: "invite" | "magiclink" = "invite";
+  const invite = await admin.auth.admin.generateLink({
+    type: "invite",
+    email,
+    options: { data: { salutation: usableSalutation(client.salutation) } },
+  });
+  if (!invite.error) {
+    tokenHash = invite.data.properties.hashed_token;
+  } else {
+    const magic = await admin.auth.admin.generateLink({ type: "magiclink", email });
+    if (magic.error) {
+      redirect(`/zalozit-pristup?${new URLSearchParams({ email, error: "Přístup se nepodařilo založit. Pošli si odkaz znovu." })}`);
+    }
+    if (magic.data.user.email_confirmed_at) {
+      redirect(`/login?${new URLSearchParams({ error: "S tímhle e-mailem už účet existuje, přihlas se." })}`);
+    }
+    tokenHash = magic.data.properties.hashed_token;
+    type = "magiclink";
+  }
+
+  const supabase = await createClient();
+  const { error: verifyError } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+  if (verifyError) {
+    redirect(`/zalozit-pristup?${new URLSearchParams({ email, error: "Přístup se nepodařilo založit. Pošli si odkaz znovu." })}`);
+  }
+
+  const { error: claimError } = await supabase.rpc("claim_client_account");
+  if (claimError) {
+    redirect(`/login?${new URLSearchParams({ error: "Pozvánku se nepodařilo spárovat s účtem." })}`);
+  }
+
+  // Same bookkeeping as a self-requested invite, so the admin dashboard's
+  // "someone signed themselves up" item fires (getRecentSelfClaims).
+  const now = new Date().toISOString();
+  await admin.from("clients").update({ invited_at: now, self_requested_at: now }).eq("id", client.id);
+
+  redirect("/client/set-password");
 }

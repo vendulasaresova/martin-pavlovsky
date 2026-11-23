@@ -13,7 +13,7 @@ import {
 import { getPublicGiftVoucher } from "@/lib/db/queries/gift-vouchers";
 
 import { normalizeVoucherCode } from "@/lib/gift-vouchers";
-import { paymentQrDataUrl } from "@/lib/payment-qr";
+import { buildOrderMessage, paymentQrDataUrl } from "@/lib/payment-qr";
 import { createClient } from "@/lib/supabase/server";
 
 // The code form on /poukaz: straight to the voucher's own page.
@@ -55,13 +55,15 @@ export async function buyGiftVoucher(input: {
     };
   }
 
-  const paymentMessage = `Darkovy poukaz ${data.out_code}`;
-  const qrDataUrl = await paymentQrDataUrl({ amountCents: data.out_price_cents, message: paymentMessage });
-
   // Payment details to the buyer, a heads-up to Martin.
   const voucher = await getPublicGiftVoucher(data.out_code);
   const serviceName = voucher?.serviceName ?? "Dárkový poukaz";
   const buyer = { name: input.name.trim(), email: input.email.trim(), phone: input.phone.trim() || null };
+  const paymentMessage = buildOrderMessage({
+    email: buyer.email,
+    subject: `${serviceName} ${data.out_code}`,
+  });
+  const qrDataUrl = await paymentQrDataUrl({ amountCents: data.out_price_cents, message: paymentMessage });
   after(async () => {
     await sendEmail(
       voucherOrderedEmail({

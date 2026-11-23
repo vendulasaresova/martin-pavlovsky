@@ -2,6 +2,7 @@
 // tykání, the same voice as the website and the client zone. To Martin: short
 // notifications with a link straight into admin.
 
+import { clientAccessLinkUrl } from "@/lib/client-access-link";
 import { button, details, emailPage, esc, image, paragraph } from "@/lib/email/layout";
 import { emailSiteUrl, TRAINER_NOTIFY_EMAIL, type Email } from "@/lib/email/send";
 import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
@@ -111,7 +112,6 @@ export function voucherRedeemedEmail(v: {
   startsAt: Date;
   intake: boolean;
 }): Email {
-  const site = emailSiteUrl();
   const html = emailPage({
     title: "Termín je rezervovaný",
     preheader: `${v.slotLabel}: ${when(v.startsAt)}. Zaplaceno poukazem.`,
@@ -128,7 +128,7 @@ export function voucherRedeemedEmail(v: {
         ? paragraph(
             "Před úvodní konzultací prosím vyplň v klientské zóně vstupní anamnézu, nejpozději 24 hodin předem.",
             { margin: "0 0 16px 0" }
-          ) + button(`${site}/zalozit-pristup`, "Založit přístup")
+          ) + button(clientAccessLinkUrl(v.to), "Založit přístup")
         : paragraph("Kdyby ti termín nakonec nevyhovoval, stačí odpovědět na tenhle e‑mail.", {
             muted: true,
             small: true,
@@ -375,7 +375,7 @@ export function orderConfirmationEmail(v: {
       ? paragraph(
           "Než se uvidíme, vyplň prosím v klientské zóně vstupní anamnézu, nejpozději 24 hodin před úvodní konzultací.",
           { margin: "8px 0 16px 0" }
-        ) + button(`${emailSiteUrl()}/zalozit-pristup`, "Založit přístup")
+        ) + button(clientAccessLinkUrl(v.to), "Založit přístup")
       : "",
     footer: "Tenhle e‑mail ti přišel kvůli objednávce na martinpavlovsky.cz.",
   });

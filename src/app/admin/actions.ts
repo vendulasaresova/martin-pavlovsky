@@ -173,7 +173,7 @@ function timeToMinutes(value: string) {
   return h * 60 + (m ?? 0);
 }
 
-const AVAILABILITY_CATEGORIES = ["trenink", "vyziva", "regenerace"] as const;
+const AVAILABILITY_CATEGORIES = ["trenink", "vyziva", "regenerace", "kineziotejping"] as const;
 // "day" = every day; "1"–"4" = every N weeks on the picked weekday. Only
 // read when the "Opakovat" checkbox is on — otherwise the block is a
 // one-time occurrence and this doesn't apply.

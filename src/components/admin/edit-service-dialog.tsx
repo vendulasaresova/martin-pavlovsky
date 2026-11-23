@@ -19,6 +19,7 @@ const CATEGORY_OPTIONS = [
   { value: "trenink", label: "Trénink" },
   { value: "vyziva", label: "Výživa" },
   { value: "regenerace", label: "Regenerace" },
+  { value: "kineziotejping", label: "Kineziotejping" },
 ];
 
 const MODE_OPTIONS = [

@@ -13,7 +13,7 @@ import {
 import { getOrderableCatalog } from "@/lib/db/queries/services";
 import { formatCzechDayMonth } from "@/lib/date";
 import { formatValidity } from "@/lib/packages";
-import { paymentQrDataUrl } from "@/lib/payment-qr";
+import { buildOrderMessage, paymentQrDataUrl } from "@/lib/payment-qr";
 import { EmptyState } from "@/design-system/molecules/empty-state";
 import { StatusBadge } from "@/design-system/molecules/status-badge";
 import { ItemList, ListItem } from "@/design-system/molecules/list-item";
@@ -50,7 +50,7 @@ export async function ClientPaymentsSection({ clientId }: { clientId: string }) 
               a.id,
               await paymentQrDataUrl({
                 amountCents: a.priceCents!,
-                message: `${client.name} - ${a.serviceName}`,
+                message: buildOrderMessage({ email: client.email, subject: a.serviceName }),
               }),
             ] as const
         )

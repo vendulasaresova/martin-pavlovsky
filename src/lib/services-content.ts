@@ -656,7 +656,8 @@ export const SERVICES_CONTENT: ServiceContent[] = [
     ],
   },
   // Not one of the three pillars (on the overview it shares a row with
-  // masáž). Not in the booking system yet, so every CTA is „Domluvit“.
+  // masáž). Its two offers are bookable (0107 migration, 30 min each in the
+  // calendar); „Tejpování k masáži“ is an add-on, so it stays „Domluvit“.
   {
     id: "kineziotejping",
     icon: Bandage,
@@ -685,6 +686,7 @@ export const SERVICES_CONTENT: ServiceContent[] = [
         kind: "offer",
         featured: true,
         name: "Tejpování jedné partie",
+        orderGroup: "kineziotejping",
         howItWorks: [
           {
             title: "Domluvíme se",
@@ -712,9 +714,10 @@ export const SERVICES_CONTENT: ServiceContent[] = [
       },
       {
         kind: "offer",
-        name: "Více partií",
+        name: "Tejpování více partií",
+        orderGroup: "kineziotejping",
         price: "550 Kč",
-        unit: "cca 35 min",
+        unit: "cca 30 min",
         description: "Dvě a víc míst najednou, třeba záda a ramena, nebo obě kolena.",
       },
       {

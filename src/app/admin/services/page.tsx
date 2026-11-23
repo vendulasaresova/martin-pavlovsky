@@ -19,6 +19,7 @@ const CATEGORY_SECTIONS: { value: string; label: string }[] = [
   { value: "vyziva", label: "Výživa" },
   { value: "trenink", label: "Trénink" },
   { value: "regenerace", label: "Masáže" },
+  { value: "kineziotejping", label: "Kineziotejping" },
 ];
 
 export default async function AdminServicesPage() {

@@ -37,6 +37,11 @@ function spaydSafe(text: string): string {
     .replace(/\*/g, "");
 }
 
+// The SPD standard caps MSG at 60 characters; banking apps vary in how
+// they handle an overlong one (silently truncating or rejecting the QR),
+// so enforce it here rather than trust every call site to stay under it.
+const MSG_MAX_LENGTH = 60;
+
 // SPD (Short Payment Descriptor) — the Czech/Slovak bank-QR standard every
 // local banking app can scan directly into a prefilled transfer, no
 // payment gateway or account of our own with a processor involved. No
@@ -51,7 +56,24 @@ export function buildSpaydString({
   message: string;
 }): string {
   const amount = (amountCents / 100).toFixed(2);
-  return `SPD*1.0*ACC:${TRAINER_IBAN}*AM:${amount}*CC:CZK*MSG:${spaydSafe(message)}`;
+  const safeMessage = spaydSafe(message).slice(0, MSG_MAX_LENGTH);
+  return `SPD*1.0*ACC:${TRAINER_IBAN}*AM:${amount}*CC:CZK*MSG:${safeMessage}`;
+}
+
+// The message's whole point is matching a payment back to a client by
+// hand (see above) — a bank statement already shows who sent the money, so
+// repeating their name adds nothing, while several clients can share a
+// name but never an email. Email goes first so it survives the 60-char
+// cap above even if the subject (service/package/lecture ordered) has to
+// be cut short.
+export function buildOrderMessage({
+  email,
+  subject,
+}: {
+  email: string;
+  subject: string;
+}): string {
+  return `${email} - ${subject}`;
 }
 
 export async function paymentQrDataUrl(params: {

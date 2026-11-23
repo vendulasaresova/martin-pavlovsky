@@ -3,7 +3,7 @@ import {
   getPublishedLectureById,
   type Lecture,
 } from "@/lib/db/queries/lectures";
-import { paymentQrDataUrl } from "@/lib/payment-qr";
+import { buildOrderMessage, paymentQrDataUrl } from "@/lib/payment-qr";
 
 export type LectureDetailData = {
   lecture: Lecture;
@@ -19,7 +19,7 @@ export type LectureDetailData = {
 // lecture, not settled yet.
 export async function getLectureDetail(
   id: string,
-  client: { id: string; name: string } | null
+  client: { id: string; name: string; email: string } | null
 ): Promise<LectureDetailData | null> {
   const lecture = await getPublishedLectureById(id);
   if (!lecture) return null;
@@ -31,7 +31,7 @@ export async function getLectureDetail(
     client && registration && !registration.paidAt && lecture.priceCents !== null
       ? await paymentQrDataUrl({
           amountCents: lecture.priceCents,
-          message: `${client.name} - ${lecture.title}`,
+          message: buildOrderMessage({ email: client.email, subject: lecture.title }),
         })
       : null;
 

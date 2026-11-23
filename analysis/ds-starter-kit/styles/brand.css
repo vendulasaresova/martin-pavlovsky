@@ -1,0 +1,239 @@
+/*
+ * Theme tokens: Tailwind v4, same layers as the design-system boilerplate.
+ *
+ *   1. Primitives (@theme static)   ink (neutral) scale, status hues, brand, type, radius.
+ *   2. Semantic (:root / .dark / .client-theme)   what components consume (--primary, --border …),
+ *      each pointing at a primitive. Restyle here, never inside components.
+ *   3. Bridge (@theme inline)   exposes the semantic tokens as utilities (bg-success, text-selected …).
+ *
+ * Replaces the color/radius block of src/app/globals.css; keep the rest (@import lines,
+ * @custom-variant, @layer base, keyframes). Values reproduce the current look except two
+ * intentional accessibility fixes, marked FIX. Open design decisions are marked OPEN.
+ */
+
+@theme static {
+  /* ---- Ink: cool neutral scale, hue 256 (11 steps replace ~37 near-duplicate values) ---- */
+  --color-ink-0: oklch(1 0 0);
+  --color-ink-50: oklch(0.965 0.006 256);
+  --color-ink-100: oklch(0.935 0.008 256);
+  --color-ink-200: oklch(0.89 0.009 256);
+  --color-ink-300: oklch(0.8 0.012 256);
+  --color-ink-400: oklch(0.69 0.016 256);
+  --color-ink-500: oklch(0.556 0.019 256);
+  --color-ink-600: oklch(0.47 0.018 256); /* OPEN: light used 0.45, client zone 0.5 */
+  --color-ink-700: oklch(0.371 0.016 256);
+  --color-ink-800: oklch(0.26 0.013 256);
+  --color-ink-900: oklch(0.19 0.01 256);
+  --color-ink-950: oklch(0.15 0.008 256);
+
+  /* ---- Status hues: text ≥ 4.5:1 on ink-50 (the "-light" ones are for dark mode) ---- */
+  --color-fail: oklch(0.53 0.21 27); /* FIX: was 0.577, 4.31:1 → 5.32:1 */
+  --color-fail-light: oklch(0.704 0.191 22.2);
+  --color-pass: oklch(0.5 0.12 155);
+  --color-pass-light: oklch(0.75 0.15 160);
+  --color-warn: oklch(0.52 0.13 60);
+  --color-warn-light: oklch(0.78 0.15 75);
+
+  /* ---- Brand accent. OPEN: whole product, or only one zone? Until decided it stays neutral. */
+  --color-brand-600: oklch(0.489 0.174 23.7); /* #ad222b, used by .client-theme only */
+
+  /* ---- Type roles: one weight per role, same in every zone. OPEN: medium vs semibold. ---- */
+  --text-display: 2.25rem; /* hero */
+  --text-display--line-height: 2.5rem;
+  --text-h1: 1.5rem; /* page title */
+  --text-h1--line-height: 2rem;
+  --text-h2: 1.125rem; /* section heading */
+  --text-h2--line-height: 1.75rem;
+  --text-h3: 0.875rem; /* card title */
+  --text-h3--line-height: 1.25rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-micro: 0.6875rem; /* chart axes, tiny labels (replaces text-[10px] / text-[11px]) */
+  --text-micro--line-height: 1rem;
+  --tracking-eyebrow: 0.14em; /* replaces 0.12em / 0.14em */
+
+  /* ---- Radius: names say where each belongs. Additive, existing rounded-* keep working. ---- */
+  --radius-item: 6px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-dialog: 16px;
+}
+
+/* ---- Semantic tokens, light (public site, admin, auth) ------------------------------------ */
+:root {
+  --radius: 0.5rem;
+
+  --background: var(--color-ink-50);
+  --foreground: var(--color-ink-950);
+  --card: var(--color-ink-0);
+  --card-foreground: var(--color-ink-950);
+  --popover: var(--color-ink-0);
+  --popover-foreground: var(--color-ink-950);
+  --primary: var(--color-ink-950);
+  --primary-foreground: var(--color-ink-0);
+  /* shadcn compatibility: secondary and accent equal muted today */
+  --secondary: var(--color-ink-100);
+  --secondary-foreground: var(--color-ink-950);
+  --muted: var(--color-ink-100);
+  --muted-foreground: var(--color-ink-600);
+  --accent: var(--color-ink-100);
+  --accent-foreground: var(--color-ink-950);
+
+  --chip: oklch(0 0 0 / 6%);
+  --chip-foreground: var(--color-ink-950);
+  --inverse: var(--color-ink-950);
+  --inverse-foreground: var(--color-ink-50);
+
+  --brand: var(--color-ink-950); /* placeholder until the color pass; was --wine */
+  --brand-foreground: var(--color-ink-0);
+  --selected: var(--color-ink-700); /* one "selected" fill for chips, segments, slots */
+  --selected-foreground: var(--color-ink-0);
+
+  --destructive: var(--color-fail);
+  --destructive-foreground: var(--color-ink-0);
+  --destructive-muted: color-mix(in oklch, var(--destructive) 10%, transparent);
+  --success: var(--color-pass);
+  --success-muted: color-mix(in oklch, var(--success) 10%, transparent);
+  --warning: var(--color-warn);
+  --warning-muted: color-mix(in oklch, var(--warning) 10%, transparent);
+
+  --border: var(--color-ink-200);
+  --input: var(--color-ink-200); /* OPEN: 1.43:1 vs card; WCAG 1.4.11 wants 3:1, i.e. ink-400 */
+  --ring: var(--color-ink-500); /* FIX: use at 100 %, not /50 (was 1.6:1) */
+
+  --chart-1: var(--color-ink-200);
+  --chart-2: var(--color-ink-500);
+  --chart-3: var(--color-ink-600);
+  --chart-4: var(--color-ink-700);
+  --chart-5: var(--color-ink-800);
+
+  --sidebar: var(--color-ink-0);
+  --sidebar-foreground: var(--color-ink-950);
+  --sidebar-primary: var(--color-ink-950);
+  --sidebar-primary-foreground: var(--color-ink-0);
+  --sidebar-accent: var(--color-ink-100);
+  --sidebar-accent-foreground: var(--color-ink-950);
+  --sidebar-border: var(--color-ink-200);
+  --sidebar-ring: var(--color-ink-500);
+
+  /* Control heights. OPEN: explicit density instead of choosing Button size per call site. */
+  --size-control: 2rem;
+  --size-control-sm: 1.75rem;
+  --size-control-lg: 2.5rem;
+
+  /* Deprecated aliases for the old name; delete after the call sites move to brand */
+  --wine: var(--brand);
+  --wine-foreground: var(--brand-foreground);
+}
+
+[data-density="comfortable"] {
+  --size-control: 2.5rem;
+  --size-control-sm: 2rem;
+  --size-control-lg: 2.75rem;
+}
+
+/* ---- Dark (follows the OS) ----------------------------------------------------------------- */
+.dark {
+  --background: var(--color-ink-950);
+  --foreground: var(--color-ink-50);
+  --card: var(--color-ink-900);
+  --card-foreground: var(--color-ink-50);
+  --popover: var(--color-ink-900);
+  --popover-foreground: var(--color-ink-50);
+  --primary: var(--color-ink-100);
+  --primary-foreground: var(--color-ink-950);
+  --secondary: var(--color-ink-800);
+  --secondary-foreground: var(--color-ink-50);
+  --muted: var(--color-ink-800);
+  --muted-foreground: var(--color-ink-400);
+  --accent: var(--color-ink-800);
+  --accent-foreground: var(--color-ink-50);
+
+  --chip: oklch(1 0 0 / 10%);
+  --chip-foreground: var(--color-ink-50);
+  --inverse: var(--color-ink-900);
+  --inverse-foreground: var(--color-ink-50);
+
+  --brand: var(--color-ink-50);
+  --brand-foreground: var(--color-ink-950);
+  --selected: var(--color-ink-400);
+  --selected-foreground: var(--color-ink-950);
+
+  --destructive: var(--color-fail-light);
+  --success: var(--color-pass-light);
+  --warning: var(--color-warn-light);
+
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.62 0.019 256); /* FIX: was 0.56 (3.97:1) */
+
+  --sidebar: var(--color-ink-900);
+  --sidebar-foreground: var(--color-ink-50);
+  --sidebar-primary: var(--color-ink-100);
+  --sidebar-primary-foreground: var(--color-ink-950);
+  --sidebar-accent: var(--color-ink-800);
+  --sidebar-accent-foreground: var(--color-ink-50);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.62 0.019 256);
+}
+
+/* ---- Fixed-light zone with the real accent (was .client-theme) -------------------------------
+   Re-asserts the light values so a .dark on <html> can't leak in, and sets the accent. */
+.client-theme {
+  color-scheme: light;
+  --background: var(--color-ink-50);
+  --foreground: var(--color-ink-950);
+  --card: var(--color-ink-0);
+  --card-foreground: var(--color-ink-950);
+  --popover: var(--color-ink-0);
+  --popover-foreground: var(--color-ink-950);
+  --primary: var(--color-ink-950);
+  --primary-foreground: var(--color-ink-0);
+  --muted: var(--color-ink-100);
+  --muted-foreground: var(--color-ink-600);
+  --border: var(--color-ink-200);
+  --input: var(--color-ink-200);
+  --ring: var(--color-ink-500);
+  --chip: var(--color-ink-100);
+  --chip-foreground: var(--color-ink-950);
+  --destructive: var(--color-fail);
+  --success: var(--color-pass);
+  --warning: var(--color-warn);
+  --selected: var(--color-ink-700);
+  --selected-foreground: var(--color-ink-0);
+
+  --brand: var(--color-brand-600);
+  --brand-foreground: var(--color-ink-0);
+}
+
+/* ---- Bridge: semantic tokens as utilities ---------------------------------------------------
+   Merge into the existing @theme inline block of globals.css (it already holds the shadcn ones). */
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-selected: var(--selected);
+  --color-selected-foreground: var(--selected-foreground);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-muted: var(--destructive-muted);
+  --color-success: var(--success);
+  --color-success-muted: var(--success-muted);
+  --color-warning: var(--warning);
+  --color-warning-muted: var(--warning-muted);
+  --color-wine: var(--wine);
+  --color-wine-foreground: var(--wine-foreground);
+
+  --spacing-control: var(--size-control);
+  --spacing-control-sm: var(--size-control-sm);
+  --spacing-control-lg: var(--size-control-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

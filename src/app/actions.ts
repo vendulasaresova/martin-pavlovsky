@@ -5,7 +5,7 @@ import { after } from "next/server";
 
 import { getPublicAvailableSlots } from "@/lib/db/queries/availability";
 import { getIntroConsultationService } from "@/lib/db/queries/services";
-import { paymentQrDataUrl } from "@/lib/payment-qr";
+import { buildOrderMessage, paymentQrDataUrl } from "@/lib/payment-qr";
 import { createClient } from "@/lib/supabase/server";
 import { INTAKE_LEAD_HOURS } from "@/lib/constants";
 import { sendEmail } from "@/lib/email/send";
@@ -186,7 +186,7 @@ export async function createPublicOrder(input: {
   const orderClient = { name: input.name.trim(), email: input.email.trim(), phone: input.phone.trim() || null };
   const orderStartsAt = input.startsAtISO ? new Date(input.startsAtISO) : null;
   const orderAmount = data.out_total_price_cents;
-  const orderMessage = `${input.name} - objednávka z webu`;
+  const orderMessage = buildOrderMessage({ email: orderClient.email, subject: serviceName });
   const isPlan = !!service && service.durationMinutes === null;
   after(async () => {
     await sendEmail(
@@ -210,7 +210,7 @@ export async function createPublicOrder(input: {
 
   const qrDataUrl = await paymentQrDataUrl({
     amountCents: data.out_total_price_cents,
-    message: `${input.name} - objednávka z webu`,
+    message: orderMessage,
   });
 
   return {

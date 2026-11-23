@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
 
-const CATEGORIES = ["trenink", "vyziva", "regenerace"] as const;
+const CATEGORIES = ["trenink", "vyziva", "regenerace", "kineziotejping"] as const;
 const MODES = ["cyclic", "reactive"] as const;
 
 function isCategory(value: string): value is (typeof CATEGORIES)[number] {

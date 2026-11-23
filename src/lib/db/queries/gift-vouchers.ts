@@ -11,7 +11,7 @@ export type VoucherService = {
   id: string;
   name: string;
   slug: string;
-  category: "trenink" | "vyziva" | "regenerace";
+  category: "trenink" | "vyziva" | "regenerace" | "kineziotejping";
   priceCents: number;
   durationMinutes: number | null;
   // What the voucher costs (voucherPriceCents): a plan includes its úvodní
@@ -31,7 +31,7 @@ export async function getVoucherServices(): Promise<VoucherService[]> {
   if (error) throw error;
   const rows = data ?? [];
   const konzultace = rows.find((s) => s.slug === "kontrolni-konzultace")?.priceCents ?? 0;
-  const order = { regenerace: 0, trenink: 1, vyziva: 2 } as const;
+  const order = { regenerace: 0, kineziotejping: 1, trenink: 2, vyziva: 3 } as const;
   return rows
     .filter(isVoucherService)
     .map((s) => ({ ...s, voucherPriceCents: voucherPriceCents(s, konzultace) }))

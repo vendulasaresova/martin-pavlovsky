@@ -76,6 +76,10 @@ export default async function AdminDashboardPage() {
   // deliberately not the Mon–Ne calendar week the /admin/calendar grid uses.
   const rangeStart = new Date(`${todayStr}T00:00:00`);
   const rangeEnd = new Date(`${shiftDateString(todayStr, 7)}T23:59:59.999`);
+  // "Další dny" below wants to always show a handful of upcoming events, not
+  // just whatever happens to fall in the next 7 days, so fetch further out
+  // than the stat tile and "attention" feed above (still scoped to rangeEnd).
+  const upcomingFetchEnd = new Date(`${shiftDateString(todayStr, 60)}T23:59:59.999`);
 
   const [
     events,
@@ -91,7 +95,7 @@ export default async function AdminDashboardPage() {
     pendingBookingRefunds,
     pendingVoucherPayments,
   ] = await Promise.all([
-    getEventsInRange(provider.id, rangeStart, rangeEnd),
+    getEventsInRange(provider.id, rangeStart, upcomingFetchEnd),
     listClientsForProvider(provider.id),
     getPaymentsForProvider(provider.id),
     getProviderAssignmentsOverview(provider.id),
@@ -115,9 +119,13 @@ export default async function AdminDashboardPage() {
   );
   const upcomingEvents = liveEvents
     .filter((event) => dateKeyLocal(event.startsAt) > todayStr)
-    .slice(0, 6);
+    .slice(0, 5);
   const todaySessions = todayEvents.filter((event) => event.clientName).length;
-  const weekSessions = liveEvents.filter((event) => event.clientName).length;
+  // Bounded to the original 7-day rangeEnd, unlike upcomingEvents above —
+  // liveEvents now reaches out to upcomingFetchEnd (60 days).
+  const weekSessions = liveEvents.filter(
+    (event) => event.clientName && event.startsAt <= rangeEnd
+  ).length;
 
   // --- billing ---
   const activeClients = clients.filter((client) =>

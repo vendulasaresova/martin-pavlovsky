@@ -15,7 +15,7 @@ export type ProviderAssignmentOverview = {
   clientId: string;
   clientName: string;
   serviceName: string;
-  category: "trenink" | "vyziva" | "regenerace";
+  category: "trenink" | "vyziva" | "regenerace" | "kineziotejping";
   status: "active" | "paused" | "ended";
   priceCents: number | null;
   currency: string;
@@ -56,7 +56,7 @@ export async function getProviderAssignmentsOverview(
         client: { id: string; name: string } | null;
         serviceType: {
           name: string;
-          category: "trenink" | "vyziva" | "regenerace";
+          category: "trenink" | "vyziva" | "regenerace" | "kineziotejping";
           defaultMode: "cyclic" | "reactive";
         } | null;
       }[]

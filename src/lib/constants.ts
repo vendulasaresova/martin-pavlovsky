@@ -25,12 +25,13 @@ export const TRAINER_PHONE_LABEL = "777 433 587";
 // konzultace (Nutriční plán too), so the broader label fits every service
 // in it, not just the most common one.
 export const BOOKING_CATEGORY_LABELS: Record<
-  "trenink" | "vyziva" | "regenerace",
+  "trenink" | "vyziva" | "regenerace" | "kineziotejping",
   string
 > = {
   trenink: "Trénink",
   vyziva: "Výživa",
   regenerace: "Masáž",
+  kineziotejping: "Kineziotejping",
 };
 
 // Headline price shown on both /sluzby (as a teaser next to each service)

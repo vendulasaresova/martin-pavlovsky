@@ -1,0 +1,5425 @@
+{
+ "generatedFrom": "martin-pavlovsky @ c418d69",
+ "generatedOn": "2026-11-05",
+ "method": "Static scan of src/components/**/*.tsx. usageFiles = number of distinct files importing the module (via @/ alias or ./ sibling import). 'purpose' = the file's leading doc comment where present, otherwise a one-line summary written during review. 'props' = destructured props of the first exported component (best-effort regex; verify in source). 'level' = heuristic (ui/ = primitive; >200 lines = organism).",
+ "components": [
+  {
+   "name": "AddAssignmentDialog",
+   "exports": [
+    "AddAssignmentDialog"
+   ],
+   "path": "src/components/admin/add-assignment-dialog.tsx",
+   "zone": "admin",
+   "lines": 72,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Admin \"+ add service to client\" form, built on FormDialog.",
+   "props": [
+    "clientId",
+    "services"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/form-dialog",
+    "admin/form-select",
+    "date-picker-field",
+    "ui/input",
+    "ui/label"
+   ],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "AddEventDialog",
+   "exports": [
+    "AddEventDialog"
+   ],
+   "path": "src/components/admin/add-event-dialog.tsx",
+   "zone": "admin",
+   "lines": 226,
+   "level": "organism",
+   "client": true,
+   "purpose": "\"day\" = every day; \"1\"–\"4\" = every N weeks — kept in sync with FREQUENCY_VALUES in src/app/admin/actions.ts.",
+   "props": [
+    "open",
+    "onOpenChange",
+    "windowStart",
+    "initialDate",
+    "initialStartTime",
+    "initialEndTime",
+    "initialMode",
+    "assignments"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/admin/week-calendar.tsx"
+   ],
+   "internalDeps": [
+    "admin/client-category-fields",
+    "admin/form-select",
+    "admin/time-picker-field",
+    "date-picker-field",
+    "ui/button",
+    "ui/checkbox",
+    "ui/drawer",
+    "ui/label"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "AddLectureRegistrationDialog",
+   "exports": [
+    "AddLectureRegistrationDialog"
+   ],
+   "path": "src/components/admin/add-lecture-registration-dialog.tsx",
+   "zone": "admin",
+   "lines": 93,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Same \"existing client via combobox, or walk-in name+email\" split as registerClientForLecture itself — the new-participant fields only show once no existing client is selected, since picking one makes them irrelevant (the server action ignores them when clientId is set).",
+   "props": [
+    "lectureId",
+    "clients"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/lectures/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/form-dialog",
+    "ui/combobox",
+    "ui/input",
+    "ui/label"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "AddMeasurementDialog",
+   "exports": [
+    "AddMeasurementDialog"
+   ],
+   "path": "src/components/admin/add-measurement-dialog.tsx",
+   "zone": "admin",
+   "lines": 44,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Single entry point for both a home weigh-in and an InBody scan — the kind is picked inside the form (see MeasurementFormFields). `compact` is the icon-only \"+\" in the Historie vážení / Historie InBody headers, so adding one doesn't mean scrolling back up to the main button.",
+   "props": [
+    "clientId",
+    "defaultKind",
+    "compact"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/form-dialog",
+    "measurement-form-fields"
+   ],
+   "externalDeps": [
+    "lucide-react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "AddMeetingDialog",
+   "exports": [
+    "AddMeetingDialog"
+   ],
+   "path": "src/components/admin/add-meeting-dialog.tsx",
+   "zone": "admin",
+   "lines": 73,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Admin \"+ add meeting\" form, built on FormDialog.",
+   "props": [
+    "clientId",
+    "assignments"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/admin/client-meetings-panel.tsx"
+   ],
+   "internalDeps": [
+    "admin/form-dialog",
+    "admin/form-select",
+    "admin/time-picker-field",
+    "date-picker-field",
+    "ui/label",
+    "ui/rich-text-editor"
+   ],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "AddNutritionPlanDialog",
+   "exports": [
+    "AddNutritionPlanDialog"
+   ],
+   "path": "src/components/admin/add-nutrition-plan-dialog.tsx",
+   "zone": "admin",
+   "lines": 128,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Nutrition plans hang off a \"cyclic\" vyziva assignment (see vyzivaAssignments on the client detail page). A client who only has reactive vyziva consultations (vstupní/kontrolní konzultace) doesn't have that assignment yet — `target: \"client\"` creates it together with the plan in one step, instead of ",
+   "props": [
+    "target",
+    "macroPrefill",
+    "paid"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/form-dialog",
+    "admin/macro-calculator",
+    "nutrition-macro-ring",
+    "ui/button"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "AddPackageDialog",
+   "exports": [
+    "AddPackageDialog"
+   ],
+   "path": "src/components/admin/add-package-dialog.tsx",
+   "zone": "admin",
+   "lines": 54,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Admin \"+ add package\" form, built on FormDialog.",
+   "props": [
+    "services"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/services/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/form-dialog",
+    "admin/form-select",
+    "admin/package-price-fields",
+    "ui/input",
+    "ui/label"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "AddServiceDialog",
+   "exports": [
+    "AddServiceDialog"
+   ],
+   "path": "src/components/admin/add-service-dialog.tsx",
+   "zone": "admin",
+   "lines": 72,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Admin \"+ add service type\" form, built on FormDialog.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/services/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/form-dialog",
+    "admin/form-select",
+    "ui/input",
+    "ui/label",
+    "ui/textarea"
+   ],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "AddTrainingPlanButton",
+   "exports": [
+    "AddTrainingPlanButton"
+   ],
+   "path": "src/components/admin/add-training-plan-button.tsx",
+   "zone": "admin",
+   "lines": 66,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Same \"+ Přidat X\" pill button every other admin add-action uses (see FormDialog's own trigger) — this one just submits straight away instead of opening a dialog first, so it's a bare form/Button, not FormDialog.",
+   "props": [
+    "assignmentId",
+    "nextIndex",
+    "paid"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/admin/training-plans-section.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/confirm-dialog"
+   ],
+   "externalDeps": [
+    "react-dom"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "AdminSidebar",
+   "exports": [
+    "AdminSidebar"
+   ],
+   "path": "src/components/admin/admin-sidebar.tsx",
+   "zone": "admin",
+   "lines": 95,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Replaces the old AdminNav (desktop pill) + AdminBottomNav (mobile fixed pill) pair — the shadcn Sidebar already collapses to an icon rail on desktop and to an off-canvas Sheet on mobile (via useIsMobile's md breakpoint), so one component now covers both cases.",
+   "props": [
+    "providerName",
+    "logoutAction",
+    "attentionCount"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/layout.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/eyebrow",
+    "ui/sidebar"
+   ],
+   "externalDeps": [
+    "next/link"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "AssignmentBadge",
+   "exports": [
+    "AssignmentBadge"
+   ],
+   "path": "src/components/admin/assignment-badge.tsx",
+   "zone": "admin",
+   "lines": 28,
+   "level": "molecule",
+   "client": false,
+   "purpose": "Maps an assignment status to a Badge variant + Czech label.",
+   "props": [
+    "serviceName",
+    "status"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/page.tsx"
+   ],
+   "internalDeps": [
+    "ui/badge"
+   ],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "AssignmentOrderCard",
+   "exports": [
+    "AssignmentOrderCard"
+   ],
+   "path": "src/components/admin/assignment-order-card.tsx",
+   "zone": "admin",
+   "lines": 74,
+   "level": "molecule",
+   "client": false,
+   "purpose": "A balíček/plán waiting to be confirmed paid — whether a client requested it themselves (OrderPackageSheet) or the provider set it up by hand (createAssignment) and just hasn't ticked it paid yet. Confirming reuses RecordPaymentDialog as-is (editable amount + date, same as every other manually-confir",
+   "props": [
+    "order"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/payments/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/record-payment-dialog",
+    "ui/badge",
+    "ui/button",
+    "ui/card"
+   ],
+   "externalDeps": [
+    "next/link"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "AssignmentRow",
+   "exports": [
+    "AssignmentRow"
+   ],
+   "path": "src/components/admin/assignment-row.tsx",
+   "zone": "admin",
+   "lines": 49,
+   "level": "molecule",
+   "client": true,
+   "purpose": "One service row on the client overview: name + progress + status always visible, the money/payment details behind a \"Detaily\" toggle.",
+   "props": [
+    "title",
+    "status",
+    "details"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "ui/button"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "AutoSubmitTextField",
+   "exports": [
+    "AutoSubmitTextField"
+   ],
+   "path": "src/components/admin/auto-submit-text-field.tsx",
+   "zone": "admin",
+   "lines": 58,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Type, click away, saved — for single-field renames (plan title, day name) where a separate save button would be one tap too many. Submits the surrounding form on blur, only if the value actually changed.",
+   "props": [
+    "name",
+    "defaultValue",
+    "className",
+    "placeholder",
+    "type",
+    "min",
+    "step",
+    "inputMode",
+    "allowEmpty",
+    "\"aria-label\""
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/admin/clients/[id]/training-plans/[planId]/page.tsx",
+    "components/admin/training-plan-days-editor.tsx"
+   ],
+   "internalDeps": [
+    "ui/input"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "AvailabilityListDialog",
+   "exports": [
+    "AvailabilityListDialog"
+   ],
+   "path": "src/components/admin/availability-list-dialog.tsx",
+   "zone": "admin",
+   "lines": 182,
+   "level": "molecule",
+   "client": true,
+   "purpose": "0 = neděle … 6 = sobota, matching availability_windows.weekday.",
+   "props": [
+    "windows",
+    "loadError",
+    "onAddClick"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/admin/week-calendar.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/drawer"
+   ],
+   "externalDeps": [
+    "date-fns",
+    "date-fns/locale",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "BookingHoldCountdown",
+   "exports": [
+    "BookingHoldCountdown"
+   ],
+   "path": "src/components/admin/booking-hold-countdown.tsx",
+   "zone": "admin",
+   "lines": 48,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Same 24h window the booking RPC itself uses to stop holding an unpaid slot (see the 0084 migration's \"AND NOT (deposit_amount_cents IS NOT NULL AND paid_at IS NULL AND created_at < now() - interval '24 hours')\" exclusion) — purely informational here, never authoritative: the actual release happens l",
+   "props": [
+    "createdAt"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/admin/booking-order-card.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "BookingOrderCard",
+   "exports": [
+    "bookingOrderBucket",
+    "BookingOrderCard"
+   ],
+   "path": "src/components/admin/booking-order-card.tsx",
+   "zone": "admin",
+   "lines": 124,
+   "level": "molecule",
+   "client": false,
+   "purpose": "No \"use client\" here on purpose — this renders fine from either a Server Component (the Čeká na potvrzení / Storno lists on the Platby page, mapped directly) or a Client Component (BookingOrdersHistory below, which needs one to hand ShowMoreList a renderItem closure — a Server Component can't pass a",
+   "props": [
+    "order",
+    "faded"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/admin/payments/page.tsx",
+    "components/admin/booking-orders-history.tsx"
+   ],
+   "internalDeps": [
+    "admin/booking-hold-countdown",
+    "ui/badge",
+    "ui/button",
+    "ui/card"
+   ],
+   "externalDeps": [
+    "next/link"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "BookingOrdersHistory",
+   "exports": [
+    "BookingOrdersHistory"
+   ],
+   "path": "src/components/admin/booking-orders-history.tsx",
+   "zone": "admin",
+   "lines": 21,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Just the \"hand ShowMoreList a renderItem closure\" part pulled out into its own Client Component — a Server Component (the Platby page itself) can't pass that closure across the RSC boundary directly (\"Functions cannot be passed directly to Client Components\"), so this is the thinnest wrapper that le",
+   "props": [
+    "orders"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/payments/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/booking-order-card",
+    "show-more-list"
+   ],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "CancelPaymentDialog",
+   "exports": [
+    "CancelPaymentDialog"
+   ],
+   "path": "src/components/admin/cancel-payment-dialog.tsx",
+   "zone": "admin",
+   "lines": 62,
+   "level": "molecule",
+   "client": true,
+   "purpose": "The other side of RecordPaymentDialog — an already-marked-paid assignment opens this instead of toggling straight back to unpaid on a single click, so undoing a payment is a deliberate step (with the actual payment it's undoing shown right there) rather than one accidental tap away. `paymentSummary`",
+   "props": [
+    "assignmentId",
+    "paymentSummary"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/drawer"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "ClientCategoryFields",
+   "exports": [
+    "ClientCategoryFields"
+   ],
+   "path": "src/components/admin/client-category-fields.tsx",
+   "zone": "admin",
+   "lines": 128,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Split \"klient / kategorie\" into two dependent fields: a searchable client combobox (there can be a lot of clients) and — once a client is picked — which category this session is (icon buttons, not a specific service: createEvent resolves the exact service_type_id/assignment server-side from whicheve",
+   "props": [
+    "assignments"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/admin/add-event-dialog.tsx"
+   ],
+   "internalDeps": [
+    "ui/combobox",
+    "ui/label"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "ClientDetailTabs",
+   "exports": [
+    "ClientDetailTabs"
+   ],
+   "path": "src/components/admin/client-detail-tabs.tsx",
+   "zone": "admin",
+   "lines": 63,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Uncontrolled base-ui tabs — switching tabs client-side never touches the URL. The `key={initialTab}` forces a remount whenever the *server* hands down a different initialTab (e.g. after a tab-scoped server action redirects with ?tab=...), since Next.js soft-navigation otherwise keeps this client com",
+   "props": [
+    "initialTab",
+    "prehled",
+    "vyziva",
+    "trenink",
+    "mereni",
+    "setkani",
+    "objednavky",
+    "nastaveni"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "ui/tabs"
+   ],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "ClientMeetingsPanel",
+   "exports": [
+    "ClientMeetingsPanel"
+   ],
+   "path": "src/components/admin/client-meetings-panel.tsx",
+   "zone": "admin",
+   "lines": 160,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Client-detail panel listing meetings (upcoming + ShowMoreList history) with a category filter.",
+   "props": [
+    "clientId",
+    "assignments",
+    "meetings"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/add-meeting-dialog",
+    "admin/meeting-details-dialog",
+    "category-filter",
+    "show-more-list",
+    "ui/card"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "ClientNotesCard",
+   "exports": [
+    "ClientNotesCard"
+   ],
+   "path": "src/components/admin/client-notes-card.tsx",
+   "zone": "admin",
+   "lines": 92,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Card with private trainer notes and an inline edit drawer.",
+   "props": [
+    "clientId",
+    "notes"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/card",
+    "ui/drawer",
+    "ui/label",
+    "ui/rich-text-editor"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "DeleteClientDialog",
+   "exports": [
+    "DeleteClientDialog"
+   ],
+   "path": "src/components/admin/delete-client-dialog.tsx",
+   "zone": "admin",
+   "lines": 79,
+   "level": "molecule",
+   "client": true,
+   "purpose": "GDPR right-to-erasure trigger — irreversible, so it's gated behind typing the client's exact name (same \"type to confirm\" pattern as GitHub repo deletion), checked again server-side in deleteClientPermanently since a disabled button is only a UI nicety, not real protection.",
+   "props": [
+    "clientId",
+    "clientName"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/drawer",
+    "ui/input",
+    "ui/label"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "DeleteLectureButton",
+   "exports": [
+    "DeleteLectureButton"
+   ],
+   "path": "src/components/admin/delete-lecture-button.tsx",
+   "zone": "admin",
+   "lines": 25,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Same shape as DeleteEventButton (event-details-dialog.tsx) — ConfirmDialog + a direct async action call instead of a submit button. Redirects back to the list on success (deleteLecture ends in redirect()), unlike DeleteEventButton, which just closes its dialog in place — this lives on the edit page ",
+   "props": [
+    "lectureId"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/lectures/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/confirm-dialog"
+   ],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "EditClientDialog",
+   "exports": [
+    "EditClientDialog"
+   ],
+   "path": "src/components/admin/edit-client-dialog.tsx",
+   "zone": "admin",
+   "lines": 77,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Drawer form editing a client's profile fields.",
+   "props": [
+    "client"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/drawer",
+    "ui/input",
+    "ui/label"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "EditPackageDialog",
+   "exports": [
+    "EditPackageDialog"
+   ],
+   "path": "src/components/admin/edit-package-dialog.tsx",
+   "zone": "admin",
+   "lines": 129,
+   "level": "molecule",
+   "client": true,
+   "purpose": "No service picker here, unlike AddPackageDialog — a balíček doesn't move to a different service after it's created (see deleteServicePackage's own comment on why that's safe to just delete-and-recreate instead).",
+   "props": [
+    "pkg"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/services/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/package-price-fields",
+    "ui/button",
+    "ui/confirm-dialog",
+    "ui/drawer",
+    "ui/input",
+    "ui/label",
+    "ui/toast"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "EditServiceDialog",
+   "exports": [
+    "EditServiceDialog"
+   ],
+   "path": "src/components/admin/edit-service-dialog.tsx",
+   "zone": "admin",
+   "lines": 158,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Drawer form editing a service type, with delete via ConfirmDialog.",
+   "props": [
+    "service"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/services/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/form-select",
+    "ui/button",
+    "ui/confirm-dialog",
+    "ui/drawer",
+    "ui/input",
+    "ui/label",
+    "ui/textarea",
+    "ui/toast"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "ErrorBanner",
+   "exports": [
+    "ErrorBanner"
+   ],
+   "path": "src/components/admin/error-banner.tsx",
+   "zone": "admin",
+   "lines": 69,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Renders the `?error=` message a server action sets via redirectWithError() (see src/lib/redirect-with-error.ts), dismissibly and without it lingering past whatever caused it — see ErrorBannerInner for why that needs a URL rewrite, not just local state. Self-wraps in Suspense so call sites don't need",
+   "props": [],
+   "variants": {},
+   "usageFiles": 7,
+   "usedIn": [
+    "app/admin/calendar/page.tsx",
+    "app/admin/clients/[id]/anamneza/page.tsx",
+    "app/admin/clients/[id]/page.tsx",
+    "app/admin/clients/new/page.tsx",
+    "app/admin/lectures/[id]/page.tsx",
+    "app/admin/lectures/new/page.tsx",
+    "app/admin/services/page.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "lucide-react",
+    "next/navigation",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "EventDetailsDialog",
+   "exports": [
+    "EventDetailsDialog"
+   ],
+   "path": "src/components/admin/event-details-dialog.tsx",
+   "zone": "admin",
+   "lines": 143,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Drawer showing/editing one calendar event (date, time, notes) with delete.",
+   "props": [
+    "event",
+    "onOpenChange"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/admin/week-calendar.tsx"
+   ],
+   "internalDeps": [
+    "admin/save-button",
+    "admin/time-picker-field",
+    "date-picker-field",
+    "ui/button",
+    "ui/confirm-dialog",
+    "ui/drawer",
+    "ui/label",
+    "ui/rich-text-editor",
+    "ui/toast"
+   ],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "FormDialog",
+   "exports": [
+    "FormDialog"
+   ],
+   "path": "src/components/admin/form-dialog.tsx",
+   "zone": "admin",
+   "lines": 153,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Shared chrome for every \"+ Přidat X\" admin dialog: trigger button, open state, header, and the \"close after a successful submit\" form wrapper — the one piece that was duplicated verbatim across 8 near-identical add-*-dialog.tsx files. Each of those keeps its own field markup as `children` (that's th",
+   "props": [
+    "trigger",
+    "triggerVariant",
+    "triggerSize",
+    "triggerAriaLabel",
+    "title",
+    "description",
+    "action",
+    "submitLabel",
+    "contentClassName",
+    "onOpenChange",
+    "onSubmitted",
+    "hideFooterSubmit",
+    "confirmUnpaid",
+    "children"
+   ],
+   "variants": {
+    "triggerVariant": [
+     "outline",
+     "default",
+     "ghost"
+    ],
+    "triggerSize": [
+     "sm",
+     "icon-sm"
+    ]
+   },
+   "usageFiles": 8,
+   "usedIn": [
+    "components/admin/add-assignment-dialog.tsx",
+    "components/admin/add-lecture-registration-dialog.tsx",
+    "components/admin/add-measurement-dialog.tsx",
+    "components/admin/add-meeting-dialog.tsx",
+    "components/admin/add-nutrition-plan-dialog.tsx",
+    "components/admin/add-package-dialog.tsx",
+    "components/admin/add-service-dialog.tsx",
+    "components/admin/invite-client-button.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/drawer"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "FormSelect",
+   "exports": [
+    "FormSelect"
+   ],
+   "path": "src/components/admin/form-select.tsx",
+   "zone": "admin",
+   "lines": 74,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Base UI's Select manages its own value/open state and doesn't post through native FormData, unlike a real <select> — so it's paired with a hidden input kept in sync via onValueChange, letting every surrounding form stay a plain <form action={serverAction}> with no other changes needed.",
+   "props": [
+    "id",
+    "name",
+    "defaultValue",
+    "placeholder",
+    "options",
+    "className",
+    "autoSubmit",
+    "onValueChange"
+   ],
+   "variants": {},
+   "usageFiles": 13,
+   "usedIn": [
+    "app/admin/clients/[id]/anamneza/page.tsx",
+    "app/admin/clients/[id]/page.tsx",
+    "app/admin/clients/[id]/training-plans/[planId]/page.tsx",
+    "components/admin/add-assignment-dialog.tsx",
+    "components/admin/add-event-dialog.tsx",
+    "components/admin/add-meeting-dialog.tsx",
+    "components/admin/add-package-dialog.tsx",
+    "components/admin/add-service-dialog.tsx",
+    "components/admin/edit-service-dialog.tsx",
+    "components/admin/lecture-form-fields.tsx",
+    "components/admin/nutrition-plan-card.tsx",
+    "components/admin/nutrition-plan-editor.tsx",
+    "components/admin/training-plan-days-editor.tsx"
+   ],
+   "internalDeps": [
+    "ui/select"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "InbodyMeasurementsTable",
+   "exports": [
+    "InbodyMeasurementsTable"
+   ],
+   "path": "src/components/admin/inbody-measurements-table.tsx",
+   "zone": "admin",
+   "lines": 120,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Admin table of InBody scans with collapsed older rows and per-row delete.",
+   "props": [
+    "clientId",
+    "measurements",
+    "profile"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/training-plan-days-editor",
+    "inbody-detail-dialog",
+    "show-more-list"
+   ],
+   "externalDeps": [
+    "date-fns",
+    "date-fns/locale",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "IntakeSummaryCard",
+   "exports": [
+    "IntakeSummaryCard"
+   ],
+   "path": "src/components/admin/intake-summary-card.tsx",
+   "zone": "admin",
+   "lines": 86,
+   "level": "molecule",
+   "client": false,
+   "purpose": "The handful of intake-questionnaire fields worth having in view without opening the full form — health issues, allergies/intolerances, diet preferences, meds. Everything else in ClientAnamnesis is detail for the full \"Vstupní dotazník\" page, not a glance-summary.",
+   "props": [
+    "clientId",
+    "anamnesis"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/card"
+   ],
+   "externalDeps": [
+    "next/link"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "InviteClientButton",
+   "exports": [
+    "InviteClientButton"
+   ],
+   "path": "src/components/admin/invite-client-button.tsx",
+   "zone": "admin",
+   "lines": 80,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Click feedback that survives a page reload, not just the one redirect — see inviteClient's own comment for why that's what actually fixes \"I clicked Pozvat three times because nothing seemed to happen.\" Sending goes through a small dialog: the invite e-mail greets the client by oslovení (\"Dobrý den,",
+   "props": [
+    "clientId",
+    "clientName",
+    "invitedAt",
+    "salutation"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/form-dialog",
+    "ui/input",
+    "ui/label",
+    "ui/toast"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "LectureFormFields",
+   "exports": [
+    "LectureFormFields"
+   ],
+   "path": "src/components/admin/lecture-form-fields.tsx",
+   "zone": "admin",
+   "lines": 132,
+   "level": "molecule",
+   "client": false,
+   "purpose": "Shared field body for both the create (new/page.tsx) and edit ([id]/page.tsx) forms — the surrounding page (header, back link, form action, submit/delete buttons) differs enough between the two that only the fields themselves are worth sharing, same call this codebase already makes for e.g. AddEvent",
+   "props": [
+    "lecture"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/admin/lectures/[id]/page.tsx",
+    "app/admin/lectures/new/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/form-select",
+    "admin/time-picker-field",
+    "date-picker-field",
+    "ui/checkbox",
+    "ui/input",
+    "ui/label",
+    "ui/textarea"
+   ],
+   "externalDeps": [
+    "next/image"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "MacroRow",
+   "exports": [
+    "formatNum",
+    "MacroRow",
+    "CepCalculatorFields",
+    "MacroCalculatorFields"
+   ],
+   "path": "src/components/admin/macro-calculator.tsx",
+   "zone": "admin",
+   "lines": 481,
+   "level": "organism",
+   "client": true,
+   "purpose": "PAL (activity level), 1.2–2.2 — same four sedentary/light/moderate/heavy categories the intake wizard's \"Typ práce\" question already offers (verified in src/components/client/intake-wizard.tsx), plus two more reaching up to the top of that range for genuinely high-output clients.",
+   "props": [
+    "label",
+    "kcalPerG",
+    "grams",
+    "onGramsChange",
+    "cep",
+    "weightKg",
+    "ffmKg"
+   ],
+   "variants": {},
+   "usageFiles": 4,
+   "usedIn": [
+    "app/admin/clients/[id]/nutrition-plan/[planId]/page.tsx",
+    "app/admin/clients/[id]/page.tsx",
+    "components/admin/add-nutrition-plan-dialog.tsx",
+    "components/admin/nutrition-plan-editor.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/input",
+    "ui/label",
+    "ui/select"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "MeasurementsTable",
+   "exports": [
+    "MeasurementsTable"
+   ],
+   "path": "src/components/admin/measurements-table.tsx",
+   "zone": "admin",
+   "lines": 100,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Admin table of weight measurements with collapsed older rows and per-row delete.",
+   "props": [
+    "clientId",
+    "measurements"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/training-plan-days-editor",
+    "show-more-list"
+   ],
+   "externalDeps": [
+    "date-fns",
+    "date-fns/locale",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "MeetingDetailsDialog",
+   "exports": [
+    "MeetingDetailsDialog"
+   ],
+   "path": "src/components/admin/meeting-details-dialog.tsx",
+   "zone": "admin",
+   "lines": 249,
+   "level": "organism",
+   "client": true,
+   "purpose": "Online-payment confirmation + refund tracking for a booking made through createClientBooking (client/actions.ts) — see calendar_events' deposit_amount_cents/refund_cents in schema.ts. Only renders anything when there's actually something to show: an assignment paid some other way (a balíček unit, ca",
+   "props": [
+    "clientId",
+    "meeting",
+    "onOpenChange"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/admin/client-meetings-panel.tsx"
+   ],
+   "internalDeps": [
+    "admin/time-picker-field",
+    "date-picker-field",
+    "ui/button",
+    "ui/confirm-dialog",
+    "ui/drawer",
+    "ui/label",
+    "ui/rich-text-editor",
+    "ui/toast"
+   ],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "MinSecField",
+   "exports": [
+    "MinSecField"
+   ],
+   "path": "src/components/admin/min-sec-field.tsx",
+   "zone": "admin",
+   "lines": 128,
+   "level": "molecule",
+   "client": true,
+   "purpose": "9:59 — minutes stays a single digit.",
+   "props": [
+    "name",
+    "defaultValue",
+    "className",
+    "placeholder"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "components/admin/training-log-editor.tsx",
+    "components/admin/training-plan-days-editor.tsx"
+   ],
+   "internalDeps": [
+    "ui/input-group"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "NutritionPlanCard",
+   "exports": [
+    "NutritionPlanCard"
+   ],
+   "path": "src/components/admin/nutrition-plan-card.tsx",
+   "zone": "admin",
+   "lines": 89,
+   "level": "molecule",
+   "client": true,
+   "purpose": "One plan tile — a service can carry several at once (see nutritionPlans.status, schema.ts), so this is per-plan, not per-service. \"Nový plán\" lives above the tiles on the client overview page (reuses AddNutritionPlanDialog, the same flow as the very first plan), not here — this tile only ever edits ",
+   "props": [
+    "clientId",
+    "planId",
+    "title",
+    "status",
+    "planSummary"
+   ],
+   "variants": {
+    "status": [
+     "active",
+     "archived"
+    ]
+   },
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/form-select",
+    "nutrition-macro-ring",
+    "ui/badge",
+    "ui/card"
+   ],
+   "externalDeps": [
+    "next/link"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "NutritionPlanEditor",
+   "exports": [
+    "NutritionPlanEditor"
+   ],
+   "path": "src/components/admin/nutrition-plan-editor.tsx",
+   "zone": "admin",
+   "lines": 2407,
+   "level": "organism",
+   "client": true,
+   "purpose": "Sacharidy first — that's the order the trainer actually fills these in (carbs, then protein, then fat last). Drives both the \"+ Přidat jídla\" wizard step 3 formerly and now the \"Přidat suroviny\" drawer's own accordion order below.",
+   "props": [
+    "planId",
+    "plan",
+    "foods",
+    "recipes",
+    "weightKg",
+    "ffmKg",
+    "macroPrefill",
+    "desiredMealTypes"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/nutrition-plan/[planId]/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/form-select",
+    "admin/macro-calculator",
+    "admin/save-button",
+    "admin/training-plan-days-editor",
+    "nutrition-macro-ring",
+    "ui/accordion",
+    "ui/badge",
+    "ui/button",
+    "ui/card",
+    "ui/checkbox",
+    "ui/collapsible",
+    "ui/combobox",
+    "ui/drawer",
+    "ui/input",
+    "ui/input-group",
+    "ui/label",
+    "ui/textarea"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "PackagePriceFields",
+   "exports": [
+    "PackagePriceFields"
+   ],
+   "path": "src/components/admin/package-price-fields.tsx",
+   "zone": "admin",
+   "lines": 123,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Počet + Sleva (%) + Cena za balíček (Kč), all three kept in sync against the service's own single-unit price — only \"units\" and the Kč price (name=\"priceKc\") actually get submitted; \"Sleva\" has no name of its own, it's a second dial on that same number, not a column service_packages has (or needs) t",
+   "props": [
+    "idPrefix",
+    "basePriceCents",
+    "initialUnits",
+    "initialPriceCents",
+    "hideFullPriceLine"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "components/admin/add-package-dialog.tsx",
+    "components/admin/edit-package-dialog.tsx"
+   ],
+   "internalDeps": [
+    "ui/input",
+    "ui/label"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "PaymentHistoryList",
+   "exports": [
+    "PaymentHistoryList"
+   ],
+   "path": "src/components/admin/payment-history-list.tsx",
+   "zone": "admin",
+   "lines": 246,
+   "level": "organism",
+   "client": true,
+   "purpose": "Same \"Server Component can't hand ShowMoreList a renderItem closure\" reason as BookingOrdersHistory — pulled out so the Platby za služby section on the Platby page still gets the shared \"a few, then Zobrazit další\" shape. Imports the labels from lib/payment-source-label.ts, not lib/db/queries/paymen",
+   "props": [
+    "payments"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/payments/page.tsx"
+   ],
+   "internalDeps": [
+    "category-filter",
+    "show-more-list",
+    "ui/badge",
+    "ui/card",
+    "ui/select"
+   ],
+   "externalDeps": [
+    "next/link",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "RecordPaymentDialog",
+   "exports": [
+    "RecordPaymentDialog"
+   ],
+   "path": "src/components/admin/record-payment-dialog.tsx",
+   "zone": "admin",
+   "lines": 88,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Records a cash/bank-transfer payment (see recordManualPayment) — the counterpart to the client zone's own Stripe(-mock) checkout, for services the client paid for outside the app. Amount defaults to the assignment's price but stays editable (a discount, a partial payment, ...). `action`/`triggerLabe",
+   "props": [
+    "assignmentId",
+    "defaultAmountKc",
+    "action",
+    "triggerLabel"
+   ],
+   "variants": {},
+   "usageFiles": 3,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx",
+    "app/admin/lectures/[id]/page.tsx",
+    "components/admin/assignment-order-card.tsx"
+   ],
+   "internalDeps": [
+    "date-picker-field",
+    "ui/button",
+    "ui/drawer",
+    "ui/input",
+    "ui/label"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "RpeSelectField",
+   "exports": [
+    "RpeSelectField",
+    "RpeRangeFields"
+   ],
+   "path": "src/components/admin/rpe-select-field.tsx",
+   "zone": "admin",
+   "lines": 182,
+   "level": "molecule",
+   "client": true,
+   "purpose": "RPE (rate of perceived exertion) — a fixed 10-point effort scale, same vocabulary every strength-training program uses. `label` is deliberately just the number: it's what the closed field shows once picked (see ComboboxInput's default \"show the selected item's label\" behavior, same as ExercisePicker",
+   "props": [
+    "name",
+    "defaultValue",
+    "className"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/admin/training-plan-days-editor.tsx"
+   ],
+   "internalDeps": [
+    "ui/combobox"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "SaveButton",
+   "exports": [
+    "SaveButton"
+   ],
+   "path": "src/components/admin/save-button.tsx",
+   "zone": "admin",
+   "lines": 19,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Submit button that shows \"Ukládám…\" while the parent form is pending (useFormStatus).",
+   "props": [
+    "children"
+   ],
+   "variants": {},
+   "usageFiles": 3,
+   "usedIn": [
+    "app/admin/clients/[id]/anamneza/page.tsx",
+    "components/admin/event-details-dialog.tsx",
+    "components/admin/nutrition-plan-editor.tsx"
+   ],
+   "internalDeps": [
+    "ui/button"
+   ],
+   "externalDeps": [
+    "react-dom"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "TimePickerField",
+   "exports": [
+    "TimePickerField"
+   ],
+   "path": "src/components/admin/time-picker-field.tsx",
+   "zone": "admin",
+   "lines": 64,
+   "level": "molecule",
+   "client": true,
+   "purpose": "No shadcn time-picker primitive exists, so this is built from two Selects (hour/minute) combined into one \"HH:MM\" hidden input — new events snap to 15-minute increments; existing events keep whatever exact time they were created with, this only constrains new entries.",
+   "props": [
+    "name",
+    "defaultValue"
+   ],
+   "variants": {},
+   "usageFiles": 5,
+   "usedIn": [
+    "components/admin/add-event-dialog.tsx",
+    "components/admin/add-meeting-dialog.tsx",
+    "components/admin/event-details-dialog.tsx",
+    "components/admin/lecture-form-fields.tsx",
+    "components/admin/meeting-details-dialog.tsx"
+   ],
+   "internalDeps": [
+    "ui/select"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "TrainingSessionActions",
+   "exports": [
+    "TrainingSessionActions"
+   ],
+   "path": "src/components/admin/training-content-section.tsx",
+   "zone": "admin",
+   "lines": 210,
+   "level": "organism",
+   "client": true,
+   "purpose": "One pickable source in the copy dialog: the training (date) or plán name big, the zaměření small under it, a badge for the latest two trainings.",
+   "props": [
+    "clientId",
+    "eventId",
+    "trainingPlanId",
+    "openLabel",
+    "sources",
+    "canChange"
+   ],
+   "variants": {
+    "kind": [
+     "training",
+     "plan"
+    ]
+   },
+   "usageFiles": 1,
+   "usedIn": [
+    "components/admin/training-workspace.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/dialog",
+    "ui/toast"
+   ],
+   "externalDeps": [
+    "next/link",
+    "next/navigation",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "TrainingSessionEditor",
+   "exports": [
+    "TrainingSessionEditor"
+   ],
+   "path": "src/components/admin/training-log-editor.tsx",
+   "zone": "admin",
+   "lines": 607,
+   "level": "organism",
+   "client": true,
+   "purpose": "Shared column layout of the header and every série row, Hevy-style: série · minule · (kg) · opak. · RPE · (✓). Kg and ✓ only once the training has started (log mode) — weight is never planned, the client loads it by RPE and by what they lifted last time.",
+   "props": [
+    "planId",
+    "dayId",
+    "exercises",
+    "exerciseLibrary",
+    "previous",
+    "notes",
+    "logMode",
+    "earlyLog",
+    "startsAt",
+    "baseHref"
+   ],
+   "variants": {
+    "audience": [
+     "private",
+     "client"
+    ]
+   },
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/training-plans/[planId]/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/min-sec-field",
+    "admin/training-plan-days-editor",
+    "ui/button",
+    "ui/dropdown-menu",
+    "ui/input",
+    "ui/textarea"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next/link",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "DeleteIconButton",
+   "exports": [
+    "DeleteIconButton",
+    "ExercisePicker",
+    "NewExerciseForm",
+    "TrainingPlanDaysEditor"
+   ],
+   "path": "src/components/admin/training-plan-days-editor.tsx",
+   "zone": "admin",
+   "lines": 679,
+   "level": "organism",
+   "client": true,
+   "purpose": "Per-exercise mode selects (not per-série) — every série of this exercise reads/renders reps/rest according to these, see SetRow. Fires immediately, same \"no separate submit\" spirit as the rest of this file.",
+   "props": [
+    "label",
+    "confirmMessage",
+    "onDelete"
+   ],
+   "variants": {},
+   "usageFiles": 7,
+   "usedIn": [
+    "app/admin/clients/[id]/nutrition-plan/[planId]/page.tsx",
+    "app/admin/clients/[id]/training-plans/[planId]/page.tsx",
+    "app/admin/lectures/[id]/page.tsx",
+    "components/admin/inbody-measurements-table.tsx",
+    "components/admin/measurements-table.tsx",
+    "components/admin/nutrition-plan-editor.tsx",
+    "components/admin/training-log-editor.tsx"
+   ],
+   "internalDeps": [
+    "admin/auto-submit-text-field",
+    "admin/form-select",
+    "admin/min-sec-field",
+    "admin/rpe-select-field",
+    "ui/button",
+    "ui/combobox",
+    "ui/confirm-dialog",
+    "ui/input",
+    "ui/label",
+    "ui/select",
+    "ui/toast"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "TrainingPlansSection",
+   "exports": [
+    "TrainingPlansSection"
+   ],
+   "path": "src/components/admin/training-plans-section.tsx",
+   "zone": "admin",
+   "lines": 89,
+   "level": "molecule",
+   "client": false,
+   "purpose": "Same row shape as ScheduleEntryRow (client-training-schedule-sections.tsx) — icon-in-circle + name + secondary line — so this reads as a natural continuation of the Budoucí/Absolvované tréninky sections right above it, not a visually separate little card of pill buttons. ClipboardList (not Dumbbell,",
+   "props": [
+    "clientId",
+    "assignmentId",
+    "plans",
+    "paid"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/add-training-plan-button",
+    "ui/card",
+    "ui/collapsible"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next/link"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "TrainingWorkspace",
+   "exports": [
+    "TrainingWorkspace"
+   ],
+   "path": "src/components/admin/training-workspace.tsx",
+   "zone": "admin",
+   "lines": 220,
+   "level": "organism",
+   "client": true,
+   "purpose": "The admin's Trénink tab for one client — the working space for osobní tréninky (prepare content ahead, log sets afterwards, each training with a status so nothing slips) and, behind the switch, the client's plány. Termíny stays the plain calendar overview; its dialog only links here.",
+   "props": [
+    "clientId",
+    "initialView",
+    "sessions",
+    "sources",
+    "plansSection"
+   ],
+   "variants": {
+    "tone": [
+     "muted",
+     "ready",
+     "warn",
+     "done"
+    ],
+    "initialView": [
+     "treninky",
+     "plany"
+    ]
+   },
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/training-content-section",
+    "show-more-list",
+    "ui/card",
+    "ui/eyebrow"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "WeekCalendar",
+   "exports": [
+    "WeekCalendar"
+   ],
+   "path": "src/components/admin/week-calendar.tsx",
+   "zone": "admin",
+   "lines": 404,
+   "level": "organism",
+   "client": true,
+   "purpose": "Surname-first for the grid's cramped single line — first names repeat a lot in a small client base, surnames are what actually tells clients apart at a glance. Only reorders here; every other view keeps the name as stored (\"Jméno Příjmení\").",
+   "props": [
+    "windowStart",
+    "days",
+    "events",
+    "assignments",
+    "todayDateStr",
+    "availabilityWindows",
+    "availabilityError"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/admin/calendar/page.tsx"
+   ],
+   "internalDeps": [
+    "admin/add-event-dialog",
+    "admin/availability-list-dialog",
+    "admin/event-details-dialog",
+    "ui/button"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "BookingWidget",
+   "exports": [
+    "BookingWidget"
+   ],
+   "path": "src/components/booking/booking-widget.tsx",
+   "zone": "booking",
+   "lines": 229,
+   "level": "organism",
+   "client": true,
+   "purpose": "Public date + time-slot picker (Calendar + slot grid) for /rezervace.",
+   "props": [
+    "daySlots",
+    "serviceTypeId"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/(marketing)/rezervace/page.tsx",
+    "components/booking/massage-booking.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/calendar",
+    "ui/input",
+    "ui/label",
+    "ui/textarea"
+   ],
+   "externalDeps": [
+    "date-fns/locale",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "MassageBooking",
+   "exports": [
+    "MassageBooking"
+   ],
+   "path": "src/components/booking/massage-booking.tsx",
+   "zone": "booking",
+   "lines": 56,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Length picker on top of the regular BookingWidget — each massage length is its own service type with its own slot list (a 90 min slot needs a longer free gap than a 30 min one), so switching length swaps the whole widget. Only lengths that actually have a free slot are passed in.",
+   "props": [
+    "options"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/(marketing)/rezervace/page.tsx"
+   ],
+   "internalDeps": [
+    "booking/booking-widget"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "CategoryFilter",
+   "exports": [
+    "useCategoryFilter",
+    "CategoryFilter"
+   ],
+   "path": "src/components/category-filter.tsx",
+   "zone": "shared",
+   "lines": 73,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Trénink / Konzultace / Masáž toggle chips over a list of appointments — shared by the admin's client detail and the client zone's Termíny, so the two filter the same way. All categories are on by default: the filter is for narrowing down, not an opt-in.",
+   "props": [
+    "active",
+    "onToggle"
+   ],
+   "variants": {},
+   "usageFiles": 3,
+   "usedIn": [
+    "components/admin/client-meetings-panel.tsx",
+    "components/admin/payment-history-list.tsx",
+    "components/client/terminy-lists.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "ChartCard",
+   "exports": [
+    "ChartCard"
+   ],
+   "path": "src/components/chart-card.tsx",
+   "zone": "shared",
+   "lines": 25,
+   "level": "molecule",
+   "client": false,
+   "purpose": "Elevated Card with a small title row wrapping a chart.",
+   "props": [
+    "title",
+    "titleAction",
+    "children",
+    "interactive"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx",
+    "app/client/mereni/page.tsx"
+   ],
+   "internalDeps": [
+    "ui/card"
+   ],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "ChartCrosshair",
+   "exports": [
+    "ChartCrosshair",
+    "ChartCrosshairDate"
+   ],
+   "path": "src/components/chart-crosshair.tsx",
+   "zone": "shared",
+   "lines": 52,
+   "level": "molecule",
+   "client": false,
+   "purpose": "Dashed vertical guideline drawn on hover over a bare line chart, marking which data point the mouse is nearest to. Just the line — the date goes in the HTML row below the chart (see ChartCrosshairDate), not squeezed into tiny SVG text.",
+   "props": [
+    "x",
+    "height",
+    "color"
+   ],
+   "variants": {},
+   "usageFiles": 4,
+   "usedIn": [
+    "components/client/progress-line-chart.tsx",
+    "components/inbody-composition-chart.tsx",
+    "components/measurement-chart.tsx",
+    "components/single-metric-trend-chart.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "AddMeasurementDialog",
+   "exports": [
+    "AddMeasurementDialog"
+   ],
+   "path": "src/components/client/add-measurement-dialog.tsx",
+   "zone": "client",
+   "lines": 68,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Single entry point for both a home weigh-in and an InBody scan — the kind is picked inside the form (see MeasurementFormFields). `compact` is the icon-only \"+\" in the Historie vážení / Historie InBody headings, so adding one doesn't mean scrolling back up to the main button.",
+   "props": [
+    "defaultKind",
+    "compact"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/mereni/page.tsx"
+   ],
+   "internalDeps": [
+    "measurement-form-fields",
+    "ui/button",
+    "ui/dialog"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "AvatarCircle",
+   "exports": [
+    "getInitials",
+    "AvatarCircle"
+   ],
+   "path": "src/components/client/avatar-circle.tsx",
+   "zone": "client",
+   "lines": 45,
+   "level": "molecule",
+   "client": false,
+   "purpose": "Shared avatar treatment for the client zone — the header's own AvatarMenu (client/layout.tsx) and the profil page both need the exact same circle, just at a bigger size on the profile header, so this lives as its own component instead of staying private to layout.tsx.",
+   "props": [
+    "client",
+    "size"
+   ],
+   "variants": {
+    "size": [
+     "sm",
+     "lg",
+     "xl"
+    ]
+   },
+   "usageFiles": 3,
+   "usedIn": [
+    "app/client/layout.tsx",
+    "app/client/profil/page.tsx",
+    "components/client/edit-profile-dialog.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "next/image"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "BookingSheet",
+   "exports": [
+    "BookingSheet"
+   ],
+   "path": "src/components/client/booking-sheet.tsx",
+   "zone": "client",
+   "lines": 496,
+   "level": "organism",
+   "client": true,
+   "purpose": "Same 200 Kč as the storno fee (cancelMyBooking, client/actions.ts) — kept in sync by convention, not by import, since the real number of record is server-side (the 0084 migration's v_deposit_cents).",
+   "props": [
+    "services",
+    "triggerLabel",
+    "triggerClassName",
+    "triggerVariant"
+   ],
+   "variants": {},
+   "usageFiles": 3,
+   "usedIn": [
+    "app/client/terminy/page.tsx",
+    "app/client/trenink/page.tsx",
+    "components/client/slot-reminder-card.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/calendar",
+    "ui/eyebrow",
+    "ui/label",
+    "ui/select",
+    "ui/sheet",
+    "ui/textarea"
+   ],
+   "externalDeps": [
+    "date-fns/locale",
+    "lucide-react",
+    "next/image",
+    "next/navigation",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "BottomNav",
+   "exports": [
+    "BottomNav"
+   ],
+   "path": "src/components/client/bottom-nav.tsx",
+   "zone": "client",
+   "lines": 71,
+   "level": "molecule",
+   "client": true,
+   "purpose": "px — has to match the Link's size-11 and the row's gap-3 below exactly, since the sliding indicator's offset is computed from these, not read back from actual layout.",
+   "props": [
+    "nutritionPlanAssignmentId",
+    "hasTraining"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/layout.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "next/link"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Table",
+   "exports": [
+    "Table"
+   ],
+   "path": "src/components/client/data-table.tsx",
+   "zone": "client",
+   "lines": 62,
+   "level": "molecule",
+   "client": false,
+   "purpose": "Shared compact data table — first column left-aligned label, every other column right-aligned tabular-nums. Originally lived in nutrition-plan.tsx; pulled out once the training plan pages needed the exact same look for their séries tables (Série/Opakování/Odpočinek/RPE).",
+   "props": [
+    "columns",
+    "rows",
+    "collapsedFrom"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/client/trenink/[assignmentId]/[planId]/page.tsx",
+    "components/client/history-table.tsx"
+   ],
+   "internalDeps": [
+    "show-more-list"
+   ],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "DesktopNav",
+   "exports": [
+    "DesktopNav"
+   ],
+   "path": "src/components/client/desktop-nav.tsx",
+   "zone": "client",
+   "lines": 68,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Header-only primary nav (md+) — no container of its own, just the tabs flush in the header row; the active tab gets a solid sliding pill behind it instead. Measured from the DOM rather than a fixed slot size: unlike BottomNav's equal-width icon buttons, each tab here is only as wide as its label, so",
+   "props": [
+    "nutritionPlanAssignmentId",
+    "hasTraining"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/layout.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "next/link",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "EditGoalSheet",
+   "exports": [
+    "EditGoalSheet"
+   ],
+   "path": "src/components/client/edit-goal-sheet.tsx",
+   "zone": "client",
+   "lines": 48,
+   "level": "molecule",
+   "client": true,
+   "purpose": "A permanent, always-available entry point into the same \"Něco o mě\" wizard the notification-center drawer opens — that one only ever shows up once (gated on !submittedByClientAt, see client/layout.tsx), so without this a client could never revisit or update their own stated goal after the first subm",
+   "props": [
+    "existing"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/profil/page.tsx"
+   ],
+   "internalDeps": [
+    "client/intake-wizard",
+    "ui/button",
+    "ui/sheet"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next/navigation",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "EditProfileDialog",
+   "exports": [
+    "EditProfileDialog"
+   ],
+   "path": "src/components/client/edit-profile-dialog.tsx",
+   "zone": "client",
+   "lines": 79,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Client-zone dialog editing the client's own profile.",
+   "props": [
+    "client"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/profil/page.tsx"
+   ],
+   "internalDeps": [
+    "client/avatar-circle",
+    "ui/button",
+    "ui/dialog",
+    "ui/input",
+    "ui/label"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "EmptyScheduleCard",
+   "exports": [
+    "EmptyScheduleCard"
+   ],
+   "path": "src/components/client/empty-schedule-card.tsx",
+   "zone": "client",
+   "lines": 113,
+   "level": "molecule",
+   "client": false,
+   "purpose": "The \"Zatím nemáš naplánovaný žádný termín\" card — instead of one flat sentence for everyone, picks the most relevant nudge from data the dashboard already fetches. Priority: the freshest signal about the client wins — a session that just happened, then an upcoming lecture they're already registered ",
+   "props": [
+    "context"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/page.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/card",
+    "whatsapp-icon"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next/link",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "EventRow",
+   "exports": [
+    "EventRow",
+    "EventList"
+   ],
+   "path": "src/components/client/event-row.tsx",
+   "zone": "client",
+   "lines": 161,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Shared row for every \"list of appointments\" spot in the client zone (the dashboard's nearest few, and the full upcoming/history lists on Termíny) — one visual language so a client doesn't have to re-learn the layout depending on which page they're looking at. Icon shape varies by service category (t",
+   "props": [
+    "event",
+    "faded"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/client/page.tsx",
+    "components/client/terminy-lists.tsx"
+   ],
+   "internalDeps": [
+    "ui/badge",
+    "ui/button",
+    "ui/card",
+    "ui/confirm-dialog"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "FormScoreOverview",
+   "exports": [
+    "FormScoreOverview"
+   ],
+   "path": "src/components/client/form-score-overview.tsx",
+   "zone": "client",
+   "lines": 61,
+   "level": "molecule",
+   "client": true,
+   "purpose": "The dashboard's progress tile: Skóre formy from the first InBody scan on (a number alone, then its course once there's a second scan), linking to Měření for the detail. The caller only renders it when the score can be computed at all (see client/page.tsx).",
+   "props": [
+    "measurements",
+    "profile"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/page.tsx"
+   ],
+   "internalDeps": [
+    "single-metric-trend-chart"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next/link"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "HistoryTable",
+   "exports": [
+    "HistoryTable"
+   ],
+   "path": "src/components/client/history-table.tsx",
+   "zone": "client",
+   "lines": 44,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Measurement log with a \"Zobrazit starší\" toggle. The older rows live in the *same* <table> from the start, just collapsed (see Table's collapsedFrom) — a second table under the first sized its columns independently, and adding the rows only on expand re-sized the columns, so either way the table jum",
+   "props": [
+    "columns",
+    "rows",
+    "visibleLimit"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/mereni/page.tsx"
+   ],
+   "internalDeps": [
+    "client/data-table"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "IntakePromptCard",
+   "exports": [
+    "IntakePromptCard"
+   ],
+   "path": "src/components/client/intake-prompt-card.tsx",
+   "zone": "client",
+   "lines": 80,
+   "level": "molecule",
+   "client": true,
+   "purpose": "The one genuinely blocking first step — no plan, no booking history, no stats worth looking at yet, so it used to compete for attention as just another dashed card buried under \"Nejbližší termíny\" (EmptyScheduleCard), styled the same as much lower-stakes nudges like \"napiš mi na WhatsApp\". Pulled ou",
+   "props": [
+    "anamnesis"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/page.tsx"
+   ],
+   "internalDeps": [
+    "client/intake-wizard",
+    "ui/button",
+    "ui/card",
+    "ui/sheet"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next/navigation",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "IntakeWizard",
+   "exports": [
+    "IntakeWizard"
+   ],
+   "path": "src/components/client/intake-wizard.tsx",
+   "zone": "client",
+   "lines": 1215,
+   "level": "organism",
+   "client": true,
+   "purpose": "Where the wizard opens — a client who filled in a few steps, saved a draft (every \"Další\" writes one), and came back later (a real reload, not just reopening the sheet — see keepMounted on its Sheet for that case) used to always land back on \"Základní údaje\" even though their answers were still ther",
+   "props": [
+    "existing",
+    "onSubmitted"
+   ],
+   "variants": {},
+   "usageFiles": 4,
+   "usedIn": [
+    "app/client/actions.ts",
+    "components/client/edit-goal-sheet.tsx",
+    "components/client/intake-prompt-card.tsx",
+    "components/client/notification-center.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/checkbox",
+    "ui/eyebrow",
+    "ui/input",
+    "ui/label",
+    "ui/radio-group",
+    "ui/textarea"
+   ],
+   "externalDeps": [
+    "never answered",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "MealFoodsTable",
+   "exports": [
+    "getFoodItemTier",
+    "splitParenthetical",
+    "MealFoodsTable"
+   ],
+   "path": "src/components/client/meal-foods-table.tsx",
+   "zone": "client",
+   "lines": 346,
+   "level": "organism",
+   "client": true,
+   "purpose": "Mirrors MacroSection/FoodTable's own tierFor in the admin editor — a manual Skóre override (persisted on the row) always wins, otherwise it's derived live from the food's own per-100g density. \"D\" (doplněk) is stored as 0.",
+   "props": [
+    "assignmentId",
+    "items",
+    "foods"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/client/plan/[assignmentId]/[mealSlug]/page.tsx",
+    "components/client/nutrition-plan-print.tsx"
+   ],
+   "internalDeps": [
+    "ui/badge",
+    "ui/collapsible"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "NextAvailableSlotCard",
+   "exports": [
+    "NextAvailableSlotCard"
+   ],
+   "path": "src/components/client/next-available-slot-card.tsx",
+   "zone": "client",
+   "lines": 105,
+   "level": "molecule",
+   "client": true,
+   "purpose": "A slot freed up by a cancellation (see getFreedSlotForClient) — one click books it directly with createClientBooking, same action BookingSheet's full picker uses, just skipping straight to a slot we already know about instead of making the client re-pick a service/date/time they'd otherwise pick exa",
+   "props": [
+    "serviceTypeId",
+    "serviceName",
+    "startsAt",
+    "endsAt"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/page.tsx"
+   ],
+   "internalDeps": [
+    "ui/badge",
+    "ui/button",
+    "ui/card"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next/image",
+    "next/navigation",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "NotificationCenter",
+   "exports": [
+    "NotificationCenter"
+   ],
+   "path": "src/components/client/notification-center.tsx",
+   "zone": "client",
+   "lines": 214,
+   "level": "organism",
+   "client": true,
+   "purpose": "One entry per ClientNotificationType (see lib/db/mutations/notifications.ts) — a new trigger point just adds a row here, no schema change needed.",
+   "props": [
+    "needsIntake",
+    "existing",
+    "notifications"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/layout.tsx"
+   ],
+   "internalDeps": [
+    "client/intake-wizard",
+    "ui/button",
+    "ui/eyebrow",
+    "ui/sheet"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next/link",
+    "next/navigation",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "NutritionPlanHelp",
+   "exports": [
+    "NutritionPlanHelp"
+   ],
+   "path": "src/components/client/nutrition-plan-help.tsx",
+   "zone": "client",
+   "lines": 136,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Marks where a real screenshot will go once we have one to embed (a pasted chat image isn't a file this build can reference) — swap this out for an actual <img> at that point, same spot in the step.",
+   "props": [
+    "className"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/client/plan/[assignmentId]/[mealSlug]/page.tsx",
+    "components/client/nutrition-plan.tsx"
+   ],
+   "internalDeps": [
+    "ui/badge",
+    "ui/eyebrow",
+    "ui/sheet"
+   ],
+   "externalDeps": [
+    "lucide-react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "NutritionPlanPrint",
+   "exports": [
+    "NutritionPlanPrint"
+   ],
+   "path": "src/components/client/nutrition-plan-print.tsx",
+   "zone": "client",
+   "lines": 326,
+   "level": "organism",
+   "client": true,
+   "purpose": "getNutritionPlan's own foodItems shape includes mealTargetId (needed here to group by meal) — FoodItem (meal-foods-table.tsx) drops it since that component always receives an already-one-meal slice.",
+   "props": [
+    "plan",
+    "mealTargets",
+    "foodItems",
+    "foods",
+    "recipes"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/plan/[assignmentId]/tisk/page.tsx"
+   ],
+   "internalDeps": [
+    "client/meal-foods-table"
+   ],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "NutritionPlanView",
+   "exports": [
+    "NutritionPlanView"
+   ],
+   "path": "src/components/client/nutrition-plan.tsx",
+   "zone": "client",
+   "lines": 246,
+   "level": "organism",
+   "client": false,
+   "purpose": "Client-zone read view of a nutrition plan (meals, accordion, macro tables).",
+   "props": [
+    "assignmentId",
+    "plan",
+    "mealTargets",
+    "foodItems",
+    "recipes",
+    "substitutions"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/plan/[assignmentId]/page.tsx"
+   ],
+   "internalDeps": [
+    "client/nutrition-plan-help",
+    "nutrition-macro-ring",
+    "ui/accordion",
+    "ui/badge",
+    "ui/card"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next/link"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "OrderPackageSheet",
+   "exports": [
+    "OrderPackageSheet"
+   ],
+   "path": "src/components/client/order-package-sheet.tsx",
+   "zone": "client",
+   "lines": 230,
+   "level": "organism",
+   "client": true,
+   "purpose": "A package has two options with the same serviceTypeId (5× vs. 10×) — the plain id isn't unique enough for the Select, so packages get the units folded in.",
+   "props": [
+    "options",
+    "triggerClassName"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/client/payments-section.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/eyebrow",
+    "ui/label",
+    "ui/select",
+    "ui/sheet"
+   ],
+   "externalDeps": [
+    "next/image",
+    "next/navigation",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "PaymentSheet",
+   "exports": [
+    "PaymentSheet"
+   ],
+   "path": "src/components/client/payment-sheet.tsx",
+   "zone": "client",
+   "lines": 87,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Real bank QR (SPAYD, see payment-qr.ts) instead of the old mock Stripe checkout — no payment gateway, no account of our own with a processor, just a QR a banking app scans into a prefilled transfer. There's deliberately no \"Zaplatit\" self-confirm here: a real transfer needs the trainer to actually s",
+   "props": [
+    "serviceName",
+    "priceCents",
+    "currency",
+    "qrDataUrl",
+    "triggerClassName"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "components/client/payments-section.tsx",
+    "components/site/lecture-registration-panel.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/eyebrow",
+    "ui/sheet"
+   ],
+   "externalDeps": [
+    "next/image",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "ClientPaymentsSection",
+   "exports": [
+    "ClientPaymentsSection"
+   ],
+   "path": "src/components/client/payments-section.tsx",
+   "zone": "client",
+   "lines": 149,
+   "level": "molecule",
+   "client": false,
+   "purpose": "\"Tvoje služby\" + \"Historie plateb\" — shared between the standalone /client/platby page and the profil page (which inlines this instead of making the client click through to see it, per session decision).",
+   "props": [
+    "clientId"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/client/platby/page.tsx",
+    "app/client/profil/page.tsx"
+   ],
+   "internalDeps": [
+    "client/order-package-sheet",
+    "client/payment-sheet",
+    "ui/badge",
+    "ui/card"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "ProgressLineChart",
+   "exports": [
+    "ProgressLineChart"
+   ],
+   "path": "src/components/client/progress-line-chart.tsx",
+   "zone": "client",
+   "lines": 160,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Cumulative completed sessions over time (any category, see getClientStats' progressSeries) — same solid-line-plus-dashed-reference shape as WeightProgressChart (components/measurement-chart.tsx), just built from a running count instead of a measured value. Deliberately a line that can only ever clim",
+   "props": [
+    "points"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/page.tsx"
+   ],
+   "internalDeps": [
+    "chart-crosshair"
+   ],
+   "externalDeps": [
+    "@visx/curve",
+    "@visx/scale",
+    "@visx/shape",
+    "date-fns",
+    "date-fns/locale"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "SlotReminderCard",
+   "exports": [
+    "SlotReminderCard"
+   ],
+   "path": "src/components/client/slot-reminder-card.tsx",
+   "zone": "client",
+   "lines": 162,
+   "level": "molecule",
+   "client": true,
+   "purpose": "\"Nejbližší volné termíny\" — shown in place of the empty-schedule card to a client with nothing booked, for a service they use (getSlotReminderFor- Client). Deliberately calmer than the dashed \"Uvolnilo se místo\" card so that one keeps standing out as the exception. An offer, not a push: pick a slot ",
+   "props": [
+    "service",
+    "slots"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/page.tsx"
+   ],
+   "internalDeps": [
+    "client/booking-sheet",
+    "ui/badge",
+    "ui/button",
+    "ui/card"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next/image",
+    "next/navigation",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "TerminyLists",
+   "exports": [
+    "TerminyLists"
+   ],
+   "path": "src/components/client/terminy-lists.tsx",
+   "zone": "client",
+   "lines": 75,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Termíny's two lists under one category filter — same chips and same \"Proběhlé\" treatment (greyed out, latest three, the rest behind a button) as the admin's client detail (ClientMeetingsPanel).",
+   "props": [
+    "upcomingEvents",
+    "pastEvents"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/terminy/page.tsx"
+   ],
+   "internalDeps": [
+    "category-filter",
+    "client/event-row",
+    "show-more-list",
+    "ui/card"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "ClientTrainingSessions",
+   "exports": [
+    "ClientTrainingSessions"
+   ],
+   "path": "src/components/client/training-schedule-sections.tsx",
+   "zone": "client",
+   "lines": 260,
+   "level": "organism",
+   "client": true,
+   "purpose": "One booked osobní trénink in the Tréninky view (see /client/trenink): when it is and, once the trainer has prepared its content, its focus.",
+   "props": [
+    "sessions",
+    "logByDate",
+    "progressByDate",
+    "clientNotes"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/client/trenink/page.tsx"
+   ],
+   "internalDeps": [
+    "show-more-list",
+    "ui/card",
+    "ui/eyebrow"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "DatePickerField",
+   "exports": [
+    "DatePickerField"
+   ],
+   "path": "src/components/date-picker-field.tsx",
+   "zone": "shared",
+   "lines": 74,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Popover + Calendar date field that posts via a hidden input.",
+   "props": [
+    "id",
+    "name",
+    "defaultValue",
+    "onValueChange"
+   ],
+   "variants": {},
+   "usageFiles": 8,
+   "usedIn": [
+    "components/admin/add-assignment-dialog.tsx",
+    "components/admin/add-event-dialog.tsx",
+    "components/admin/add-meeting-dialog.tsx",
+    "components/admin/event-details-dialog.tsx",
+    "components/admin/lecture-form-fields.tsx",
+    "components/admin/meeting-details-dialog.tsx",
+    "components/admin/record-payment-dialog.tsx",
+    "components/measurement-form-fields.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/calendar",
+    "ui/popover"
+   ],
+   "externalDeps": [
+    "date-fns",
+    "date-fns/locale",
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "FileDropzone",
+   "exports": [
+    "FileDropzone"
+   ],
+   "path": "src/components/file-dropzone.tsx",
+   "zone": "shared",
+   "lines": 119,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Drag-and-drop (or click-to-pick) area around a real, visually hidden <input type=\"file\"> — the input stays the form field, so the file is submitted with the form exactly as a plain file input would be. A dropped file is written into the input via DataTransfer.",
+   "props": [
+    "id",
+    "name",
+    "accept",
+    "maxBytes",
+    "hint"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/measurement-form-fields.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "InbodyBodyMap",
+   "exports": [
+    "InbodyBodyMap"
+   ],
+   "path": "src/components/inbody-body-map.tsx",
+   "zone": "shared",
+   "lines": 167,
+   "level": "molecule",
+   "client": false,
+   "purpose": "Simple geometric primitives (round-capped capsule limbs + a rounded torso) rather than hand-drawn anatomy — an early hand-bezier'd silhouette looked lumpy and stiff (arms/legs read as disconnected noodles). Capsules render cleanly by construction at any thickness, which matters here since limb strok",
+   "props": [
+    "measurements",
+    "sex",
+    "birthDate"
+   ],
+   "variants": {},
+   "usageFiles": 0,
+   "usedIn": [],
+   "internalDeps": [
+    "ui/card"
+   ],
+   "externalDeps": [
+    "date-fns"
+   ],
+   "status": "dead (0 importers)"
+  },
+  {
+   "name": "InbodyCompositionChart",
+   "exports": [
+    "InbodyCompositionChart"
+   ],
+   "path": "src/components/inbody-composition-chart.tsx",
+   "zone": "shared",
+   "lines": 160,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Two bare lines sharing one kg axis, no fill — with two overlapping series a gradient fill on each would just muddy the read, so this stays lines + a last-point dot + a plain text legend (no chrome around it).",
+   "props": [
+    "measurements"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx",
+    "app/client/mereni/page.tsx"
+   ],
+   "internalDeps": [
+    "chart-crosshair"
+   ],
+   "externalDeps": [
+    "@visx/curve",
+    "@visx/scale",
+    "@visx/shape",
+    "date-fns",
+    "date-fns/locale"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "InbodyDetailDialog",
+   "exports": [
+    "InbodyDetailDialog"
+   ],
+   "path": "src/components/inbody-detail-dialog.tsx",
+   "zone": "shared",
+   "lines": 229,
+   "level": "organism",
+   "client": true,
+   "purpose": "One InBody scan in full: every stored value with its change since the previous scan and since the first one, the note, and the original printout. Shared by the admin's client detail and the client zone; only the admin gets the \"Nahrát protokol\" upload (pass `clientId`).",
+   "props": [
+    "measurement",
+    "previous",
+    "first",
+    "clientId",
+    "profile"
+   ],
+   "variants": {
+    "better": [
+     "up",
+     "down"
+    ]
+   },
+   "usageFiles": 2,
+   "usedIn": [
+    "app/client/mereni/page.tsx",
+    "components/admin/inbody-measurements-table.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/dialog",
+    "ui/input",
+    "ui/toast"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "InbodyRadarChart",
+   "exports": [
+    "InbodyRadarChart"
+   ],
+   "path": "src/components/inbody-radar-chart.tsx",
+   "zone": "shared",
+   "lines": 564,
+   "level": "organism",
+   "client": true,
+   "purpose": "visx's Polygon computes each vertex as `360/sides * side - rotate` degrees; rotate=90 puts side 0 (the first AXES entry) straight up (12 o'clock) instead of its default position on the right.",
+   "props": [
+    "measurements",
+    "sex",
+    "birthDate",
+    "showLegend"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx",
+    "app/client/mereni/page.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/dialog",
+    "ui/dropdown-menu"
+   ],
+   "externalDeps": [
+    "@visx/shape",
+    "date-fns",
+    "date-fns/locale",
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "InbodyScoreCard",
+   "exports": [
+    "InbodyScoreCard"
+   ],
+   "path": "src/components/inbody-score-card.tsx",
+   "zone": "shared",
+   "lines": 307,
+   "level": "organism",
+   "client": true,
+   "purpose": "`markerScore` (the dialog, while hovering an older scan) keeps the latest score visible behind the hovered one, as a faint arc up to it.",
+   "props": [
+    "measurements",
+    "baseline",
+    "latest",
+    "profile"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx",
+    "app/client/mereni/page.tsx"
+   ],
+   "internalDeps": [
+    "single-metric-trend-chart",
+    "ui/button",
+    "ui/card",
+    "ui/dialog"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "LectureCard",
+   "exports": [
+    "LectureCard"
+   ],
+   "path": "src/components/lecture-card.tsx",
+   "zone": "shared",
+   "lines": 104,
+   "level": "molecule",
+   "client": false,
+   "purpose": "Photo-forward card for the public \"Přednášky a workshopy\" grid — a role pill sits over the photo's bottom-left corner, date/place/price follow as a plain icon list, then the description and the register CTA. Falls back to a centered mic icon when the lecture has no photo yet. Shared with the client ",
+   "props": [
+    "lecture",
+    "href",
+    "isRegistered"
+   ],
+   "variants": {},
+   "usageFiles": 3,
+   "usedIn": [
+    "app/client/page.tsx",
+    "app/client/prednasky/page.tsx",
+    "components/site/next-lecture.tsx"
+   ],
+   "internalDeps": [
+    "ui/badge",
+    "ui/button",
+    "ui/card"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next/image",
+    "next/link"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "WeightProgressChart",
+   "exports": [
+    "WeightProgressChart"
+   ],
+   "path": "src/components/measurement-chart.tsx",
+   "zone": "shared",
+   "lines": 219,
+   "level": "organism",
+   "client": true,
+   "purpose": "Single-series weight trend (plus an optional target-weight dashed reference line) — shared by the admin client detail page and the client zone. Bare by design: no gridlines/axis/fill, just the line and first/last date as plain text — visx supplies the scale/curve math.",
+   "props": [
+    "measurements",
+    "targetWeightKg",
+    "className"
+   ],
+   "variants": {
+    "variant": [
+     "wine",
+     "light"
+    ]
+   },
+   "usageFiles": 2,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx",
+    "app/client/mereni/page.tsx"
+   ],
+   "internalDeps": [
+    "chart-crosshair"
+   ],
+   "externalDeps": [
+    "@visx/curve",
+    "@visx/scale",
+    "@visx/shape",
+    "date-fns",
+    "date-fns/locale"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "MeasurementFormFields",
+   "exports": [
+    "MeasurementFormFields",
+    "submitMeasurement"
+   ],
+   "path": "src/components/measurement-form-fields.tsx",
+   "zone": "shared",
+   "lines": 190,
+   "level": "molecule",
+   "client": true,
+   "purpose": "One \"Přidat měření\" form for both kinds of entry — date, hmotnost and poznámka first (shared by both), then the choice between a plain home weigh-in and an InBody scan, which reveals the body-composition fields. Replaces the former pair of separate dialogs/buttons in both the admin client detail and",
+   "props": [
+    "idPrefix",
+    "defaultKind"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "components/admin/add-measurement-dialog.tsx",
+    "components/client/add-measurement-dialog.tsx"
+   ],
+   "internalDeps": [
+    "date-picker-field",
+    "file-dropzone",
+    "ui/input",
+    "ui/input-group",
+    "ui/label"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "MacroSplitRing",
+   "exports": [
+    "MacroSplitRing"
+   ],
+   "path": "src/components/nutrition-macro-ring.tsx",
+   "zone": "shared",
+   "lines": 125,
+   "level": "molecule",
+   "client": false,
+   "purpose": "wine is this app's reserved accent for emphasis/target moments (score badges, active nav state) — a neutral macro breakdown isn't one of those, so all three segments stay grayscale (foreground at three opacities) rather than pulling wine in as \"just another chart color.\"",
+   "props": [
+    "dailyKcal",
+    "proteinG",
+    "carbG",
+    "fatG",
+    "size"
+   ],
+   "variants": {},
+   "usageFiles": 4,
+   "usedIn": [
+    "components/admin/add-nutrition-plan-dialog.tsx",
+    "components/admin/nutrition-plan-card.tsx",
+    "components/admin/nutrition-plan-editor.tsx",
+    "components/client/nutrition-plan.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "ShowMoreToggle",
+   "exports": [
+    "SHOW_MORE_INITIAL_COUNT",
+    "ShowMoreToggle",
+    "ShowMoreCell",
+    "ShowMoreList"
+   ],
+   "path": "src/components/show-more-list.tsx",
+   "zone": "shared",
+   "lines": 76,
+   "level": "molecule",
+   "client": true,
+   "purpose": "The button on its own, for lists that aren't a plain stack of items (e.g. table rows in the admin's measurement tables).",
+   "props": [
+    "hiddenCount",
+    "expanded",
+    "onToggle"
+   ],
+   "variants": {},
+   "usageFiles": 9,
+   "usedIn": [
+    "components/admin/booking-orders-history.tsx",
+    "components/admin/client-meetings-panel.tsx",
+    "components/admin/inbody-measurements-table.tsx",
+    "components/admin/measurements-table.tsx",
+    "components/admin/payment-history-list.tsx",
+    "components/admin/training-workspace.tsx",
+    "components/client/data-table.tsx",
+    "components/client/terminy-lists.tsx",
+    "components/client/training-schedule-sections.tsx"
+   ],
+   "internalDeps": [
+    "ui/button"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "SingleMetricTrendChart",
+   "exports": [
+    "SingleMetricTrendChart"
+   ],
+   "path": "src/components/single-metric-trend-chart.tsx",
+   "zone": "shared",
+   "lines": 160,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Deliberately bare: no gridlines, no axis, no ticks, no fill — just the line and the first/last date as plain text underneath, matching InbodyCompositionChart's line-only look. visx supplies the scale/curve math (so this isn't hand-rolled Catmull-Rom anymore); everything drawn is opted into explicitl",
+   "props": [
+    "data",
+    "unit",
+    "unitFor",
+    "decimals",
+    "deltaLabel",
+    "color",
+    "className",
+    "onHoveredIndexChange"
+   ],
+   "variants": {},
+   "usageFiles": 4,
+   "usedIn": [
+    "app/admin/clients/[id]/page.tsx",
+    "app/client/mereni/page.tsx",
+    "components/client/form-score-overview.tsx",
+    "components/inbody-score-card.tsx"
+   ],
+   "internalDeps": [
+    "chart-crosshair"
+   ],
+   "externalDeps": [
+    "@visx/curve",
+    "@visx/scale",
+    "@visx/shape",
+    "date-fns",
+    "date-fns/locale"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Analytics",
+   "exports": [
+    "Analytics"
+   ],
+   "path": "src/components/site/analytics.tsx",
+   "zone": "site",
+   "lines": 148,
+   "level": "molecule",
+   "client": true,
+   "purpose": "GA4 + Microsoft Clarity for the public site only — mounted from src/app/(marketing)/layout.tsx, never the root layout, so /admin, /client and /login (health data) are never measured.  GA4 always loads, but under Google Consent Mode v2 with everything \"denied\" by default: until the visitor accepts, i",
+   "props": [
+    "gaId",
+    "clarityId"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/(marketing)/layout.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "next/script",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "AppShowcase",
+   "exports": [
+    "AppShowcase"
+   ],
+   "path": "src/components/site/app-screenshot.tsx",
+   "zone": "site",
+   "lines": 86,
+   "level": "molecule",
+   "client": false,
+   "purpose": "Three overlapping, hairline-ringed frames — back one top-right, middle left, front bottom-right — so the screenshots read as a collage instead of one full-width slab.",
+   "props": [
+    "eyebrow",
+    "title",
+    "description",
+    "items",
+    "tiles"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/(marketing)/page.tsx"
+   ],
+   "internalDeps": [
+    "site/page-section",
+    "ui/eyebrow"
+   ],
+   "externalDeps": [
+    "next/image",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "AvailabilityBadge",
+   "exports": [
+    "AvailabilityBadge"
+   ],
+   "path": "src/components/site/availability-badge.tsx",
+   "zone": "site",
+   "lines": 38,
+   "level": "molecule",
+   "client": false,
+   "purpose": "Hero status pill on the public site. `accepting` is a manual switch — there's no data source behind it yet.  Colour: a green \"open\" dot, the universal available/online signal. When not accepting, the dot is a muted grey instead, with a different label.",
+   "props": [
+    "accepting",
+    "label",
+    "className"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/(marketing)/page.tsx"
+   ],
+   "internalDeps": [
+    "ui/badge"
+   ],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "CookieConsent",
+   "exports": [
+    "CookieConsent",
+    "CookieSettingsLink"
+   ],
+   "path": "src/components/site/cookie-consent.tsx",
+   "zone": "site",
+   "lines": 93,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Bottom consent bar for the public site's analytics (see analytics.tsx). Shown until the visitor decides, and again whenever the footer's \"Nastavení cookies\" link fires CONSENT_OPEN_EVENT. Accept and reject are deliberately the same size and variant — the Czech DPA (ÚOOÚ) treats a visually weaker \"re",
+   "props": [
+    "className"
+   ],
+   "variants": {},
+   "usageFiles": 3,
+   "usedIn": [
+    "app/(marketing)/cookies/page.tsx",
+    "app/(marketing)/layout.tsx",
+    "components/site/site-footer.tsx"
+   ],
+   "internalDeps": [
+    "ui/button"
+   ],
+   "externalDeps": [
+    "next/link",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Faq",
+   "exports": [
+    "Faq"
+   ],
+   "path": "src/components/site/faq.tsx",
+   "zone": "site",
+   "lines": 57,
+   "level": "molecule",
+   "client": true,
+   "purpose": "The public site's FAQ list. Built on the same flush, hairline-divided rhythm as the \"Jak to probíhá\" steps list (divide-y + border-y, no floating cards) so it reads as part of the site rather than a generic widget. The \"+\" marker rotates into an \"×\" on open and picks up the --wine accent — the same ",
+   "props": [
+    "items",
+    "className"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/(marketing)/caste-dotazy/page.tsx",
+    "app/(marketing)/sluzby/[id]/page.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "@base-ui/react/accordion",
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "HowItWorksDrawer",
+   "exports": [
+    "HowItWorksDrawer"
+   ],
+   "path": "src/components/site/how-it-works-drawer.tsx",
+   "zone": "site",
+   "lines": 70,
+   "level": "molecule",
+   "client": true,
+   "purpose": "\"Jak to probíhá\" for one offer of the /sluzby/[id] mosaic: a quiet round icon button in the card's title row opening a drawer (right on desktop, from the bottom on a phone) with that offer's own steps, so each card explains just its one thing instead of a page-wide steps section. Its own CTA at the ",
+   "props": [
+    "name",
+    "steps",
+    "bookingHref",
+    "ctaLabel",
+    "orderOptions"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/site/service-offers.tsx"
+   ],
+   "internalDeps": [
+    "site/public-order-sheet",
+    "site/service-steps",
+    "site/site-button",
+    "ui/drawer",
+    "ui/eyebrow"
+   ],
+   "externalDeps": [
+    "lucide-react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "InlineBookingCta",
+   "exports": [
+    "InlineBookingCta"
+   ],
+   "path": "src/components/site/inline-booking-panel.tsx",
+   "zone": "site",
+   "lines": 24,
+   "level": "molecule",
+   "client": false,
+   "purpose": "Every booking CTA on the marketing site sends the visitor to /rezervace, where the date is picked — one place for booking instead of an in-place widget on each page.",
+   "props": [
+    "children",
+    "href",
+    "variant",
+    "className"
+   ],
+   "variants": {},
+   "usageFiles": 7,
+   "usedIn": [
+    "app/(marketing)/cenik/page.tsx",
+    "app/(marketing)/jak-to-probiha/page.tsx",
+    "app/(marketing)/o-mne/page.tsx",
+    "app/(marketing)/page.tsx",
+    "app/(marketing)/sluzby/page.tsx",
+    "components/site/page-section.tsx",
+    "components/site/services-list.tsx"
+   ],
+   "internalDeps": [
+    "site/site-button"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "JsonLd",
+   "exports": [
+    "JsonLd"
+   ],
+   "path": "src/components/site/json-ld.tsx",
+   "zone": "site",
+   "lines": 14,
+   "level": "molecule",
+   "client": false,
+   "purpose": "Renders schema.org structured data (see lib/structured-data.ts) as an inline <script type=\"application/ld+json\">. `<` is escaped so a value containing \"</script>\" (e.g. an admin-entered lecture title) can't break out of the tag.",
+   "props": [
+    "data"
+   ],
+   "variants": {},
+   "usageFiles": 3,
+   "usedIn": [
+    "app/(marketing)/page.tsx",
+    "app/(marketing)/prednasky/[id]/page.tsx",
+    "app/(marketing)/sluzby/[id]/page.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "LectureRegistrationPanel",
+   "exports": [
+    "LectureRegistrationPanel"
+   ],
+   "path": "src/components/site/lecture-registration-panel.tsx",
+   "zone": "site",
+   "lines": 213,
+   "level": "organism",
+   "client": true,
+   "purpose": "The registration + (optional) payment card on the public lecture detail page (/prednasky/[id]) — replaces what used to be a dialog triggered from the card grid. Two registration paths, same as the old dialog and the client zone's one-click button: a logged-in client registers with one click (registe",
+   "props": [
+    "lectureId",
+    "lectureTitle",
+    "isPaidLecture",
+    "priceCents",
+    "isLoggedIn",
+    "initialRegistered",
+    "initialPaid",
+    "registrationClosed",
+    "qrDataUrl"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/(marketing)/prednasky/[id]/page.tsx",
+    "app/client/prednasky/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "client/payment-sheet",
+    "ui/badge",
+    "ui/button",
+    "ui/input",
+    "ui/label"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next/navigation",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "LecturesGrid",
+   "exports": [
+    "LecturesGrid"
+   ],
+   "path": "src/components/site/lectures-grid.tsx",
+   "zone": "site",
+   "lines": 53,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Just the interactive shell around the lecture cards — takes them pre-rendered as `cards` instead of raw lecture data, so this client component never has to import the DB query module NextLecture/LectureCard use (that module pulls in next/headers via lib/supabase/server, which can't be bundled for th",
+   "props": [
+    "cards"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/site/next-lecture.tsx"
+   ],
+   "internalDeps": [
+    "site/page-section",
+    "ui/button"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "NextLecture",
+   "exports": [
+    "NextLecture"
+   ],
+   "path": "src/components/site/next-lecture.tsx",
+   "zone": "site",
+   "lines": 25,
+   "level": "molecule",
+   "client": false,
+   "purpose": "Homepage \"upcoming lectures\" section — every lecture gets the same photo-forward LectureCard, so there's one visual language instead of a separate \"featured\" treatment for just the soonest one. Stays a plain (server) component and hands the rendered cards to LecturesGrid, which owns the \"show more\" ",
+   "props": [
+    "lectures"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/(marketing)/page.tsx"
+   ],
+   "internalDeps": [
+    "lecture-card",
+    "site/lectures-grid"
+   ],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "PageHero",
+   "exports": [
+    "PageHero",
+    "Section",
+    "FeatureList",
+    "CtaBanner"
+   ],
+   "path": "src/components/site/page-section.tsx",
+   "zone": "site",
+   "lines": 172,
+   "level": "molecule",
+   "client": false,
+   "purpose": "───────────────────────────────────────────────────────────────────────── Shared layout primitives for the marketing pages. Every public page is built from these three so spacing, max-width, heading sizes and the eyebrow-over-title rhythm stay identical across the site. ─────────────────────────────",
+   "props": [
+    "eyebrow",
+    "title",
+    "lead",
+    "children"
+   ],
+   "variants": {},
+   "usageFiles": 13,
+   "usedIn": [
+    "app/(marketing)/caste-dotazy/page.tsx",
+    "app/(marketing)/cenik/page.tsx",
+    "app/(marketing)/cookies/page.tsx",
+    "app/(marketing)/jak-to-probiha/page.tsx",
+    "app/(marketing)/o-mne/page.tsx",
+    "app/(marketing)/page.tsx",
+    "app/(marketing)/prednasky/[id]/page.tsx",
+    "app/(marketing)/sluzby/[id]/page.tsx",
+    "app/(marketing)/sluzby/page.tsx",
+    "app/client/prednasky/[id]/page.tsx",
+    "app/not-found.tsx",
+    "components/site/app-screenshot.tsx",
+    "components/site/lectures-grid.tsx"
+   ],
+   "internalDeps": [
+    "site/inline-booking-panel",
+    "site/site-button",
+    "ui/eyebrow"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "PublicOrderSheet",
+   "exports": [
+    "PublicOrderSheet"
+   ],
+   "path": "src/components/site/public-order-sheet.tsx",
+   "zone": "site",
+   "lines": 521,
+   "level": "organism",
+   "client": true,
+   "purpose": "\"Chceš mít objednávku na očích?\" under the order confirmation — sends the client-zone access link to the e-mail just used for the order in one click, instead of a detour through /zalozit-pristup to retype it. The password is then set from that e-mail's link (see sendAccessLinkAfterOrder for why it c",
+   "props": [
+    "trigger",
+    "title",
+    "options",
+    "triggerClassName",
+    "triggerVariant",
+    "triggerSize"
+   ],
+   "variants": {
+    "triggerVariant": [
+     "default",
+     "outline"
+    ],
+    "triggerSize": [
+     "sm",
+     "xl"
+    ]
+   },
+   "usageFiles": 4,
+   "usedIn": [
+    "app/(marketing)/cenik/page.tsx",
+    "components/site/how-it-works-drawer.tsx",
+    "components/site/service-offers.tsx",
+    "lib/public-order-map.ts"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/calendar",
+    "ui/eyebrow",
+    "ui/input",
+    "ui/label",
+    "ui/select",
+    "ui/sheet"
+   ],
+   "externalDeps": [
+    "date-fns/locale",
+    "next/image",
+    "next/link",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "ServiceOffers",
+   "exports": [
+    "ServiceOffers"
+   ],
+   "path": "src/components/site/service-offers.tsx",
+   "zone": "site",
+   "lines": 306,
+   "level": "organism",
+   "client": false,
+   "purpose": "Extra price lines of an offer (packages, a variant): label left, price right, hairline-divided like the /cenik list, so a card can carry its variants instead of each becoming a card of its own. Plain text only — the card's \"Objednat\" button is its one clickable thing, and the variant is picked insid",
+   "props": [
+    "catalog",
+    "bookingHref",
+    "ctaLabel",
+    "orderMap"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/(marketing)/sluzby/[id]/page.tsx"
+   ],
+   "internalDeps": [
+    "site/how-it-works-drawer",
+    "site/public-order-sheet",
+    "site/site-button",
+    "ui/eyebrow"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next/image",
+    "next/link"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "ServiceSteps",
+   "exports": [
+    "ServiceSteps"
+   ],
+   "path": "src/components/site/service-steps.tsx",
+   "zone": "site",
+   "lines": 33,
+   "level": "molecule",
+   "client": false,
+   "purpose": "A hairline-divided spec list, not a numbered circle timeline — same divide-y rhythm the accordion row itself and the FAQ already use, so the \"what happens\" breakdown reads as part of the same page instead of a bolted-on decorative widget. No outer border-y — first/last step blend straight into the s",
+   "props": [
+    "steps"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/(marketing)/jak-to-probiha/page.tsx",
+    "components/site/how-it-works-drawer.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "ServicesAccordion",
+   "exports": [
+    "ServicesAccordion"
+   ],
+   "path": "src/components/site/services-accordion.tsx",
+   "zone": "site",
+   "lines": 33,
+   "level": "molecule",
+   "client": false,
+   "purpose": "The services accordion as used on the homepage and /sluzby — one place that turns SERVICES_CONTENT into list items (icons rendered here, on the server, since ServicesList is a client component), applies each service's per-page `contextOverrides`, and picks the page's default state: the homepage star",
+   "props": [
+    "context"
+   ],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/(marketing)/page.tsx",
+    "app/(marketing)/sluzby/page.tsx"
+   ],
+   "internalDeps": [
+    "site/services-list"
+   ],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "ServicesList",
+   "exports": [
+    "ServicesList"
+   ],
+   "path": "src/components/site/services-list.tsx",
+   "zone": "site",
+   "lines": 156,
+   "level": "molecule",
+   "client": true,
+   "purpose": "icon comes in pre-rendered (a ReactNode), not as the LucideIcon component reference ServiceContent normally carries — a function reference isn't serializable across the server→client boundary this component sits on, see the page for where it's rendered.",
+   "props": [
+    "services",
+    "defaultOpen"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/site/services-accordion.tsx"
+   ],
+   "internalDeps": [
+    "site/inline-booking-panel",
+    "site/site-button"
+   ],
+   "externalDeps": [
+    "@base-ui/react/accordion",
+    "lucide-react",
+    "next/image",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "SiteButton",
+   "exports": [
+    "SITE_BUTTON_BASE_VARIANT",
+    "SITE_BUTTON_VARIANT_CLASS",
+    "SiteButton"
+   ],
+   "path": "src/components/site/site-button.tsx",
+   "zone": "site",
+   "lines": 99,
+   "level": "molecule",
+   "client": false,
+   "purpose": "One button for the whole public site so size, shape and padding never drift between pages. Sizes to the shared \"xl\" Button size (h-10, px-6) — the same one the client zone uses — rather than its own one-off classes, so a roomier CTA looks identical whether it's on the marketing site or in the client",
+   "props": [
+    "href",
+    "variant",
+    "external",
+    "className",
+    "children"
+   ],
+   "variants": {},
+   "usageFiles": 10,
+   "usedIn": [
+    "app/(marketing)/caste-dotazy/page.tsx",
+    "app/(marketing)/rezervace/page.tsx",
+    "app/(marketing)/sluzby/page.tsx",
+    "app/not-found.tsx",
+    "components/site/how-it-works-drawer.tsx",
+    "components/site/inline-booking-panel.tsx",
+    "components/site/page-section.tsx",
+    "components/site/service-offers.tsx",
+    "components/site/services-list.tsx",
+    "components/site/site-footer.tsx"
+   ],
+   "internalDeps": [
+    "ui/button"
+   ],
+   "externalDeps": [
+    "next/link",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "SiteFooter",
+   "exports": [
+    "SiteFooter"
+   ],
+   "path": "src/components/site/site-footer.tsx",
+   "zone": "site",
+   "lines": 121,
+   "level": "molecule",
+   "client": false,
+   "purpose": "Shared closing block for every marketing page. Inverted surface (bg-inverse/text-inverse-foreground), same as CtaBanner right above it on every page that has one — deliberately no border between them, so the two don't read as two stacked black boxes with a seam, just one continuous closing band. (On",
+   "props": [],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/(marketing)/layout.tsx",
+    "app/not-found.tsx"
+   ],
+   "internalDeps": [
+    "site/cookie-consent",
+    "site/nav",
+    "site/site-button",
+    "ui/eyebrow",
+    "whatsapp-icon"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next/link"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "SiteHeader",
+   "exports": [
+    "SiteHeader"
+   ],
+   "path": "src/components/site/site-header.tsx",
+   "zone": "site",
+   "lines": 213,
+   "level": "organism",
+   "client": true,
+   "purpose": "Flush full-width panel, edge to edge — no pill, no page margin. Transparent (no background/border) until the page scrolls even a little, then fades in the same panel look the app's other sticky headers use (admin/client layouts). Below lg everything collapses into a Sheet.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/(marketing)/layout.tsx",
+    "app/not-found.tsx"
+   ],
+   "internalDeps": [
+    "site/nav",
+    "ui/button",
+    "ui/sheet"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next/link",
+    "next/navigation",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "ThemeProvider",
+   "exports": [
+    "ThemeProvider"
+   ],
+   "path": "src/components/theme-provider.tsx",
+   "zone": "shared",
+   "lines": 11,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Thin wrapper over next-themes ThemeProvider.",
+   "props": [
+    "children",
+    "...props"
+   ],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/layout.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "next-themes",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "ThemeToggleIcon",
+   "exports": [
+    "ThemeToggleIcon"
+   ],
+   "path": "src/components/theme-toggle-icon.tsx",
+   "zone": "shared",
+   "lines": 33,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Icon-only theme toggle (unused).",
+   "props": [
+    "className"
+   ],
+   "variants": {},
+   "usageFiles": 0,
+   "usedIn": [],
+   "internalDeps": [
+    "ui/button"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next-themes",
+    "react"
+   ],
+   "status": "dead (0 importers)"
+  },
+  {
+   "name": "ThemeToggle",
+   "exports": [
+    "ThemeToggle"
+   ],
+   "path": "src/components/theme-toggle.tsx",
+   "zone": "shared",
+   "lines": 29,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Light/dark/system theme switch; only rendered on /style-guide.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/style-guide/page.tsx"
+   ],
+   "internalDeps": [
+    "ui/button"
+   ],
+   "externalDeps": [
+    "next-themes",
+    "react"
+   ],
+   "status": "style-guide only"
+  },
+  {
+   "name": "TopProgressBar",
+   "exports": [
+    "TopProgressBar"
+   ],
+   "path": "src/components/top-progress-bar.tsx",
+   "zone": "shared",
+   "lines": 88,
+   "level": "molecule",
+   "client": true,
+   "purpose": "Global route-change progress bar rendered in the root layout.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "app/layout.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "next/navigation",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Accordion",
+   "exports": [
+    "Accordion",
+    "AccordionItem",
+    "AccordionTrigger",
+    "AccordionPanel"
+   ],
+   "path": "src/components/ui/accordion.tsx",
+   "zone": "ui",
+   "lines": 75,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn Accordion (Base UI) primitive.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "components/admin/nutrition-plan-editor.tsx",
+    "components/client/nutrition-plan.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "@base-ui/react/accordion",
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Badge",
+   "exports": [
+    "Badge",
+    "badgeVariants"
+   ],
+   "path": "src/components/ui/badge.tsx",
+   "zone": "ui",
+   "lines": 58,
+   "level": "atom/molecule (ui primitive)",
+   "client": false,
+   "purpose": "shadcn Badge primitive with cva variants (+ app-specific \"wine\", \"slate\").",
+   "props": [],
+   "variants": {
+    "variant": [
+     "default",
+     "secondary",
+     "destructive",
+     "outline",
+     "wine",
+     "slate",
+     "ghost",
+     "link"
+    ]
+   },
+   "usageFiles": 23,
+   "usedIn": [
+    "app/admin/clients/[id]/anamneza/page.tsx",
+    "app/admin/clients/[id]/page.tsx",
+    "app/admin/lectures/page.tsx",
+    "app/admin/services/page.tsx",
+    "app/client/plan/[assignmentId]/[mealSlug]/page.tsx",
+    "app/client/trenink/[assignmentId]/[planId]/page.tsx",
+    "app/style-guide/page.tsx",
+    "components/admin/assignment-badge.tsx",
+    "components/admin/assignment-order-card.tsx",
+    "components/admin/booking-order-card.tsx",
+    "components/admin/nutrition-plan-card.tsx",
+    "components/admin/nutrition-plan-editor.tsx",
+    "components/admin/payment-history-list.tsx",
+    "components/client/event-row.tsx",
+    "components/client/meal-foods-table.tsx",
+    "components/client/next-available-slot-card.tsx",
+    "components/client/nutrition-plan-help.tsx",
+    "components/client/nutrition-plan.tsx",
+    "components/client/payments-section.tsx",
+    "components/client/slot-reminder-card.tsx",
+    "components/lecture-card.tsx",
+    "components/site/availability-badge.tsx",
+    "components/site/lecture-registration-panel.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "@base-ui/react/merge-props",
+    "@base-ui/react/use-render",
+    "class-variance-authority"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Button",
+   "exports": [
+    "Button",
+    "buttonVariants"
+   ],
+   "path": "src/components/ui/button.tsx",
+   "zone": "ui",
+   "lines": 63,
+   "level": "atom/molecule (ui primitive)",
+   "client": false,
+   "purpose": "shadcn Button primitive with cva variant/size scale (+ app \"xl\" web size).",
+   "props": [],
+   "variants": {
+    "variant": [
+     "default",
+     "outline",
+     "secondary",
+     "ghost",
+     "destructive",
+     "link"
+    ],
+    "size": [
+     "default",
+     "xs",
+     "sm",
+     "lg",
+     "xl",
+     "icon",
+     "icon-xs",
+     "icon-sm",
+     "icon-lg"
+    ]
+   },
+   "usageFiles": 79,
+   "usedIn": [
+    "app/(marketing)/page.tsx",
+    "app/admin/calendar/page.tsx",
+    "app/admin/clients/[id]/anamneza/page.tsx",
+    "app/admin/clients/[id]/page.tsx",
+    "app/admin/clients/new/page.tsx",
+    "app/admin/clients/page.tsx",
+    "app/admin/lectures/[id]/page.tsx",
+    "app/admin/lectures/new/page.tsx",
+    "app/admin/lectures/page.tsx",
+    "app/client/profil/page.tsx",
+    "app/client/set-password/page.tsx",
+    "app/login/page.tsx",
+    "app/style-guide/page.tsx",
+    "app/zalozit-pristup/page.tsx",
+    "app/zapomenute-heslo/page.tsx",
+    "components/admin/add-event-dialog.tsx",
+    "components/admin/add-nutrition-plan-dialog.tsx",
+    "components/admin/add-training-plan-button.tsx",
+    "components/admin/admin-sidebar.tsx",
+    "components/admin/assignment-order-card.tsx",
+    "components/admin/assignment-row.tsx",
+    "components/admin/availability-list-dialog.tsx",
+    "components/admin/booking-order-card.tsx",
+    "components/admin/cancel-payment-dialog.tsx",
+    "components/admin/client-notes-card.tsx",
+    "components/admin/delete-client-dialog.tsx",
+    "components/admin/delete-lecture-button.tsx",
+    "components/admin/edit-client-dialog.tsx",
+    "components/admin/edit-package-dialog.tsx",
+    "components/admin/edit-service-dialog.tsx",
+    "components/admin/event-details-dialog.tsx",
+    "components/admin/form-dialog.tsx",
+    "components/admin/intake-summary-card.tsx",
+    "components/admin/macro-calculator.tsx",
+    "components/admin/meeting-details-dialog.tsx",
+    "components/admin/nutrition-plan-editor.tsx",
+    "components/admin/record-payment-dialog.tsx",
+    "components/admin/save-button.tsx",
+    "components/admin/training-content-section.tsx",
+    "components/admin/training-log-editor.tsx",
+    "components/admin/training-plan-days-editor.tsx",
+    "components/admin/week-calendar.tsx",
+    "components/booking/booking-widget.tsx",
+    "components/client/add-measurement-dialog.tsx",
+    "components/client/booking-sheet.tsx",
+    "components/client/edit-goal-sheet.tsx",
+    "components/client/edit-profile-dialog.tsx",
+    "components/client/empty-schedule-card.tsx",
+    "components/client/event-row.tsx",
+    "components/client/intake-prompt-card.tsx",
+    "components/client/intake-wizard.tsx",
+    "components/client/next-available-slot-card.tsx",
+    "components/client/notification-center.tsx",
+    "components/client/order-package-sheet.tsx",
+    "components/client/payment-sheet.tsx",
+    "components/client/slot-reminder-card.tsx",
+    "components/date-picker-field.tsx",
+    "components/inbody-detail-dialog.tsx",
+    "components/inbody-radar-chart.tsx",
+    "components/inbody-score-card.tsx",
+    "components/lecture-card.tsx",
+    "components/show-more-list.tsx",
+    "components/site/cookie-consent.tsx",
+    "components/site/lecture-registration-panel.tsx",
+    "components/site/lectures-grid.tsx",
+    "components/site/public-order-sheet.tsx",
+    "components/site/site-button.tsx",
+    "components/site/site-header.tsx",
+    "components/theme-toggle-icon.tsx",
+    "components/theme-toggle.tsx",
+    "components/ui/calendar.tsx",
+    "components/ui/combobox.tsx",
+    "components/ui/confirm-dialog.tsx",
+    "components/ui/dialog.tsx",
+    "components/ui/drawer.tsx",
+    "components/ui/input-group.tsx",
+    "components/ui/rich-text-editor.tsx",
+    "components/ui/sheet.tsx",
+    "components/ui/sidebar.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "@base-ui/react/button",
+    "class-variance-authority"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Calendar",
+   "exports": [
+    "Calendar",
+    "CalendarDayButton"
+   ],
+   "path": "src/components/ui/calendar.tsx",
+   "zone": "ui",
+   "lines": 221,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn Calendar over react-day-picker.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 4,
+   "usedIn": [
+    "components/booking/booking-widget.tsx",
+    "components/client/booking-sheet.tsx",
+    "components/date-picker-field.tsx",
+    "components/site/public-order-sheet.tsx"
+   ],
+   "internalDeps": [
+    "ui/button"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "react",
+    "react-day-picker"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Card",
+   "exports": [
+    "Card",
+    "CardHeader",
+    "CardFooter",
+    "CardTitle",
+    "CardAction",
+    "CardDescription",
+    "CardContent"
+   ],
+   "path": "src/components/ui/card.tsx",
+   "zone": "ui",
+   "lines": 122,
+   "level": "atom/molecule (ui primitive)",
+   "client": false,
+   "purpose": "shadcn Card + slots, extended with `elevated` / `interactive` props.",
+   "props": [],
+   "variants": {
+    "size": [
+     "default",
+     "sm"
+    ],
+    "elevated": [
+     "true",
+     "false"
+    ],
+    "interactive": [
+     "true",
+     "false"
+    ]
+   },
+   "usageFiles": 47,
+   "usedIn": [
+    "app/(marketing)/cenik/page.tsx",
+    "app/admin/clients/[id]/anamneza/page.tsx",
+    "app/admin/clients/[id]/page.tsx",
+    "app/admin/clients/new/page.tsx",
+    "app/admin/clients/page.tsx",
+    "app/admin/lectures/[id]/page.tsx",
+    "app/admin/lectures/new/page.tsx",
+    "app/admin/lectures/page.tsx",
+    "app/admin/page.tsx",
+    "app/admin/payments/page.tsx",
+    "app/admin/services/page.tsx",
+    "app/client/mereni/page.tsx",
+    "app/client/page.tsx",
+    "app/client/plan/[assignmentId]/[mealSlug]/page.tsx",
+    "app/client/prednasky/[id]/page.tsx",
+    "app/client/prednasky/page.tsx",
+    "app/client/profil/page.tsx",
+    "app/client/trenink/[assignmentId]/[planId]/page.tsx",
+    "app/client/trenink/page.tsx",
+    "app/login/page.tsx",
+    "app/style-guide/page.tsx",
+    "app/zalozit-pristup/page.tsx",
+    "app/zapomenute-heslo/page.tsx",
+    "components/admin/assignment-order-card.tsx",
+    "components/admin/booking-order-card.tsx",
+    "components/admin/client-meetings-panel.tsx",
+    "components/admin/client-notes-card.tsx",
+    "components/admin/intake-summary-card.tsx",
+    "components/admin/nutrition-plan-card.tsx",
+    "components/admin/nutrition-plan-editor.tsx",
+    "components/admin/payment-history-list.tsx",
+    "components/admin/training-plans-section.tsx",
+    "components/admin/training-workspace.tsx",
+    "components/chart-card.tsx",
+    "components/client/empty-schedule-card.tsx",
+    "components/client/event-row.tsx",
+    "components/client/intake-prompt-card.tsx",
+    "components/client/next-available-slot-card.tsx",
+    "components/client/nutrition-plan.tsx",
+    "components/client/payments-section.tsx",
+    "components/client/slot-reminder-card.tsx",
+    "components/client/terminy-lists.tsx",
+    "components/client/training-schedule-sections.tsx",
+    "components/inbody-body-map.tsx",
+    "components/inbody-score-card.tsx",
+    "components/lecture-card.tsx",
+    "components/ui/tile.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Checkbox",
+   "exports": [
+    "Checkbox"
+   ],
+   "path": "src/components/ui/checkbox.tsx",
+   "zone": "ui",
+   "lines": 29,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn Checkbox primitive.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 4,
+   "usedIn": [
+    "components/admin/add-event-dialog.tsx",
+    "components/admin/lecture-form-fields.tsx",
+    "components/admin/nutrition-plan-editor.tsx",
+    "components/client/intake-wizard.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "@base-ui/react/checkbox",
+    "lucide-react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Collapsible",
+   "exports": [
+    "Collapsible",
+    "CollapsibleTrigger",
+    "CollapsiblePanel"
+   ],
+   "path": "src/components/ui/collapsible.tsx",
+   "zone": "ui",
+   "lines": 35,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn Collapsible primitive.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 5,
+   "usedIn": [
+    "app/admin/clients/[id]/anamneza/page.tsx",
+    "app/admin/clients/[id]/page.tsx",
+    "components/admin/nutrition-plan-editor.tsx",
+    "components/admin/training-plans-section.tsx",
+    "components/client/meal-foods-table.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "@base-ui/react/collapsible"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Combobox",
+   "exports": [
+    "Combobox",
+    "ComboboxInput",
+    "ComboboxContent",
+    "ComboboxList",
+    "ComboboxItem",
+    "ComboboxGroup",
+    "ComboboxLabel",
+    "ComboboxCollection",
+    "ComboboxEmpty",
+    "ComboboxSeparator",
+    "ComboboxChips",
+    "ComboboxChip",
+    "ComboboxChipsInput",
+    "ComboboxTrigger",
+    "ComboboxValue",
+    "useComboboxAnchor"
+   ],
+   "path": "src/components/ui/combobox.tsx",
+   "zone": "ui",
+   "lines": 297,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn Combobox (Base UI) primitive.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 5,
+   "usedIn": [
+    "components/admin/add-lecture-registration-dialog.tsx",
+    "components/admin/client-category-fields.tsx",
+    "components/admin/nutrition-plan-editor.tsx",
+    "components/admin/rpe-select-field.tsx",
+    "components/admin/training-plan-days-editor.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/input-group"
+   ],
+   "externalDeps": [
+    "@base-ui/react",
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "ConfirmDialog",
+   "exports": [
+    "ConfirmDialog"
+   ],
+   "path": "src/components/ui/confirm-dialog.tsx",
+   "zone": "ui",
+   "lines": 86,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "In-app replacement for window.confirm() — same \"render a trigger, ask before running something hard to undo\" job, but styled like the rest of the app instead of the browser's own chrome, and closeable by clicking outside/Escape like every other dialog here.  `trigger` is the render target (props onl",
+   "props": [
+    "trigger",
+    "children",
+    "title",
+    "description",
+    "confirmLabel",
+    "cancelLabel",
+    "destructive",
+    "onConfirm"
+   ],
+   "variants": {},
+   "usageFiles": 8,
+   "usedIn": [
+    "components/admin/add-training-plan-button.tsx",
+    "components/admin/delete-lecture-button.tsx",
+    "components/admin/edit-package-dialog.tsx",
+    "components/admin/edit-service-dialog.tsx",
+    "components/admin/event-details-dialog.tsx",
+    "components/admin/meeting-details-dialog.tsx",
+    "components/admin/training-plan-days-editor.tsx",
+    "components/client/event-row.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/dialog"
+   ],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Dialog",
+   "exports": [
+    "Dialog",
+    "DialogClose",
+    "DialogContent",
+    "DialogDescription",
+    "DialogFooter",
+    "DialogHeader",
+    "DialogOverlay",
+    "DialogPortal",
+    "DialogTitle",
+    "DialogTrigger"
+   ],
+   "path": "src/components/ui/dialog.tsx",
+   "zone": "ui",
+   "lines": 165,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn centered modal Dialog primitive.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 7,
+   "usedIn": [
+    "components/admin/training-content-section.tsx",
+    "components/client/add-measurement-dialog.tsx",
+    "components/client/edit-profile-dialog.tsx",
+    "components/inbody-detail-dialog.tsx",
+    "components/inbody-radar-chart.tsx",
+    "components/inbody-score-card.tsx",
+    "components/ui/confirm-dialog.tsx"
+   ],
+   "internalDeps": [
+    "ui/button"
+   ],
+   "externalDeps": [
+    "@base-ui/react/dialog",
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Dialog",
+   "exports": [
+    "Dialog",
+    "DialogClose",
+    "DialogContent",
+    "DialogDescription",
+    "DialogFooter",
+    "DialogHeader",
+    "DialogOverlay",
+    "DialogPortal",
+    "DialogTitle",
+    "DialogTrigger"
+   ],
+   "path": "src/components/ui/drawer.tsx",
+   "zone": "ui",
+   "lines": 183,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "A drop-in replacement for `@/components/ui/dialog`, exporting the exact same `Dialog.*` names so a screen can switch a centered modal to a slide-in drawer with a one-line import-path change and nothing else.  The drawer form factor matches the client zone (KZ) sheets: it slides in from the right on ",
+   "props": [],
+   "variants": {},
+   "usageFiles": 14,
+   "usedIn": [
+    "components/admin/add-event-dialog.tsx",
+    "components/admin/availability-list-dialog.tsx",
+    "components/admin/cancel-payment-dialog.tsx",
+    "components/admin/client-notes-card.tsx",
+    "components/admin/delete-client-dialog.tsx",
+    "components/admin/edit-client-dialog.tsx",
+    "components/admin/edit-package-dialog.tsx",
+    "components/admin/edit-service-dialog.tsx",
+    "components/admin/event-details-dialog.tsx",
+    "components/admin/form-dialog.tsx",
+    "components/admin/meeting-details-dialog.tsx",
+    "components/admin/nutrition-plan-editor.tsx",
+    "components/admin/record-payment-dialog.tsx",
+    "components/site/how-it-works-drawer.tsx"
+   ],
+   "internalDeps": [
+    "ui/button"
+   ],
+   "externalDeps": [
+    "@base-ui/react/dialog",
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "DropdownMenu",
+   "exports": [
+    "DropdownMenu",
+    "DropdownMenuPortal",
+    "DropdownMenuTrigger",
+    "DropdownMenuContent",
+    "DropdownMenuGroup",
+    "DropdownMenuLabel",
+    "DropdownMenuItem",
+    "DropdownMenuCheckboxItem",
+    "DropdownMenuRadioGroup",
+    "DropdownMenuRadioItem",
+    "DropdownMenuSeparator",
+    "DropdownMenuShortcut",
+    "DropdownMenuSub",
+    "DropdownMenuSubTrigger",
+    "DropdownMenuSubContent"
+   ],
+   "path": "src/components/ui/dropdown-menu.tsx",
+   "zone": "ui",
+   "lines": 268,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn DropdownMenu primitive.",
+   "props": [],
+   "variants": {
+    "variant": [
+     "default",
+     "destructive"
+    ]
+   },
+   "usageFiles": 3,
+   "usedIn": [
+    "app/client/layout.tsx",
+    "components/admin/training-log-editor.tsx",
+    "components/inbody-radar-chart.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "@base-ui/react/menu",
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Eyebrow",
+   "exports": [
+    "Eyebrow"
+   ],
+   "path": "src/components/ui/eyebrow.tsx",
+   "zone": "ui",
+   "lines": 21,
+   "level": "atom/molecule (ui primitive)",
+   "client": false,
+   "purpose": "The small uppercase, letter-spaced label used above section headings, sheet titles, and page headers throughout the app (marketing sections, admin/login/client headers, sheet drawers) — one place for the type treatment so it can't drift between call sites. Callers needing a different color for a dar",
+   "props": [
+    "className",
+    "...props"
+   ],
+   "variants": {},
+   "usageFiles": 23,
+   "usedIn": [
+    "app/(marketing)/o-mne/page.tsx",
+    "app/(marketing)/rezervace/page.tsx",
+    "app/admin/page.tsx",
+    "app/client/set-password/page.tsx",
+    "app/login/page.tsx",
+    "app/style-guide/page.tsx",
+    "app/zalozit-pristup/page.tsx",
+    "app/zapomenute-heslo/page.tsx",
+    "components/admin/admin-sidebar.tsx",
+    "components/admin/training-workspace.tsx",
+    "components/client/booking-sheet.tsx",
+    "components/client/intake-wizard.tsx",
+    "components/client/notification-center.tsx",
+    "components/client/nutrition-plan-help.tsx",
+    "components/client/order-package-sheet.tsx",
+    "components/client/payment-sheet.tsx",
+    "components/client/training-schedule-sections.tsx",
+    "components/site/app-screenshot.tsx",
+    "components/site/how-it-works-drawer.tsx",
+    "components/site/page-section.tsx",
+    "components/site/public-order-sheet.tsx",
+    "components/site/service-offers.tsx",
+    "components/site/site-footer.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "InputGroup",
+   "exports": [
+    "InputGroup",
+    "InputGroupAddon",
+    "InputGroupButton",
+    "InputGroupText",
+    "InputGroupInput",
+    "InputGroupTextarea"
+   ],
+   "path": "src/components/ui/input-group.tsx",
+   "zone": "ui",
+   "lines": 158,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn InputGroup (input + addons) primitive.",
+   "props": [],
+   "variants": {
+    "type": [
+     "button",
+     "submit",
+     "reset"
+    ]
+   },
+   "usageFiles": 4,
+   "usedIn": [
+    "components/admin/min-sec-field.tsx",
+    "components/admin/nutrition-plan-editor.tsx",
+    "components/measurement-form-fields.tsx",
+    "components/ui/combobox.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/input",
+    "ui/textarea"
+   ],
+   "externalDeps": [
+    "class-variance-authority",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Input",
+   "exports": [
+    "Input"
+   ],
+   "path": "src/components/ui/input.tsx",
+   "zone": "ui",
+   "lines": 20,
+   "level": "atom/molecule (ui primitive)",
+   "client": false,
+   "purpose": "shadcn Input primitive.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 28,
+   "usedIn": [
+    "app/admin/clients/[id]/anamneza/page.tsx",
+    "app/admin/clients/new/page.tsx",
+    "components/admin/add-assignment-dialog.tsx",
+    "components/admin/add-lecture-registration-dialog.tsx",
+    "components/admin/add-package-dialog.tsx",
+    "components/admin/add-service-dialog.tsx",
+    "components/admin/auto-submit-text-field.tsx",
+    "components/admin/delete-client-dialog.tsx",
+    "components/admin/edit-client-dialog.tsx",
+    "components/admin/edit-package-dialog.tsx",
+    "components/admin/edit-service-dialog.tsx",
+    "components/admin/invite-client-button.tsx",
+    "components/admin/lecture-form-fields.tsx",
+    "components/admin/macro-calculator.tsx",
+    "components/admin/nutrition-plan-editor.tsx",
+    "components/admin/package-price-fields.tsx",
+    "components/admin/record-payment-dialog.tsx",
+    "components/admin/training-log-editor.tsx",
+    "components/admin/training-plan-days-editor.tsx",
+    "components/booking/booking-widget.tsx",
+    "components/client/edit-profile-dialog.tsx",
+    "components/client/intake-wizard.tsx",
+    "components/inbody-detail-dialog.tsx",
+    "components/measurement-form-fields.tsx",
+    "components/site/lecture-registration-panel.tsx",
+    "components/site/public-order-sheet.tsx",
+    "components/ui/input-group.tsx",
+    "components/ui/sidebar.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "@base-ui/react/input",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Label",
+   "exports": [
+    "Label"
+   ],
+   "path": "src/components/ui/label.tsx",
+   "zone": "ui",
+   "lines": 20,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn Label primitive.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 31,
+   "usedIn": [
+    "app/admin/clients/[id]/anamneza/page.tsx",
+    "app/admin/clients/new/page.tsx",
+    "components/admin/add-assignment-dialog.tsx",
+    "components/admin/add-event-dialog.tsx",
+    "components/admin/add-lecture-registration-dialog.tsx",
+    "components/admin/add-meeting-dialog.tsx",
+    "components/admin/add-package-dialog.tsx",
+    "components/admin/add-service-dialog.tsx",
+    "components/admin/client-category-fields.tsx",
+    "components/admin/client-notes-card.tsx",
+    "components/admin/delete-client-dialog.tsx",
+    "components/admin/edit-client-dialog.tsx",
+    "components/admin/edit-package-dialog.tsx",
+    "components/admin/edit-service-dialog.tsx",
+    "components/admin/event-details-dialog.tsx",
+    "components/admin/invite-client-button.tsx",
+    "components/admin/lecture-form-fields.tsx",
+    "components/admin/macro-calculator.tsx",
+    "components/admin/meeting-details-dialog.tsx",
+    "components/admin/nutrition-plan-editor.tsx",
+    "components/admin/package-price-fields.tsx",
+    "components/admin/record-payment-dialog.tsx",
+    "components/admin/training-plan-days-editor.tsx",
+    "components/booking/booking-widget.tsx",
+    "components/client/booking-sheet.tsx",
+    "components/client/edit-profile-dialog.tsx",
+    "components/client/intake-wizard.tsx",
+    "components/client/order-package-sheet.tsx",
+    "components/measurement-form-fields.tsx",
+    "components/site/lecture-registration-panel.tsx",
+    "components/site/public-order-sheet.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Popover",
+   "exports": [
+    "Popover",
+    "PopoverContent",
+    "PopoverDescription",
+    "PopoverHeader",
+    "PopoverTitle",
+    "PopoverTrigger"
+   ],
+   "path": "src/components/ui/popover.tsx",
+   "zone": "ui",
+   "lines": 90,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn Popover primitive.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/date-picker-field.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "@base-ui/react/popover",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Progress",
+   "exports": [
+    "Progress"
+   ],
+   "path": "src/components/ui/progress.tsx",
+   "zone": "ui",
+   "lines": 29,
+   "level": "atom/molecule (ui primitive)",
+   "client": false,
+   "purpose": "shadcn Progress primitive (unused).",
+   "props": [
+    "value",
+    "max",
+    "className",
+    "indicatorClassName"
+   ],
+   "variants": {},
+   "usageFiles": 0,
+   "usedIn": [],
+   "internalDeps": [],
+   "externalDeps": [],
+   "status": "dead (0 importers)"
+  },
+  {
+   "name": "RadioGroup",
+   "exports": [
+    "RadioGroup",
+    "RadioGroupItem"
+   ],
+   "path": "src/components/ui/radio-group.tsx",
+   "zone": "ui",
+   "lines": 38,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn RadioGroup primitive.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/client/intake-wizard.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "@base-ui/react/radio",
+    "@base-ui/react/radio-group"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "RichTextEditor",
+   "exports": [
+    "RichTextEditor"
+   ],
+   "path": "src/components/ui/rich-text-editor.tsx",
+   "zone": "ui",
+   "lines": 123,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "Uncontrolled, like DatePickerField/TimePickerField — manages its own editor state and syncs the rendered HTML into a hidden `name`d input, so it drops into any existing <form action={serverAction}> unchanged. Tiptap only reads `content` on mount, not on every render, so to reuse one RichTextEditor a",
+   "props": [
+    "id",
+    "name",
+    "defaultValue",
+    "placeholder"
+   ],
+   "variants": {},
+   "usageFiles": 4,
+   "usedIn": [
+    "components/admin/add-meeting-dialog.tsx",
+    "components/admin/client-notes-card.tsx",
+    "components/admin/event-details-dialog.tsx",
+    "components/admin/meeting-details-dialog.tsx"
+   ],
+   "internalDeps": [
+    "ui/button"
+   ],
+   "externalDeps": [
+    "@tiptap/extension-placeholder",
+    "@tiptap/react",
+    "@tiptap/starter-kit",
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Select",
+   "exports": [
+    "Select",
+    "SelectContent",
+    "SelectGroup",
+    "SelectItem",
+    "SelectLabel",
+    "SelectScrollDownButton",
+    "SelectScrollUpButton",
+    "SelectSeparator",
+    "SelectTrigger",
+    "SelectValue"
+   ],
+   "path": "src/components/ui/select.tsx",
+   "zone": "ui",
+   "lines": 201,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn Select (Base UI) primitive.",
+   "props": [],
+   "variants": {
+    "size": [
+     "sm",
+     "default"
+    ]
+   },
+   "usageFiles": 8,
+   "usedIn": [
+    "components/admin/form-select.tsx",
+    "components/admin/macro-calculator.tsx",
+    "components/admin/payment-history-list.tsx",
+    "components/admin/time-picker-field.tsx",
+    "components/admin/training-plan-days-editor.tsx",
+    "components/client/booking-sheet.tsx",
+    "components/client/order-package-sheet.tsx",
+    "components/site/public-order-sheet.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "@base-ui/react/select",
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Separator",
+   "exports": [
+    "Separator"
+   ],
+   "path": "src/components/ui/separator.tsx",
+   "zone": "ui",
+   "lines": 25,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn Separator primitive.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/ui/sidebar.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "@base-ui/react/separator"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Sheet",
+   "exports": [
+    "Sheet",
+    "SheetTrigger",
+    "SheetClose",
+    "SheetContent",
+    "SheetHeader",
+    "SheetFooter",
+    "SheetTitle",
+    "SheetDescription"
+   ],
+   "path": "src/components/ui/sheet.tsx",
+   "zone": "ui",
+   "lines": 151,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn Sheet (side panel) primitive.",
+   "props": [],
+   "variants": {
+    "side": [
+     "top",
+     "right",
+     "bottom",
+     "left"
+    ]
+   },
+   "usageFiles": 10,
+   "usedIn": [
+    "components/client/booking-sheet.tsx",
+    "components/client/edit-goal-sheet.tsx",
+    "components/client/intake-prompt-card.tsx",
+    "components/client/notification-center.tsx",
+    "components/client/nutrition-plan-help.tsx",
+    "components/client/order-package-sheet.tsx",
+    "components/client/payment-sheet.tsx",
+    "components/site/public-order-sheet.tsx",
+    "components/site/site-header.tsx",
+    "components/ui/sidebar.tsx"
+   ],
+   "internalDeps": [
+    "ui/button"
+   ],
+   "externalDeps": [
+    "@base-ui/react/dialog",
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Sidebar",
+   "exports": [
+    "Sidebar",
+    "SidebarContent",
+    "SidebarFooter",
+    "SidebarGroup",
+    "SidebarGroupAction",
+    "SidebarGroupContent",
+    "SidebarGroupLabel",
+    "SidebarHeader",
+    "SidebarInput",
+    "SidebarInset",
+    "SidebarMenu",
+    "SidebarMenuAction",
+    "SidebarMenuBadge",
+    "SidebarMenuButton",
+    "SidebarMenuItem",
+    "SidebarMenuSkeleton",
+    "SidebarMenuSub",
+    "SidebarMenuSubButton",
+    "SidebarMenuSubItem",
+    "SidebarProvider",
+    "SidebarRail",
+    "SidebarSeparator",
+    "SidebarTrigger",
+    "useSidebar"
+   ],
+   "path": "src/components/ui/sidebar.tsx",
+   "zone": "ui",
+   "lines": 723,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn Sidebar system (admin navigation).",
+   "props": [],
+   "variants": {
+    "size": [
+     "default",
+     "sm",
+     "lg"
+    ],
+    "state": [
+     "expanded",
+     "collapsed"
+    ],
+    "side": [
+     "left",
+     "right"
+    ],
+    "variant": [
+     "sidebar",
+     "floating",
+     "inset"
+    ],
+    "collapsible": [
+     "offcanvas",
+     "icon",
+     "none"
+    ]
+   },
+   "usageFiles": 2,
+   "usedIn": [
+    "app/admin/layout.tsx",
+    "components/admin/admin-sidebar.tsx"
+   ],
+   "internalDeps": [
+    "ui/button",
+    "ui/input",
+    "ui/separator",
+    "ui/sheet",
+    "ui/skeleton",
+    "ui/tooltip"
+   ],
+   "externalDeps": [
+    "@base-ui/react/merge-props",
+    "@base-ui/react/use-render",
+    "class-variance-authority",
+    "lucide-react",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Skeleton",
+   "exports": [
+    "Skeleton"
+   ],
+   "path": "src/components/ui/skeleton.tsx",
+   "zone": "ui",
+   "lines": 13,
+   "level": "atom/molecule (ui primitive)",
+   "client": false,
+   "purpose": "shadcn Skeleton primitive.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/ui/sidebar.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [],
+   "status": "active"
+  },
+  {
+   "name": "Tabs",
+   "exports": [
+    "Tabs",
+    "TabsList",
+    "TabsTab",
+    "TabsPanel"
+   ],
+   "path": "src/components/ui/tabs.tsx",
+   "zone": "ui",
+   "lines": 54,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn Tabs primitive.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 2,
+   "usedIn": [
+    "app/style-guide/page.tsx",
+    "components/admin/client-detail-tabs.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "@base-ui/react/tabs",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Textarea",
+   "exports": [
+    "Textarea"
+   ],
+   "path": "src/components/ui/textarea.tsx",
+   "zone": "ui",
+   "lines": 18,
+   "level": "atom/molecule (ui primitive)",
+   "client": false,
+   "purpose": "shadcn Textarea primitive.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 10,
+   "usedIn": [
+    "app/admin/clients/[id]/anamneza/page.tsx",
+    "components/admin/add-service-dialog.tsx",
+    "components/admin/edit-service-dialog.tsx",
+    "components/admin/lecture-form-fields.tsx",
+    "components/admin/nutrition-plan-editor.tsx",
+    "components/admin/training-log-editor.tsx",
+    "components/booking/booking-widget.tsx",
+    "components/client/booking-sheet.tsx",
+    "components/client/intake-wizard.tsx",
+    "components/ui/input-group.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Tile",
+   "exports": [
+    "Tile"
+   ],
+   "path": "src/components/ui/tile.tsx",
+   "zone": "ui",
+   "lines": 61,
+   "level": "atom/molecule (ui primitive)",
+   "client": false,
+   "purpose": "Shared card shape for the public site's \"Služby\" tiles and the client zone's dashboard tiles: icon + title + arrow up top, arbitrary content pinned to the bottom. Always gets the elevated shape (no border); the shadow/hover-lift/press only kicks in when `href` makes it an actual link — a static Tile",
+   "props": [
+    "title",
+    "icon",
+    "href",
+    "size",
+    "className",
+    "children"
+   ],
+   "variants": {
+    "size": [
+     "default",
+     "lg"
+    ]
+   },
+   "usageFiles": 2,
+   "usedIn": [
+    "app/admin/page.tsx",
+    "app/style-guide/page.tsx"
+   ],
+   "internalDeps": [
+    "ui/card"
+   ],
+   "externalDeps": [
+    "lucide-react",
+    "next/link",
+    "react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Toaster",
+   "exports": [
+    "toast",
+    "Toaster"
+   ],
+   "path": "src/components/ui/toast.tsx",
+   "zone": "ui",
+   "lines": 95,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "A single global manager (not the useToastManager() hook) so any client component — a delete confirmation, a save action's completion handler — can queue a toast with `toast.success(...)` without being inside <Toast.Provider>'s subtree. <Toaster/> below is the one place that actually renders whatever",
+   "props": [],
+   "variants": {},
+   "usageFiles": 9,
+   "usedIn": [
+    "app/admin/layout.tsx",
+    "components/admin/edit-package-dialog.tsx",
+    "components/admin/edit-service-dialog.tsx",
+    "components/admin/event-details-dialog.tsx",
+    "components/admin/invite-client-button.tsx",
+    "components/admin/meeting-details-dialog.tsx",
+    "components/admin/training-content-section.tsx",
+    "components/admin/training-plan-days-editor.tsx",
+    "components/inbody-detail-dialog.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "@base-ui/react/toast",
+    "lucide-react"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Tooltip",
+   "exports": [
+    "Tooltip",
+    "TooltipTrigger",
+    "TooltipContent",
+    "TooltipProvider"
+   ],
+   "path": "src/components/ui/tooltip.tsx",
+   "zone": "ui",
+   "lines": 66,
+   "level": "atom/molecule (ui primitive)",
+   "client": true,
+   "purpose": "shadcn Tooltip primitive.",
+   "props": [],
+   "variants": {},
+   "usageFiles": 1,
+   "usedIn": [
+    "components/ui/sidebar.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [
+    "@base-ui/react/tooltip"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "WhatsAppIcon",
+   "exports": [
+    "WhatsAppIcon"
+   ],
+   "path": "src/components/whatsapp-icon.tsx",
+   "zone": "shared",
+   "lines": 11,
+   "level": "molecule",
+   "client": false,
+   "purpose": "Lucide has no brand icons, so this is a small inline SVG of the standard WhatsApp glyph instead — sized/colored the same way as the lucide-react icons around it (className controls size, fill inherits currentColor).",
+   "props": [
+    "className"
+   ],
+   "variants": {},
+   "usageFiles": 5,
+   "usedIn": [
+    "app/(marketing)/caste-dotazy/page.tsx",
+    "app/(marketing)/page.tsx",
+    "app/(marketing)/rezervace/page.tsx",
+    "components/client/empty-schedule-card.tsx",
+    "components/site/site-footer.tsx"
+   ],
+   "internalDeps": [],
+   "externalDeps": [],
+   "status": "active"
+  }
+ ]
+}
