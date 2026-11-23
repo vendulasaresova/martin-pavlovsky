@@ -31,7 +31,7 @@ export const VPanelu: Story = {
           qrDataUrl={qr}
           amount="890 Kč"
           account="263794877/0300"
-          note="Jakmile platbu uvidíme, potvrdíme ji a uvidíš to tady i v historii plateb."
+          note="Jakmile platbu uvidím, potvrdím ji a uvidíš to tady i v historii plateb."
         />
       </div>
     ) : <span />
@@ -52,7 +52,7 @@ export const Zaloha: Story = {
           note={
             <>
               <p>Zbytek 500 Kč doplatíš hotově na místě.</p>
-              <p>Termín ti držíme 24 hodin. Jakmile platbu uvidíme, potvrdíme ji.</p>
+              <p>Termín ti držím 24 hodin. Jakmile platbu uvidím, potvrdím ji.</p>
             </>
           }
         />
@@ -67,7 +67,7 @@ export const VKarte: Story = {
     const qr = useDemoQr()
     return qr ? (
       <div className="max-w-sm">
-        <PaymentQr qrDataUrl={qr} amount="700 Kč" account="263794877/0300" note="Termín ti držíme 24 hodin." size="sm" />
+        <PaymentQr qrDataUrl={qr} amount="700 Kč" account="263794877/0300" note="Termín ti držím 24 hodin." size="sm" />
       </div>
     ) : <span />
   },

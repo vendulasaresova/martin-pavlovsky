@@ -54,7 +54,7 @@ export function PaymentSheet({
               qrDataUrl={qrDataUrl}
               amount={formatPrice(priceCents, currency)}
               account={TRAINER_ACCOUNT_DISPLAY}
-              note="Jakmile platbu uvidíme, potvrdíme ji a uvidíš to tady i v historii plateb."
+              note="Jakmile platbu uvidím, potvrdím ji a uvidíš to tady i v historii plateb."
             />
           </SheetBody>
         </div>

@@ -42,7 +42,7 @@ export function BookingHoldCountdown({ createdAt }: { createdAt: string }) {
 
   return (
     <span className="text-xs text-muted-foreground">
-      Místo uvolníme za {formatRemaining(remaining)}, pokud platba nedorazí
+      Místo se uvolní za {formatRemaining(remaining)}, pokud platba nedorazí
     </span>
   );
 }

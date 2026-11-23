@@ -14,7 +14,7 @@ type PaymentQrProps = {
   account: string
   /** Row label above the QR: „Částka“, or „Záloha“ when only a deposit is due. */
   amountLabel?: string
-  /** What happens after paying, e.g. „Termín ti držíme 24 hodin.“ One or more short lines. */
+  /** What happens after paying, e.g. „Termín ti držím 24 hodin.“ One or more short lines. */
   note?: React.ReactNode
   /** `lg`: the full payment step in a Sheet. `sm`: a compact box inside a card. */
   size?: "lg" | "sm"

@@ -116,7 +116,7 @@ export function OrderPackageSheet({
                   qrDataUrl={confirmedQr.qrDataUrl}
                   amount={formatPrice(confirmedQr.priceCents)}
                   account={TRAINER_ACCOUNT_DISPLAY}
-                  note="Jakmile platbu uvidíme, potvrdíme ji a budeš si moct navolit termíny."
+                  note="Jakmile platbu uvidím, potvrdím ji a budeš si moct navolit termíny."
                 />
               </SheetBody>
 

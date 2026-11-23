@@ -153,7 +153,7 @@ export function LectureRegistrationPanel({
   // Registered, free lecture — nothing left to do.
   if (!isPaidLecture) {
     return (
-      <StatusBadge status="confirmed" className="w-fit">Přihlášeno, těšíme se na tebe!</StatusBadge>
+      <StatusBadge status="confirmed" className="w-fit">Přihlášeno, těším se na tebe!</StatusBadge>
     );
   }
 

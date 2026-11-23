@@ -40,8 +40,8 @@ export default async function RequestClientAccessPage({
             Založit přístup
           </h1>
           <p className="text-sm text-muted-foreground">
-            Už jsi u mě něco objednal/a nebo domluvil/a, ale ještě nemáš
-            přihlašovací heslo? Napiš e-mail, na který to bylo, a pošleme ti
+            Máš u mě něco objednané nebo domluvené, ale ještě nemáš
+            přihlašovací heslo? Napiš e-mail, na který to bylo, a pošlu ti
             odkaz na nastavení.
           </p>
         </div>
@@ -56,7 +56,7 @@ export default async function RequestClientAccessPage({
 
             {wasSent ? (
               <Alert variant="success">
-                Pokud na ten e-mail něco u mě evidujeme, poslali jsme na něj
+                Pokud u mě na ten e-mail něco máš, poslal jsem na něj
                 odkaz na nastavení hesla. Zkontroluj si i spam.
               </Alert>
             ) : (

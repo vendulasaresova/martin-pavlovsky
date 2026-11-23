@@ -21,7 +21,7 @@ export const Varianty: Story = {
     <div className="flex max-w-md flex-col gap-3">
       <Alert>Termín se nepodařilo rezervovat. Zkus to prosím znovu.</Alert>
       <Alert variant="warning">Platba čeká na potvrzení, termín držím 24 hodin.</Alert>
-      <Alert variant="success">Odkaz do klientské zóny jsme poslali na e-mail.</Alert>
+      <Alert variant="success">Odkaz do klientské zóny jsem ti poslal na e-mail.</Alert>
       <Alert variant="info">Změny se uloží až po kliknutí na Uložit.</Alert>
     </div>
   ),

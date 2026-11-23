@@ -91,7 +91,7 @@ export function SlotReminderCard({
               qrDataUrl={qrDataUrl}
               amount={service.priceCents != null ? formatPrice(service.priceCents) : undefined}
               account={TRAINER_ACCOUNT_DISPLAY}
-              note="Termín ti držíme 24 hodin."
+              note="Termín ti držím 24 hodin."
               size="sm"
             />
           )}

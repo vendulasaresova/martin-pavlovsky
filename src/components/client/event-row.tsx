@@ -66,7 +66,7 @@ export function EventRow({ event, faded = false }: { event: ClientEvent; faded?:
     if (isLate) {
       const refund = Math.max(amountPaid - STORNO_FEE_CENTS, 0);
       return refund > 0
-        ? `${base}. Méně než 24 hodin předem: záloha ${formatPrice(STORNO_FEE_CENTS, currency)} propadá jako storno, zbytek (${formatPrice(refund, currency)}) ti vrátíme.`
+        ? `${base}. Méně než 24 hodin předem: záloha ${formatPrice(STORNO_FEE_CENTS, currency)} propadá jako storno, zbytek (${formatPrice(refund, currency)}) ti vrátím.`
         : `${base}. Méně než 24 hodin předem: ${formatPrice(STORNO_FEE_CENTS, currency)} propadá jako storno poplatek.`;
     }
     return `${base}. Vrátíme ti celou zaplacenou částku (${formatPrice(amountPaid, currency)}).`;

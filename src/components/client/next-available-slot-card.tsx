@@ -77,7 +77,7 @@ export function NextAvailableSlotCard({
           <PaymentQr
               qrDataUrl={qrDataUrl}
               account={TRAINER_ACCOUNT_DISPLAY}
-              note="Termín ti držíme 24 hodin."
+              note="Termín ti držím 24 hodin."
               size="sm"
             />
         )}

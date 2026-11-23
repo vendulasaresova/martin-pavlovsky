@@ -233,7 +233,7 @@ export function BookingSheet({
                           doplatíš hotově na místě.
                         </p>
                       )}
-                      <p>Termín ti držíme 24 hodin. Jakmile platbu uvidíme, potvrdíme ji.</p>
+                      <p>Termín ti držím 24 hodin. Jakmile platbu uvidím, potvrdím ji.</p>
                     </>
                   }
                 />

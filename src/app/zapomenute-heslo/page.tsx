@@ -52,7 +52,7 @@ export default async function ForgottenPasswordPage({
 
             {wasSent ? (
               <Alert variant="success">
-                Pokud na ten e-mail existuje účet, poslali jsme na něj odkaz
+                Pokud na ten e-mail existuje účet, poslal jsem na něj odkaz
                 na nastavení nového hesla. Zkontroluj si i spam.
               </Alert>
             ) : (
