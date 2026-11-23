@@ -1,5 +1,5 @@
 import { ErrorBanner } from "@/components/admin/error-banner";
-import { CreateVoucherBatchDialog, IssueVoucherDialog } from "@/components/admin/gift-voucher-dialogs";
+import { AddPrintedCodesDialog, CreateVoucherBatchDialog, IssueVoucherDialog } from "@/components/admin/gift-voucher-dialogs";
 import { GiftVoucherRow } from "@/components/admin/gift-voucher-row";
 import { PageContainer } from "@/design-system/layout/page-container";
 import { PageHeader } from "@/design-system/layout/page-header";
@@ -56,6 +56,7 @@ export default async function AdminGiftVouchersPage() {
         description="Poukaz zní na jednu službu a platí 12 měsíců od zaplacení. Obdarovaný ho uplatní na martinpavlovsky.cz/poukaz, kde si rovnou vybere termín."
         actions={
           <div className="flex items-center gap-2">
+            <AddPrintedCodesDialog />
             <CreateVoucherBatchDialog />
             <IssueVoucherDialog services={services} />
           </div>

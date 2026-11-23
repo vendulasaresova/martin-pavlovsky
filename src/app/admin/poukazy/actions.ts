@@ -7,7 +7,13 @@ import { after } from "next/server";
 import { getProviderContext } from "@/lib/auth/get-current-provider";
 import { sendEmail } from "@/lib/email/send";
 import { voucherActiveEmail } from "@/lib/email/templates";
-import { isVoucherService, voucherPriceCents, voucherValidUntil } from "@/lib/gift-vouchers";
+import {
+  isVoucherCode,
+  isVoucherService,
+  normalizeVoucherCode,
+  voucherPriceCents,
+  voucherValidUntil,
+} from "@/lib/gift-vouchers";
 
 const PATH = "/admin/poukazy";
 
@@ -83,6 +89,42 @@ export async function createVoucherBatch(formData: FormData) {
 
   revalidatePath(PATH);
   redirect(`/tisk/poukazy?ids=${data.map((r) => r.id).join(",")}`);
+}
+
+// Codes from vouchers printed outside the app (the A4 sheets with a
+// tear-off strip): registered as unsold, so the QR on them works. Whoever
+// scans an unsold one buys it on /poukaz/[kód]; once it's paid, the next
+// scan shows the recipient what they got. Codes already here are skipped.
+export async function addPrintedVoucherCodes(formData: FormData) {
+  const { supabase, provider } = await getProviderContext();
+  const codes = [
+    ...new Set(
+      String(formData.get("codes") ?? "")
+        .split(/[\s,;]+/)
+        .filter(Boolean)
+        .map(normalizeVoucherCode)
+    ),
+  ];
+  if (codes.length === 0) fail("Zadej aspoň jeden kód.");
+  if (codes.length > 500) fail("Najednou jde zadat nejvýš 500 kódů.");
+  const invalid = codes.filter((c) => !isVoucherCode(c));
+  if (invalid.length) fail(`Tyhle kódy nemají tvar MP-26-XXXXX: ${invalid.join(", ")}`);
+
+  const { data: existing, error: lookupError } = await supabase
+    .from("gift_vouchers")
+    .select("code")
+    .in("code", codes)
+    .returns<{ code: string }[]>();
+  if (lookupError) fail("Kódy se nepodařilo ověřit.");
+  const known = new Set(existing?.map((r) => r.code));
+  const fresh = codes.filter((c) => !known.has(c));
+  if (fresh.length === 0) fail("Všechny zadané kódy už v aplikaci jsou.");
+
+  const { error } = await supabase
+    .from("gift_vouchers")
+    .insert(fresh.map((code) => ({ provider_id: provider.id, code, source: "print" })));
+  if (error) fail("Kódy se nepodařilo uložit.");
+  revalidatePath(PATH);
 }
 
 // Martin sells a voucher himself (in person, by phone): it is paid, so it

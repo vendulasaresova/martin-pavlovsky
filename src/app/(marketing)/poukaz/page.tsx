@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { lookupVoucher } from "@/app/(marketing)/poukaz/actions";
 import { GiftVoucherBuySheet } from "@/components/site/gift-voucher-buy-sheet";
@@ -9,7 +10,7 @@ import { PageHero } from "@/design-system/layout/page-hero";
 import { Section } from "@/design-system/layout/section";
 import { Field } from "@/design-system/molecules/field";
 import { getVoucherServices } from "@/lib/db/queries/gift-vouchers";
-import { GIFT_VOUCHER_VALID_MONTHS } from "@/lib/gift-vouchers";
+import { GIFT_VOUCHER_VALID_MONTHS, normalizeVoucherCode } from "@/lib/gift-vouchers";
 
 export const dynamic = "force-dynamic";
 
@@ -20,9 +21,14 @@ export const metadata: Metadata = {
 };
 
 // The voucher's front door: the QR on a printed voucher lands on
-// /poukaz/[kód] directly, typed codes come through the form here, and
-// anyone can buy a new voucher.
-export default async function GiftVoucherPage() {
+// /poukaz/[kód] directly (or /poukaz?kod=…, the vouchers printed outside
+// the app), typed codes come through the form here, and anyone can buy a
+// new voucher.
+export default async function GiftVoucherPage({ searchParams }: PageProps<"/poukaz">) {
+  const { kod, code } = await searchParams;
+  const fromQr = [kod, code].flat().find((v): v is string => !!v?.trim());
+  if (fromQr) redirect(`/poukaz/${encodeURIComponent(normalizeVoucherCode(fromQr))}`);
+
   const voucherServices = await getVoucherServices();
   const services = voucherServices.map(({ id, name, voucherPriceCents }) => ({ id, name, priceCents: voucherPriceCents }));
 
@@ -46,7 +52,7 @@ export default async function GiftVoucherPage() {
       >
         <form action={lookupVoucher} className="flex max-w-md flex-col gap-3 sm:flex-row sm:items-end">
           <Field label="Kód poukazu" htmlFor="voucher-code" className="flex-1">
-            <Input id="voucher-code" name="code" placeholder="MP-26-XXXX" autoComplete="off" autoCapitalize="characters" required />
+            <Input id="voucher-code" name="code" placeholder="MP-26-XXXXX" autoComplete="off" autoCapitalize="characters" required />
           </Field>
           <SubmitButton size="xl">Ověřit kód</SubmitButton>
         </form>

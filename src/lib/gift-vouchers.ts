@@ -46,11 +46,17 @@ export function voucherUrl(code: string) {
 
 // What a visitor typed → the stored form, for the URL (/poukaz/MP-26-7KQ4).
 // The database matches loosely anyway (gift_voucher_code_key); this only
-// keeps the address tidy.
+// keeps the address tidy. The suffix is 4 characters from the app's own
+// generator, 5 on the vouchers printed outside it (MP-26-96KD2).
 export function normalizeVoucherCode(input: string) {
   const compact = input.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const match = compact.match(/^MP(\d{2})([A-Z0-9]{4})$/);
+  const match = compact.match(/^MP(\d{2})([A-Z0-9]{4,6})$/);
   return match ? `MP-${match[1]}-${match[2]}` : input.trim().toUpperCase();
+}
+
+// A code in the MP-26-XXXX(X) shape, after normalizeVoucherCode.
+export function isVoucherCode(code: string) {
+  return /^MP-\d{2}-[A-Z0-9]{4,6}$/.test(code);
 }
 
 // "2027-06-30" → „30. 6. 2027“

@@ -113,7 +113,7 @@ export function GiftVoucherBuySheet({
                   />
                   <p className="text-center text-sm text-muted-foreground">
                     {code
-                      ? "Poukaz, který držíš v ruce, pak začne platit."
+                      ? "Poukaz, který držíš v ruce, pak začne platit. Odstřihni proužek s návodem a poukaz daruj. Obdarovaný naskenuje QR kód a uvidí, co dostal."
                       : `Po aktivaci si ho vytiskneš nebo uložíš jako PDF na martinpavlovsky.cz/poukaz/${result.code}.`}{" "}
                     Platí {GIFT_VOUCHER_VALID_MONTHS} měsíců od zaplacení.
                   </p>

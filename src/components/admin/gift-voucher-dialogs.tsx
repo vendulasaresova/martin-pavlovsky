@@ -1,6 +1,6 @@
 "use client";
 
-import { createVoucherBatch, issueVoucher, activateVoucher } from "@/app/admin/poukazy/actions";
+import { addPrintedVoucherCodes, createVoucherBatch, issueVoucher, activateVoucher } from "@/app/admin/poukazy/actions";
 import { Input } from "@/design-system/atoms/input";
 import { Textarea } from "@/design-system/atoms/textarea";
 import { Field } from "@/design-system/molecules/field";
@@ -29,6 +29,30 @@ export function CreateVoucherBatchDialog() {
     >
       <Field label="Počet poukazů" htmlFor="voucher-batch-count">
         <Input id="voucher-batch-count" name="count" type="number" min="1" max="100" step="1" defaultValue="10" required />
+      </Field>
+    </FormDialog>
+  );
+}
+
+// Codes of vouchers printed outside the app, so their QR codes work.
+export function AddPrintedCodesDialog() {
+  return (
+    <FormDialog
+      trigger="Zadat kódy z tisku"
+      title="Zadat kódy z tisku"
+      description="Kódy poukazů vytištěných mimo aplikaci. Uloží se jako neprodané: kdo QR naskenuje, vybere službu a zaplatí. Po zaplacení obdarovaný po naskenování uvidí, co dostal. Kódy, které už tu jsou, přeskočím."
+      submitLabel="Uložit kódy"
+      action={addPrintedVoucherCodes}
+    >
+      <Field label="Kódy (každý na vlastní řádek)" htmlFor="voucher-printed-codes">
+        <Textarea
+          id="voucher-printed-codes"
+          name="codes"
+          rows={10}
+          placeholder={"MP-26-96KD2\nMP-26-4JR7A"}
+          className="font-mono"
+          required
+        />
       </Field>
     </FormDialog>
   );

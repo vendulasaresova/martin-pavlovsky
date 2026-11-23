@@ -8,7 +8,9 @@ import { PageHero } from "@/design-system/layout/page-hero";
 import { Section } from "@/design-system/layout/section";
 import { DescriptionList } from "@/design-system/molecules/description-list";
 import { TRAINER_PHONE_LABEL, TRAINER_WHATSAPP_URL } from "@/lib/constants";
-import { getPublicGiftVoucher, getVoucherServices } from "@/lib/db/queries/gift-vouchers";
+import { getPublicGiftVoucher, getRedeemedVoucherBooking, getVoucherServices } from "@/lib/db/queries/gift-vouchers";
+import { formatCzechDate, formatCzechTime } from "@/lib/date";
+import { CalendarDays, Clock, Gift, MapPin } from "lucide-react";
 import { formatVoucherDate } from "@/lib/gift-vouchers";
 import { formatPrice } from "@/lib/price";
 
@@ -29,6 +31,14 @@ function Contact() {
   );
 }
 
+// Where a voucher's session happens (the same places as the service pages).
+function voucherPlace(slug: string | null | undefined) {
+  if (!slug) return null;
+  if (slug.startsWith("masaz")) return "Cesta integrity, Brno-Jundrov";
+  if (slug === "osobni-trenink") return "BlackField gym, náměstí SNP, Brno";
+  return "Online, nebo osobně, domluvíme se";
+}
+
 // Where a voucher's QR code leads (and the /poukaz code form): what the
 // voucher is and the one thing to do with it now. Buy it (a printed voucher
 // not sold yet), wait for the payment, use it, or a note that it's used up.
@@ -43,7 +53,7 @@ export default async function GiftVoucherDetailPage({ params }: PageProps<"/pouk
         <PageHero
           eyebrow="Dárkový poukaz"
           title="Tenhle kód neznám."
-          lead={`Zkontroluj prosím, jestli je kód ${code} opsaný správně. Kód má tvar MP-26-XXXX.`}
+          lead={`Zkontroluj prosím, jestli je kód ${code} opsaný správně. Kód najdeš pod QR kódem, má tvar MP-26-XXXXX.`}
         >
           <LinkButton href="/poukaz" size="xl" variant="outline">
             Zadat kód znovu
@@ -72,10 +82,10 @@ export default async function GiftVoucherDetailPage({ params }: PageProps<"/pouk
       <>
         <PageHero
           eyebrow={`Poukaz ${voucher.code}`}
-          title="Tenhle poukaz ještě neplatí."
-          lead="Začne platit po zaplacení. Vyber službu a zaplať převodem přes QR kód."
+          title="Vyber, co chceš darovat."
+          lead="Masáž, trénink, nebo výživa. Zaplatíš převodem přes QR kód a jakmile platba dorazí, poukaz začne platit. Pak odstřihni proužek s návodem a poukaz daruj."
         >
-          <GiftVoucherBuySheet services={buyServices} code={voucher.code} trigger="Koupit tento poukaz" />
+          <GiftVoucherBuySheet services={buyServices} code={voucher.code} trigger="Vybrat a zaplatit" />
         </PageHero>
         <Section>
           <div className="flex flex-col gap-3">
@@ -129,6 +139,7 @@ export default async function GiftVoucherDetailPage({ params }: PageProps<"/pouk
               slotServiceTypeId={slotServiceTypeId}
               isPlan={isPlan}
               intake={!!voucher.serviceSlug?.startsWith("nutricni-plan")}
+              place={voucherPlace(voucher.serviceSlug)}
             />
           )}
           <LinkButton href={`/tisk/poukaz/${voucher.code}`} size="xl" variant="outline">
@@ -154,6 +165,55 @@ export default async function GiftVoucherDetailPage({ params }: PageProps<"/pouk
     cancelled: { title: "Tenhle poukaz už neplatí.", lead: "Kdyby to byla chyba, napiš mi." },
   } as const;
   const state = closed[voucher.status as keyof typeof closed] ?? closed.cancelled;
+
+  // Redeemed: the recipient is usually back to check when it is.
+  const booking = voucher.status === "redeemed" ? await getRedeemedVoucherBooking(voucher.code) : null;
+  if (booking) {
+    const { upcoming } = booking;
+    const isPlan = voucher.durationMinutes == null;
+    const place = voucherPlace(voucher.serviceSlug);
+    return (
+      <>
+        <PageHero
+          eyebrow={`Poukaz ${voucher.code}`}
+          title={upcoming ? "Termín máš rezervovaný." : "Poukaz je využitý."}
+          lead={
+            upcoming
+              ? "Je zaplacený poukazem, nic dalšího neplatíš. Těším se na tebe."
+              : "Doufám, že to stálo za to. Kdykoli budeš chtít pokračovat, ozvi se."
+          }
+        >
+          <LinkButton href="/" size="xl" variant="outline">
+            Na hlavní stránku
+          </LinkButton>
+        </PageHero>
+        <Section>
+          <div className="flex max-w-md flex-col gap-6">
+            <div className="rounded-box border border-border p-4">
+              <DescriptionList
+                layout="icon"
+                items={[
+                  {
+                    label: "Co",
+                    value: isPlan ? `${voucher.serviceName} · úvodní konzultace` : (voucher.serviceName ?? "Poukaz"),
+                    icon: <Gift />,
+                  },
+                  { label: "Kdy", value: formatCzechDate(booking.startsAt.toLocaleDateString("en-CA", { timeZone: "Europe/Prague" })), icon: <CalendarDays /> },
+                  {
+                    label: "Čas",
+                    value: `${formatCzechTime(booking.startsAt)}–${formatCzechTime(booking.endsAt)}`,
+                    icon: <Clock />,
+                  },
+                  ...(place ? [{ label: "Kde", value: place, icon: <MapPin /> }] : []),
+                ]}
+              />
+            </div>
+            <Contact />
+          </div>
+        </Section>
+      </>
+    );
+  }
 
   return (
     <>
