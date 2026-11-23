@@ -1,3 +1,4 @@
+import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CreditCard, LogOut, Ruler, User } from "lucide-react";
@@ -22,6 +23,7 @@ import { getClientNutritionPlanAssignmentId } from "@/lib/db/queries/nutrition";
 import { getMyTrainingAccess, hasTrainingAccess } from "@/lib/db/queries/training";
 import { PageContainer } from "@/design-system/layout/page-container";
 import { ZoneMarker } from "@/design-system/layout/zone-marker";
+import { Skeleton } from "@/design-system/atoms/skeleton";
 // Private / internal, never in search results.
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -92,7 +94,9 @@ function AvatarMenu({
   );
 }
 
-export default async function ClientLayout({ children }: LayoutProps<"/client">) {
+// Everything the header and bottom nav need, loaded once per request
+// (React cache) and shared by both.
+const loadChrome = cache(async () => {
   const client = await getCurrentClient();
   const [nutritionPlanAssignmentId, trainingAccess, myAnamnesis, notifications] =
     await Promise.all([
@@ -101,40 +105,82 @@ export default async function ClientLayout({ children }: LayoutProps<"/client">)
       getMyAnamnesis(client.id),
       getMyNotifications(),
     ]);
+  return {
+    client,
+    nutritionPlanAssignmentId,
+    hasTraining: hasTrainingAccess(trainingAccess),
+    myAnamnesis,
+    notifications,
+  };
+});
 
+async function HeaderContent() {
+  const { client, nutritionPlanAssignmentId, hasTraining, myAnamnesis, notifications } =
+    await loadChrome();
+  return (
+    <>
+      <div className="flex items-center gap-3">
+        <AvatarMenu client={client} />
+        <div className="flex flex-col leading-tight">
+          <span className="text-xs text-muted-foreground">Vítej zpět</span>
+          <span className="text-sm font-medium text-foreground">{client.name}</span>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-4">
+        <DesktopNav nutritionPlanAssignmentId={nutritionPlanAssignmentId} hasTraining={hasTraining} />
+        <NotificationCenter
+          needsIntake={!myAnamnesis?.submittedByClientAt}
+          existing={myAnamnesis}
+          notifications={notifications}
+        />
+      </div>
+    </>
+  );
+}
+
+// Same shape as HeaderContent, shown while it loads.
+function HeaderSkeleton() {
+  return (
+    <>
+      <div className="flex items-center gap-3">
+        <Skeleton className="size-10 rounded-full" />
+        <div className="flex flex-col gap-1.5">
+          <Skeleton className="h-3 w-16" />
+          <Skeleton className="h-3.5 w-28" />
+        </div>
+      </div>
+      <Skeleton className="size-9 rounded-full" />
+    </>
+  );
+}
+
+async function BottomNavContent() {
+  const { nutritionPlanAssignmentId, hasTraining } = await loadChrome();
+  return <BottomNav nutritionPlanAssignmentId={nutritionPlanAssignmentId} hasTraining={hasTraining} />;
+}
+
+// The layout itself waits for nothing: the frame goes out at once, the
+// header and bottom nav stream in behind their own skeletons, and the page
+// shows its loading.tsx skeleton meanwhile, so a click into the zone (or the
+// redirect after login) shows something right away.
+export default function ClientLayout({ children }: LayoutProps<"/client">) {
   return (
     <div data-zone="client" className="flex min-h-svh flex-col bg-background">
         <ZoneMarker zone="client" />
       <header className="sticky top-0 z-40 bg-background/90 px-4 py-4 backdrop-blur-sm supports-backdrop-filter:bg-background/70 sm:px-6 print:hidden">
         <PageContainer layout="plain" className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <AvatarMenu client={client} />
-            <div className="flex flex-col leading-tight">
-              <span className="text-xs text-muted-foreground">Vítej zpět</span>
-              <span className="text-sm font-medium text-foreground">{client.name}</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <DesktopNav
-              nutritionPlanAssignmentId={nutritionPlanAssignmentId}
-              hasTraining={hasTrainingAccess(trainingAccess)}
-            />
-            <NotificationCenter
-              needsIntake={!myAnamnesis?.submittedByClientAt}
-              existing={myAnamnesis}
-              notifications={notifications}
-            />
-          </div>
+          <Suspense fallback={<HeaderSkeleton />}>
+            <HeaderContent />
+          </Suspense>
         </PageContainer>
       </header>
       <main className="flex flex-1 flex-col px-4 pb-20 sm:px-6 md:pb-0 print:px-0 print:pb-0">
         {children}
       </main>
-      <BottomNav
-        nutritionPlanAssignmentId={nutritionPlanAssignmentId}
-        hasTraining={hasTrainingAccess(trainingAccess)}
-      />
+      <Suspense fallback={null}>
+        <BottomNavContent />
+      </Suspense>
     </div>
   );
 }
