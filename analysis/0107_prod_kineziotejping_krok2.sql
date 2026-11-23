@@ -1,12 +1,4 @@
--- Produkce: kineziotejping jako vlastní kategorie a dvě rezervovatelné služby
--- (migrace 0106 + 0107). Spustit v Supabase SQL editoru PŘED pushem kódu.
--- Krok 1 musí proběhnout samostatně (novou hodnotu enumu nejde použít ve
--- stejné transakci, ve které vznikla), krok 2 pak v transakci.
-
--- Krok 1
-ALTER TYPE "public"."service_category" ADD VALUE IF NOT EXISTS 'kineziotejping';
-
--- Krok 2
+-- Produkce, KROK 2 ze 2: spusť až po kroku 1, jako nový dotaz.
 BEGIN;
 INSERT INTO "public"."service_types" ("slug", "name", "category", "default_mode", "price_cents", "duration_minutes")
 VALUES
@@ -18,3 +10,6 @@ UPDATE "public"."availability_windows"
 SET "categories" = array_append("categories", 'kineziotejping'::"public"."service_category")
 WHERE 'regenerace' = ANY("categories") AND NOT ('kineziotejping' = ANY("categories"));
 COMMIT;
+
+-- Kontrola: mají se vypsat 2 řádky.
+SELECT name, category, duration_minutes, price_cents FROM "public"."service_types" WHERE category = 'kineziotejping';
