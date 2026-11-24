@@ -880,9 +880,10 @@ export async function toggleAssignmentPaid(
 
   if (!assignment) redirect("/admin/clients");
 
+  const paidAt = paid ? new Date().toISOString() : null;
   const { error } = await supabase
     .from("client_service_assignments")
-    .update({ paid_at: paid ? new Date().toISOString() : null })
+    .update({ paid_at: paidAt })
     .eq("id", assignmentId);
 
   if (error) {
@@ -892,7 +893,18 @@ export async function toggleAssignmentPaid(
     );
   }
 
+  // Payment belongs to the objednávka (lib/order-payment.ts): its termíny
+  // paid by QR follow it both ways, same as in markOrderPaid.
+  await supabase
+    .from("calendar_events")
+    .update({ paid_at: paidAt })
+    .eq("assignment_id", assignmentId)
+    .not("deposit_amount_cents", "is", null)
+    .neq("status", "cancelled");
+
   revalidatePath(`/admin/clients/${assignment.clientId}`);
+  revalidatePath("/admin/payments");
+  revalidatePath("/admin", "layout");
   // The nav tabs this gates are fetched in the client zone's layout, which
   // Next.js otherwise keeps serving from its router cache across soft
   // navigations — an admin toggling this from a different browser/session
@@ -900,87 +912,75 @@ export async function toggleAssignmentPaid(
   revalidatePath("/client", "layout");
 }
 
-// Cash/bank-transfer payments never touch Stripe, but should still show up
-// as a real row in the payments ledger (not just the paid_at flag above) —
-// same end state confirm_mock_payment() used to reach for the client-
-// checkout path (drizzle/0026, now retired — see Wave 1 of the QR payment
-// work). payments_insert_provider / payments_update_provider (also from
-// 0026) already grant this — no new migration needed.
-//
-// A plán bought as "Balíček Výživa" (create_public_order, 0096 migration)
-// is really two rows — the plan assignment and the Konzultace assignment+
-// event it needed, linked via linked_order_id — but one payment, since
-// there's only one combined price. Whichever side gets paid here (the
-// relation can point either way, see below), settle the other half too so
-// neither it nor its calendar_event is left looking unpaid for something
-// nobody owes anything more on.
-export async function recordManualPayment(
+// "Zaplaceno": the one way an objednávka gets confirmed paid, whichever
+// button it came from (Objednávky in the client card, the Platby page, a
+// termín's detail). Payment belongs to the objednávka (see
+// lib/order-payment.ts), so this settles everything hanging off it at once:
+// - a row in the payments ledger (cash/QR never touch Stripe, but should
+//   still count in "Přijato"),
+// - the objednávka's paid_at,
+// - its termíny that were waiting for a QR payment (calendar_events.paid_at),
+//   so neither the termín nor the dashboard keeps showing it as unpaid,
+// - the other half of a plán+konzultace bundle (create_public_order, 0096:
+//   two rows linked via linked_order_id, one price) and its termín, the
+//   relation can point either way,
+// - an e-mail to the client that the payment arrived.
+async function markOrderPaid(
+  supabase: SupabaseClient,
+  providerId: string,
   assignmentId: string,
-  formData: FormData
+  payment: { amountCents: number; paidAt: string }
 ) {
-  const { provider, supabase } = await getProviderContext();
-
   const { data: assignment } = await supabase
     .from("client_service_assignments")
     .select(
       "clientId:client_id, currency, linkedOrderId:linked_order_id, serviceType:service_types(name)"
     )
     .eq("id", assignmentId)
-    .eq("provider_id", provider.id)
+    .eq("provider_id", providerId)
     .maybeSingle<{
       clientId: string;
       currency: string;
       linkedOrderId: string | null;
       serviceType: { name: string } | null;
     }>();
-
-  if (!assignment) redirect("/admin/clients");
-
-  const amountKc = Number(formData.get("amountKc"));
-  if (!Number.isFinite(amountKc) || amountKc <= 0) {
-    redirectWithError(`/admin/clients/${assignment.clientId}`, "Vyplňte platnou částku.");
-  }
-  const amountCents = Math.round(amountKc * 100);
-
-  // The date the payment actually happened (admin-editable, e.g. logging a
-  // cash payment a few days after the fact) — not necessarily "now", which
-  // is only when this record itself gets created (payments.created_at,
-  // left at its DB default).
-  const paidAtDateRaw = String(formData.get("paidAtDate") ?? "");
-  const paidAtDate = isValidDateString(paidAtDateRaw) ? paidAtDateRaw : todayDateString();
-  const paidAt = new Date(`${paidAtDate}T12:00:00`).toISOString();
+  if (!assignment) return { ok: false as const, clientId: null, error: "Objednávka nebyla nalezena." };
 
   const { error } = await supabase.from("payments").insert({
     assignment_id: assignmentId,
-    amount_cents: amountCents,
+    amount_cents: payment.amountCents,
     currency: assignment.currency,
     status: "succeeded",
     is_mock: false,
-    paid_at: paidAt,
+    paid_at: payment.paidAt,
   });
-
   if (error) {
-    redirectWithError(
-      `/admin/clients/${assignment.clientId}`,
-      "Platbu se nepodařilo zaznamenat."
-    );
+    return { ok: false as const, clientId: assignment.clientId, error: "Platbu se nepodařilo zaznamenat." };
   }
 
   const { error: updateError } = await supabase
     .from("client_service_assignments")
-    .update({ paid_at: paidAt })
+    .update({ paid_at: payment.paidAt })
     .eq("id", assignmentId);
-
   if (updateError) {
-    redirectWithError(
-      `/admin/clients/${assignment.clientId}`,
-      "Platba byla zaznamenána, ale stav se nepodařilo aktualizovat."
-    );
+    return {
+      ok: false as const,
+      clientId: assignment.clientId,
+      error: "Platba byla zaznamenána, ale stav se nepodařilo aktualizovat.",
+    };
   }
 
-  // linked_order_id only ever lives on the Konzultace side of a bundle
-  // (pointing at the plan), but admin can pay either row first, so check
-  // both directions.
+  // This objednávka's own termíny waiting for their QR payment.
+  const { data: settledBookings } = await supabase
+    .from("calendar_events")
+    .update({ paid_at: payment.paidAt })
+    .eq("assignment_id", assignmentId)
+    .not("deposit_amount_cents", "is", null)
+    .is("paid_at", null)
+    .neq("status", "cancelled")
+    .select("startsAt:starts_at")
+    .returns<{ startsAt: string }[]>();
+
   const linkedIds = assignment.linkedOrderId ? [assignment.linkedOrderId] : [];
   const { data: dependents } = await supabase
     .from("client_service_assignments")
@@ -991,21 +991,54 @@ export async function recordManualPayment(
   for (const linkedId of linkedIds) {
     await supabase
       .from("client_service_assignments")
-      .update({ paid_at: paidAt })
+      .update({ paid_at: payment.paidAt })
       .eq("id", linkedId);
-    await supabase.from("calendar_events").update({ paid_at: paidAt }).eq("assignment_id", linkedId);
+    await supabase.from("calendar_events").update({ paid_at: payment.paidAt }).eq("assignment_id", linkedId);
   }
 
+  const startsAt = settledBookings?.[0]?.startsAt;
   await schedulePaymentReceivedEmail(supabase, {
     clientId: assignment.clientId,
     what: assignment.serviceType?.name ?? "Služba",
-    amountCents,
+    amountCents: payment.amountCents,
+    startsAt: startsAt ? new Date(startsAt) : null,
   });
 
   revalidatePath(`/admin/clients/${assignment.clientId}`);
   revalidatePath("/admin/payments");
   revalidatePath("/admin", "layout");
   revalidatePath("/client", "layout");
+  return { ok: true as const, clientId: assignment.clientId };
+}
+
+// The "Zaplaceno" sheet (RecordPaymentDialog): amount and date prefilled,
+// both editable (a discount, cash paid a few days ago, ...).
+export async function recordManualPayment(
+  assignmentId: string,
+  formData: FormData
+) {
+  const { provider, supabase } = await getProviderContext();
+
+  const amountKc = Number(formData.get("amountKc"));
+  if (!Number.isFinite(amountKc) || amountKc <= 0) {
+    redirectWithError("/admin/payments", "Vyplňte platnou částku.");
+  }
+
+  // The date the payment actually happened (admin-editable, e.g. logging a
+  // cash payment a few days after the fact) — not necessarily "now", which
+  // is only when this record itself gets created (payments.created_at,
+  // left at its DB default).
+  const paidAtDateRaw = String(formData.get("paidAtDate") ?? "");
+  const paidAtDate = isValidDateString(paidAtDateRaw) ? paidAtDateRaw : todayDateString();
+
+  const result = await markOrderPaid(supabase, provider.id, assignmentId, {
+    amountCents: Math.round(amountKc * 100),
+    paidAt: new Date(`${paidAtDate}T12:00:00`).toISOString(),
+  });
+  if (!result.ok) {
+    if (!result.clientId) redirect("/admin/clients");
+    redirectWithError(`/admin/clients/${result.clientId}?tab=objednavky`, result.error);
+  }
 }
 
 // The free-assignment counterpart to recordManualPayment above — a 0 Kč
@@ -1037,90 +1070,34 @@ export async function confirmFreeOrder(assignmentId: string) {
   revalidatePath("/admin", "layout");
 }
 
-// Confirms a booking made through createClientBooking (client/actions.ts)
-// once the trainer actually sees the QR transfer land — the deposit/full
-// price flagged on calendar_events.deposit_amount_cents, same manual
-// "I saw it, I'm confirming it" step recordManualPayment already does for
-// assignment-level payments. Doesn't touch client_service_assignments.paid_at
-// — a booking can ride on an assignment that's covered a different way
-// (a balíček unit), and this is the booking's own confirmation, not that one's.
+// "Zaplaceno" in a termín's detail: a shortcut to the same markOrderPaid
+// for the objednávka this termín belongs to, with the termín's QR amount
+// and today's date.
 export async function confirmBookingPayment(clientId: string, eventId: string) {
   const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
 
   const { data: event } = await supabase
     .from("calendar_events")
-    .select(
-      "assignmentId:assignment_id, depositAmountCents:deposit_amount_cents, startsAt:starts_at, serviceType:service_types(name)"
-    )
+    .select("assignmentId:assignment_id, depositAmountCents:deposit_amount_cents")
     .eq("id", eventId)
     .eq("client_id", clientId)
     .eq("provider_id", provider.id)
     .not("deposit_amount_cents", "is", null)
     .is("paid_at", null)
-    .maybeSingle<{
-      assignmentId: string | null;
-      depositAmountCents: number;
-      startsAt: string;
-      serviceType: { name: string } | null;
-    }>();
+    .maybeSingle<{ assignmentId: string | null; depositAmountCents: number }>();
 
-  if (!event) {
+  if (!event?.assignmentId) {
     redirectWithError(`/admin/clients/${clientId}?tab=setkani`, "Platbu se nepodařilo potvrdit.");
   }
 
-  const { error } = await supabase
-    .from("calendar_events")
-    .update({ paid_at: new Date().toISOString() })
-    .eq("id", eventId);
-
-  if (error) {
-    redirectWithError(`/admin/clients/${clientId}?tab=setkani`, "Platbu se nepodařilo potvrdit.");
+  const result = await markOrderPaid(supabase, provider.id, event.assignmentId, {
+    amountCents: event.depositAmountCents,
+    paidAt: new Date().toISOString(),
+  });
+  if (!result.ok) {
+    redirectWithError(`/admin/clients/${clientId}?tab=setkani`, result.error);
   }
-
-  // Same single money ledger every other confirmed payment lands in
-  // (recordManualPayment above) — a QR-confirmed booking shouldn't be
-  // invisible to "Přijato tento měsíc"/"Celkem přijato" just because it
-  // came in through Objednávky instead of there. The assignment this
-  // booking rode on (see createClientBooking, client/actions.ts) is only
-  // ever unconfirmed here in the first place when it wasn't already paid
-  // some other way, so it's always safe to settle it now too.
-  if (event?.assignmentId) {
-    const { data: assignment } = await supabase
-      .from("client_service_assignments")
-      .select("currency")
-      .eq("id", event.assignmentId)
-      .maybeSingle<{ currency: string }>();
-
-    await supabase.from("payments").insert({
-      assignment_id: event.assignmentId,
-      amount_cents: event.depositAmountCents,
-      currency: assignment?.currency ?? "CZK",
-      status: "succeeded",
-      is_mock: false,
-      paid_at: new Date().toISOString(),
-    });
-
-    await supabase
-      .from("client_service_assignments")
-      .update({ paid_at: new Date().toISOString() })
-      .eq("id", event.assignmentId)
-      .is("paid_at", null);
-  }
-
-  if (event) {
-    await schedulePaymentReceivedEmail(supabase, {
-      clientId,
-      what: event.serviceType?.name ?? "Rezervace",
-      amountCents: event.depositAmountCents,
-      startsAt: new Date(event.startsAt),
-    });
-  }
-
-  revalidatePath(`/admin/clients/${clientId}`);
-  revalidatePath("/admin");
-  revalidatePath("/admin/payments");
-  revalidatePath("/client", "layout");
 }
 
 // Ticked once the trainer has actually sent the money back for a cancelled

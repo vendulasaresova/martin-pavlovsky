@@ -1,5 +1,5 @@
 
-import { confirmBookingPayment, resolveBookingRefund } from "@/app/admin/clients/actions";
+import { resolveBookingRefund } from "@/app/admin/clients/actions";
 import { BookingHoldCountdown } from "@/components/admin/booking-hold-countdown";
 import { Badge } from "@/design-system/atoms/badge";
 import { Button } from "@/design-system/atoms/button";
@@ -89,16 +89,9 @@ export function BookingOrderCard({ order, faded = false }: { order: BookingOrder
             )}
           </>
         ) : bucket === "pending" ? (
-          <>
-            <StatusBadge status="pending" />
-            {order.clientId && (
-              <form action={confirmBookingPayment.bind(null, order.clientId, order.id)}>
-                <Button type="submit" size="sm">
-                  Platba zaznamenána, potvrdit termín
-                </Button>
-              </form>
-            )}
-          </>
+          // Confirmed through its objednávka ("Zaplaceno", AssignmentOrderCard),
+          // the Platby page doesn't list pending bookings on their own anymore.
+          <StatusBadge status="pending" />
         ) : order.status === "cancelled" ? (
           <StatusBadge status={order.refundCents != null ? "refunded" : "cancelled"} />
         ) : (

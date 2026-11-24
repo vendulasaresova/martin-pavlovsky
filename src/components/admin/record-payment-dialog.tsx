@@ -11,10 +11,11 @@ import { Input } from "@/design-system/atoms/input";
 import { todayDateString } from "@/lib/date";
 import { Field } from "@/design-system/molecules/field";
 
-// Records a cash/bank-transfer payment (see recordManualPayment) — the
-// counterpart to the client zone's own Stripe(-mock) checkout, for services
-// the client paid for outside the app. Amount defaults to the assignment's
-// price but stays editable (a discount, a partial payment, ...).
+// "Zaplaceno": records a QR/cash payment for an objednávka (see
+// recordManualPayment), the same button in the client's Objednávky and on
+// the Platby page. Amount defaults to what's waiting to be paid (the
+// termín's QR amount for a booking, else the price) but stays editable (a
+// discount, a partial payment, ...), and so does the date.
 // `action`/`triggerLabel` are overridable so other callers (e.g. lecture
 // registrations, a different table entirely) can reuse this same dialog
 // without a near-duplicate dialog component.
@@ -22,7 +23,7 @@ export function RecordPaymentDialog({
   assignmentId,
   defaultAmountKc,
   action: actionProp = recordManualPayment,
-  triggerLabel = "Zaznamenat platbu",
+  triggerLabel = "Zaplaceno",
 }: {
   assignmentId: string;
   defaultAmountKc: number | null;
@@ -39,7 +40,7 @@ export function RecordPaymentDialog({
       </SheetTrigger>
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>{triggerLabel}</SheetTitle>
+          <SheetTitle>Zaznamenat platbu</SheetTitle>
         </SheetHeader>
         <SheetForm
           action={async (formData) => {

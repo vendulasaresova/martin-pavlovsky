@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { differenceInYears } from "date-fns";
 import { notFound } from "next/navigation";
-import { Clock, Link2 } from "lucide-react";
+import { Link2 } from "lucide-react";
 
 import {
   toggleAssignmentPaid,
@@ -71,6 +71,7 @@ import {
   getTrainingPlansForAssignments,
 } from "@/lib/db/queries/training";
 import { formatCzechDayMonth, formatCzechTime } from "@/lib/date";
+import { orderPaymentState, type OrderPaymentState } from "@/lib/order-payment";
 import { formatGoalProgress } from "@/lib/goal";
 import { formatValidity } from "@/lib/packages";
 import { createClient } from "@/lib/supabase/server";
@@ -178,6 +179,26 @@ export default async function ClientDetailPage({
     getClientMeetingEvents(client.id),
   ]);
   const nextEvent = upcomingEvents[0] ?? null;
+  // "Čeká na platbu" per objednávka, by the same rule as the dashboard and
+  // the Platby page (lib/order-payment.ts): a termín booked in the client
+  // zone is paid through its objednávka here.
+  const paymentStateById = new Map(
+    assignments.map((a) => [
+      a.id,
+      orderPaymentState(
+        a,
+        meetings
+          .filter((m) => m.assignmentId === a.id)
+          .map((m) => ({
+            id: m.id,
+            startsAt: m.startsAt.toISOString(),
+            status: m.status,
+            depositAmountCents: m.depositAmountCents,
+            cashRemainderCents: m.cashRemainderCents,
+          }))
+      ),
+    ])
+  );
   const activeCount = assignments.filter((a) => a.status === "active").length;
   const targetWeightKg = anamnesis?.targetWeightKg ?? null;
   // Only what Skóre formy needs, not the whole anamnesis, for client components.
@@ -321,6 +342,7 @@ export default async function ClientDetailPage({
               {assignments.map((assignment) => {
                 const price = formatPrice(assignment.priceCents, assignment.currency);
                 const latestPayment = latestPayments.get(assignment.id);
+                const paymentState = paymentStateById.get(assignment.id)!;
 
                 return (
                   <AssignmentRow
@@ -352,19 +374,21 @@ export default async function ClientDetailPage({
                     details={
                       <Fragment key="details">
                         <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-                          {assignment.paidAt ? (
+                          {paymentState.kind === "paid" && assignment.paidAt ? (
                             <span className="text-foreground">
                               Zaplaceno {formatCzechDayMonth(new Date(assignment.paidAt))}
                             </span>
-                          ) : assignment.priceCents === 0 ? (
+                          ) : paymentState.kind === "free" ? (
                             <span>Zdarma</span>
-                          ) : assignment.priceCents === null ? (
+                          ) : paymentState.kind === "bundled" ? (
                             // linked_order_id's companion row (plán+konzultace
                             // bundle, create_public_order) — nothing owed on
                             // this one, settles automatically with the plán.
                             <span>Součást balíčku</span>
+                          ) : paymentState.kind === "cancelled" ? (
+                            <span>Termín zrušen</span>
                           ) : (
-                            <span>Nezaplaceno</span>
+                            <span>Čeká na platbu</span>
                           )}
                           {price && <span>· {price}</span>}
                           {latestPayment && latestPayment.status !== "succeeded" && (
@@ -379,16 +403,12 @@ export default async function ClientDetailPage({
                               Zrušit zaplacení
                             </Button>
                           </form>
-                        ) : assignment.priceCents === 0 || assignment.priceCents === null ? null : (
+                        ) : paymentState.kind === "awaiting" ? (
                           <RecordPaymentDialog
                             assignmentId={assignment.id}
-                            defaultAmountKc={
-                              assignment.priceCents !== null
-                                ? assignment.priceCents / 100
-                                : null
-                            }
+                            defaultAmountKc={paymentState.amountCents / 100}
                           />
-                        )}
+                        ) : null}
                       </Fragment>
                     }
                   />
@@ -401,16 +421,10 @@ export default async function ClientDetailPage({
     </>
   );
 
-  // > 0, not just !== null — a free service (Úvodní setkání, price_cents 0)
-  // is nothing owed, and RecordPaymentDialog refuses an amount of 0 anyway,
-  // so it could never actually be settled if counted as unpaid here.
-  const unpaidAssignments = assignments.filter(
-    (a) => a.priceCents !== null && a.priceCents > 0 && !a.paidAt
+  const awaitingPayment = [...paymentStateById.values()].filter(
+    (state): state is Extract<OrderPaymentState, { kind: "awaiting" }> => state.kind === "awaiting"
   );
-  const unpaidTotalCents = unpaidAssignments.reduce(
-    (sum, a) => sum + (a.priceCents ?? 0),
-    0
-  );
+  const unpaidTotalCents = awaitingPayment.reduce((sum, state) => sum + state.amountCents, 0);
 
   const objednavky = (
     <>
@@ -418,13 +432,13 @@ export default async function ClientDetailPage({
         <p className="text-muted-foreground">Klient nemá žádnou službu.</p>
       ) : (
         <>
-          {unpaidAssignments.length > 0 && (
+          {awaitingPayment.length > 0 && (
             <Card>
               <CardContent>
           <StatGroup className="items-center">
                   <Stat
                     value={formatPrice(unpaidTotalCents, "CZK")}
-                    label={`nezaplaceno · ${unpaidAssignments.length} ${unpaidAssignments.length === 1 ? "služba" : "služeb"}`}
+                    label={`čeká na platbu · ${awaitingPayment.length} ${awaitingPayment.length === 1 ? "objednávka" : awaitingPayment.length <= 4 ? "objednávky" : "objednávek"}`}
                   />
           </StatGroup>
         </CardContent>
@@ -434,6 +448,9 @@ export default async function ClientDetailPage({
             {assignments.map((assignment) => {
               const price = formatPrice(assignment.priceCents, assignment.currency);
               const latestPayment = latestPayments.get(assignment.id);
+              const paymentState = paymentStateById.get(assignment.id)!;
+              const booking = paymentState.kind === "awaiting" ? paymentState.booking : null;
+              const bookingStartsAt = booking ? new Date(booking.startsAt) : null;
               return (
                 <Card key={assignment.id}>
                   <CardContent className="flex flex-col gap-2">
@@ -441,21 +458,26 @@ export default async function ClientDetailPage({
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-2">
                           <span className="font-medium">{assignment.serviceName}</span>
-                          {assignment.paidAt ? (
+                          {paymentState.kind === "paid" ? (
                             <StatusBadge status="paid">Zaplaceno</StatusBadge>
-                          ) : assignment.priceCents === 0 ? (
+                          ) : paymentState.kind === "free" ? (
                             <Badge variant="outline">Zdarma</Badge>
-                          ) : assignment.priceCents === null ? (
+                          ) : paymentState.kind === "bundled" ? (
                             <Badge variant="outline">Součást balíčku</Badge>
+                          ) : paymentState.kind === "cancelled" ? (
+                            <StatusBadge status="cancelled">Termín zrušen</StatusBadge>
                           ) : (
-                            <Badge variant="outline">
-                              <Clock className="size-3.5" strokeWidth={1.75} />
-                              Nezaplaceno
-                            </Badge>
+                            <StatusBadge status="pending" />
                           )}
                         </div>
                         {price && (
-                          <span className="text-sm text-muted-foreground">{price}</span>
+                          <span className="text-sm text-muted-foreground">
+                            {bookingStartsAt &&
+                              `Termín ${formatCzechDayMonth(bookingStartsAt)}, ${formatCzechTime(bookingStartsAt)} · `}
+                            {booking?.cashRemainderCents != null
+                              ? `záloha ${formatPrice(paymentState.kind === "awaiting" ? paymentState.amountCents : 0, assignment.currency)} · doplatek ${formatPrice(booking.cashRemainderCents, assignment.currency)} hotově`
+                              : price}
+                          </span>
                         )}
                       </div>
                       {assignment.paidAt ? (
@@ -467,16 +489,12 @@ export default async function ClientDetailPage({
                               : undefined
                           }
                         />
-                      ) : assignment.priceCents === 0 || assignment.priceCents === null ? null : (
+                      ) : paymentState.kind === "awaiting" ? (
                         <RecordPaymentDialog
                           assignmentId={assignment.id}
-                          defaultAmountKc={
-                            assignment.priceCents !== null
-                              ? assignment.priceCents / 100
-                              : null
-                          }
+                          defaultAmountKc={paymentState.amountCents / 100}
                         />
-                      )}
+                      ) : null}
                     </div>
                     {latestPayment && (
                       <p className="text-xs text-muted-foreground">

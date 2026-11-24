@@ -1,5 +1,6 @@
 
 import { confirmFreeOrder } from "@/app/admin/clients/actions";
+import { BookingHoldCountdown } from "@/components/admin/booking-hold-countdown";
 import { RecordPaymentDialog } from "@/components/admin/record-payment-dialog";
 import { Badge } from "@/design-system/atoms/badge";
 import { Button } from "@/design-system/atoms/button";
@@ -9,61 +10,62 @@ import { formatValidity } from "@/lib/packages";
 import { ListItem } from "@/design-system/molecules/list-item";
 import { formatPrice } from "@/lib/price";
 
-// A balíček/plán waiting to be confirmed paid — whether a client requested
-// it themselves (OrderPackageSheet) or the provider set it up by hand
-// (createAssignment) and just hasn't ticked it paid yet. Confirming reuses
-// RecordPaymentDialog as-is (editable amount + date, same as every other
-// manually-confirmed payment) rather than a plain one-click button — the
-// amount here isn't always obvious at a glance the way a booking's exact
-// deposit is, and the date matters when a payment arrives near a month
-// boundary. recordManualPayment itself settles the linked Konzultace half
-// of a plán+konzultace pair, so no special action is needed here either way.
+// One objednávka waiting for its payment on the Platby page ("Čeká na
+// platbu", see lib/order-payment.ts): a balíček/plán, or a termín booked in
+// the client zone (then with its date, QR amount and the 24h hold on the
+// slot). "Zaplaceno" opens RecordPaymentDialog with the amount to collect
+// and today's date prefilled; recordManualPayment settles the objednávka,
+// its termín and a linked plán+konzultace half together.
 export function AssignmentOrderCard({ order }: { order: PendingAssignmentOrder }) {
   const linkedStartsAt = order.linkedKonzultaceStartsAt
     ? new Date(order.linkedKonzultaceStartsAt)
     : null;
+  const booking = order.booking;
+  const bookingStartsAt = booking ? new Date(booking.startsAt) : null;
 
   return (
     <ListItem
-      href={`/admin/clients/${order.clientId}`}
+      href={`/admin/clients/${order.clientId}?tab=objednavky`}
       title={order.clientName}
       meta={
         <>
           <Badge variant="outline">{order.serviceName}</Badge>
-          {order.units != null && (
+          {order.units != null && order.units > 1 && (
             <span className="text-sm text-muted-foreground">balíček {order.units}×</span>
           )}
         </>
       }
       description={
         <>
-          {formatPrice(order.priceCents, order.currency)}
+          {bookingStartsAt && `${formatCzechDayMonth(bookingStartsAt)}, ${formatCzechTime(bookingStartsAt)} · `}
+          {booking?.cashRemainderCents != null
+            ? `Záloha ${formatPrice(order.amountCents, order.currency)} · doplatek ${formatPrice(booking.cashRemainderCents, order.currency)} hotově`
+            : formatPrice(order.amountCents, order.currency)}
           {order.validUntil && ` · ${formatValidity(order.validUntil).label}`}
           {linkedStartsAt && (
             <span className="block">
               + konzultace {formatCzechDayMonth(linkedStartsAt)} {formatCzechTime(linkedStartsAt)} (objednávka z webu)
             </span>
           )}
+          {booking?.createdAt && (
+            <span className="block">
+              <BookingHoldCountdown createdAt={booking.createdAt} />
+            </span>
+          )}
         </>
       }
       trailing={
         order.priceCents === 0 ? (
-            // Zdarma (e.g. Úvodní setkání) — nothing to record a payment
-            // for, and RecordPaymentDialog refuses an amount of 0 anyway.
-            <form action={confirmFreeOrder.bind(null, order.id)}>
-              <Button type="submit" size="sm" variant="outline">
-                Potvrdit
-              </Button>
-            </form>
-          ) : linkedStartsAt ? (
-            <RecordPaymentDialog
-              assignmentId={order.id}
-              defaultAmountKc={order.priceCents / 100}
-              triggerLabel="Potvrdit celou objednávku"
-            />
-          ) : (
-            <RecordPaymentDialog assignmentId={order.id} defaultAmountKc={order.priceCents / 100} />
-          )
+          // Zdarma (e.g. Úvodní setkání) — nothing to record a payment
+          // for, and RecordPaymentDialog refuses an amount of 0 anyway.
+          <form action={confirmFreeOrder.bind(null, order.id)}>
+            <Button type="submit" size="sm" variant="outline">
+              Potvrdit
+            </Button>
+          </form>
+        ) : (
+          <RecordPaymentDialog assignmentId={order.id} defaultAmountKc={order.amountCents / 100} />
+        )
       }
     />
   );

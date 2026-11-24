@@ -50,14 +50,15 @@ export default async function AdminPaymentsPage() {
   const thisMonth = succeeded.filter((p) => isThisMonth(p.paidAt ?? p.createdAt));
   const totalThisMonthCents = thisMonth.reduce((sum, p) => sum + p.amountCents, 0);
 
-  const pendingOrders = orders.filter((o) => bookingOrderBucket(o) === "pending");
+  // A booking still waiting for its payment shows as its objednávka in
+  // pendingAssignments (lib/order-payment.ts), so only storno/history here.
   const stornoOrders = orders.filter((o) => bookingOrderBucket(o) === "storno");
   // Only cancelled bookings land here — a simply-confirmed one has nothing
   // left to show that Platby za služby doesn't already (see
   // bookingOrderBucket's own comment).
   const cancelledOrders = orders.filter((o) => bookingOrderBucket(o) === "history");
   const pendingCount =
-    stornoOrders.length + pendingOrders.length + pendingAssignments.length + pendingVouchers.length;
+    stornoOrders.length + pendingAssignments.length + pendingVouchers.length;
 
   return (
     <PageContainer>
@@ -76,7 +77,7 @@ export default async function AdminPaymentsPage() {
             <Stat value={formatPrice(totalAllTimeCents, "CZK")} label="celkem přijato" />
             <Stat
               value={unpaid.count > 0 ? formatPrice(unpaid.totalCents, "CZK") : "—"}
-              label={`nezaplaceno · ${unpaid.count} ${unpaid.count === 1 ? "služba" : "služeb"}`}
+              label={`čeká na platbu · ${unpaid.count} ${unpaid.count === 1 ? "objednávka" : unpaid.count >= 2 && unpaid.count <= 4 ? "objednávky" : "objednávek"}`}
             />
           </StatGroup>
         </CardContent>
@@ -101,9 +102,6 @@ export default async function AdminPaymentsPage() {
                 visually track a booking through as it moves from "čeká na
                 platbu" to "čeká na vrácení". */}
             {stornoOrders.map((order) => (
-              <BookingOrderCard key={order.id} order={order} />
-            ))}
-            {pendingOrders.map((order) => (
               <BookingOrderCard key={order.id} order={order} />
             ))}
             {pendingAssignments.map((order) => (

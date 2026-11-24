@@ -1,3 +1,4 @@
+import { orderPaymentState, type OrderBooking } from "@/lib/order-payment";
 import { createClient } from "@/lib/supabase/server";
 
 export type PaymentRecord = {
@@ -16,29 +17,6 @@ export type PaymentRecord = {
 const PAYMENT_COLUMNS = `id, assignmentId:assignment_id, amountCents:amount_cents,
    currency, status, isMock:is_mock, stripeCheckoutSessionId:stripe_checkout_session_id,
    paidAt:paid_at, createdAt:created_at`;
-
-// The id of every client_service_assignments row that createClientBooking
-// (client/actions.ts) auto-created for a single session — it already has
-// its own calendar_events row tracking the deposit (date/time, 24h
-// countdown, confirmBookingPayment), so anything treating "unpaid
-// assignments" as a generic list of money owed needs to leave these out,
-// or the same amount shows up twice: once as that booking, once as a
-// contextless "balíček 1×" row with nothing to distinguish it.
-async function getBookingTrackedAssignmentIds(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  providerId: string
-): Promise<Set<string>> {
-  const { data, error } = await supabase
-    .from("calendar_events")
-    .select("assignmentId:assignment_id")
-    .eq("provider_id", providerId)
-    .not("deposit_amount_cents", "is", null)
-    .not("assignment_id", "is", null)
-    .returns<{ assignmentId: string }[]>();
-
-  if (error) throw error;
-  return new Set((data ?? []).map((r) => r.assignmentId));
-}
 
 // Actual definitions live in lib/payment-source-label.ts (a plain module,
 // safe for "use client" components to import) — re-exported here so
@@ -258,6 +236,11 @@ export type PendingAssignmentOrder = {
   clientName: string;
   serviceName: string;
   priceCents: number;
+  // What to collect now (see orderPaymentState): the booking's QR amount
+  // for a single-session booking, otherwise the price.
+  amountCents: number;
+  // The termín this payment is for, for a booking made in the client zone.
+  booking: OrderBooking | null;
   currency: string;
   units: number | null;
   validUntil: string | null;
@@ -270,44 +253,36 @@ export type PendingAssignmentOrder = {
   linkedKonzultaceStartsAt: string | null;
 };
 
-// Unpaid, priced assignments — a balíček/plán a client requested themselves
-// through OrderPackageSheet (order_client_package, 0085 migration), or one
-// the provider set up by hand (createAssignment) for a client who hasn't
-// paid yet either way. Both land here the same way a booking order does:
-// the Platby page is the one place to see "what's waiting to be confirmed
-// paid," whichever of the two ways it started. Once recordManualPayment
-// confirms one, it drops out of here and shows up in Platby za služby
-// instead — no separate "resolved" list needed for these, unlike
-// BookingOrder's pending/storno/history split.
-//
-// Explicitly excludes an assignment that createClientBooking auto-created
-// for a single session (client/actions.ts, units: 1 — see the 0087
-// migration) — that one already has its own calendar_events row with
-// deposit_amount_cents set, and getBookingOrdersForProvider already shows
-// it (with the actual date/time and the 24h countdown, which this plain
-// assignment view can't). Without this exclusion the exact same unpaid
-// 500 Kč shows up twice: once as "Konzultace · 13. listopadu" and
-// again as a contextless "Konzultace · balíček 1×".
+// Every objednávka still waiting for a payment ("Čeká na platbu"), the one
+// list the dashboard's "Vyžaduje pozornost", the Platby page and its
+// "čeká na platbu" total all read: a balíček/plán ordered in the client
+// zone (order_client_package) or set up by hand (createAssignment), and a
+// termín booked in the client zone (its own single-session objednávka, with
+// the termín's date and QR amount attached). The rule itself is
+// orderPaymentState (lib/order-payment.ts). Every status counts, not just
+// active: an ended/paused objednávka that was never paid is still owed.
+// Free ones (0 Kč) only while active, they just need a "Potvrdit".
 export async function getPendingAssignmentOrders(
   providerId: string
 ): Promise<PendingAssignmentOrder[]> {
   const supabase = await createClient();
-  const bookingAssignmentIds = await getBookingTrackedAssignmentIds(supabase, providerId);
 
   const { data, error } = await supabase
     .from("client_service_assignments")
     .select(
-      `id, priceCents:price_cents, currency, units, validUntil:valid_until, createdAt:created_at,
-       client:clients ( id, name ), serviceType:service_types ( name )`
+      `id, status, priceCents:price_cents, currency, units, validUntil:valid_until, createdAt:created_at,
+       client:clients ( id, name ), serviceType:service_types ( name ),
+       calendarEvents:calendar_events ( id, startsAt:starts_at, createdAt:created_at, status,
+         depositAmountCents:deposit_amount_cents, cashRemainderCents:cash_remainder_cents )`
     )
     .eq("provider_id", providerId)
-    .eq("status", "active")
     .not("price_cents", "is", null)
     .is("paid_at", null)
     .order("created_at", { ascending: false })
     .returns<
       {
         id: string;
+        status: string;
         priceCents: number;
         currency: string;
         units: number | null;
@@ -315,6 +290,7 @@ export async function getPendingAssignmentOrders(
         createdAt: string;
         client: { id: string; name: string } | null;
         serviceType: { name: string } | null;
+        calendarEvents: OrderBooking[];
       }[]
     >();
 
@@ -334,48 +310,37 @@ export async function getPendingAssignmentOrders(
     }
   }
 
-  return (data ?? [])
-    .filter((row) => row.client && !bookingAssignmentIds.has(row.id))
-    .map((row) => ({
-      id: row.id,
-      clientId: row.client!.id,
-      clientName: row.client!.name,
-      serviceName: row.serviceType?.name ?? "Služba",
-      priceCents: row.priceCents,
-      linkedKonzultaceStartsAt: linkedStartsAtByPlanId.get(row.id) ?? null,
-      currency: row.currency,
-      units: row.units,
-      validUntil: row.validUntil,
-      createdAt: row.createdAt,
-    }));
+  return (data ?? []).flatMap((row) => {
+    if (!row.client) return [];
+    const state = orderPaymentState({ ...row, paidAt: null }, row.calendarEvents ?? []);
+    const pending =
+      state.kind === "awaiting" || (state.kind === "free" && row.status === "active");
+    if (!pending) return [];
+    return [
+      {
+        id: row.id,
+        clientId: row.client.id,
+        clientName: row.client.name,
+        serviceName: row.serviceType?.name ?? "Služba",
+        priceCents: row.priceCents,
+        amountCents: state.kind === "awaiting" ? state.amountCents : 0,
+        booking: state.kind === "awaiting" ? state.booking : null,
+        linkedKonzultaceStartsAt: linkedStartsAtByPlanId.get(row.id) ?? null,
+        currency: row.currency,
+        units: row.units,
+        validUntil: row.validUntil,
+        createdAt: row.createdAt,
+      },
+    ];
+  });
 }
 
-// "Kdo mi dluží peníze" — priced assignments never marked paid. Deliberately
-// not sourced from `payments`: a row there only exists once something's
-// actually been paid or a checkout was started, so it can't answer this on
-// its own. Every status counts (not just active) — an ended/paused
-// assignment that was never paid is still money the provider is owed.
-// Excludes booking-tracked assignments (see getBookingTrackedAssignmentIds)
-// for the same reason getPendingAssignmentOrders does — otherwise a single
-// pending booking's deposit gets counted here too, on top of its own
-// "Čeká na platbu" tile in Objednávky.
+// The "čeká na platbu" total: the same objednávky as
+// getPendingAssignmentOrders, so the number and the list can't disagree.
 export async function getUnpaidAssignmentsSummary(providerId: string) {
-  const supabase = await createClient();
-  const bookingAssignmentIds = await getBookingTrackedAssignmentIds(supabase, providerId);
-
-  const { data, error } = await supabase
-    .from("client_service_assignments")
-    .select("id, priceCents:price_cents")
-    .eq("provider_id", providerId)
-    .not("price_cents", "is", null)
-    .is("paid_at", null)
-    .returns<{ id: string; priceCents: number }[]>();
-
-  if (error) throw error;
-
-  const rows = (data ?? []).filter((row) => !bookingAssignmentIds.has(row.id));
+  const rows = (await getPendingAssignmentOrders(providerId)).filter((o) => o.amountCents > 0);
   return {
     count: rows.length,
-    totalCents: rows.reduce((sum, row) => sum + row.priceCents, 0),
+    totalCents: rows.reduce((sum, row) => sum + row.amountCents, 0),
   };
 }

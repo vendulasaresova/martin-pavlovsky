@@ -27,9 +27,10 @@ const STATUS_LABEL: Record<string, string> = {
   cancelled: "zrušeno",
 };
 
-// Online-payment confirmation + refund tracking for a booking made through
-// createClientBooking (client/actions.ts) — see calendar_events'
-// deposit_amount_cents/refund_cents in schema.ts. Only renders anything when
+// Payment + refund state of a booking made through createClientBooking
+// (client/actions.ts) — see calendar_events' deposit_amount_cents/
+// refund_cents in schema.ts. "Zaplaceno" here is a shortcut to the same
+// markOrderPaid as the objednávka's own button (lib/order-payment.ts). Only renders anything when
 // there's actually something to show: an assignment paid some other way
 // (a balíček unit, cash recorded elsewhere) leaves both fields null and this
 // renders nothing.
@@ -64,10 +65,10 @@ function MeetingPaymentSection({
           className="self-start"
           onClick={async () => {
             await confirmBookingPayment(clientId, meeting.id);
-            toast.success("Platba potvrzena.");
+            toast.success("Zaplaceno, platba je zaznamenaná u objednávky.");
           }}
         >
-          Potvrdit platbu
+          Zaplaceno
         </Button>
       </div>
     );

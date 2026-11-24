@@ -15,7 +15,7 @@ import {
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import { getEventsInRange } from "@/lib/db/queries/calendar";
 import { listClientsForProvider } from "@/lib/db/queries/clients";
-import { getPaymentsForProvider } from "@/lib/db/queries/payments";
+import { getPaymentsForProvider, getPendingAssignmentOrders } from "@/lib/db/queries/payments";
 import {
   getLecturesForProvider,
   getRegistrationCountsForLectures,
@@ -24,7 +24,6 @@ import {
   getClientsNearGoalWeight,
   getDraftPlans,
   getFreeBookings,
-  getPendingBookingPayments,
   getPendingBookingRefunds,
   getProviderAssignmentsOverview,
   getRecentClientIntakes,
@@ -92,7 +91,7 @@ export default async function AdminDashboardPage() {
     freeBookings,
     lectures,
     nearGoal,
-    pendingBookingPayments,
+    pendingOrders,
     pendingBookingRefunds,
     pendingVoucherPayments,
     draftPlans,
@@ -106,7 +105,7 @@ export default async function AdminDashboardPage() {
     getFreeBookings(provider.id),
     getLecturesForProvider(provider.id),
     getClientsNearGoalWeight(provider.id),
-    getPendingBookingPayments(provider.id),
+    getPendingAssignmentOrders(provider.id),
     getPendingBookingRefunds(provider.id),
     getPendingVoucherPayments(provider.id),
     getDraftPlans(provider.id),
@@ -144,13 +143,10 @@ export default async function AdminDashboardPage() {
   });
   const monthCents = monthPayments.reduce((sum, p) => sum + p.amountCents, 0);
 
-  const unpaidAssignments = assignments.filter(
-    (a) => a.priceCents != null && !a.paidAt
-  );
-  const unpaidCents = unpaidAssignments.reduce(
-    (sum, a) => sum + (a.priceCents ?? 0),
-    0
-  );
+  // Same objednávky (and the same rule) as "Čeká na platbu" in the feed
+  // below and on the Platby page, see lib/order-payment.ts.
+  const unpaidOrders = pendingOrders.filter((o) => o.amountCents > 0);
+  const unpaidCents = unpaidOrders.reduce((sum, o) => sum + o.amountCents, 0);
 
   // --- "Vyžaduje pozornost" feed — shared with the sidebar's badge
   // (admin-sidebar.tsx via AdminLayout), see attention.ts's own comment on
@@ -164,7 +160,7 @@ export default async function AdminDashboardPage() {
     nearGoal,
     lectures,
     registrationCounts,
-    pendingBookingPayments,
+    pendingOrders,
     pendingBookingRefunds,
     pendingVoucherPayments,
     draftPlans,
@@ -202,10 +198,10 @@ export default async function AdminDashboardPage() {
             label={`${monthPayments.length} ${plural(monthPayments.length, ["platba", "platby", "plateb"])}`}
           />
         </Tile>
-        <Tile title="Nezaplaceno" icon={CreditCard} href="/admin/payments">
+        <Tile title="Čeká na platbu" icon={CreditCard} href="/admin/payments">
           <Stat
             value={unpaidCents > 0 ? formatPrice(unpaidCents) : "—"}
-            label={`${unpaidAssignments.length} ${plural(unpaidAssignments.length, ["služba", "služby", "služeb"])}`}
+            label={`${unpaidOrders.length} ${plural(unpaidOrders.length, ["objednávka", "objednávky", "objednávek"])}`}
           />
         </Tile>
       </div>

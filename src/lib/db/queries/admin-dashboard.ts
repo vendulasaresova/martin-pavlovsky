@@ -90,61 +90,6 @@ export async function getProviderAssignmentsOverview(
     .sort((a, b) => a.clientName.localeCompare(b.clientName, "cs"));
 }
 
-export type PendingBookingPayment = {
-  id: string;
-  clientId: string;
-  clientName: string;
-  serviceName: string;
-  depositAmountCents: number;
-  currency: string;
-};
-
-// Bookings made through createClientBooking (client/actions.ts) still
-// waiting on the trainer to see the QR transfer land and tick it off
-// (confirmBookingPayment, admin/clients/actions.ts) — the booking
-// equivalent of getProviderAssignmentsOverview's unpaid assignments above,
-// surfaced the same way on the dashboard's "Vyžaduje pozornost" feed.
-export async function getPendingBookingPayments(
-  providerId: string
-): Promise<PendingBookingPayment[]> {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("calendar_events")
-    .select(
-      `id, depositAmountCents:deposit_amount_cents,
-       client:clients ( id, name ), serviceType:service_types ( name ),
-       assignment:client_service_assignments ( currency )`
-    )
-    .eq("provider_id", providerId)
-    .not("deposit_amount_cents", "is", null)
-    .is("paid_at", null)
-    .neq("status", "cancelled")
-    .order("starts_at", { ascending: true })
-    .returns<
-      {
-        id: string;
-        depositAmountCents: number;
-        client: { id: string; name: string } | null;
-        serviceType: { name: string } | null;
-        assignment: { currency: string } | null;
-      }[]
-    >();
-
-  if (error) throw error;
-
-  return (data ?? [])
-    .filter((row) => row.client)
-    .map((row) => ({
-      id: row.id,
-      clientId: row.client!.id,
-      clientName: row.client!.name,
-      serviceName: row.serviceType?.name ?? "Rezervace",
-      depositAmountCents: row.depositAmountCents,
-      currency: row.assignment?.currency ?? "CZK",
-    }));
-}
-
 export type FreeBooking = {
   id: string;
   clientId: string;

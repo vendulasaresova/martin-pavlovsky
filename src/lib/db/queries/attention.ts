@@ -17,7 +17,6 @@ import type {
   ClientNearGoalWeight,
   DraftPlan,
   FreeBooking,
-  PendingBookingPayment,
   PendingBookingRefund,
   ProviderAssignmentOverview,
   RecentClientIntake,
@@ -27,13 +26,13 @@ import {
   getClientsNearGoalWeight,
   getDraftPlans,
   getFreeBookings,
-  getPendingBookingPayments,
   getPendingBookingRefunds,
   getProviderAssignmentsOverview,
   getRecentClientIntakes,
   getRecentSelfClaims,
 } from "@/lib/db/queries/admin-dashboard";
 import { getPendingVoucherPayments, type PendingVoucherPayment } from "@/lib/db/queries/gift-vouchers";
+import { getPendingAssignmentOrders, type PendingAssignmentOrder } from "@/lib/db/queries/payments";
 import {
   getLecturesForProvider,
   getRegistrationCountsForLectures,
@@ -89,7 +88,8 @@ type AttentionInputs = {
   nearGoal: ClientNearGoalWeight[];
   lectures: Lecture[];
   registrationCounts: Map<string, number>;
-  pendingBookingPayments: PendingBookingPayment[];
+  // Objednávky waiting for a payment, one item each (lib/order-payment.ts).
+  pendingOrders: PendingAssignmentOrder[];
   pendingBookingRefunds: PendingBookingRefund[];
   pendingVoucherPayments: PendingVoucherPayment[];
   draftPlans: DraftPlan[];
@@ -99,7 +99,7 @@ type AttentionInputs = {
 
 // Pure — takes data the caller already fetched (the Přehled dashboard
 // needs most of these inputs for its own other sections anyway, like the
-// "Nadcházející přednášky" list or the "Nezaplaceno" stat tile, so it
+// "Nadcházející přednášky" list or the "Čeká na platbu" stat tile, so it
 // builds this from what it already has rather than fetching everything a
 // second time). getAttentionItems below is the fetch-it-yourself version,
 // for a caller — the sidebar badge — that has none of this on hand.
@@ -235,21 +235,22 @@ export function buildAttentionItems(inputs: AttentionInputs): AttentionItem[] {
     }
   }
 
-  // > 0, not just != null — a free service (Úvodní setkání, price_cents 0)
-  // is real money owed to nobody, and RecordPaymentDialog refuses an amount
-  // of 0 anyway, so this item could never be resolved if it showed up here.
-  const unpaidAssignments = assignments.filter(
-    (a) => a.priceCents != null && a.priceCents > 0 && !a.paidAt
-  );
-  for (const a of [...unpaidAssignments].sort((x, y) =>
-    x.status === y.status ? 0 : x.status === "active" ? -1 : 1
-  )) {
+  // "Čeká na platbu": one item per objednávka, a booked termín included
+  // (it rides on its own objednávka, see lib/order-payment.ts), always
+  // leading to the client's Objednávky where "Zaplaceno" settles it. Free
+  // ones (0 Kč) aren't money owed, they have their own notice above.
+  for (const order of inputs.pendingOrders) {
+    if (order.amountCents <= 0) continue;
+    const startsAt = order.booking ? new Date(order.booking.startsAt) : null;
+    const what = startsAt
+      ? `${order.serviceName} ${formatCzechDayMonth(startsAt)} ${formatCzechTime(startsAt)}`
+      : order.serviceName;
     attention.push({
-      key: `unpaid-${a.id}`,
+      key: `unpaid-${order.id}`,
       icon: CreditCard,
-      title: a.clientName,
-      detail: `Nezaplaceno · ${a.serviceName} · ${formatPrice(a.priceCents ?? 0, a.currency)}`,
-      href: `/admin/clients/${a.clientId}?tab=objednavky`,
+      title: order.clientName,
+      detail: `Čeká na platbu · ${what} · ${formatPrice(order.amountCents, order.currency)}`,
+      href: `/admin/clients/${order.clientId}?tab=objednavky`,
     });
   }
 
@@ -260,16 +261,6 @@ export function buildAttentionItems(inputs: AttentionInputs): AttentionItem[] {
       title: refund.clientName,
       detail: `Storno: vrátit ${refund.serviceName} · ${formatPrice(refund.refundCents, refund.currency)}`,
       href: `/admin/clients/${refund.clientId}?tab=setkani`,
-    });
-  }
-
-  for (const pending of inputs.pendingBookingPayments) {
-    attention.push({
-      key: `booking-payment-${pending.id}`,
-      icon: CreditCard,
-      title: pending.clientName,
-      detail: `Čeká na platbu · ${pending.serviceName} · ${formatPrice(pending.depositAmountCents, pending.currency)}`,
-      href: `/admin/clients/${pending.clientId}?tab=setkani`,
     });
   }
 
@@ -306,7 +297,7 @@ export async function getAttentionItems(providerId: string): Promise<AttentionIt
     assignments,
     nearGoal,
     lectures,
-    pendingBookingPayments,
+    pendingOrders,
     pendingBookingRefunds,
     pendingVoucherPayments,
     draftPlans,
@@ -317,7 +308,7 @@ export async function getAttentionItems(providerId: string): Promise<AttentionIt
     getProviderAssignmentsOverview(providerId),
     getClientsNearGoalWeight(providerId),
     getLecturesForProvider(providerId),
-    getPendingBookingPayments(providerId),
+    getPendingAssignmentOrders(providerId),
     getPendingBookingRefunds(providerId),
     getPendingVoucherPayments(providerId),
     getDraftPlans(providerId),
@@ -334,7 +325,7 @@ export async function getAttentionItems(providerId: string): Promise<AttentionIt
     nearGoal,
     lectures,
     registrationCounts,
-    pendingBookingPayments,
+    pendingOrders,
     pendingBookingRefunds,
     pendingVoucherPayments,
     draftPlans,
