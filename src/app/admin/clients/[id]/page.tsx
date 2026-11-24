@@ -358,6 +358,11 @@ export default async function ClientDetailPage({
                             </span>
                           ) : assignment.priceCents === 0 ? (
                             <span>Zdarma</span>
+                          ) : assignment.priceCents === null ? (
+                            // linked_order_id's companion row (plán+konzultace
+                            // bundle, create_public_order) — nothing owed on
+                            // this one, settles automatically with the plán.
+                            <span>Součást balíčku</span>
                           ) : (
                             <span>Nezaplaceno</span>
                           )}
@@ -374,7 +379,7 @@ export default async function ClientDetailPage({
                               Zrušit zaplacení
                             </Button>
                           </form>
-                        ) : assignment.priceCents === 0 ? null : (
+                        ) : assignment.priceCents === 0 || assignment.priceCents === null ? null : (
                           <RecordPaymentDialog
                             assignmentId={assignment.id}
                             defaultAmountKc={
@@ -440,6 +445,8 @@ export default async function ClientDetailPage({
                             <StatusBadge status="paid">Zaplaceno</StatusBadge>
                           ) : assignment.priceCents === 0 ? (
                             <Badge variant="outline">Zdarma</Badge>
+                          ) : assignment.priceCents === null ? (
+                            <Badge variant="outline">Součást balíčku</Badge>
                           ) : (
                             <Badge variant="outline">
                               <Clock className="size-3.5" strokeWidth={1.75} />
@@ -460,7 +467,7 @@ export default async function ClientDetailPage({
                               : undefined
                           }
                         />
-                      ) : assignment.priceCents === 0 ? null : (
+                      ) : assignment.priceCents === 0 || assignment.priceCents === null ? null : (
                         <RecordPaymentDialog
                           assignmentId={assignment.id}
                           defaultAmountKc={

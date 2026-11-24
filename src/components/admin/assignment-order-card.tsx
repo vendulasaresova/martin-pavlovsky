@@ -1,5 +1,5 @@
 
-import { confirmFreeOrder, confirmPublicOrder } from "@/app/admin/clients/actions";
+import { confirmFreeOrder } from "@/app/admin/clients/actions";
 import { RecordPaymentDialog } from "@/components/admin/record-payment-dialog";
 import { Badge } from "@/design-system/atoms/badge";
 import { Button } from "@/design-system/atoms/button";
@@ -16,7 +16,8 @@ import { formatPrice } from "@/lib/price";
 // manually-confirmed payment) rather than a plain one-click button — the
 // amount here isn't always obvious at a glance the way a booking's exact
 // deposit is, and the date matters when a payment arrives near a month
-// boundary.
+// boundary. recordManualPayment itself settles the linked Konzultace half
+// of a plán+konzultace pair, so no special action is needed here either way.
 export function AssignmentOrderCard({ order }: { order: PendingAssignmentOrder }) {
   const linkedStartsAt = order.linkedKonzultaceStartsAt
     ? new Date(order.linkedKonzultaceStartsAt)
@@ -58,7 +59,6 @@ export function AssignmentOrderCard({ order }: { order: PendingAssignmentOrder }
             <RecordPaymentDialog
               assignmentId={order.id}
               defaultAmountKc={order.priceCents / 100}
-              action={confirmPublicOrder}
               triggerLabel="Potvrdit celou objednávku"
             />
           ) : (

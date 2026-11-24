@@ -15,10 +15,9 @@ import { Field } from "@/design-system/molecules/field";
 // counterpart to the client zone's own Stripe(-mock) checkout, for services
 // the client paid for outside the app. Amount defaults to the assignment's
 // price but stays editable (a discount, a partial payment, ...).
-// `action`/`triggerLabel` are overridable so AssignmentOrderCard can reuse
-// this same dialog for a public-website plán+konzultace pair
-// (confirmPublicOrder settles both, see that action's own comment) without
-// a near-duplicate dialog component.
+// `action`/`triggerLabel` are overridable so other callers (e.g. lecture
+// registrations, a different table entirely) can reuse this same dialog
+// without a near-duplicate dialog component.
 export function RecordPaymentDialog({
   assignmentId,
   defaultAmountKc,
