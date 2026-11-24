@@ -125,6 +125,9 @@ export const clients = pgTable(
     // "Dobrý den,".
     salutation: text("salutation"),
     name: text("name").notNull(),
+    // Case-insensitive collation + lower-case/trim trigger in the database
+    // (0109_client_email_case_insensitive.sql): "Jana@x.cz" = "jana@x.cz",
+    // so one e-mail is always one client. Not expressed in Drizzle.
     email: text("email").notNull().unique(),
     phone: text("phone"),
     // Optional profile photo shown in the client zone header instead of the
