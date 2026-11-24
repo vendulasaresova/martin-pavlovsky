@@ -22,6 +22,7 @@ import {
 } from "@/lib/db/queries/lectures";
 import {
   getClientsNearGoalWeight,
+  getDraftPlans,
   getFreeBookings,
   getPendingBookingPayments,
   getPendingBookingRefunds,
@@ -94,6 +95,7 @@ export default async function AdminDashboardPage() {
     pendingBookingPayments,
     pendingBookingRefunds,
     pendingVoucherPayments,
+    draftPlans,
   ] = await Promise.all([
     getEventsInRange(provider.id, rangeStart, upcomingFetchEnd),
     listClientsForProvider(provider.id),
@@ -107,6 +109,7 @@ export default async function AdminDashboardPage() {
     getPendingBookingPayments(provider.id),
     getPendingBookingRefunds(provider.id),
     getPendingVoucherPayments(provider.id),
+    getDraftPlans(provider.id),
   ]);
   const registrationCounts = await getRegistrationCountsForLectures(
     lectures.map((lecture) => lecture.id)
@@ -164,6 +167,7 @@ export default async function AdminDashboardPage() {
     pendingBookingPayments,
     pendingBookingRefunds,
     pendingVoucherPayments,
+    draftPlans,
     now,
     rangeEnd,
   });

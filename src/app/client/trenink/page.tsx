@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Dumbbell } from "lucide-react";
 
 import { BookingSheet } from "@/components/client/booking-sheet";
+import { ComingSoonFeatures, ComingSoonStep } from "@/components/client/plan-coming-soon";
 import {
   ClientTrainingSessions,
   type TrainingSession,
@@ -24,7 +25,7 @@ import {
 } from "@/lib/db/queries/training";
 import { IconChip } from "@/design-system/atoms/icon-chip";
 import { BackLink } from "@/design-system/atoms/back-link";
-import { EmptyState } from "@/design-system/molecules/empty-state";
+import { ItemList } from "@/design-system/molecules/list-item";
 import { PageHeader } from "@/design-system/layout/page-header";
 import { PageContainer } from "@/design-system/layout/page-container";
 import { TabsNav } from "@/design-system/molecules/tabs-nav";
@@ -210,7 +211,24 @@ export default async function ClientTrainingPage({ searchParams }: PageProps<"/c
         <section className="flex flex-col gap-3">
           <h2 className="text-h2 text-foreground">Moje plány</h2>
           {plans.length === 0 ? (
-            <EmptyState>Plán se připravuje, brzy ho tu najdeš.</EmptyState>
+            // Same "připravuju" look as the Výživa tab before its plan is
+            // published (NutritionComingSoon), just without the steps.
+            <>
+              <ItemList>
+                <ComingSoonStep
+                  icon={<Dumbbell strokeWidth={1.5} />}
+                  title="Plán připravuju"
+                  description="Až bude hotový, dám ti vědět e-mailem a najdeš ho přesně tady."
+                />
+              </ItemList>
+              <ComingSoonFeatures
+                items={[
+                  "Tréninky rozepsané cvik po cviku",
+                  "Série, opakování, pauzy a intenzita u každého cviku",
+                  "Po ruce v telefonu přímo v posilovně",
+                ]}
+              />
+            </>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {plans.map(({ plan, assignmentId }) => (

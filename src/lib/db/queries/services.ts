@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export type BookableService = {
   id: string;
+  slug: string;
   name: string;
   category: string;
   priceCents: number | null;
@@ -23,7 +24,7 @@ export async function getBookableServices(): Promise<BookableService[]> {
 
   const { data, error } = await supabase
     .from("service_types")
-    .select("id, name, category, priceCents:price_cents, durationMinutes:duration_minutes")
+    .select("id, slug, name, category, priceCents:price_cents, durationMinutes:duration_minutes")
     .not("duration_minutes", "is", null)
     .order("category")
     .order("name")
@@ -46,7 +47,7 @@ export async function getIntroConsultationService(): Promise<BookableService | n
 
   const { data, error } = await supabase
     .from("service_types")
-    .select("id, name, category, priceCents:price_cents, durationMinutes:duration_minutes")
+    .select("id, slug, name, category, priceCents:price_cents, durationMinutes:duration_minutes")
     .eq("slug", "uvodni-setkani")
     .not("duration_minutes", "is", null)
     .maybeSingle()
@@ -215,7 +216,7 @@ export async function getMassageServices(): Promise<BookableService[]> {
 
   const { data, error } = await supabase
     .from("service_types")
-    .select("id, name, category, priceCents:price_cents, durationMinutes:duration_minutes")
+    .select("id, slug, name, category, priceCents:price_cents, durationMinutes:duration_minutes")
     .like("slug", "masaz-%")
     .not("duration_minutes", "is", null)
     .order("duration_minutes")

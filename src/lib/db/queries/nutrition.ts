@@ -146,6 +146,8 @@ export async function getAssignmentIdsWithNutritionPlan(
 export type NutritionPlanSummary = {
   id: string;
   status: "active" | "archived";
+  // Null = koncept, not visible to the client yet.
+  publishedAt: string | null;
   title: string;
   dailyKcal: number;
   proteinG: number;
@@ -172,7 +174,7 @@ export async function getNutritionPlanSummariesByAssignment(
   const { data, error } = await supabase
     .from("nutrition_plans")
     .select(
-      "assignmentId:assignment_id, id, status, title, dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g"
+      "assignmentId:assignment_id, id, status, publishedAt:published_at, title, dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g"
     )
     .in("assignment_id", assignmentIds)
     .order("created_at", { ascending: true })
@@ -208,22 +210,37 @@ export async function getNutritionPlanSummariesByAssignment(
   return byAssignment;
 }
 
-// RLS (nutrition_plans_select_client) already scopes this to the current
-// client's own plan — no explicit client id needed. Having a plan isn't
-// enough on its own for the Výživa nav tab to show: the assignment also has
-// to be marked paid by the provider (see client_service_assignments.paidAt).
+// Which nutrition service the client's Výživa tab opens, or null for no tab.
+// The tab shows as soon as a nutrition plan is paid for, even before Martin
+// has published a plan: /client/plan/[assignmentId] then shows the
+// "připravuju" page (NutritionComingSoon) instead of the plan. A paid
+// assignment with a published plan wins over one still waiting for it.
+// RLS scopes both queries to the current client (and hides koncept plans,
+// see nutrition_plans_select_client).
 export async function getClientNutritionPlanAssignmentId() {
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from("nutrition_plans")
-    .select("assignmentId:assignment_id, assignment:client_service_assignments(paidAt:paid_at)")
-    .returns<
-      { assignmentId: string; assignment: { paidAt: string | null } | null }[]
-    >();
+  const [plans, assignments] = await Promise.all([
+    supabase
+      .from("nutrition_plans")
+      .select("assignmentId:assignment_id, assignment:client_service_assignments(paidAt:paid_at)")
+      .returns<{ assignmentId: string; assignment: { paidAt: string | null } | null }[]>(),
+    supabase
+      .from("client_service_assignments")
+      .select("id, serviceType:service_types!inner ( slug )")
+      .like("service_types.slug", "nutricni-plan%")
+      .not("paid_at", "is", null)
+      .order("paid_at", { ascending: false })
+      .returns<{ id: string }[]>(),
+  ]);
 
-  if (error) throw error;
-  return data?.find((row) => row.assignment?.paidAt)?.assignmentId ?? null;
+  if (plans.error) throw plans.error;
+  if (assignments.error) throw assignments.error;
+  return (
+    plans.data?.find((row) => row.assignment?.paidAt)?.assignmentId ??
+    assignments.data?.[0]?.id ??
+    null
+  );
 }
 
 export type NutritionRecipe = {
@@ -335,6 +352,8 @@ export type NutritionPlanMealTargetDetail = NutritionPlanMealTarget & {
 export type NutritionPlanDetail = {
   id: string;
   assignmentId: string;
+  // Null = koncept, not visible to the client yet.
+  publishedAt: string | null;
   title: string;
   subtitle: string | null;
   dailyKcal: number;
@@ -362,7 +381,7 @@ export async function getNutritionPlanDetail(
   const { data: plan, error: planError } = await supabase
     .from("nutrition_plans")
     .select(
-      `id, assignmentId:assignment_id, title, subtitle,
+      `id, assignmentId:assignment_id, publishedAt:published_at, title, subtitle,
        dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g,
        pal, deficitSurplus:deficit_surplus`
     )
@@ -371,6 +390,7 @@ export async function getNutritionPlanDetail(
     .returns<{
       id: string;
       assignmentId: string;
+      publishedAt: string | null;
       title: string;
       subtitle: string | null;
       dailyKcal: number;
@@ -454,6 +474,7 @@ export async function getNutritionPlanDetail(
   return {
     id: plan.id,
     assignmentId: plan.assignmentId,
+    publishedAt: plan.publishedAt,
     title: plan.title,
     subtitle: plan.subtitle,
     dailyKcal: plan.dailyKcal,

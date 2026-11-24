@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
 import {
@@ -17,6 +18,9 @@ import {
   suggestFoodPortionForEnergy,
   tukyPointsTargetKcal,
 } from "@/lib/nutrition-autofill";
+import { insertClientNotification } from "@/lib/db/mutations/notifications";
+import { sendEmail } from "@/lib/email/send";
+import { planReadyEmail } from "@/lib/email/templates";
 import { createClient } from "@/lib/supabase/server";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
@@ -177,6 +181,53 @@ export async function setNutritionPlanStatus(planId: string, formData: FormData)
   await supabase.from("nutrition_plans").update({ status }).eq("id", ctx.planId);
 
   revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
+}
+
+// "Zveřejnit klientovi": a plan starts as a koncept the client can't see
+// (nutritionPlans.publishedAt, schema.ts). Publishing shows it in the
+// client's Výživa tab (in place of the "připravuju" page), and tells the
+// client both in the zone (notification) and by e-mail. Once only: a plan
+// that's already published stays as it is.
+export async function publishNutritionPlan(planId: string) {
+  const provider = await getCurrentProvider();
+  const supabase = await createClient();
+
+  const ctx = await getContext(supabase, planId, provider.id);
+  if (!ctx) return { ok: false as const, error: "Plán se nepodařilo najít." };
+
+  const { data: published, error } = await supabase
+    .from("nutrition_plans")
+    .update({ published_at: new Date().toISOString() })
+    .eq("id", ctx.planId)
+    .is("published_at", null)
+    .select("title")
+    .maybeSingle<{ title: string }>();
+  if (error) return { ok: false as const, error: "Plán se nepodařilo zveřejnit." };
+
+  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
+  revalidatePath("/client", "layout");
+  // Already published before (a double click, a second tab): nothing to tell.
+  if (!published) return { ok: true as const };
+
+  const path = `/client/plan/${ctx.assignmentId}`;
+  await insertClientNotification(supabase, ctx.clientId, "nutrition_plan_assigned", { link: path });
+
+  const { data: client } = await supabase
+    .from("clients")
+    .select("email, salutation")
+    .eq("id", ctx.clientId)
+    .maybeSingle<{ email: string; salutation: string | null }>();
+  if (client?.email) {
+    const email = planReadyEmail({
+      to: client.email,
+      salutation: client.salutation,
+      kind: "nutrition",
+      title: published.title,
+      path,
+    });
+    after(() => sendEmail(email));
+  }
+  return { ok: true as const };
 }
 
 export async function deleteNutritionPlan(planId: string) {

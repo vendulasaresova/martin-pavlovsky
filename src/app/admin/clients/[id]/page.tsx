@@ -564,6 +564,7 @@ export default async function ClientDetailPage({
                 planId={plan.id}
                 title={plan.title}
                 status={plan.status}
+                publishedAt={plan.publishedAt}
                 planSummary={plan}
               />
             ))}
@@ -582,6 +583,7 @@ export default async function ClientDetailPage({
                         planId={plan.id}
                         title={plan.title}
                         status={plan.status}
+                        publishedAt={plan.publishedAt}
                         planSummary={plan}
                       />
                     ))}

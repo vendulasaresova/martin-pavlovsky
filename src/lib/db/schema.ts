@@ -905,6 +905,10 @@ export const nutritionPlans = pgTable(
     // was actually used last time, instead of blank/zero.
     pal: text("pal"),
     deficitSurplus: integer("deficit_surplus").notNull().default(0),
+    // Null = koncept: Martin is still working on it and the client can't see
+    // it (nutrition_plans_select_client below). Set by "Zveřejnit klientovi"
+    // (publishNutritionPlan), which also notifies the client.
+    publishedAt: timestamp("published_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -921,7 +925,7 @@ export const nutritionPlans = pgTable(
     pgPolicy("nutrition_plans_select_client", {
       for: "select",
       to: "authenticated",
-      using: sql`assignment_id in (
+      using: sql`published_at is not null and assignment_id in (
         select id from client_service_assignments where client_id = current_client_id()
       )`,
     }),
@@ -1383,6 +1387,11 @@ export const trainingPlans = pgTable(
       onDelete: "set null",
     }),
     sortOrder: integer("sort_order").notNull().default(0),
+    // Null = koncept: a plán Martin is still working on, hidden from the
+    // client (training_plans_select_client below) until "Zveřejnit klientovi"
+    // (publishTrainingPlan). A booked training's content (source_plan_id
+    // set) is never a koncept, it's written already published.
+    publishedAt: timestamp("published_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -1399,7 +1408,7 @@ export const trainingPlans = pgTable(
     pgPolicy("training_plans_select_client", {
       for: "select",
       to: "authenticated",
-      using: sql`assignment_id in (
+      using: sql`(published_at is not null or source_plan_id is not null) and assignment_id in (
         select id from client_service_assignments where client_id = current_client_id()
       )`,
     }),

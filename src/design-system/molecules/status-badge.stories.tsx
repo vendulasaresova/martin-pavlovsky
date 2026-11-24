@@ -14,6 +14,7 @@ const STATUSES = [
   "active",
   "redeemed",
   "expired",
+  "draft",
 ] as const
 
 const meta = {

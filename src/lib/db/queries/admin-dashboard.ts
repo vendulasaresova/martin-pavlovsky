@@ -444,3 +444,63 @@ export async function getClientsNearGoalWeight(
 
   return results;
 }
+
+// A plan Martin started but hasn't shown the client yet (koncept, see
+// nutritionPlans/trainingPlans.publishedAt): a reminder in "Vyžaduje
+// pozornost" so a finished plan doesn't sit unpublished while the client
+// keeps looking at "připravuju". Archived nutrition plans and booked
+// trainings' content (source_plan_id set) are never a koncept worth flagging.
+export type DraftPlan = {
+  id: string;
+  kind: "nutrition" | "training";
+  title: string;
+  clientId: string;
+  clientName: string;
+  createdAt: string;
+};
+
+type DraftPlanRow = {
+  id: string;
+  title: string;
+  createdAt: string;
+  client_service_assignments: { clients: { id: string; name: string } | null } | null;
+};
+
+export async function getDraftPlans(providerId: string): Promise<DraftPlan[]> {
+  const supabase = await createClient();
+  const columns = `id, title, createdAt:created_at,
+    client_service_assignments!inner ( provider_id, clients ( id, name ) )`;
+
+  const [nutrition, training] = await Promise.all([
+    supabase
+      .from("nutrition_plans")
+      .select(columns)
+      .is("published_at", null)
+      .eq("status", "active")
+      .eq("client_service_assignments.provider_id", providerId)
+      .returns<DraftPlanRow[]>(),
+    supabase
+      .from("training_plans")
+      .select(columns)
+      .is("published_at", null)
+      .is("source_plan_id", null)
+      .eq("client_service_assignments.provider_id", providerId)
+      .returns<DraftPlanRow[]>(),
+  ]);
+
+  if (nutrition.error) throw nutrition.error;
+  if (training.error) throw training.error;
+
+  const toDraft = (kind: DraftPlan["kind"]) => (row: DraftPlanRow): DraftPlan[] => {
+    const client = row.client_service_assignments?.clients;
+    return client
+      ? [{ id: row.id, kind, title: row.title, clientId: client.id, clientName: client.name, createdAt: row.createdAt }]
+      : [];
+  };
+
+  // Oldest first: the longer a plan waits, the more it needs a nudge.
+  return [
+    ...(nutrition.data ?? []).flatMap(toDraft("nutrition")),
+    ...(training.data ?? []).flatMap(toDraft("training")),
+  ].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}

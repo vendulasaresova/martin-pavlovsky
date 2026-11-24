@@ -172,6 +172,30 @@ export async function getCancelledEventsForClient(clientId: string, limit = 100)
   return (data ?? []).map(mapClientEvent);
 }
 
+// The "Konzultace" step on the Výživa "připravuju" page
+// (NutritionComingSoon): has the client already been to a Konzultace, and if
+// not, is one booked? Matched by slug like getIntroConsultationService.
+export async function getNutritionConsultationStatus(clientId: string) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("calendar_events")
+    .select("startsAt:starts_at, serviceType:service_types!inner ( slug )")
+    .eq("client_id", clientId)
+    .eq("service_types.slug", "kontrolni-konzultace")
+    .neq("status", "cancelled")
+    .order("starts_at", { ascending: true })
+    .returns<{ startsAt: string }[]>();
+
+  if (error) throw error;
+  const now = Date.now();
+  const starts = (data ?? []).map((row) => new Date(row.startsAt));
+  return {
+    done: starts.some((date) => date.getTime() < now),
+    upcoming: starts.find((date) => date.getTime() >= now) ?? null,
+  };
+}
+
 function monthKey(date: Date) {
   return `${date.getFullYear()}-${date.getMonth()}`;
 }

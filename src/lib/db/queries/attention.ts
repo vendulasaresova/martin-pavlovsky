@@ -15,6 +15,7 @@ import {
 import type { Lecture } from "@/lib/db/queries/lectures";
 import type {
   ClientNearGoalWeight,
+  DraftPlan,
   FreeBooking,
   PendingBookingPayment,
   PendingBookingRefund,
@@ -24,6 +25,7 @@ import type {
 } from "@/lib/db/queries/admin-dashboard";
 import {
   getClientsNearGoalWeight,
+  getDraftPlans,
   getFreeBookings,
   getPendingBookingPayments,
   getPendingBookingRefunds,
@@ -90,6 +92,7 @@ type AttentionInputs = {
   pendingBookingPayments: PendingBookingPayment[];
   pendingBookingRefunds: PendingBookingRefund[];
   pendingVoucherPayments: PendingVoucherPayment[];
+  draftPlans: DraftPlan[];
   now: Date;
   rangeEnd: Date;
 };
@@ -179,6 +182,21 @@ export function buildAttentionItems(inputs: AttentionInputs): AttentionItem[] {
       title: clientAssignments[0].clientName,
       detail: "Zaplacený trénink bez plánu",
       href: `/admin/clients/${clientId}?tab=trenink`,
+    });
+  }
+
+  // Right after "bez jídelníčku / bez plánu": once Martin starts the plan
+  // that item clears and this one takes over until he publishes it.
+  for (const plan of inputs.draftPlans) {
+    const nutrition = plan.kind === "nutrition";
+    attention.push({
+      key: `draft-plan-${plan.id}`,
+      icon: nutrition ? UtensilsCrossed : Dumbbell,
+      title: plan.clientName,
+      detail: `${nutrition ? "Výživový" : "Tréninkový"} plán je koncept, klient ho nevidí · ${plan.title} · založen ${relativeDays(plan.createdAt)}`,
+      href: nutrition
+        ? `/admin/clients/${plan.clientId}/nutrition-plan/${plan.id}`
+        : `/admin/clients/${plan.clientId}/training-plans/${plan.id}`,
     });
   }
 
@@ -291,6 +309,7 @@ export async function getAttentionItems(providerId: string): Promise<AttentionIt
     pendingBookingPayments,
     pendingBookingRefunds,
     pendingVoucherPayments,
+    draftPlans,
   ] = await Promise.all([
     getRecentClientIntakes(providerId),
     getRecentSelfClaims(providerId),
@@ -301,6 +320,7 @@ export async function getAttentionItems(providerId: string): Promise<AttentionIt
     getPendingBookingPayments(providerId),
     getPendingBookingRefunds(providerId),
     getPendingVoucherPayments(providerId),
+    getDraftPlans(providerId),
   ]);
   const registrationCounts = await getRegistrationCountsForLectures(
     lectures.map((lecture) => lecture.id)
@@ -317,6 +337,7 @@ export async function getAttentionItems(providerId: string): Promise<AttentionIt
     pendingBookingPayments,
     pendingBookingRefunds,
     pendingVoucherPayments,
+    draftPlans,
     now,
     rangeEnd,
   });

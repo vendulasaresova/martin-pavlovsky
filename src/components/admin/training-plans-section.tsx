@@ -6,6 +6,7 @@ import type { TrainingPlanSummary } from "@/lib/db/queries/training";
 import { IconChip } from "@/design-system/atoms/icon-chip";
 import { DisclosureButton } from "@/design-system/atoms/disclosure-button";
 import { ItemList, ListItem } from "@/design-system/molecules/list-item";
+import { StatusBadge } from "@/design-system/molecules/status-badge";
 
 // Same row shape as ScheduleEntryRow (client-training-schedule-sections.tsx)
 // — icon-in-circle + name + secondary line — so this reads as a natural
@@ -23,6 +24,8 @@ function PlanRow({ clientId, plan }: { clientId: string; plan: TrainingPlanSumma
         </IconChip>
       }
       title={plan.title}
+      // Koncept: the client doesn't see it until it's published in the editor.
+      meta={!plan.publishedAt && <StatusBadge status="draft" />}
       description={plan.focus ?? plan.notes}
     />
   );

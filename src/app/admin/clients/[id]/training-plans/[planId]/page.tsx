@@ -8,7 +8,8 @@ import {
 import { AutoSubmitTextField } from "@/components/admin/auto-submit-text-field";
 import { FormSelect } from "@/design-system/molecules/form-select";
 import { TrainingSessionEditor } from "@/components/admin/training-log-editor";
-import { NotifyPlanReadyButton } from "@/components/admin/notify-plan-ready-button";
+import { publishTrainingPlan } from "@/app/admin/clients/actions";
+import { PublishPlanButton } from "@/components/admin/publish-plan-button";
 import { DeleteIconButton } from "@/design-system/molecules/delete-icon-button";
 import { TrainingPlanDaysEditor } from "@/components/admin/training-plan-days-editor";
 import { getCurrentProvider } from "@/lib/auth/get-current-provider";
@@ -94,7 +95,13 @@ export default async function TrainingPlanEditorPage({
             className="text-h1"
           />
         </form>
-        {!isInstance && <NotifyPlanReadyButton clientId={id} kind="training" planId={planId} />}
+        {!isInstance && (
+          <PublishPlanButton
+            publishedAt={plan.publishedAt}
+            where="v záložce Trénink (Moje plány)"
+            publish={publishTrainingPlan.bind(null, id, planId)}
+          />
+        )}
         <DeleteIconButton
           label="Smazat plán"
           confirmMessage="Smazat celý tento tréninkový plán, včetně cviků a sérií?"

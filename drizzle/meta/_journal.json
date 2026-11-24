@@ -750,6 +750,20 @@
       "when": 1793550000000,
       "tag": "0107_kineziotejping_services",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1793580000000,
+      "tag": "0110_nutrition_plan_published",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1793590000000,
+      "tag": "0111_training_plan_published",
+      "breakpoints": true
     }
   ]
 }

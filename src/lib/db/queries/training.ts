@@ -79,6 +79,8 @@ export type TrainingPlanSummary = {
   title: string;
   notes: string | null;
   focus: string | null;
+  // Null = koncept, not visible to the client yet.
+  publishedAt: string | null;
 };
 
 export async function getTrainingPlansForAssignment(assignmentId: string) {
@@ -86,7 +88,7 @@ export async function getTrainingPlansForAssignment(assignmentId: string) {
 
   const { data, error } = await supabase
     .from("training_plans")
-    .select("id, title, notes, focus")
+    .select("id, title, notes, focus, publishedAt:published_at")
     .eq("assignment_id", assignmentId)
     // Rutiny only — an instance generated for one scheduled day (see
     // scheduleTrainingRecurrence) is a full copy of a rutina's own plan
@@ -108,7 +110,7 @@ export async function getTrainingPlansForAssignments(assignmentIds: string[]) {
 
   const { data, error } = await supabase
     .from("training_plans")
-    .select("id, title, notes, focus, assignmentId:assignment_id")
+    .select("id, title, notes, focus, publishedAt:published_at, assignmentId:assignment_id")
     .in("assignment_id", assignmentIds)
     .is("source_plan_id", null)
     .order("sort_order", { ascending: true })
@@ -119,7 +121,13 @@ export async function getTrainingPlansForAssignments(assignmentIds: string[]) {
   const byAssignment = new Map<string, TrainingPlanSummary[]>();
   for (const row of data ?? []) {
     const list = byAssignment.get(row.assignmentId) ?? [];
-    list.push({ id: row.id, title: row.title, notes: row.notes, focus: row.focus });
+    list.push({
+      id: row.id,
+      title: row.title,
+      notes: row.notes,
+      focus: row.focus,
+      publishedAt: row.publishedAt,
+    });
     byAssignment.set(row.assignmentId, list);
   }
   return byAssignment;
@@ -180,6 +188,8 @@ export type TrainingPlanDay = {
 export type TrainingPlanDetail = {
   id: string;
   assignmentId: string;
+  // Null = koncept, not visible to the client yet (plány only).
+  publishedAt: string | null;
   title: string;
   notes: string | null;
   focus: string | null;
@@ -200,12 +210,13 @@ export async function getTrainingPlanDetail(
 
   const { data: plan, error: planError } = await supabase
     .from("training_plans")
-    .select("id, assignmentId:assignment_id, title, notes, focus, sourcePlanId:source_plan_id")
+    .select("id, assignmentId:assignment_id, publishedAt:published_at, title, notes, focus, sourcePlanId:source_plan_id")
     .eq("id", planId)
     .maybeSingle()
     .returns<{
       id: string;
       assignmentId: string;
+      publishedAt: string | null;
       title: string;
       notes: string | null;
       focus: string | null;
@@ -338,6 +349,7 @@ export async function getTrainingPlanDetail(
   return {
     id: plan.id,
     assignmentId: plan.assignmentId,
+    publishedAt: plan.publishedAt,
     title: plan.title,
     notes: plan.notes,
     focus: plan.focus,

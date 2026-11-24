@@ -7,6 +7,7 @@ import { Badge } from "@/design-system/atoms/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/design-system/molecules/card";
 import { FormSelect } from "@/design-system/molecules/form-select";
 import { MacroSplitRing } from "@/components/nutrition-macro-ring";
+import { StatusBadge } from "@/design-system/molecules/status-badge";
 
 const STATUS_OPTIONS = [
   { value: "active", label: "Aktivní" },
@@ -30,12 +31,15 @@ export function NutritionPlanCard({
   planId,
   title,
   status,
+  publishedAt,
   planSummary,
 }: {
   clientId: string;
   planId: string;
   title: string;
   status: "active" | "archived";
+  // Null = koncept, the client doesn't see it yet (published from the editor).
+  publishedAt: string | null;
   planSummary: {
     dailyKcal: number;
     proteinG: number;
@@ -48,7 +52,10 @@ export function NutritionPlanCard({
     <Card interactive className="relative">
       <CardHeader>
         <div className="flex items-center justify-between gap-3">
-          <CardTitle>{title}</CardTitle>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <CardTitle>{title}</CardTitle>
+            {!publishedAt && <StatusBadge status="draft" />}
+          </div>
           <form action={setNutritionPlanStatus.bind(null, planId)}>
             <FormSelect
               name="status"

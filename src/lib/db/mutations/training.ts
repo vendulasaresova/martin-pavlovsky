@@ -28,6 +28,8 @@ export async function duplicateTrainingPlan(
       title: sourcePlan.title,
       focus: sourcePlan.focus,
       source_plan_id: sourcePlanId,
+      // A booked training's content, never a koncept (see trainingPlans.publishedAt).
+      published_at: new Date().toISOString(),
     })
     .select("id")
     .single<{ id: string }>();

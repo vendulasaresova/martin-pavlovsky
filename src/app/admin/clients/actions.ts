@@ -581,10 +581,8 @@ export async function createNutritionPlan(
     );
   }
 
-  await insertClientNotification(supabase, assignment.clientId, "nutrition_plan_assigned", {
-    link: `/client/plan/${assignmentId}`,
-  });
-
+  // No client notification yet: the plan starts as a koncept, the client
+  // hears about it from publishNutritionPlan ("Zveřejnit klientovi").
   revalidatePath(`/admin/clients/${assignment.clientId}`);
   redirect(`/admin/clients/${assignment.clientId}/nutrition-plan/${plan.id}`);
 }
@@ -656,10 +654,7 @@ export async function createNutritionPlanForClient(
     );
   }
 
-  await insertClientNotification(supabase, clientId, "nutrition_plan_assigned", {
-    link: `/client/plan/${assignment.id}`,
-  });
-
+  // No client notification yet, see createNutritionPlan.
   revalidatePath(`/admin/clients/${clientId}`);
   redirect(`/admin/clients/${clientId}/nutrition-plan/${plan.id}`);
 }
@@ -716,11 +711,8 @@ export async function createTrainingPlan(
     );
   }
 
-  await insertClientNotification(supabase, assignment.clientId, "training_plan_assigned", {
-    body: title,
-    link: "/client/trenink?tab=plany",
-  });
-
+  // No client notification yet: the plán starts as a koncept, the client
+  // hears about it from publishTrainingPlan ("Zveřejnit klientovi").
   revalidatePath(`/admin/clients/${assignment.clientId}`);
   redirect(`/admin/clients/${assignment.clientId}/training-plans/${plan.id}`);
 }
@@ -806,7 +798,8 @@ export async function createBlankTraining(clientId: string, eventId: string) {
 
   const { data: plan, error: planError } = await supabase
     .from("training_plans")
-    .insert({ assignment_id: event.assignmentId, title: "Trénink" })
+    // A booked training's content, never a koncept (see trainingPlans.publishedAt).
+    .insert({ assignment_id: event.assignmentId, title: "Trénink", published_at: new Date().toISOString() })
     .select("id")
     .single<{ id: string }>();
   if (planError || !plan) {
@@ -1370,46 +1363,68 @@ export async function deleteMeetingEvent(
   revalidatePath("/admin/calendar");
 }
 
-// "Plán je hotový, dát vědět" in the plan editors: a plan exists (and is
-// visible to the client) from the moment it's created, usually still
-// empty, so the e-mail goes out only when Martin says it's ready.
-export async function notifyPlanReady(
-  clientId: string,
-  kind: "nutrition" | "training",
-  planId: string
-) {
+// "Zveřejnit klientovi" in the plán editor: a tréninkový plán starts as a
+// koncept the client can't see (trainingPlans.publishedAt, schema.ts).
+// Publishing shows it in the client's Moje plány and tells the client both
+// in the zone (notification) and by e-mail. Once only: a plán that's
+// already published stays as it is. Same as publishNutritionPlan.
+export async function publishTrainingPlan(clientId: string, planId: string) {
   const { provider, supabase } = await getProviderContext();
   await assertOwnsClient(supabase, clientId, provider.id);
+
+  // Only a plán (not a booked training's content) of this client.
+  const { data: plan } = await supabase
+    .from("training_plans")
+    .select("assignmentId:assignment_id, sourcePlanId:source_plan_id")
+    .eq("id", planId)
+    .maybeSingle<{ assignmentId: string; sourcePlanId: string | null }>();
+  const { data: assignment } = plan
+    ? await supabase
+        .from("client_service_assignments")
+        .select("id")
+        .eq("id", plan.assignmentId)
+        .eq("client_id", clientId)
+        .maybeSingle()
+    : { data: null };
+  if (!plan || plan.sourcePlanId || !assignment) {
+    return { ok: false as const, error: "Plán se nepodařilo najít." };
+  }
+
+  const { data: published, error } = await supabase
+    .from("training_plans")
+    .update({ published_at: new Date().toISOString() })
+    .eq("id", planId)
+    .is("published_at", null)
+    .select("title")
+    .maybeSingle<{ title: string }>();
+  if (error) return { ok: false as const, error: "Plán se nepodařilo zveřejnit." };
+
+  revalidatePath(`/admin/clients/${clientId}/training-plans/${planId}`);
+  revalidatePath(`/admin/clients/${clientId}`);
+  revalidatePath("/client/trenink", "layout");
+  // Already published before (a double click, a second tab): nothing to tell.
+  if (!published) return { ok: true as const };
+
+  const path = "/client/trenink?tab=plany";
+  await insertClientNotification(supabase, clientId, "training_plan_assigned", {
+    body: published.title,
+    link: path,
+  });
 
   const { data: client } = await supabase
     .from("clients")
     .select("email, salutation")
     .eq("id", clientId)
     .maybeSingle<{ email: string; salutation: string | null }>();
-  if (!client?.email) return { ok: false as const, error: "Klient nemá e-mail." };
-
-  let title = "Výživový plán";
-  let path = "/client";
-  if (kind === "nutrition") {
-    const { data: plan } = await supabase
-      .from("nutrition_plans")
-      .select("assignmentId:assignment_id")
-      .eq("id", planId)
-      .maybeSingle<{ assignmentId: string }>();
-    if (!plan) return { ok: false as const, error: "Plán se nepodařilo najít." };
-    path = `/client/plan/${plan.assignmentId}`;
-  } else {
-    const { data: plan } = await supabase
-      .from("training_plans")
-      .select("title")
-      .eq("id", planId)
-      .maybeSingle<{ title: string }>();
-    if (!plan) return { ok: false as const, error: "Plán se nepodařilo najít." };
-    title = plan.title;
-    path = "/client/trenink?tab=plany";
+  if (client?.email) {
+    const email = planReadyEmail({
+      to: client.email,
+      salutation: client.salutation,
+      kind: "training",
+      title: published.title,
+      path,
+    });
+    after(() => sendEmail(email));
   }
-
-  const email = planReadyEmail({ to: client.email, salutation: client.salutation, kind, title, path });
-  after(() => sendEmail(email));
   return { ok: true as const };
 }
