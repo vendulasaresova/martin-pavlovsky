@@ -16,15 +16,17 @@ function SectionLabel({ children }: { children: ReactNode }) {
   );
 }
 
-// Termíny's two lists — same
+// Termíny's lists (naplánované, proběhlé, zrušené) — same
 // "Proběhlé" treatment (greyed out, latest three, the rest behind a button)
 // as the admin's client detail (ClientMeetingsPanel).
 export function TerminyLists({
   upcomingEvents,
   pastEvents,
+  cancelledEvents,
 }: {
   upcomingEvents: ClientEvent[];
   pastEvents: ClientEvent[];
+  cancelledEvents: ClientEvent[];
 }) {
   return (
     <>
@@ -62,6 +64,18 @@ export function TerminyLists({
           />
         )}
       </section>
+
+      {cancelledEvents.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <SectionLabel>Zrušené</SectionLabel>
+          <ShowMoreList
+            history
+            items={cancelledEvents}
+            renderItem={(event) => <EventRow key={event.id} event={event} />}
+            itemList="cards"
+          />
+        </section>
+      )}
     </>
   );
 }

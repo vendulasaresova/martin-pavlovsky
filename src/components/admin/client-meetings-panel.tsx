@@ -12,6 +12,7 @@ import { SERVICE_ICONS } from "@/lib/service-icons";
 import { IconChip } from "@/design-system/atoms/icon-chip";
 import { EmptyState } from "@/design-system/molecules/empty-state";
 import { ItemList, ListItem } from "@/design-system/molecules/list-item";
+import { StatusBadge } from "@/design-system/molecules/status-badge";
 
 function stripHtml(html: string) {
   return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -40,9 +41,12 @@ function MeetingRow({
         </IconChip>
       }
       title={formatCzechDayMonth(meeting.startsAt)}
-      description={[formatCzechTime(meeting.startsAt), meeting.serviceName, isCancelled ? "Zrušeno" : preview || "Bez poznámky"]
+      description={[formatCzechTime(meeting.startsAt), meeting.serviceName, isCancelled ? null : preview || "Bez poznámky"]
         .filter(Boolean)
         .join(" · ")}
+      // Same "Zrušeno" badge the client sees on Termíny, so a cancelled
+      // booking stands out from the greyed-out past ones at a glance.
+      trailing={isCancelled && <StatusBadge status="cancelled" />}
     />
   );
 }

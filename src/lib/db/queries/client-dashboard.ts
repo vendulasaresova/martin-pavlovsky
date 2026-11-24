@@ -153,6 +153,25 @@ export async function getPastEventsForClient(clientId: string, limit = 10) {
   return (data ?? []).map(mapClientEvent);
 }
 
+// Every cancelled booking (past and future), newest first — Termíny shows
+// them in their own "Zrušené" section so a client still sees what was
+// called off instead of the booking silently disappearing.
+export async function getCancelledEventsForClient(clientId: string, limit = 100) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("calendar_events")
+    .select(EVENT_COLUMNS)
+    .eq("client_id", clientId)
+    .eq("status", "cancelled")
+    .order("starts_at", { ascending: false })
+    .limit(limit)
+    .returns<ClientEventRow[]>();
+
+  if (error) throw error;
+  return (data ?? []).map(mapClientEvent);
+}
+
 function monthKey(date: Date) {
   return `${date.getFullYear()}-${date.getMonth()}`;
 }
