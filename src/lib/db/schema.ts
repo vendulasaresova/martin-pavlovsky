@@ -797,6 +797,10 @@ export const nutritionFoods = pgTable(
     // meloun through citron.
     householdUnitLabel: text("household_unit_label"),
     householdUnitGrams: doublePrecision("household_unit_grams"),
+    // Druh (Maso, Ryby, Pečivo, Přílohy, ...): how the client's meal tables
+    // group this macro's foods, see FOOD_GROUP_ORDER in
+    // lib/nutrition-food-groups.ts. Null = "Ostatní".
+    foodGroup: text("food_group"),
   },
   () => [
     // Shared reference data, managed via seed for now — same pattern as
@@ -827,7 +831,7 @@ export const nutritionRecipes = pgTable(
   "nutrition_recipes",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    mealType: text("meal_type").notNull(), // "Snídaně" | "Obědy" | "Studené večeře" | "Teplé večeře" | "Svačiny"
+    mealType: text("meal_type").notNull(), // one of MEAL_ORDER (lib/nutrition-meal-slugs.ts): "Snídaně", "Oběd", ...
     name: text("name").notNull(),
     description: text("description").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
@@ -1002,9 +1006,9 @@ export const nutritionPlanMacroHistory = pgTable(
   () => assignmentScopedChildPolicies("nutrition_plan_macro_history")
 ).enableRLS();
 
-// One row per meal slot a plan defines (Snídaně/Obědy/Studené večeře/Teplé
-// večeře/Svačiny — the same 5-way vocabulary used by nutritionRecipes, no
-// more coarse 4-way split reconciled by a lookup table). Denormalizes
+// One row per jídlo a plan defines (Snídaně, Dopolední svačina, Oběd,
+// Odpolední svačina, Večeře, Druhá večeře: MEAL_ORDER in
+// lib/nutrition-meal-slugs.ts, the same names nutritionRecipes uses). Denormalizes
 // assignmentId for single-hop RLS, same reasoning as the training-plan child
 // tables above.
 export const nutritionPlanMealTargets = pgTable(
@@ -1017,7 +1021,7 @@ export const nutritionPlanMealTargets = pgTable(
     assignmentId: uuid("assignment_id")
       .notNull()
       .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
-    mealType: text("meal_type").notNull(), // "Snídaně" | "Obědy" | "Studené večeře" | "Teplé večeře" | "Svačiny"
+    mealType: text("meal_type").notNull(), // one of MEAL_ORDER (lib/nutrition-meal-slugs.ts)
     pctOfDaily: integer("pct_of_daily").notNull(),
     // Null = no explicit per-meal split yet, falls back to pctOfDaily applied
     // uniformly to the plan's daily macros (see mealMacroTargetGrams).
@@ -1083,6 +1087,35 @@ export const nutritionPlanFoodItems = pgTable(
         select id from client_service_assignments where client_id = current_client_id()
       )`,
     }),
+  ]
+).enableRLS();
+
+// Foods Martin removed from one jídlo on purpose (an allergy, vegan, ...).
+// The client's meal page tops a jídlo up with any catalog food it's missing
+// (backfillMissingMealFoodItems), so a food added to the catalog later
+// reaches every plan; this is what keeps it from putting a removed food
+// straight back. Written by deleteNutritionFoodItem, cleared by
+// addNutritionFoodItem ("přidat zpět").
+export const nutritionPlanRemovedFoods = pgTable(
+  "nutrition_plan_removed_foods",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    mealTargetId: uuid("meal_target_id")
+      .notNull()
+      .references(() => nutritionPlanMealTargets.id, { onDelete: "cascade" }),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => clientServiceAssignments.id, { onDelete: "cascade" }),
+    foodId: uuid("food_id")
+      .notNull()
+      .references(() => nutritionFoods.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("nutrition_plan_removed_foods_meal_target_food_unique").on(table.mealTargetId, table.foodId),
+    ...assignmentScopedChildPolicies("nutrition_plan_removed_foods"),
   ]
 ).enableRLS();
 

@@ -46,7 +46,7 @@ export const GUIDE_PARTS: GuidePart[] = [
       {
         slug: "rychlost-hubnuti",
         title: "Rychlost hubnutí",
-        description: "Jaké tempo je zdravé a proč váha občas stojí.",
+        description: "Jaké tempo je zdravé a proč hmotnost občas stojí.",
         minutes: 2,
       },
     ],

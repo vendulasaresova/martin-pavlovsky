@@ -21,6 +21,7 @@ import {
 import { insertClientNotification } from "@/lib/db/mutations/notifications";
 import { sendEmail } from "@/lib/email/send";
 import { planReadyEmail } from "@/lib/email/templates";
+import { FOOD_GROUP_ORDER } from "@/lib/nutrition-food-groups";
 import { createClient } from "@/lib/supabase/server";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
@@ -407,24 +408,6 @@ export async function saveNutritionMealTargets(
   revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }
 
-export async function deleteNutritionPlanMacroHistoryEntry(
-  planId: string,
-  historyId: string
-) {
-  const provider = await getCurrentProvider();
-  const supabase = await createClient();
-
-  const ctx = await getContext(supabase, planId, provider.id);
-  if (!ctx) redirect("/admin/clients");
-
-  await supabase
-    .from("nutrition_plan_macro_history")
-    .delete()
-    .eq("id", historyId);
-
-  revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
-}
-
 export async function deleteNutritionMealTarget(
   planId: string,
   mealTargetId: string
@@ -506,6 +489,13 @@ export async function addNutritionFoodItem(
     .from("nutrition_plan_food_items")
     .select("id", { count: "exact", head: true })
     .eq("meal_target_id", mealTargetId);
+
+  // "Přidat zpět": no longer removed on purpose (nutritionPlanRemovedFoods).
+  await supabase
+    .from("nutrition_plan_removed_foods")
+    .delete()
+    .eq("meal_target_id", mealTargetId)
+    .eq("food_id", foodId);
 
   await supabase.from("nutrition_plan_food_items").insert({
     meal_target_id: mealTargetId,
@@ -772,7 +762,8 @@ export async function autoFillMealTargetMacro(
 
   // "Cílové skóre" (target.requiredScore) is purely the trainer's own
   // informational note (see MealMacroEditor) — how many points their
-  // manual combo of foods should add up to, 4 hlavní jídlo / 3 svačina.
+  // manual combo of foods should add up to (DEFAULT_REQUIRED_SCORE, 4 for
+  // every jídlo including svačiny, unless the trainer sets another).
   // It plays no part in this math: every food is always sized to deliver
   // the meal's full macro target on its own (requiredScore hardcoded to 1
   // below), i.e. an exchange list of interchangeable single-food options.
@@ -852,10 +843,27 @@ export async function deleteNutritionFoodItem(
   const ctx = await getContext(supabase, planId, provider.id);
   if (!ctx) redirect("/admin/clients");
 
-  await supabase
+  const { data: removed } = await supabase
     .from("nutrition_plan_food_items")
     .delete()
-    .eq("id", foodItemId);
+    .eq("id", foodItemId)
+    .select("mealTargetId:meal_target_id, foodId:food_id")
+    .maybeSingle<{ mealTargetId: string; foodId: string }>();
+
+  // Removed on purpose: remember it, or the client's meal page would top
+  // the jídlo back up with it (see nutritionPlanRemovedFoods). Tuky has two
+  // rows per food (skóre 1 and 2); the top-up only adds a food that's
+  // missing entirely, so one record per food covers both.
+  if (removed) {
+    await supabase.from("nutrition_plan_removed_foods").upsert(
+      {
+        meal_target_id: removed.mealTargetId,
+        assignment_id: ctx.assignmentId,
+        food_id: removed.foodId,
+      },
+      { onConflict: "meal_target_id,food_id", ignoreDuplicates: true }
+    );
+  }
 
   revalidatePlan(ctx.clientId, planId, ctx.assignmentId);
 }
@@ -966,6 +974,9 @@ export async function createNutritionFood(
 
   const name = String(formData.get("name") ?? "").trim();
   const macro = String(formData.get("macro") ?? "").trim();
+  const foodGroupRaw = String(formData.get("foodGroup") ?? "").trim();
+  // Only a druh that belongs to this makroživina, else none ("Ostatní").
+  const foodGroup = (FOOD_GROUP_ORDER[macro] ?? []).includes(foodGroupRaw) ? foodGroupRaw : null;
 
   if (!name || !macro) {
     redirect(
@@ -975,7 +986,7 @@ export async function createNutritionFood(
 
   const { data: food, error } = await supabase
     .from("nutrition_foods")
-    .insert({ name, macro })
+    .insert({ name, macro, food_group: foodGroup })
     .select("id")
     .single();
 

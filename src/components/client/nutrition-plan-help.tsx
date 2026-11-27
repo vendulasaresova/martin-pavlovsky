@@ -1,23 +1,11 @@
 "use client";
 
-import { CircleHelp, ImageOff } from "lucide-react";
+import { CircleHelp } from "lucide-react";
 
 import { Badge } from "@/design-system/atoms/badge";
 import { Eyebrow } from "@/design-system/atoms/eyebrow";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/design-system/organisms/sheet";
 import { cn } from "@/lib/utils";
-
-// Marks where a real screenshot will go once we have one to embed (a
-// pasted chat image isn't a file this build can reference) — swap this out
-// for an actual <img> at that point, same spot in the step.
-function ImagePlaceholder({ label }: { label: string }) {
-  return (
-    <span className="mt-2 flex items-center gap-2 rounded-control border border-dashed border-border bg-muted/50 px-3 py-4 text-xs text-muted-foreground">
-      <ImageOff className="size-4 shrink-0" strokeWidth={1.75} />
-      {label}
-    </span>
-  );
-}
 
 function HelpStep({
   index,
@@ -99,7 +87,6 @@ export function NutritionPlanHelp({ className }: { className?: string }) {
             jen pro představu, nic si nemusíš sám(a) počítat. Gramáž je vždy
             syrová váha, před vařením nebo pečením. Maso, rýže, těstoviny i
             luštěniny po uvaření naváží víc, než vidíš v tabulce.
-            <ImagePlaceholder label="Sem přijde obrázek s popiskem tabulky" />
           </HelpStep>
 
           <HelpStep index={4} title="Suroviny lze kombinovat i v poměru">

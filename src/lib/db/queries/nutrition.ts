@@ -26,9 +26,6 @@ export type NutritionPlanFoodItem = {
   clientPortionNote: string | null;
   grams: number;
   energyKcal: number;
-  // Retired — see nutritionPlanFoodItems.selectedByClient in schema.ts.
-  // Still selected/mapped since the column exists, just unused by the UI.
-  selectedByClient: boolean;
 };
 
 export async function getNutritionPlan(assignmentId: string) {
@@ -86,7 +83,7 @@ export async function getNutritionPlan(assignmentId: string) {
           `id, mealTargetId:meal_target_id, foodId:food_id, score,
        portionNote:portion_note, clientPortionNote:client_portion_note,
        grams, energyKcal:energy_kcal,
-       sortOrder:sort_order, selectedByClient:selected_by_client,
+       sortOrder:sort_order,
        food:nutrition_foods ( macro, name )`
         )
         .in("meal_target_id", mealTargetIds)
@@ -102,7 +99,6 @@ export async function getNutritionPlan(assignmentId: string) {
             grams: number;
             energyKcal: number;
             sortOrder: number;
-            selectedByClient: boolean;
             food: { macro: string; name: string } | null;
           }[]
         >()
@@ -121,7 +117,6 @@ export async function getNutritionPlan(assignmentId: string) {
     clientPortionNote: item.clientPortionNote,
     grams: item.grams,
     energyKcal: item.energyKcal,
-    selectedByClient: item.selectedByClient,
   }));
 
   return { plan, mealTargets: mealTargets ?? [], foodItems };
@@ -306,6 +301,8 @@ export type NutritionFood = {
   // blended fruit-category rows.
   householdUnitLabel: string | null;
   householdUnitGrams: number | null;
+  // Druh (Maso, Pečivo, ...), see lib/nutrition-food-groups.ts. Null = "Ostatní".
+  foodGroup: string | null;
 };
 
 export async function getNutritionFoods() {
@@ -319,7 +316,8 @@ export async function getNutritionFoods() {
        carbGPer100g:carb_g_per_100g,
        proteinGPer100g:protein_g_per_100g,
        householdUnitLabel:household_unit_label,
-       householdUnitGrams:household_unit_grams`
+       householdUnitGrams:household_unit_grams,
+       foodGroup:food_group`
     )
     .order("macro", { ascending: true })
     .order("sort_order", { ascending: true })
@@ -486,69 +484,3 @@ export async function getNutritionPlanDetail(
     mealTargets,
   };
 }
-
-export type NutritionPlanMacroHistorySnapshotFoodItem = {
-  foodName: string;
-  macro: string;
-  score: number | null;
-  portionNote: string | null;
-  clientPortionNote: string | null;
-  grams: number;
-  energyKcal: number;
-};
-
-export type NutritionPlanMacroHistorySnapshotMeal = {
-  mealType: string;
-  pctOfDaily: number;
-  proteinG: number | null;
-  carbG: number | null;
-  fatG: number | null;
-  requiredScore: number | null;
-  foodItems: NutritionPlanMacroHistorySnapshotFoodItem[];
-};
-
-export type NutritionPlanMacroHistoryRow = {
-  id: string;
-  title: string;
-  subtitle: string | null;
-  dailyKcal: number;
-  proteinG: number;
-  carbG: number;
-  fatG: number;
-  // Retired: was only ever set by "+ Nový plán" (startNewNutritionPlan,
-  // removed — see setNutritionPlanStatus/NutritionPlanCard, which replaced
-  // archive-in-place with genuinely separate plans). Existing rows are kept
-  // as-is; nothing writes new ones. See schema.ts's comment on
-  // nutritionPlanMacroHistory.mealSnapshot.
-  mealSnapshot: NutritionPlanMacroHistorySnapshotMeal[] | null;
-  createdAt: string;
-};
-
-// Every dailyKcal/macro set this plan has ever replaced — nutrition_plans
-// is a single row per assignment (edits overwrite in place), so without
-// this a mid-program change (e.g. hubnutí → udržení váhy) would silently
-// lose whatever the previous target used to be. Snapshotted by
-// updateNutritionPlanMacros right before each overwrite.
-export async function getNutritionPlanMacroHistory(
-  assignmentId: string
-): Promise<NutritionPlanMacroHistoryRow[]> {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("nutrition_plan_macro_history")
-    .select(
-      `id, title, subtitle,
-       dailyKcal:daily_kcal, proteinG:protein_g, carbG:carb_g, fatG:fat_g,
-       mealSnapshot:meal_snapshot, createdAt:created_at`
-    )
-    .eq("assignment_id", assignmentId)
-    .order("created_at", { ascending: false })
-    .returns<NutritionPlanMacroHistoryRow[]>();
-
-  if (error) throw error;
-  return data ?? [];
-}
-
-// A snapshot of the exact foods a client once had selectedByClient for one
-// meal — see schema.ts's comment on clientNutritionFavorites for why this
-// is a jsonb snapshot and not live FKs.

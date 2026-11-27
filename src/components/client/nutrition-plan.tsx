@@ -173,7 +173,7 @@ export function NutritionPlanView({
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Badge variant="outline">
-                          {target.pctOfDaily}% CEP · {mealKcal} kcal
+                          {target.pctOfDaily} % dne · {mealKcal} kcal
                         </Badge>
                         {target.requiredScore !== null && (
                           <Badge variant="outline">skóre {target.requiredScore}</Badge>

@@ -216,8 +216,8 @@ export function mergedBilkovinyTier(
   return effectiveBilkovinyTier(food);
 }
 
-// Combo verification — for a jídlo's actual skóre budget (4 hlavní jídlo /
-// 3 svačina, or whatever the trainer set), checks every valid way to
+// Combo verification — for a jídlo's actual skóre budget (4 by default, see
+// DEFAULT_REQUIRED_SCORE, or whatever the trainer set), checks every valid way to
 // combine one Sacharidy tier + one Bílkoviny tier + (if anything's left)
 // one Tuky skóre against the meal's own planned energy, worst case
 // included (see session verification on paní Nováková's snídaně — some
@@ -441,6 +441,36 @@ export function formatHouseholdUnitCount(
   return whole > 0 ? `${whole}${fraction}` : fraction;
 }
 
+// Czech forms of each household unit in the catalog (nutrition_foods.
+// household_unit_label's first word): [1, 2–4, 5+, with a fraction].
+// "1 plátek, 3 plátky, 6 plátků, 2½ plátku" — a fraction always takes the
+// genitive singular. A unit not listed here keeps its label as is.
+const UNIT_FORMS: Record<string, [string, string, string, string]> = {
+  lžíce: ["lžíce", "lžíce", "lžic", "lžíce"],
+  dlaň: ["dlaň", "dlaně", "dlaní", "dlaně"],
+  kus: ["kus", "kusy", "kusů", "kusu"],
+  plátek: ["plátek", "plátky", "plátků", "plátku"],
+  kelímek: ["kelímek", "kelímky", "kelímků", "kelímku"],
+  sklenice: ["sklenice", "sklenice", "sklenic", "sklenice"],
+  hrst: ["hrst", "hrsti", "hrstí", "hrsti"],
+  bílek: ["bílek", "bílky", "bílků", "bílku"],
+  konzerva: ["konzerva", "konzervy", "konzerv", "konzervy"],
+  balení: ["balení", "balení", "balení", "balení"],
+};
+
+// The unit label in the right form for this many units: only its first
+// word changes, the rest ("(syrové)", "nastrouhaného") stays.
+export function inflectHouseholdUnit(unitLabel: string, grams: number, unitGrams: number): string {
+  const [word, ...rest] = unitLabel.split(" ");
+  const forms = UNIT_FORMS[word];
+  if (!forms || unitGrams <= 0) return unitLabel;
+  const quarters = Math.round((grams / unitGrams) * 4);
+  const whole = Math.floor(quarters / 4);
+  const form =
+    quarters % 4 !== 0 ? forms[3] : whole === 1 ? forms[0] : whole >= 2 && whole <= 4 ? forms[1] : forms[2];
+  return [form, ...rest].join(" ");
+}
+
 // The full "1¼ lžíce" note — what actually gets written into a food item's
 // portion_note (see FoodItemRow's live sync and autoFillMealTargetMacro/
 // autoFillTuky/saveNutritionMealTargets server-side). null for foods with
@@ -452,9 +482,8 @@ export function formatHouseholdPortionNote(
 ): string | null {
   if (!unitLabel || unitGrams == null) return null;
   const count = formatHouseholdUnitCount(grams, unitGrams);
-  return count ? `${count} ${unitLabel}` : null;
+  return count ? `${count} ${inflectHouseholdUnit(unitLabel, grams, unitGrams)}` : null;
 }
-
 // One food's suggested grams + kcal to be worth `score` points of this
 // meal's macro requirement, given that food's own per-100g density.
 // Grams round to the nearest 5g — a coach writes "120 g", not "117 g".

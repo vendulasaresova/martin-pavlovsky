@@ -9,6 +9,8 @@ import { computeMealSeedFoodItemRows, type SeedCatalogFood } from "@/lib/nutriti
 // retroactively in every other already-existing one. Called from the
 // client-facing meal page so the reference table it shows is always
 // complete, without the trainer having to remember to backfill it by hand.
+// A food Martin removed from this jídlo on purpose is skipped
+// (nutritionPlanRemovedFoods), only foods it has never had are added.
 //
 // Clients can only SELECT nutrition_plan_food_items, not insert into it
 // (see assignmentScopedChildPolicies in schema.ts) — the missing rows this
@@ -38,7 +40,7 @@ export async function backfillMissingMealFoodItems({
 }) {
   const supabase = await createClient();
 
-  const [{ data: foods }, { data: existingItems }] = await Promise.all([
+  const [{ data: foods }, { data: existingItems }, { data: removedFoods }] = await Promise.all([
     supabase
       .from("nutrition_foods")
       .select(
@@ -56,11 +58,19 @@ export async function backfillMissingMealFoodItems({
       .select("foodId:food_id")
       .eq("meal_target_id", mealTargetId)
       .returns<{ foodId: string }[]>(),
+    // Removed by Martin on purpose: never put back (nutritionPlanRemovedFoods).
+    supabase
+      .from("nutrition_plan_removed_foods")
+      .select("foodId:food_id")
+      .eq("meal_target_id", mealTargetId)
+      .returns<{ foodId: string }[]>(),
   ]);
 
   if (!foods || foods.length === 0) return;
 
-  const presentFoodIds = new Set((existingItems ?? []).map((item) => item.foodId));
+  const presentFoodIds = new Set(
+    [...(existingItems ?? []), ...(removedFoods ?? [])].map((item) => item.foodId)
+  );
   const missingFoodIds = new Set(
     foods.filter((food) => !presentFoodIds.has(food.id)).map((food) => food.id)
   );

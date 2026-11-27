@@ -1,13 +1,19 @@
 "use client";
 
+import { Fragment } from "react";
+
 import {
+  CLIENT_MACRO_ORDER,
   getFoodItemTier,
+  sortFoodItemsForClient,
   splitParenthetical,
+  withGroupHeadings,
   type FoodItem,
 } from "@/components/client/meal-foods-table";
 import type { NutritionFood, NutritionPlanMealTarget } from "@/lib/db/queries/nutrition";
 import { MEAL_ORDER } from "@/lib/nutrition-meal-slugs";
 import {
+  DEFAULT_REQUIRED_SCORE,
   formatHouseholdPortionNote,
   mealMacroTargetGrams,
 } from "@/lib/nutrition-autofill";
@@ -58,7 +64,7 @@ function OverviewTable({
       </thead>
       <tbody>
         <tr className="border-b border-foreground/10">
-          <td className="py-1.5 text-muted-foreground">% z CEP</td>
+          <td className="py-1.5 text-muted-foreground">% denního příjmu</td>
           {cols.map((c) => (
             <td key={c.label} className="py-1.5 text-right tabular-nums">
               {Math.round((c.kcal / totalKcal) * 100)}%
@@ -102,7 +108,7 @@ function ChodTable({
       <thead>
         <tr className="border-b border-foreground/20 text-left">
           <th className="py-2 font-semibold">Chod</th>
-          <th className="py-2 text-right font-semibold">% CEP</th>
+          <th className="py-2 text-right font-semibold">% dne</th>
           <th className="py-2 text-right font-semibold">Energie</th>
           <th className="py-2 text-right font-semibold">Bílkoviny</th>
           <th className="py-2 text-right font-semibold">Sacharidy</th>
@@ -161,19 +167,30 @@ function FoodItemsTable({
         </tr>
       </thead>
       <tbody>
-        {items.map((item) => {
-          const tier = getFoodItemTier(item, foodsById);
-          const [name] = splitParenthetical(item.name);
-          return (
-            <tr key={item.id} className="border-b border-foreground/10">
-              <td className="py-1.5">{name}</td>
-              <td className="py-1.5 text-right tabular-nums">{tier === "D" ? "-" : (tier ?? "—")}</td>
-              <td className="py-1.5 text-right">{portionFor(item)}</td>
-              <td className="py-1.5 text-right tabular-nums">{item.grams} g</td>
-              <td className="py-1.5 text-right tabular-nums">{item.energyKcal} kcal</td>
-            </tr>
-          );
-        })}
+        {withGroupHeadings(items, (item) => foodsById.get(item.foodId)?.foodGroup ?? null).map(
+          ({ item, heading }) => {
+            const tier = getFoodItemTier(item, foodsById);
+            const [name] = splitParenthetical(item.name);
+            return (
+              <Fragment key={item.id}>
+                {heading && (
+                  <tr>
+                    <td colSpan={5} className="pt-3 pb-1 text-xs font-semibold text-muted-foreground">
+                      {heading}
+                    </td>
+                  </tr>
+                )}
+                <tr className="border-b border-foreground/10">
+                  <td className="py-1.5">{name}</td>
+                  <td className="py-1.5 text-right tabular-nums">{tier === "D" ? "-" : (tier ?? "—")}</td>
+                  <td className="py-1.5 text-right">{portionFor(item)}</td>
+                  <td className="py-1.5 text-right tabular-nums">{item.grams} g</td>
+                  <td className="py-1.5 text-right tabular-nums">{item.energyKcal} kcal</td>
+                </tr>
+              </Fragment>
+            );
+          }
+        )}
       </tbody>
     </table>
   );
@@ -191,24 +208,31 @@ function MealSection({
   recipes: Recipe[];
 }) {
   const foodsById = new Map(foods.map((food) => [food.id, food]));
-  const macroOrder = ["Bílkoviny", "Sacharidy", "Tuky"];
 
   return (
     <section className="flex flex-col gap-6 print:break-before-page">
       <h2 className="text-h2 flex items-center gap-3">
         {target.mealType}
-        <Badge>Požadované skóre = {target.requiredScore ?? 3}</Badge>
+        <Badge>Požadované skóre = {target.requiredScore ?? DEFAULT_REQUIRED_SCORE}</Badge>
       </h2>
 
-      {macroOrder.map((macro) => {
+      {CLIENT_MACRO_ORDER.map((macro) => {
         const macroItems = items.filter((item) => item.macro === macro);
         if (macroItems.length === 0) return null;
-        const scored = macroItems
-          .filter((item) => getFoodItemTier(item, foodsById) !== "D")
-          .sort((a, b) => a.energyKcal - b.energyKcal);
-        const doplnek = macroItems
-          .filter((item) => getFoodItemTier(item, foodsById) === "D")
-          .sort((a, b) => a.energyKcal - b.energyKcal);
+        // Same order as the client's screen (sortFoodItemsForClient).
+        const tierFor = (item: (typeof macroItems)[number]) => getFoodItemTier(item, foodsById);
+        const groupFor = (item: (typeof macroItems)[number]) =>
+          foodsById.get(item.foodId)?.foodGroup ?? null;
+        const scored = sortFoodItemsForClient(
+          macroItems.filter((item) => tierFor(item) !== "D"),
+          tierFor,
+          groupFor
+        );
+        const doplnek = sortFoodItemsForClient(
+          macroItems.filter((item) => tierFor(item) === "D"),
+          tierFor,
+          groupFor
+        );
         return (
           <div key={macro} className="flex flex-col gap-3">
             <FoodItemsTable title={macro} items={scored} foodsById={foodsById} />

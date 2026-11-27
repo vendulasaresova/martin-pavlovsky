@@ -538,8 +538,8 @@ function parseMacros(clientId: string, formData: FormData) {
 
 // Creates the plan "shell" only — daily macro targets, no meal targets or
 // food items yet — and redirects straight to the editor, same pattern as
-// createTrainingPlan. Nutrition stays 1:1 with the assignment (unlike
-// training plans), so there's no title prompt here.
+// createTrainingPlan. No title prompt: a new plan gets the default title,
+// renamed in the editor if a service carries several (všední dny + víkend).
 export async function createNutritionPlan(
   assignmentId: string,
   formData: FormData

@@ -1,11 +1,10 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { Fragment, useRef, useState, useTransition } from "react";
 import { Check, Pencil, Scale, Flame, Utensils } from "lucide-react";
 
 import { updateMyClientPortionNote } from "@/app/client/actions";
 import { Badge } from "@/design-system/atoms/badge";
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/design-system/molecules/collapsible";
 import type { NutritionFood } from "@/lib/db/queries/nutrition";
 import { MACRO_ICON } from "@/lib/nutrition-macro-icons";
 import {
@@ -13,8 +12,9 @@ import {
   effectiveSacharidyTier,
   formatHouseholdPortionNote,
 } from "@/lib/nutrition-autofill";
+import { foodGroupLabel, foodGroupRank } from "@/lib/nutrition-food-groups";
 import { IconChip } from "@/design-system/atoms/icon-chip";
-import { DisclosureButton } from "@/design-system/atoms/disclosure-button";
+import { cn } from "@/lib/utils";
 import { Card } from "@/design-system/molecules/card";
 import { IconButton } from "@/design-system/atoms/icon-button";
 
@@ -142,13 +142,51 @@ function PortionCell({
   );
 }
 
-const MACRO_ORDER = ["Sacharidy", "Bílkoviny", "Tuky"];
+// The order the client picks in (nápověda: bílkoviny → sacharidy → tuky),
+// same as the printed plan.
+export const CLIENT_MACRO_ORDER = ["Bílkoviny", "Sacharidy", "Tuky"];
 
-// Each macro table can run 20-30 rows — showing all of them at once per
-// macro (×3) is a wall of text nobody needs in front of them right away.
-// Same fix as mereni/page.tsx's own history list: a short visible slice
-// plus a Collapsible "show the rest" toggle.
-const VISIBLE_ITEMS_LIMIT = 8;
+// How a macro's foods are listed to the client (and on the printed plan):
+// grouped by druh (Maso, Ryby, Pečivo, Přílohy, ... in FOOD_GROUP_ORDER), the
+// way people think about food, then by skóre within a druh (what a jídlo is
+// put together from), then A–Z. Foods of one skóre are interchangeable by
+// design, so A–Z is just to find the one you want.
+export function sortFoodItemsForClient<T extends { name: string; macro: string }>(
+  items: T[],
+  tierFor: (item: T) => number | "D" | null,
+  groupFor: (item: T) => string | null
+): T[] {
+  const tierRank = (item: T) => {
+    const tier = tierFor(item);
+    return typeof tier === "number" ? tier : 99;
+  };
+  return [...items].sort(
+    (a, b) =>
+      foodGroupRank(a.macro, groupFor(a)) - foodGroupRank(b.macro, groupFor(b)) ||
+      tierRank(a) - tierRank(b) ||
+      a.name.localeCompare(b.name, "cs")
+  );
+}
+
+// A small druh heading wherever the druh changes along an already-sorted
+// list (and at its very start), so a long macro table reads as a few short
+// groups. `previous` carries the druh over from a preceding slice (the
+// visible part above "Zobrazit další"), so the hidden part doesn't repeat
+// a heading that's still running.
+export function withGroupHeadings<T>(
+  items: T[],
+  groupFor: (item: T) => string | null,
+  previous?: string
+): { item: T; heading: string | null }[] {
+  let last = previous;
+  return items.map((item) => {
+    const label = foodGroupLabel(groupFor(item));
+    const heading = label !== last ? label : null;
+    last = label;
+    return { item, heading };
+  });
+}
+
 
 // Same parenthetical-category split as the admin editor's FoodNameCell — a
 // handful of catalog rows average several foods together (e.g. "Bobule,
@@ -220,6 +258,14 @@ function FoodRow({
   );
 }
 
+function FoodGroupHeading({ first, children }: { first: boolean; children: React.ReactNode }) {
+  return (
+    <span className={cn("px-3 pb-1 text-xs font-medium text-muted-foreground", !first && "pt-3")}>
+      {children}
+    </span>
+  );
+}
+
 export function MealFoodsTable({
   assignmentId,
   items,
@@ -250,11 +296,11 @@ export function MealFoodsTable({
   }
 
   const byMacro = new Map<string, FoodItem[]>();
-  for (const macro of MACRO_ORDER) byMacro.set(macro, []);
+  for (const macro of CLIENT_MACRO_ORDER) byMacro.set(macro, []);
   for (const item of items) {
     byMacro.get(item.macro)?.push(item);
   }
-  const nonEmptyMacros = MACRO_ORDER.filter((macro) => (byMacro.get(macro) ?? []).length > 0);
+  const nonEmptyMacros = CLIENT_MACRO_ORDER.filter((macro) => (byMacro.get(macro) ?? []).length > 0);
 
   return (
     <div className="flex flex-col gap-6">
@@ -263,16 +309,19 @@ export function MealFoodsTable({
         // PDF): doplněk (D) foods aren't "worse" scored options sunk to the
         // bottom of the same list, they're a genuinely separate, shorter
         // "na doplnění" group with no score column at all — a dash, not a
-        // badge. Each group keeps cheapest-energy-first within itself.
+        // badge. Both ordered by sortFoodItemsForClient.
         const allItems = byMacro.get(macro) ?? [];
-        const scoredItems = allItems
-          .filter((item) => tierFor(item) !== "D")
-          .sort((a, b) => a.energyKcal - b.energyKcal);
-        const doplnekItems = allItems
-          .filter((item) => tierFor(item) === "D")
-          .sort((a, b) => a.energyKcal - b.energyKcal);
-        const visibleItems = scoredItems.slice(0, VISIBLE_ITEMS_LIMIT);
-        const restItems = scoredItems.slice(VISIBLE_ITEMS_LIMIT);
+        const groupFor = (item: FoodItem) => foodsById.get(item.foodId)?.foodGroup ?? null;
+        const scoredItems = sortFoodItemsForClient(
+          allItems.filter((item) => tierFor(item) !== "D"),
+          tierFor,
+          groupFor
+        );
+        const doplnekItems = sortFoodItemsForClient(
+          allItems.filter((item) => tierFor(item) === "D"),
+          tierFor,
+          groupFor
+        );
         const MacroIcon = MACRO_ICON[macro];
 
         return (
@@ -286,36 +335,21 @@ export function MealFoodsTable({
                 {allItems.length} surovin
               </span>
             </div>
+            {/* The whole list, split into druhy by small headings: with the
+                foods grouped there's no need to hide part of it behind
+                "Zobrazit další" (which would cut a druh in half). */}
             <Card className="gap-1 p-3 sm:p-4">
-              {visibleItems.map((item) => (
-                <FoodRow
-                  key={item.id}
-                  assignmentId={assignmentId}
-                  item={item}
-                  tier={tierFor(item)}
-                  portionFor={portionFor}
-                />
+              {withGroupHeadings(scoredItems, groupFor).map(({ item, heading }, index) => (
+                <Fragment key={item.id}>
+                  {heading && <FoodGroupHeading first={index === 0}>{heading}</FoodGroupHeading>}
+                  <FoodRow
+                    assignmentId={assignmentId}
+                    item={item}
+                    tier={tierFor(item)}
+                    portionFor={portionFor}
+                  />
+                </Fragment>
               ))}
-              {restItems.length > 0 && (
-                <Collapsible className="flex flex-col">
-                  <CollapsiblePanel>
-                    <div className="flex flex-col gap-1">
-                      {restItems.map((item) => (
-                        <FoodRow
-                          key={item.id}
-                          assignmentId={assignmentId}
-                          item={item}
-                          tier={tierFor(item)}
-                          portionFor={portionFor}
-                        />
-                      ))}
-                    </div>
-                  </CollapsiblePanel>
-                  <CollapsibleTrigger render={<DisclosureButton className="mt-1 px-3 py-2" />}>
-                    Zobrazit další suroviny ({restItems.length})
-                  </CollapsibleTrigger>
-                </Collapsible>
-              )}
             </Card>
 
             {doplnekItems.length > 0 && (

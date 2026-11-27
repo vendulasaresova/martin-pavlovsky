@@ -86,6 +86,7 @@ import {
   type ComboFixSuggestion,
   type TieredItem,
 } from "@/lib/nutrition-autofill";
+import { FOOD_GROUP_ORDER } from "@/lib/nutrition-food-groups";
 import { MEAL_ORDER, MEAL_TYPE_ICON } from "@/lib/nutrition-meal-slugs";
 import { IconChip } from "@/design-system/atoms/icon-chip";
 import { Field } from "@/design-system/molecules/field";
@@ -108,6 +109,13 @@ const MACRO_ORDER = ["Sacharidy", "Bílkoviny", "Tuky"];
 const MACRO_OPTIONS = MACRO_ORDER.map((macro) => ({
   value: macro,
   label: macro,
+}));
+
+// Every druh from FOOD_GROUP_ORDER once, in order (Mléčné výrobky is in
+// both Bílkoviny and Sacharidy).
+const FOOD_GROUP_OPTIONS = [...new Set(Object.values(FOOD_GROUP_ORDER).flat())].map((group) => ({
+  value: group,
+  label: group,
 }));
 
 const ROW_GRID = "grid grid-cols-[1fr_4.5rem_10rem_6.5rem_7.5rem_2rem] gap-2";
@@ -181,6 +189,11 @@ function NewFoodForm({
       </Field>
       <Field label="Makroživina" size="sm" className="w-36">
         <FormSelect name="macro" placeholder="Vyber" options={MACRO_OPTIONS} />
+      </Field>
+      {/* Druh groups the food in the client's tables; one that doesn't
+          belong to the chosen makroživina is ignored (lands in "Ostatní"). */}
+      <Field label="Druh" size="sm" className="w-44">
+        <FormSelect name="foodGroup" placeholder="Vyber" options={FOOD_GROUP_OPTIONS} />
       </Field>
       <Button type="submit" size="sm" variant="outline">
         Přidat do katalogu
@@ -629,8 +642,8 @@ function MacroSection({
 // food appears twice, once at its "skóre 1" quantity and once at its
 // "skóre 2" quantity (see autoFillMealTargetMacro's Tuky branch), sized so
 // that combining Sacharidy + Bílkoviny + one of those two rows lands on
-// the meal's total skóre budget (4 hlavní jídlo / 3 svačina — see session
-// discussion). One shared table — the Skóre column already tells the two
+// the meal's total skóre budget (Cílové skóre, 4 by default for every
+// jídlo, see DEFAULT_REQUIRED_SCORE). One shared table — the Skóre column already tells the two
 // rows apart, no need for two separate tables.
 function TukyMacroSection({
   planId,
