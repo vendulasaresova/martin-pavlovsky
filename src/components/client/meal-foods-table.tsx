@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Check, Pencil, Scale, Flame, Utensils } from "lucide-react";
 
 import { updateMyClientPortionNote } from "@/app/client/actions";
@@ -14,7 +14,6 @@ import {
 } from "@/lib/nutrition-autofill";
 import { foodGroupLabel, foodGroupRank } from "@/lib/nutrition-food-groups";
 import { IconChip } from "@/design-system/atoms/icon-chip";
-import { cn } from "@/lib/utils";
 import { Card } from "@/design-system/molecules/card";
 import { IconButton } from "@/design-system/atoms/icon-button";
 
@@ -168,24 +167,6 @@ export function sortFoodItemsForClient<T extends { name: string; macro: string }
   );
 }
 
-// A small druh heading wherever the druh changes along an already-sorted
-// list (and at its very start), so a long macro table reads as a few short
-// groups. `previous` carries the druh over from a preceding slice (the
-// visible part above "Zobrazit další"), so the hidden part doesn't repeat
-// a heading that's still running.
-export function withGroupHeadings<T>(
-  items: T[],
-  groupFor: (item: T) => string | null,
-  previous?: string
-): { item: T; heading: string | null }[] {
-  let last = previous;
-  return items.map((item) => {
-    const label = foodGroupLabel(groupFor(item));
-    const heading = label !== last ? label : null;
-    last = label;
-    return { item, heading };
-  });
-}
 
 
 // Same parenthetical-category split as the admin editor's FoodNameCell — a
@@ -220,11 +201,14 @@ function FoodRow({
   assignmentId,
   item,
   tier,
+  group,
   portionFor,
 }: {
   assignmentId: string;
   item: FoodItem;
   tier: number | "D" | null;
+  // Druh (Maso, Pečivo, ...): a quiet pill, the list is already ordered by it.
+  group: string;
   portionFor: (item: FoodItem) => string;
 }) {
   return (
@@ -235,6 +219,11 @@ function FoodRow({
       <div className="min-w-0 flex-1">
         <FoodNameCell name={item.name} />
       </div>
+      <span className="hidden w-32 shrink-0 sm:flex">
+        <Badge variant="muted" className="font-normal">
+          {group}
+        </Badge>
+      </span>
       <div className="hidden w-28 shrink-0 items-center gap-1 text-xs text-muted-foreground sm:flex">
         <PortionCell
           assignmentId={assignmentId}
@@ -255,14 +244,6 @@ function FoodRow({
         {tier ?? "—"}
       </Badge>
     </div>
-  );
-}
-
-function FoodGroupHeading({ first, children }: { first: boolean; children: React.ReactNode }) {
-  return (
-    <span className={cn("px-3 pb-1 text-xs font-medium text-muted-foreground", !first && "pt-3")}>
-      {children}
-    </span>
   );
 }
 
@@ -335,20 +316,19 @@ export function MealFoodsTable({
                 {allItems.length} surovin
               </span>
             </div>
-            {/* The whole list, split into druhy by small headings: with the
-                foods grouped there's no need to hide part of it behind
-                "Zobrazit další" (which would cut a druh in half). */}
+            {/* The whole list, ordered by druh (shown as a quiet pill on each
+                row): hiding part of it behind "Zobrazit další" would cut a
+                druh in half. */}
             <Card className="gap-1 p-3 sm:p-4">
-              {withGroupHeadings(scoredItems, groupFor).map(({ item, heading }, index) => (
-                <Fragment key={item.id}>
-                  {heading && <FoodGroupHeading first={index === 0}>{heading}</FoodGroupHeading>}
-                  <FoodRow
-                    assignmentId={assignmentId}
-                    item={item}
-                    tier={tierFor(item)}
-                    portionFor={portionFor}
-                  />
-                </Fragment>
+              {scoredItems.map((item) => (
+                <FoodRow
+                  key={item.id}
+                  assignmentId={assignmentId}
+                  item={item}
+                  tier={tierFor(item)}
+                  group={foodGroupLabel(groupFor(item))}
+                  portionFor={portionFor}
+                />
               ))}
             </Card>
 
@@ -364,6 +344,7 @@ export function MealFoodsTable({
                       assignmentId={assignmentId}
                       item={item}
                       tier={null}
+                      group={foodGroupLabel(groupFor(item))}
                       portionFor={portionFor}
                     />
                   ))}

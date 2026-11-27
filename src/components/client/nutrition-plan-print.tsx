@@ -1,17 +1,15 @@
 "use client";
 
-import { Fragment } from "react";
-
 import {
   CLIENT_MACRO_ORDER,
   getFoodItemTier,
   sortFoodItemsForClient,
   splitParenthetical,
-  withGroupHeadings,
   type FoodItem,
 } from "@/components/client/meal-foods-table";
 import type { NutritionFood, NutritionPlanMealTarget } from "@/lib/db/queries/nutrition";
 import { MEAL_ORDER } from "@/lib/nutrition-meal-slugs";
+import { foodGroupLabel } from "@/lib/nutrition-food-groups";
 import {
   DEFAULT_REQUIRED_SCORE,
   formatHouseholdPortionNote,
@@ -160,6 +158,7 @@ function FoodItemsTable({
       <thead>
         <tr className="border-b border-foreground/20 text-left">
           <th className="py-2 font-semibold">{title}</th>
+          <th className="w-28 py-2 font-normal text-muted-foreground">Druh</th>
           <th className="w-16 py-2 text-right font-semibold">Skóre</th>
           <th className="w-32 py-2 text-right font-semibold">Množství</th>
           <th className="w-20 py-2 text-right font-semibold">Gramáž</th>
@@ -167,30 +166,22 @@ function FoodItemsTable({
         </tr>
       </thead>
       <tbody>
-        {withGroupHeadings(items, (item) => foodsById.get(item.foodId)?.foodGroup ?? null).map(
-          ({ item, heading }) => {
-            const tier = getFoodItemTier(item, foodsById);
-            const [name] = splitParenthetical(item.name);
-            return (
-              <Fragment key={item.id}>
-                {heading && (
-                  <tr>
-                    <td colSpan={5} className="pt-3 pb-1 text-xs font-semibold text-muted-foreground">
-                      {heading}
-                    </td>
-                  </tr>
-                )}
-                <tr className="border-b border-foreground/10">
-                  <td className="py-1.5">{name}</td>
-                  <td className="py-1.5 text-right tabular-nums">{tier === "D" ? "-" : (tier ?? "—")}</td>
-                  <td className="py-1.5 text-right">{portionFor(item)}</td>
-                  <td className="py-1.5 text-right tabular-nums">{item.grams} g</td>
-                  <td className="py-1.5 text-right tabular-nums">{item.energyKcal} kcal</td>
-                </tr>
-              </Fragment>
-            );
-          }
-        )}
+        {items.map((item) => {
+          const tier = getFoodItemTier(item, foodsById);
+          const [name] = splitParenthetical(item.name);
+          return (
+            <tr key={item.id} className="border-b border-foreground/10">
+              <td className="py-1.5">{name}</td>
+              <td className="py-1.5 text-xs text-muted-foreground">
+                {foodGroupLabel(foodsById.get(item.foodId)?.foodGroup ?? null)}
+              </td>
+              <td className="py-1.5 text-right tabular-nums">{tier === "D" ? "-" : (tier ?? "—")}</td>
+              <td className="py-1.5 text-right">{portionFor(item)}</td>
+              <td className="py-1.5 text-right tabular-nums">{item.grams} g</td>
+              <td className="py-1.5 text-right tabular-nums">{item.energyKcal} kcal</td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );
