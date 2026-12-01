@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, Printer } from "lucide-react";
+import { ArrowRight, ChevronRight, Flame, Printer } from "lucide-react";
 
 import {
   Accordion,
@@ -11,18 +11,16 @@ import { Badge } from "@/design-system/atoms/badge";
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
 } from "@/design-system/molecules/card";
 import { MACRO_ICON } from "@/lib/nutrition-macro-icons";
-import { NutritionGuideEntry } from "@/components/client/nutrition-guide-entry";
+import { NutritionGuideEntry, RecipesEntry } from "@/components/client/nutrition-guide-entry";
 import { NutritionPlanHelp } from "@/components/client/nutrition-plan-help";
-import { MacroSplitRing } from "@/components/nutrition-macro-ring";
 import { MEAL_ORDER, MEAL_TYPE_ICON, MEAL_TYPE_TO_SLUG } from "@/lib/nutrition-meal-slugs";
 import { mealMacroTargetGrams } from "@/lib/nutrition-autofill";
 import type { NutritionPlanMealTarget } from "@/lib/db/queries/nutrition";
 import { IconChip } from "@/design-system/atoms/icon-chip";
 import { EmptyState } from "@/design-system/molecules/empty-state";
+import { Stat } from "@/design-system/molecules/stat";
 import { TextLink } from "@/design-system/atoms/text-link";
 import { PageHeader } from "@/design-system/layout/page-header";
 
@@ -57,7 +55,6 @@ export function NutritionPlanView({
   plan,
   mealTargets,
   foodItems,
-  recipes,
   substitutions,
 }: {
   assignmentId: string;
@@ -69,7 +66,6 @@ export function NutritionPlanView({
   };
   mealTargets: NutritionPlanMealTarget[];
   foodItems: FoodItem[];
-  recipes: Recipe[];
   substitutions: Substitution[];
 }) {
   const sortedTargets = [...mealTargets].sort(
@@ -83,12 +79,19 @@ export function NutritionPlanView({
     );
   }
 
-  const recipesByMealType = new Map<string, Recipe[]>();
-  for (const recipe of recipes) {
-    const list = recipesByMealType.get(recipe.mealType) ?? [];
-    list.push(recipe);
-    recipesByMealType.set(recipe.mealType, list);
-  }
+
+  // Each macro's share of the energy from its grams (protein and carbs
+  // 4 kcal/g, fat 9 kcal/g), the same way MacroSplitRing draws it.
+  const macroKcal = [
+    { label: "Bílkoviny", grams: plan.proteinG, kcal: plan.proteinG * 4 },
+    { label: "Sacharidy", grams: plan.carbG, kcal: plan.carbG * 4 },
+    { label: "Tuky", grams: plan.fatG, kcal: plan.fatG * 9 },
+  ];
+  const macroKcalSum = macroKcal.reduce((sum, macro) => sum + macro.kcal, 0);
+  const macroShares = macroKcal.map((macro) => ({
+    ...macro,
+    percent: macroKcalSum > 0 ? Math.round((macro.kcal / macroKcalSum) * 100) : 0,
+  }));
 
   return (
     <div className="flex flex-col gap-8">
@@ -96,6 +99,7 @@ export function NutritionPlanView({
         title="Výživový plán"
         actions={
           <>
+            <NutritionPlanHelp />
             <TextLink
               href={`/client/plan/${assignmentId}/tisk`}
               newTab
@@ -105,34 +109,52 @@ export function NutritionPlanView({
               <Printer className="size-4" strokeWidth={1.75} />
               Vytisknout / PDF
             </TextLink>
-            <TextLink
-              href={`/client/plan/${assignmentId}/pruvodce`}
-              variant="quiet"
-              className="flex shrink-0 items-center gap-1.5 text-sm"
-            >
-              <BookOpen className="size-4" strokeWidth={1.75} />
-              Průvodce výživou
-            </TextLink>
-            <NutritionPlanHelp />
           </>
         }
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Denní příjem</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <MacroSplitRing
-            dailyKcal={plan.dailyKcal}
-            proteinG={plan.proteinG}
-            carbG={plan.carbG}
-            fatG={plan.fatG}
-          />
-        </CardContent>
-      </Card>
-
-      <NutritionGuideEntry assignmentId={assignmentId} />
+      {/* Top row, two halves: the day's numbers on a muted card (the Skóre
+          formy look), the ways into Průvodce výživou and Recepty beside it. */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Card className="bg-muted">
+          <CardContent className="flex flex-col gap-5 sm:gap-6">
+            <Stat
+              size="lg"
+              value={`${plan.dailyKcal} kcal`}
+              label={
+                <span className="inline-flex items-center gap-1">
+                  <Flame className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden />
+                  denní příjem
+                </span>
+              }
+            />
+            {/* Exactly a third each, like columns; the makroživina icon sits
+                quietly by its name, as in the Jídla dne rows below. */}
+            <div className="grid grid-cols-3 gap-4 border-t border-border pt-5 sm:pt-6">
+              {macroShares.map((macro) => {
+                const MacroIcon = MACRO_ICON[macro.label];
+                return (
+                  <Stat
+                    key={macro.label}
+                    value={`${macro.grams} g`}
+                    label={
+                      <span className="inline-flex items-center gap-1">
+                        <MacroIcon className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden />
+                        {macro.label}
+                      </span>
+                    }
+                    caption={`${macro.percent} % energie`}
+                  />
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+        <div className="flex flex-col gap-4">
+          <NutritionGuideEntry assignmentId={assignmentId} className="flex-1" />
+          <RecipesEntry assignmentId={assignmentId} className="flex-1" />
+        </div>
+      </div>
 
       <div className="flex flex-col gap-3">
         <h3 className="text-h2 text-foreground">Jídla dne</h3>
@@ -156,31 +178,28 @@ export function NutritionPlanView({
               <Link
                 key={target.id}
                 href={`/client/plan/${assignmentId}/${MEAL_TYPE_TO_SLUG[target.mealType]}`}
+                className="group"
               >
                 <Card interactive>
-                  <CardContent className="flex flex-col gap-3">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <IconChip>
-                        {Icon && <Icon className="size-4.5" strokeWidth={1.75} />}
-                      </IconChip>
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  {/* One row: what jídlo and its share of the day, then its
+                      makroživiny and the arrow in. Skóre is on the jídlo's
+                      own page. */}
+                  <CardContent className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <IconChip>
+                      {Icon && <Icon className="size-4.5" strokeWidth={1.75} />}
+                    </IconChip>
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="flex flex-wrap items-center gap-2">
                         <span className="font-medium text-foreground">{target.mealType}</span>
-                        {!hasItems && (
-                          <span className="text-xs text-muted-foreground">
-                            obsah se připravuje
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1.5">
                         <Badge variant="outline">
                           {target.pctOfDaily} % dne · {mealKcal} kcal
                         </Badge>
-                        {target.requiredScore !== null && (
-                          <Badge variant="outline">skóre {target.requiredScore}</Badge>
-                        )}
-                      </div>
+                      </span>
+                      {!hasItems && (
+                        <span className="text-xs text-muted-foreground">obsah se připravuje</span>
+                      )}
                     </div>
-                    <div className="flex items-center gap-3 border-t border-border pt-3 text-xs font-medium text-muted-foreground">
+                    <div className="flex items-center gap-3 text-xs font-medium text-muted-foreground">
                       <span className="flex items-center gap-1" title="Bílkoviny">
                         <BilkovinyIcon className="size-3.5 shrink-0" strokeWidth={1.5} />
                         <span className="tabular-nums">{Math.round(proteinG)} g</span>
@@ -194,6 +213,10 @@ export function NutritionPlanView({
                         <span className="tabular-nums">{Math.round(fatG)} g</span>
                       </span>
                     </div>
+                    <ChevronRight
+                      className="ml-2 size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                      aria-hidden
+                    />
                   </CardContent>
                 </Card>
               </Link>
@@ -201,37 +224,6 @@ export function NutritionPlanView({
           })}
         </div>
       </div>
-
-      {recipes.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <h3 className="text-h2 text-foreground">
-            Vzorové recepty
-          </h3>
-          <div className="flex flex-col gap-4">
-            {sortedTargets
-              .filter((target) => (recipesByMealType.get(target.mealType) ?? []).length > 0)
-              .map((target) => (
-                <div key={target.id} className="flex flex-col gap-2">
-                  <h4 className="text-h4 text-muted-foreground">
-                    {target.mealType}
-                  </h4>
-                  <div className="flex flex-col gap-2">
-                    {recipesByMealType.get(target.mealType)!.map((recipe) => (
-                      <Card key={recipe.id}>
-                        <CardHeader>
-                          <CardTitle className="text-base">{recipe.name}</CardTitle>
-                        </CardHeader>
-                        <CardContent className="text-sm text-muted-foreground">
-                          {recipe.description}
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-              ))}
-          </div>
-        </div>
-      )}
 
       {substitutions.length > 0 && (
         <Accordion>

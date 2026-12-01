@@ -8,8 +8,8 @@ const meta = {
   component: IconChip,
   args: { children: <Dumbbell strokeWidth={1.5} /> },
   argTypes: {
-    size: { control: "select", options: ["sm", "md", "lg", "xl"] },
-    tone: { control: "select", options: ["neutral", "success", "warning", "danger", "emphasis"] },
+    size: { control: "select", options: ["xs", "sm", "md", "lg", "xl"] },
+    tone: { control: "select", options: ["neutral", "strong", "success", "warning", "danger", "emphasis"] },
   },
 } satisfies Meta<typeof IconChip>
 
@@ -22,7 +22,7 @@ export const Výchozí: Story = {}
 export const Velikosti: Story = {
   render: (args) => (
     <div className="flex items-center gap-3">
-      {(["sm", "md", "lg", "xl"] as const).map((size) => (
+      {(["xs", "sm", "md", "lg", "xl"] as const).map((size) => (
         <IconChip key={size} {...args} size={size} />
       ))}
     </div>

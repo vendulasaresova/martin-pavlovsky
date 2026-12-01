@@ -612,6 +612,159 @@ export async function updateMyClientPortionNote(
   return { ok: true as const };
 }
 
+// The heart on a recipe: save it to the client's favourites, or remove it.
+export async function setMyRecipeFavorite(recipeId: string, favorite: boolean) {
+  const client = await getCurrentClient();
+  const supabase = await createClient();
+
+  const { error } = favorite
+    ? await supabase
+        .from("client_recipe_favorites")
+        .upsert(
+          { client_id: client.id, recipe_id: recipeId },
+          { onConflict: "client_id,recipe_id", ignoreDuplicates: true }
+        )
+    : await supabase
+        .from("client_recipe_favorites")
+        .delete()
+        .eq("client_id", client.id)
+        .eq("recipe_id", recipeId);
+
+  if (error) return { ok: false as const, error: "Nepodařilo se to uložit." };
+  revalidatePath("/client/plan", "layout");
+  return { ok: true as const };
+}
+
+// "Přidat vlastní recept": the client picks foods from their plan's jídlo
+// (one per makroživina, in the builder) and adds a name, time, what goes
+// in to taste and the steps. Only the chosen food item ids come from the
+// client: which foods and which tuk row they are is read here from the plan
+// itself (through the client's own RLS). Stored in the recipe library with
+// client_id set, so it works like any recipe (their grams, favourites) and
+// only they see it.
+export async function saveMyRecipe(
+  assignmentId: string,
+  mealType: string,
+  foodItemIds: string[],
+  formData: FormData
+) {
+  const client = await getCurrentClient();
+  const supabase = await createClient();
+
+  const title = String(formData.get("title") ?? "").trim().slice(0, 80);
+  const extras = String(formData.get("extras") ?? "").trim().slice(0, 300) || null;
+  // One field per step (RecipeStepsField); a line break inside one splits it too.
+  const steps = formData
+    .getAll("steps")
+    .flatMap((value) => String(value).split("\n"))
+    .map((step) => step.trim())
+    .filter(Boolean)
+    .slice(0, 15);
+  const minutes = Math.min(Math.max(Math.round(Number(formData.get("minutes")) || 15), 1), 600);
+  if (!title) return { ok: false as const, error: "Napiš název receptu." };
+  if (steps.length === 0) return { ok: false as const, error: "Napiš aspoň jeden krok postupu." };
+  if (foodItemIds.length < 2 || foodItemIds.length > 3) {
+    return { ok: false as const, error: "Vyber suroviny do receptu." };
+  }
+
+  const { data: rows, error: rowsError } = await supabase
+    .from("nutrition_plan_food_items")
+    .select("id, foodId:food_id, score, assignmentId:assignment_id, food:nutrition_foods ( name, macro )")
+    .in("id", foodItemIds)
+    .returns<
+      {
+        id: string;
+        foodId: string;
+        score: number | null;
+        assignmentId: string;
+        food: { name: string; macro: string } | null;
+      }[]
+    >();
+  if (
+    rowsError ||
+    !rows ||
+    rows.length !== foodItemIds.length ||
+    rows.some((row) => row.assignmentId !== assignmentId || !row.food)
+  ) {
+    return { ok: false as const, error: "Recept se nepodařilo uložit." };
+  }
+
+  const tuk = rows.find((row) => row.food!.macro === "Tuky");
+  const ingredients = rows.map((row) => {
+    const name = row.food!.name.replace(/\s*\(.*\)$/, "");
+    return {
+      foodId: row.foodId,
+      slot: row.food!.macro,
+      share: 1,
+      label: name.charAt(0).toLocaleLowerCase("cs") + name.slice(1),
+    };
+  });
+
+  const { data: saved, error } = await supabase
+    .from("nutrition_recipe_library")
+    .insert({
+      client_id: client.id,
+      meal_types: [mealType],
+      title,
+      minutes,
+      extras,
+      steps,
+      ingredients,
+      tuky_score: tuk?.score ?? null,
+    })
+    .select("id")
+    .single<{ id: string }>();
+  if (error || !saved) return { ok: false as const, error: "Recept se nepodařilo uložit." };
+
+  revalidatePath(`/client/plan/${assignmentId}`, "layout");
+  return { ok: true as const, recipeId: saved.id };
+}
+
+// Edits the text of one of the client's own recipes (name, time, what goes
+// in to taste, steps). The foods stay: a different combination is a new
+// recipe. RLS allows only their own.
+export async function updateMyRecipe(assignmentId: string, recipeId: string, formData: FormData) {
+  const client = await getCurrentClient();
+  const supabase = await createClient();
+
+  const title = String(formData.get("title") ?? "").trim().slice(0, 80);
+  const extras = String(formData.get("extras") ?? "").trim().slice(0, 300) || null;
+  // One field per step (RecipeStepsField); a line break inside one splits it too.
+  const steps = formData
+    .getAll("steps")
+    .flatMap((value) => String(value).split("\n"))
+    .map((step) => step.trim())
+    .filter(Boolean)
+    .slice(0, 15);
+  const minutes = Math.min(Math.max(Math.round(Number(formData.get("minutes")) || 15), 1), 600);
+  if (!title) return { ok: false as const, error: "Napiš název receptu." };
+  if (steps.length === 0) return { ok: false as const, error: "Napiš aspoň jeden krok postupu." };
+
+  const { error } = await supabase
+    .from("nutrition_recipe_library")
+    .update({ title, minutes, extras, steps })
+    .eq("id", recipeId)
+    .eq("client_id", client.id);
+  if (error) return { ok: false as const, error: "Recept se nepodařilo uložit." };
+
+  revalidatePath(`/client/plan/${assignmentId}`, "layout");
+  return { ok: true as const };
+}
+
+// Deletes one of the client's own recipes (RLS allows only their own).
+export async function deleteMyRecipe(assignmentId: string, recipeId: string) {
+  const client = await getCurrentClient();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("nutrition_recipe_library")
+    .delete()
+    .eq("id", recipeId)
+    .eq("client_id", client.id);
+  if (error) return { ok: false as const, error: "Recept se nepodařilo smazat." };
+  revalidatePath(`/client/plan/${assignmentId}`, "layout");
+  return { ok: true as const };
+}
+
 export async function addMyInbodyMeasurement(formData: FormData) {
   const client = await getCurrentClient();
   const supabase = await createClient();

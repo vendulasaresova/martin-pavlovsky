@@ -1,3 +1,4 @@
+import type { LibraryRecipe } from "@/lib/recipe-library";
 import { createClient } from "@/lib/supabase/server";
 
 export type NutritionPlanMealTarget = {
@@ -483,4 +484,36 @@ export async function getNutritionPlanDetail(
     deficitSurplus: plan.deficitSurplus,
     mealTargets,
   };
+}
+
+// The recipes the current client saved (client_recipe_favorites, RLS
+// scopes it to them).
+export async function getMyRecipeFavorites(): Promise<Set<string>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("client_recipe_favorites")
+    .select("recipeId:recipe_id")
+    .returns<{ recipeId: string }[]>();
+  if (error) throw error;
+  return new Set((data ?? []).map((row) => row.recipeId));
+}
+
+// Recepty (nutrition_recipe_library) for one jídlo, in Martin's order. Who
+// they fit and with what grams is decided per client by recipeForClient
+// (src/lib/recipe-library.ts).
+// Without a mealType: the whole library.
+export async function getLibraryRecipes(mealType?: string): Promise<LibraryRecipe[]> {
+  const supabase = await createClient();
+  let query = supabase
+    .from("nutrition_recipe_library")
+    .select(
+      "id, mealTypes:meal_types, title, intro, minutes, extras, tip, image, clientId:client_id, steps, ingredients, tukyScore:tuky_score"
+    )
+    .eq("active", true);
+  if (mealType) query = query.contains("meal_types", [mealType]);
+  const { data, error } = await query
+    .order("sort_order", { ascending: true })
+    .returns<LibraryRecipe[]>();
+  if (error) throw error;
+  return data ?? [];
 }

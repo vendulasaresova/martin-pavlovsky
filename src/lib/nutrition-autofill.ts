@@ -1,3 +1,5 @@
+import type { NutritionFood } from "@/lib/db/queries/nutrition";
+
 // Auto-fill math for the admin nutrition editor's food grid. Mirrors a
 // classic "food exchange" system: within one meal, every food in a macro
 // column that's worth the same score should deliver roughly the same
@@ -708,4 +710,33 @@ export function computeMealSeedFoodItemRows({
     });
   }
   return rows;
+}
+
+// Mirrors MacroSection/FoodTable's own tierFor in the admin editor — a
+// manual Skóre override (persisted on the row) always wins, otherwise it's
+// derived live from the food's own per-100g density. "D" (doplněk) is
+// stored as 0.
+export function getFoodItemTier(
+  item: { macro: string; name: string; score: number | null; foodId: string },
+  foodsById: Map<string, Pick<NutritionFood, "energyKcalPer100g" | "carbGPer100g" | "proteinGPer100g">>
+): number | "D" | null {
+  if (item.score != null) return item.score === 0 ? "D" : item.score;
+  if (item.macro === "Tuky") return null;
+  const food = foodsById.get(item.foodId);
+  if (!food || food.energyKcalPer100g == null) return null;
+  if (item.macro === "Sacharidy" && food.carbGPer100g != null) {
+    return effectiveSacharidyTier({
+      name: item.name,
+      energyKcalPer100g: food.energyKcalPer100g,
+      carbGPer100g: food.carbGPer100g,
+    });
+  }
+  if (item.macro === "Bílkoviny" && food.proteinGPer100g != null) {
+    return effectiveBilkovinyTier({
+      name: item.name,
+      energyKcalPer100g: food.energyKcalPer100g,
+      proteinGPer100g: food.proteinGPer100g,
+    });
+  }
+  return null;
 }

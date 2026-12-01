@@ -56,43 +56,40 @@ export function MacroSplitRing({
     };
   });
 
+  const ring = (
+    <svg
+      width={SIZE}
+      height={SIZE}
+      viewBox={`0 0 ${SIZE} ${SIZE}`}
+      role="img"
+      aria-label={`Denní příjem ${dailyKcal} kcal, rozložení bílkovin, sacharidů a tuků`}
+    >
+      <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" stroke="var(--border)" strokeWidth={STROKE} />
+      {arcs.map(
+        (arc) =>
+          arc.fraction > 0 && (
+            <circle
+              key={arc.key}
+              cx={SIZE / 2}
+              cy={SIZE / 2}
+              r={RADIUS}
+              fill="none"
+              stroke="var(--foreground)"
+              strokeOpacity={arc.opacity}
+              strokeWidth={STROKE}
+              strokeDasharray={arc.dashArray}
+              strokeDashoffset={arc.dashOffset}
+              transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
+            />
+          )
+      )}
+    </svg>
+  );
+
   return (
     <div className="flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-6">
       <div className="relative shrink-0" style={{ width: SIZE, height: SIZE }}>
-        <svg
-          width={SIZE}
-          height={SIZE}
-          viewBox={`0 0 ${SIZE} ${SIZE}`}
-          role="img"
-          aria-label={`Denní příjem ${dailyKcal} kcal, rozložení bílkovin, sacharidů a tuků`}
-        >
-          <circle
-            cx={SIZE / 2}
-            cy={SIZE / 2}
-            r={RADIUS}
-            fill="none"
-            stroke="var(--border)"
-            strokeWidth={STROKE}
-          />
-          {arcs.map(
-            (arc) =>
-              arc.fraction > 0 && (
-                <circle
-                  key={arc.key}
-                  cx={SIZE / 2}
-                  cy={SIZE / 2}
-                  r={RADIUS}
-                  fill="none"
-                  stroke="var(--foreground)"
-                  strokeOpacity={arc.opacity}
-                  strokeWidth={STROKE}
-                  strokeDasharray={arc.dashArray}
-                  strokeDashoffset={arc.dashOffset}
-                  transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
-                />
-              )
-          )}
-        </svg>
+        {ring}
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span
             className={

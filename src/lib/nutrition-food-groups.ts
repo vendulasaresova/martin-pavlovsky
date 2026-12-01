@@ -10,6 +10,10 @@ export const FOOD_GROUP_ORDER: Record<string, string[]> = {
 
 export const OTHER_FOOD_GROUP = "Ostatní";
 
+// The order the client picks in (nápověda: bílkoviny → sacharidy → tuky),
+// on screen and in print.
+export const CLIENT_MACRO_ORDER = ["Bílkoviny", "Sacharidy", "Tuky"];
+
 // Position of a druh within its macro, for sorting; unknown or missing last.
 export function foodGroupRank(macro: string, group: string | null): number {
   const index = group ? (FOOD_GROUP_ORDER[macro] ?? []).indexOf(group) : -1;

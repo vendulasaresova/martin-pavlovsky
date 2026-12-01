@@ -21,8 +21,21 @@ function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
   return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
 }
 
-function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
+// Opens almost at once (Base UI waits 600 ms by default, which felt like
+// nothing happens) and shows a pointer, so it reads as something to point at.
+function TooltipTrigger({ delay = 100, className, ...props }: TooltipPrimitive.Trigger.Props) {
+  return (
+    <TooltipPrimitive.Trigger
+      data-slot="tooltip-trigger"
+      delay={delay}
+      className={
+        typeof className === "function"
+          ? (state) => cn("cursor-pointer", className(state))
+          : cn("cursor-pointer", className)
+      }
+      {...props}
+    />
+  )
 }
 
 function TooltipContent({

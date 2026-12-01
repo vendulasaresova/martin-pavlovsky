@@ -785,6 +785,20 @@
       "when": 1793610000000,
       "tag": "0113_nutrition_food_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1793620000000,
+      "tag": "0114_nutrition_recipe_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1793630000000,
+      "tag": "0115_client_recipe_favorites",
+      "breakpoints": true
     }
   ]
 }

@@ -8,11 +8,10 @@ import { Badge } from "@/design-system/atoms/badge";
 import type { NutritionFood } from "@/lib/db/queries/nutrition";
 import { MACRO_ICON } from "@/lib/nutrition-macro-icons";
 import {
-  effectiveBilkovinyTier,
-  effectiveSacharidyTier,
   formatHouseholdPortionNote,
+  getFoodItemTier,
 } from "@/lib/nutrition-autofill";
-import { foodGroupLabel, foodGroupRank } from "@/lib/nutrition-food-groups";
+import { CLIENT_MACRO_ORDER, foodGroupLabel, foodGroupRank } from "@/lib/nutrition-food-groups";
 import { IconChip } from "@/design-system/atoms/icon-chip";
 import { Card } from "@/design-system/molecules/card";
 import { IconButton } from "@/design-system/atoms/icon-button";
@@ -32,34 +31,9 @@ export type FoodItem = {
   energyKcal: number;
 };
 
-// Mirrors MacroSection/FoodTable's own tierFor in the admin editor — a
-// manual Skóre override (persisted on the row) always wins, otherwise it's
-// derived live from the food's own per-100g density. "D" (doplněk) is
-// stored as 0.
-export function getFoodItemTier(
-  item: Pick<FoodItem, "macro" | "name" | "score" | "foodId">,
-  foodsById: Map<string, NutritionFood>
-): number | "D" | null {
-  if (item.score != null) return item.score === 0 ? "D" : item.score;
-  if (item.macro === "Tuky") return null;
-  const food = foodsById.get(item.foodId);
-  if (!food || food.energyKcalPer100g == null) return null;
-  if (item.macro === "Sacharidy" && food.carbGPer100g != null) {
-    return effectiveSacharidyTier({
-      name: item.name,
-      energyKcalPer100g: food.energyKcalPer100g,
-      carbGPer100g: food.carbGPer100g,
-    });
-  }
-  if (item.macro === "Bílkoviny" && food.proteinGPer100g != null) {
-    return effectiveBilkovinyTier({
-      name: item.name,
-      energyKcalPer100g: food.energyKcalPer100g,
-      proteinGPer100g: food.proteinGPer100g,
-    });
-  }
-  return null;
-}
+// Lives in lib/nutrition-autofill.ts (a plain module, so the server can use
+// it too, e.g. the recipe library); re-exported for this file's callers.
+export { getFoodItemTier };
 
 // Splits off a trailing "(detail)" parenthetical, e.g. "lžíce (syrové)" →
 // ["lžíce", "syrové"] — shared by FoodNameCell and PortionCell so a food
@@ -141,9 +115,9 @@ function PortionCell({
   );
 }
 
-// The order the client picks in (nápověda: bílkoviny → sacharidy → tuky),
-// same as the printed plan.
-export const CLIENT_MACRO_ORDER = ["Bílkoviny", "Sacharidy", "Tuky"];
+// Lives in lib/nutrition-food-groups.ts (a plain module, so Server
+// Components can read it too); re-exported for this file's client callers.
+export { CLIENT_MACRO_ORDER };
 
 // How a macro's foods are listed to the client (and on the printed plan):
 // grouped by druh (Maso, Ryby, Pečivo, Přílohy, ... in FOOD_GROUP_ORDER), the

@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { Printer } from "lucide-react";
 
+import { MealBuilderSheet } from "@/components/client/meal-builder-sheet";
 import { MealFoodsTable } from "@/components/client/meal-foods-table";
-import { NutritionPlanHelp } from "@/components/client/nutrition-plan-help";
 import { Badge } from "@/design-system/atoms/badge";
 import {
   Card,
@@ -13,6 +13,7 @@ import {
 import { getCurrentClient } from "@/lib/auth/get-current-client";
 import { backfillMissingMealFoodItems } from "@/lib/db/mutations/nutrition";
 import {
+  getLibraryRecipes,
   getNutritionFoods,
   getNutritionPlan,
   getNutritionRecipes,
@@ -20,7 +21,10 @@ import {
 import { MEAL_TYPE_ICON, mealTypeFromSlug } from "@/lib/nutrition-meal-slugs";
 import { DEFAULT_REQUIRED_SCORE, mealMacroTargetGrams } from "@/lib/nutrition-autofill";
 import { BackLink } from "@/design-system/atoms/back-link";
-import { TextLink } from "@/design-system/atoms/text-link";
+import { LinkButton } from "@/design-system/atoms/link-button";
+import { ItemList, ListItem } from "@/design-system/molecules/list-item";
+import { SectionHeader } from "@/design-system/molecules/section-header";
+import { recipeForClient, type ClientRecipe } from "@/lib/recipe-library";
 import { PageContainer } from "@/design-system/layout/page-container";
 
 export default async function ClientMealPage({
@@ -51,15 +55,24 @@ export default async function ClientMealPage({
     mealType,
   });
 
-  const [freshData, foods, recipes] = await Promise.all([
+  const [freshData, foods, recipes, libraryRecipes] = await Promise.all([
     getNutritionPlan(assignmentId).then((d) => d ?? data),
     getNutritionFoods(),
     getNutritionRecipes([mealType]),
+    getLibraryRecipes(mealType),
   ]);
   const items = freshData.foodItems.filter(
     (item) => item.mealTargetId === target.id
   );
   const Icon = MEAL_TYPE_ICON[mealType];
+  const requiredScore = target.requiredScore ?? DEFAULT_REQUIRED_SCORE;
+
+  // Recepty from the shared library that fit this client's jídlo, with
+  // their own grams (see recipeForClient).
+  const foodsById = new Map(foods.map((food) => [food.id, food]));
+  const clientRecipes = libraryRecipes
+    .map((recipe) => recipeForClient(recipe, items, foodsById, requiredScore))
+    .filter((recipe): recipe is ClientRecipe => recipe !== null);
 
   return (
     <PageContainer>
@@ -71,19 +84,27 @@ export default async function ClientMealPage({
         {target.requiredScore !== null && (
           <Badge variant="outline">skóre {target.requiredScore}</Badge>
         )}
-        <div className="ml-auto flex items-center gap-4">
+        {/* Secondary on the left, primary on the right. */}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {/* Same destination as the overview's own print link — the
               printed document is always the whole plan (see
               nutrition-plan-print.tsx), not just this one chod, so there's
               nothing meal-specific to generate here. */}
-          <TextLink
-            href={`/client/plan/${assignmentId}/tisk`}
-            newTab
-           variant="quiet" className="flex shrink-0 items-center gap-1.5 text-sm">
-            <Printer className="size-4" strokeWidth={1.75} />
+          <LinkButton href={`/client/plan/${assignmentId}/tisk`} newTab variant="outline">
+            <Printer />
             Vytisknout / PDF
-          </TextLink>
-          <NutritionPlanHelp />
+          </LinkButton>
+          {/* "Přidat vlastní recept" opens a panel over the page; the tables stay as they are. */}
+          {items.length > 0 && (
+            <MealBuilderSheet
+              assignmentId={assignmentId}
+              mealType={mealType}
+              requiredScore={requiredScore}
+              mealKcal={Math.round((freshData.plan.dailyKcal * target.pctOfDaily) / 100)}
+              items={items}
+              foods={foods}
+            />
+          )}
         </div>
       </div>
 
@@ -97,7 +118,31 @@ export default async function ClientMealPage({
         </Card>
       )}
 
-      {recipes.length > 0 && (
+      {/* Recepty from the shared library when some fit this client; the old
+          text-only "Příklady jídel" until then. */}
+      {clientRecipes.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          <SectionHeader title="Recepty" />
+          <ItemList>
+            {clientRecipes.map((recipe) => (
+              <ListItem
+                key={recipe.id}
+                href={`/client/plan/${assignmentId}/recepty/${recipe.id}?jidlo=${mealSlug}`}
+                title={recipe.title}
+                meta={
+                  recipe.clientId && (
+                    <Badge variant="muted" className="font-normal">
+                      Tvůj recept
+                    </Badge>
+                  )
+                }
+                description={`${recipe.minutes} min · ${recipe.totalKcal} kcal`}
+              />
+            ))}
+          </ItemList>
+        </section>
+      ) : (
+        recipes.length > 0 && (
         <div className="flex flex-col gap-3">
           <h2 className="text-h4 text-muted-foreground">
             Příklady jídel
@@ -115,6 +160,7 @@ export default async function ClientMealPage({
             ))}
           </div>
         </div>
+      )
       )}
     </PageContainer>
   );

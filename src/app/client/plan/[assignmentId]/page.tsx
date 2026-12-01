@@ -9,7 +9,6 @@ import { getBookableServices } from "@/lib/db/queries/services";
 import {
   getClientNutritionPlanAssignmentId,
   getNutritionPlan,
-  getNutritionRecipes,
   getNutritionSubstitutions,
 } from "@/lib/db/queries/nutrition";
 import { PageContainer } from "@/design-system/layout/page-container";
@@ -53,11 +52,7 @@ export default async function ClientPlanPage({
     );
   }
 
-  const mealTypes = [...new Set(data.mealTargets.map((target) => target.mealType))];
-  const [substitutions, recipes] = await Promise.all([
-    getNutritionSubstitutions(),
-    getNutritionRecipes(mealTypes),
-  ]);
+  const substitutions = await getNutritionSubstitutions();
 
   return (
     <PageContainer>
@@ -66,7 +61,6 @@ export default async function ClientPlanPage({
         plan={data.plan}
         mealTargets={data.mealTargets}
         foodItems={data.foodItems}
-        recipes={recipes}
         substitutions={substitutions}
       />
     </PageContainer>

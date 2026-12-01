@@ -1119,11 +1119,106 @@ export const nutritionPlanRemovedFoods = pgTable(
   ]
 ).enableRLS();
 
-// Retired along with selectedByClient above (nutrition_plan_food_items) —
-// was a client's own saved "this combination works for me" pick for one
-// meal type, built on top of the checking-off-foods feature that's gone
-// now. No app code reads or writes this table anymore; kept for any
-// existing rows rather than dropped outright.
+// Recepty: one shared library written with Martin and stored by migration
+// (0114). Ingredients name foods and their share of each slot (bílkoviny /
+// sacharidy / tuky), never amounts: each client gets their own grams from
+// their plan, see recipeForClient in src/lib/recipe-library.ts.
+export const nutritionRecipeLibrary = pgTable(
+  "nutrition_recipe_library",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    mealTypes: text("meal_types").array().notNull(),
+    title: text("title").notNull(),
+    intro: text("intro"),
+    minutes: integer("minutes").notNull(),
+    extras: text("extras"),
+    tip: text("tip"),
+    // Photo path under /public, e.g. "/recepty/losos-batat.jpg"; null = none yet.
+    image: text("image"),
+    steps: jsonb("steps").notNull(), // string[]
+    ingredients: jsonb("ingredients").notNull(), // { foodId, slot, share, label? }[]
+    tukyScore: integer("tuky_score"),
+    // Null = our shared library; set = this client's own recipe.
+    clientId: uuid("client_id").references(() => clients.id, { onDelete: "cascade" }),
+    active: boolean("active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    pgPolicy("nutrition_recipe_library_select_client", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id is null or client_id = current_client_id()`,
+    }),
+    pgPolicy("nutrition_recipe_library_select_provider", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id is null or client_id in (
+        select id from clients
+        where provider_id in (select id from providers where auth_user_id = auth.uid())
+      )`,
+    }),
+    pgPolicy("nutrition_recipe_library_insert_client", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`client_id = current_client_id()`,
+    }),
+    pgPolicy("nutrition_recipe_library_update_client", {
+      for: "update",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+      withCheck: sql`client_id = current_client_id()`,
+    }),
+    pgPolicy("nutrition_recipe_library_delete_client", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+    }),
+  ]
+).enableRLS();
+
+// A client's saved recipes (the heart on a recipe), the "Oblíbené" filter
+// on the Recepty page.
+export const clientRecipeFavorites = pgTable(
+  "client_recipe_favorites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    recipeId: uuid("recipe_id")
+      .notNull()
+      .references(() => nutritionRecipeLibrary.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("client_recipe_favorites_client_recipe_unique").on(table.clientId, table.recipeId),
+    pgPolicy("client_recipe_favorites_select_client", {
+      for: "select",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+    }),
+    pgPolicy("client_recipe_favorites_insert_client", {
+      for: "insert",
+      to: "authenticated",
+      withCheck: sql`client_id = current_client_id()`,
+    }),
+    pgPolicy("client_recipe_favorites_delete_client", {
+      for: "delete",
+      to: "authenticated",
+      using: sql`client_id = current_client_id()`,
+    }),
+  ]
+).enableRLS();
+
+// "Moje jídla": a combination the client put together in the meal builder
+// ("Poskládat") and saved for one meal type, as a jsonb snapshot of the
+// foods with their grams at that time. Read and written by the client
+// (saveMyMealCombo / deleteMyMealCombo in client/actions.ts).
 export const clientNutritionFavorites = pgTable(
   "client_nutrition_favorites",
   {
