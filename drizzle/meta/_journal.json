@@ -799,6 +799,13 @@
       "when": 1793630000000,
       "tag": "0115_client_recipe_favorites",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1793640000000,
+      "tag": "0116_production_seed_data",
+      "breakpoints": true
     }
   ]
 }
