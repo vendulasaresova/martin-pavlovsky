@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { ChefHat } from "lucide-react";
 
 import { RecipeBrowser } from "@/components/client/recipe-browser";
 import { PageContainer } from "@/design-system/layout/page-container";
@@ -28,7 +27,7 @@ export default async function ClientRecipesPage({ params }: PageProps<"/client/p
       />
 
       {withRecipes.length === 0 ? (
-        <EmptyState variant="card" icon={<ChefHat strokeWidth={1.5} />} title="Recepty připravuju">
+        <EmptyState variant="pending" title="Recepty připravuju">
           Brzy tu najdeš jídla podle svého plánu.
         </EmptyState>
       ) : (

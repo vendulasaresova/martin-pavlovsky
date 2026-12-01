@@ -19,6 +19,7 @@ import { IconChip } from "@/design-system/atoms/icon-chip";
 import { PageHeader } from "@/design-system/layout/page-header";
 import { DataTable } from "@/design-system/organisms/data-table";
 import { PageContainer } from "@/design-system/layout/page-container";
+import { EmptyState } from "@/design-system/molecules/empty-state";
 
 function ExerciseCountLabel(count: number) {
   if (count === 1) return "1 cvik";
@@ -86,18 +87,9 @@ export default async function ClientTrainingPlanPage({
       />
 
       {plan.days.every((day) => day.exercises.length === 0) ? (
-        <Card>
-          <CardContent>
-            <div className="flex flex-col items-center gap-3 py-10 text-center">
-              <IconChip size="xl">
-                <Dumbbell className="size-5" strokeWidth={1.5} />
-              </IconChip>
-              <p className="text-sm text-muted-foreground">
-                Obsah plánu se připravuje. Brzy tu najdeš rozpis tréninků.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        <EmptyState variant="pending" title="Obsah plánu připravuju">
+          Brzy tu najdeš rozpis tréninků.
+        </EmptyState>
       ) : (
         // A plan has exactly one day under the hood (see
         // TrainingPlanDaysEditor) — its exercises are shown directly under

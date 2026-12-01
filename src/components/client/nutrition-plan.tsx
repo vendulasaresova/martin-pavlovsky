@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ChevronRight, Flame, Printer } from "lucide-react";
+import { ArrowRight, ChevronRight, Flame, Hourglass, Printer } from "lucide-react";
 
 import {
   Accordion,
@@ -160,8 +160,8 @@ export function NutritionPlanView({
       <div className="flex flex-col gap-3">
         <h3 className="text-h2 text-foreground">Jídla dne</h3>
         {sortedTargets.length === 0 && (
-          <EmptyState>
-            Rozpis jednotlivých jídel se připravuje.
+          <EmptyState variant="pending" title="Jídla připravuju">
+            Rozpis jednotlivých jídel tu najdeš, jakmile bude hotový.
           </EmptyState>
         )}
         <div className="flex flex-col gap-2">
@@ -198,7 +198,10 @@ export function NutritionPlanView({
                           </Badge>
                         </span>
                         {!hasItems && (
-                          <span className="text-xs text-muted-foreground">obsah se připravuje</span>
+                          <Badge variant="muted" className="w-fit font-normal">
+                            <Hourglass />
+                            Připravuje se
+                          </Badge>
                         )}
                       </div>
                       <div className="flex items-center gap-3 text-xs font-medium text-muted-foreground">

@@ -1,3 +1,4 @@
+import { Hourglass } from "lucide-react"
 import type * as React from "react"
 
 import { IconChip } from "@/design-system/atoms/icon-chip"
@@ -9,9 +10,10 @@ type EmptyStateProps = {
   /**
    * `card`: a card of its own in place of the missing list. `inline`: one quiet sentence.
    * `placeholder`: centered inside a widget that's already a card (an empty chart), no card of
-   * its own.
+   * its own. `pending`: something being prepared for the client („Plán připravuju“), on the
+   * slate `emphasis` card with an hourglass, the one look for every „připravuje se“.
    */
-  variant?: "card" | "inline" | "placeholder"
+  variant?: "card" | "inline" | "placeholder" | "pending"
   /** Card and placeholder: an icon (in an IconChip) marking what's missing. */
   icon?: React.ReactNode
   /** Card and placeholder: a short heading, e.g. „Žádný další termín“. */
@@ -35,6 +37,19 @@ function EmptyState({ variant = "inline", icon, title, action, className, childr
       <p data-slot="empty-state" className={cn("text-sm text-muted-foreground", className)}>
         {children}
       </p>
+    )
+  }
+
+  if (variant === "pending") {
+    return (
+      <ActionCard
+        variant="emphasis"
+        icon={icon ?? <Hourglass strokeWidth={1.5} />}
+        title={title}
+        description={children}
+        action={action}
+        className={className}
+      />
     )
   }
 

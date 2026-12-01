@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Dumbbell } from "lucide-react";
 
 import { BookingSheet } from "@/components/client/booking-sheet";
-import { ComingSoonFeatures, ComingSoonStep } from "@/components/client/plan-coming-soon";
+import { ComingSoonFeatures } from "@/components/client/plan-coming-soon";
 import {
   ClientTrainingSessions,
   type TrainingSession,
@@ -25,10 +25,10 @@ import {
 } from "@/lib/db/queries/training";
 import { IconChip } from "@/design-system/atoms/icon-chip";
 import { BackLink } from "@/design-system/atoms/back-link";
-import { ItemList } from "@/design-system/molecules/list-item";
 import { PageHeader } from "@/design-system/layout/page-header";
 import { PageContainer } from "@/design-system/layout/page-container";
 import { TabsNav } from "@/design-system/molecules/tabs-nav";
+import { EmptyState } from "@/design-system/molecules/empty-state";
 
 // One plan in "Moje plány" — a card in a two-column grid, opening the
 // plan's full detail.
@@ -214,13 +214,9 @@ export default async function ClientTrainingPage({ searchParams }: PageProps<"/c
             // Same "připravuju" look as the Výživa tab before its plan is
             // published (NutritionComingSoon), just without the steps.
             <>
-              <ItemList>
-                <ComingSoonStep
-                  icon={<Dumbbell strokeWidth={1.5} />}
-                  title="Plán připravuju"
-                  description="Až bude hotový, dám ti vědět e-mailem a najdeš ho přesně tady."
-                />
-              </ItemList>
+              <EmptyState variant="pending" title="Plán připravuju">
+                Až bude hotový, dám ti vědět e-mailem a najdeš ho přesně tady.
+              </EmptyState>
               <ComingSoonFeatures
                 items={[
                   "Tréninky rozepsané cvik po cviku",

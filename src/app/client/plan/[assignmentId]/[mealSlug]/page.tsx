@@ -26,6 +26,7 @@ import { ItemList, ListItem } from "@/design-system/molecules/list-item";
 import { SectionHeader } from "@/design-system/molecules/section-header";
 import { recipeForClient, type ClientRecipe } from "@/lib/recipe-library";
 import { PageContainer } from "@/design-system/layout/page-container";
+import { EmptyState } from "@/design-system/molecules/empty-state";
 
 export default async function ClientMealPage({
   params,
@@ -111,11 +112,9 @@ export default async function ClientMealPage({
       {items.length > 0 ? (
         <MealFoodsTable assignmentId={assignmentId} items={items} foods={foods} />
       ) : (
-        <Card>
-          <CardContent className="py-8 text-center text-sm text-muted-foreground">
-            Tahle část plánu se ještě připravuje.
-          </CardContent>
-        </Card>
+        <EmptyState variant="pending" title={`${mealType} připravuju`}>
+          Až bude hotová, najdeš tady suroviny a porce pro tohle jídlo.
+        </EmptyState>
       )}
 
       {/* Recepty from the shared library when some fit this client; the old

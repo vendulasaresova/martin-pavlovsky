@@ -8,7 +8,7 @@ const meta = {
   title: "Molekuly/Zpětná vazba/EmptyState",
   component: EmptyState,
   args: { children: "Zatím žádná měření." },
-  argTypes: { variant: { control: "select", options: ["inline", "card", "placeholder"] } },
+  argTypes: { variant: { control: "select", options: ["inline", "card", "placeholder", "pending"] } },
 } satisfies Meta<typeof EmptyState>
 
 export default meta
@@ -59,5 +59,15 @@ export const Widget: Story = {
     icon: <Scale strokeWidth={1.5} />,
     title: "Tady uvidíš svou hmotnost",
     children: "Graf se ukáže po prvním vážení.",
+  },
+}
+
+/** Something being prepared for the client: the slate card with an hourglass, everywhere the same. */
+export const PripravujeSe: Story = {
+  name: "Připravuje se",
+  args: {
+    variant: "pending",
+    title: "Plán připravuju",
+    children: "Až bude hotový, dám ti vědět e-mailem a najdeš ho přesně tady.",
   },
 }
