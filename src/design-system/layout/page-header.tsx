@@ -36,9 +36,8 @@ function PageHeader({ title, back, eyebrow, description, meta, actions, classNam
             <h1 className="text-h1 text-foreground">{title}</h1>
             {meta}
           </div>
-          {/* On a phone the action buttons (not icon buttons or text links) go full width. */}
           {actions && (
-            <div data-slot="page-actions" className="flex flex-wrap items-center gap-2 print:hidden max-sm:w-full">
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
               {actions}
             </div>
           )}

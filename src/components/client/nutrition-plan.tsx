@@ -150,7 +150,8 @@ export function NutritionPlanView({
             </div>
           </CardContent>
         </Card>
-        <div className="flex flex-col gap-4">
+        {/* Same spacing between the two as between the Jídla dne cards. */}
+        <div className="flex flex-col gap-2">
           <NutritionGuideEntry assignmentId={assignmentId} className="flex-1" />
           <RecipesEntry assignmentId={assignmentId} className="flex-1" />
         </div>

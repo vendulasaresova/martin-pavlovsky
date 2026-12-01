@@ -85,7 +85,7 @@ export default async function ClientMealPage({
           <Badge variant="outline">skóre {target.requiredScore}</Badge>
         )}
         {/* Secondary on the left, primary on the right. */}
-        <div data-slot="page-actions" className="ml-auto flex flex-wrap items-center gap-2 max-sm:w-full">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {/* Same destination as the overview's own print link — the
               printed document is always the whole plan (see
               nutrition-plan-print.tsx), not just this one chod, so there's

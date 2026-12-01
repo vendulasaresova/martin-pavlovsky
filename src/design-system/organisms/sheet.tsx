@@ -106,13 +106,16 @@ function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-/** The actions, always at the bottom edge of the panel. Main action last (rightmost). */
+/**
+ * The actions, always at the bottom edge of the panel. Main action last (rightmost). Side by side;
+ * a lone button goes full width on a phone (a button is full width only when nothing shares its row).
+ */
 function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-footer"
       className={cn(
-        "flex shrink-0 flex-col-reverse gap-2 border-t px-6 py-4 sm:flex-row sm:justify-end",
+        "flex shrink-0 flex-wrap justify-end gap-2 border-t px-6 py-4 max-sm:[&>*:only-child]:w-full",
         className
       )}
       {...props}

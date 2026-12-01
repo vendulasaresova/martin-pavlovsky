@@ -33,14 +33,12 @@ const buttonVariants = cva(
           "text-inverse-foreground hover:bg-inverse-foreground/10 hover:text-inverse-foreground",
       },
       size: {
-        // default and sm follow the zone's density (R6, tokens/layout.css).
-        // In a page's actions (data-slot="page-actions", PageHeader) text
-        // buttons go full width on a phone; icon buttons don't.
+        // default and sm follow the zone's density (R6, tokens/layout.css)
         default:
-          "h-(--control-h) gap-1.5 px-2.5 max-sm:in-data-[slot=page-actions]:w-full has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        sm: "h-(--control-h-sm) gap-1 px-2.5 max-sm:in-data-[slot=page-actions]:w-full text-[0.8rem] in-data-[slot=button-group]:rounded-control has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+          "h-(--control-h) gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        sm: "h-(--control-h-sm) gap-1 px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-control has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         // The big call to action: 40 px with wide padding in every zone, 48 px on a phone.
-        xl: "h-10 gap-2 px-6 max-sm:h-12 max-sm:in-data-[slot=page-actions]:w-full",
+        xl: "h-10 gap-2 px-6 max-sm:h-12",
         // Icon buttons keep their look; on a phone an invisible ring around
         // them makes the touch target about 44 px (ICON_HIT above).
         icon: `size-8 ${ICON_HIT}`,
