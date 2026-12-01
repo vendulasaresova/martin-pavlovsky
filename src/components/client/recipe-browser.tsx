@@ -125,7 +125,7 @@ export function RecipeBrowser({ assignmentId, meals }: { assignmentId: string; m
       {count === 0 ? (
         <EmptyState variant="card" icon={<ChefHat strokeWidth={1.5} />} title="Nic takového tu není">
           {filtered && (
-            <Button type="button" variant="outline" size="sm" onClick={reset}>
+            <Button type="button" variant="outline" size="sm" className="w-full sm:w-auto" onClick={reset}>
               Zrušit filtry
             </Button>
           )}

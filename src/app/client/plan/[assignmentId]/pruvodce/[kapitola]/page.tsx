@@ -40,19 +40,22 @@ export default async function NutritionGuideChapterPage({
 
       {/* Plain design-system buttons, like the rest of the zone: outline
           "Předchozí" left, the filled next step (named) right. */}
-      <nav aria-label="Další kapitoly" className="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <nav
+        aria-label="Další kapitoly"
+        className="mt-4 flex flex-col-reverse gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+      >
         {previous ? (
-          <LinkButton href={`${guideHref}/${previous.slug}`} variant="outline" size="xl">
+          <LinkButton href={`${guideHref}/${previous.slug}`} variant="outline" size="xl" className="w-full sm:w-auto">
             <ChevronLeft aria-hidden />
             Předchozí
           </LinkButton>
         ) : (
-          <span />
+          <span className="hidden sm:block" />
         )}
         <LinkButton
           href={next ? `${guideHref}/${next.slug}` : `/client/plan/${assignmentId}`}
           size="xl"
-          className="ml-auto"
+          className="w-full sm:ml-auto sm:w-auto"
         >
           {next ? `Další: ${next.title}` : "Zpět na plán"}
           <ChevronRight aria-hidden />

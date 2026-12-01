@@ -1311,20 +1311,21 @@ export function IntakeWizard({
       </div>
 
       <div className="mt-auto flex justify-between gap-3">
-        <Button type="button" size="xl" variant="outline" onClick={goBack} disabled={step === 0}>
+        <Button type="button" size="xl" variant="outline" className="max-sm:flex-1" onClick={goBack} disabled={step === 0}>
           Zpět
         </Button>
         {isLast ? (
           <Button
             type="button"
             size="xl"
+            className="max-sm:flex-1"
             onClick={handleSubmit}
             disabled={!isStepValid(step)} loading={isPending} loadingText="Odesílám…"
           >
             Odeslat
           </Button>
         ) : (
-          <Button type="button" size="xl" onClick={goNext} disabled={!isStepValid(step)}>
+          <Button type="button" size="xl" className="max-sm:flex-1" onClick={goNext} disabled={!isStepValid(step)}>
             Další
           </Button>
         )}

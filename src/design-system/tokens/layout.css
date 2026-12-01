@@ -42,6 +42,17 @@
   --control-h-sm: calc(var(--spacing) * 7);
 }
 
+/* On a phone the client zone and the web are used with a finger: buttons,
+ * inputs and selects get a bigger touch target (48 px, small 40 px). Admin
+ * stays dense. */
+@media (width < 40rem) {
+  [data-zone="client"],
+  [data-zone="web"] {
+    --control-h: calc(var(--spacing) * 12);
+    --control-h-sm: calc(var(--spacing) * 10);
+  }
+}
+
 /*
  * Corner radius by role, so a corner says what the thing is instead of picking a size:
  *   rounded-item     6 px   menu items, calendar cells, a link's focus ring

@@ -54,7 +54,7 @@ export function RecipeStepsField({ initial = [""] }: { initial?: string[] }) {
             type="button"
             variant="outline"
             size="sm"
-            className="self-start"
+            className="w-full sm:w-auto sm:self-start"
             onClick={() =>
               setSteps((prev) => [...prev, { id: Math.max(-1, ...prev.map((s) => s.id)) + 1, text: "" }])
             }

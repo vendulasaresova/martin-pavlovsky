@@ -68,7 +68,7 @@ export default async function ClientProfilPage({
               <span className="text-sm text-muted-foreground">Zatím nevyplněno.</span>
             )}
           </div>
-          <LinkButton href="/client/anamneza" size="xl" variant="outline" className="w-fit">
+          <LinkButton href="/client/anamneza" size="xl" variant="outline" className="w-full sm:w-fit">
             <ClipboardList />
             Něco o mě
           </LinkButton>
@@ -78,7 +78,7 @@ export default async function ClientProfilPage({
       <ClientPaymentsSection clientId={client.id} />
 
       <form action={logout}>
-        <Button type="submit" size="xl" variant="destructive" className="w-fit">
+        <Button type="submit" size="xl" variant="destructive" className="w-full sm:w-fit">
           <LogOut />
           Odhlásit se
         </Button>

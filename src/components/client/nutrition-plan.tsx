@@ -181,40 +181,42 @@ export function NutritionPlanView({
                 className="group"
               >
                 <Card interactive>
-                  {/* One row: what jídlo and its share of the day, then its
-                      makroživiny and the arrow in. Skóre is on the jídlo's
-                      own page. */}
-                  <CardContent className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  {/* Icon, then what jídlo (and its share of the day) with its
+                      makroživiny beside it on a computer, under it on a phone;
+                      the arrow always right, in the middle. */}
+                  <CardContent className="flex items-center gap-3">
                     <IconChip>
                       {Icon && <Icon className="size-4.5" strokeWidth={1.75} />}
                     </IconChip>
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-foreground">{target.mealType}</span>
-                        <Badge variant="outline">
-                          {target.pctOfDaily} % dne · {mealKcal} kcal
-                        </Badge>
-                      </span>
-                      {!hasItems && (
-                        <span className="text-xs text-muted-foreground">obsah se připravuje</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3 text-xs font-medium text-muted-foreground">
-                      <span className="flex items-center gap-1" title="Bílkoviny">
-                        <BilkovinyIcon className="size-3.5 shrink-0" strokeWidth={1.5} />
-                        <span className="tabular-nums">{Math.round(proteinG)} g</span>
-                      </span>
-                      <span className="flex items-center gap-1" title="Sacharidy">
-                        <SacharidyIcon className="size-3.5 shrink-0" strokeWidth={1.5} />
-                        <span className="tabular-nums">{Math.round(carbG)} g</span>
-                      </span>
-                      <span className="flex items-center gap-1" title="Tuky">
-                        <TukyIcon className="size-3.5 shrink-0" strokeWidth={1.5} />
-                        <span className="tabular-nums">{Math.round(fatG)} g</span>
-                      </span>
+                    <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium text-foreground">{target.mealType}</span>
+                          <Badge variant="outline">
+                            {target.pctOfDaily} % dne · {mealKcal} kcal
+                          </Badge>
+                        </span>
+                        {!hasItems && (
+                          <span className="text-xs text-muted-foreground">obsah se připravuje</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3 text-xs font-medium text-muted-foreground">
+                        <span className="flex items-center gap-1" title="Bílkoviny">
+                          <BilkovinyIcon className="size-3.5 shrink-0" strokeWidth={1.5} />
+                          <span className="tabular-nums">{Math.round(proteinG)} g</span>
+                        </span>
+                        <span className="flex items-center gap-1" title="Sacharidy">
+                          <SacharidyIcon className="size-3.5 shrink-0" strokeWidth={1.5} />
+                          <span className="tabular-nums">{Math.round(carbG)} g</span>
+                        </span>
+                        <span className="flex items-center gap-1" title="Tuky">
+                          <TukyIcon className="size-3.5 shrink-0" strokeWidth={1.5} />
+                          <span className="tabular-nums">{Math.round(fatG)} g</span>
+                        </span>
+                      </div>
                     </div>
                     <ChevronRight
-                      className="ml-2 size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                      className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
                       aria-hidden
                     />
                   </CardContent>
